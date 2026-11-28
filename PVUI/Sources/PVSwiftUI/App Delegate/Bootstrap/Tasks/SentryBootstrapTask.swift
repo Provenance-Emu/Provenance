@@ -38,9 +38,11 @@ struct SentryBootstrapTask: BootstrapTask {
             return
         }
 
+        let launchPolicy = SentryLaunchPolicy.current
+
         SentrySDK.start { options in
             options.dsn = "https://f9976bad538343d59606a8ef312d4720@o199354.ingest.us.sentry.io/1309415"
-            options.environment = Self.sentryEnvironment
+            options.environment = launchPolicy.environment
 
             // CRITICAL: Do not install signal handlers — Flycast and other
             // emulator cores use SIGSEGV for MMU memory mapping interrupts.
@@ -64,8 +66,10 @@ struct SentryBootstrapTask: BootstrapTask {
                 return SentryEventFilter.shouldReport(snapshot) ? event : nil
             }
 
-            // App hang detection (separate from signal-based crash handler)
-            options.enableAppHangTracking = true
+            // App hang detection (separate from signal-based crash handler).
+            // Off in Simulator / DEBUG / XCTest runs, where Xcode Stop, debugger
+            // pauses and test waits produce unactionable "fatal" hangs (ICUBE-9P).
+            options.enableAppHangTracking = launchPolicy.shouldTrackAppHangs
             options.appHangTimeoutInterval = 2.0
 
             // Performance monitoring
@@ -90,22 +94,9 @@ struct SentryBootstrapTask: BootstrapTask {
             }
         }
 
-        ILOG("SentryBootstrapTask: Sentry configured (environment: \(Self.sentryEnvironment), crashHandler: OFF, metricKit: ON)")
+        ILOG("SentryBootstrapTask: Sentry configured (environment: \(launchPolicy.environment), crashHandler: OFF, metricKit: ON, appHangTracking: \(launchPolicy.shouldTrackAppHangs ? "ON" : "OFF"))")
 #else
         ILOG("SentryBootstrapTask: Sentry SDK not available on this target")
 #endif
     }
-
-#if canImport(Sentry)
-    private static var sentryEnvironment: String {
-        #if DEBUG
-        return "debug"
-        #else
-        if Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt" {
-            return "testflight"
-        }
-        return "production"
-        #endif
-    }
-#endif
 }
