@@ -54,3 +54,16 @@ public struct CheatDatabaseEntry: Sendable, Identifiable {
         self.isOnlineResult = isOnlineResult
     }
 }
+
+/// What an online cheat search found, and whether every source answered.
+public struct OnlineCheatSearchResult: Sendable {
+    public let entries: [CheatDatabaseEntry]
+    /// False when at least one source could not be reached, so `entries` may
+    /// be short and should not be remembered as the full answer.
+    public let isComplete: Bool
+
+    public init(entries: [CheatDatabaseEntry], isComplete: Bool) {
+        self.entries = entries
+        self.isComplete = isComplete
+    }
+}

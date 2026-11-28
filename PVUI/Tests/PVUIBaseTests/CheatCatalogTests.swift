@@ -195,10 +195,52 @@ struct CheatCodeNormalizerTests {
     }
 }
 
+struct CheatCatalogOfferedTests {
+    @Test func offeredDropsDuplicatesAndKeepsBundledFirst() {
+        let offered = CheatCatalog.offered(
+            bundled: [entry("B", "AAAA"), entry("B again", "aaaa")],
+            online: [entry("O", "AAAA", online: true), entry("O2", "BBBB", online: true)]
+        )
+        #expect(offered.map(\.name) == ["B", "O2"])
+        #expect(offered.map(\.source) == [.bundled, .online])
+    }
+
+    @Test func mergingWithOfferedMatchesMergingTheSources() {
+        let savedCheats = [saved("s1", "Mine", "BBBB", enabled: true)]
+        let bundled = [entry("B", "AAAA"), entry("Dup of saved", "bbbb")]
+        let online = [entry("O", "CCCC", online: true)]
+        let viaOffered = CheatCatalog.merge(
+            saved: savedCheats,
+            offered: CheatCatalog.offered(bundled: bundled, online: online)
+        )
+        #expect(viaOffered == CheatCatalog.merge(saved: savedCheats, bundled: bundled, online: online))
+        #expect(viaOffered.map(\.name) == ["Mine", "B", "O"])
+    }
+}
+
+struct CheatsStateErrorMessageTests {
+    private struct Underlying: Error {}
+
+    @Test func coreRejectionNamesTheCheat() {
+        let message = CheatsStateError.coreCheatsError(nil).failureMessage(forCheatNamed: "Moon Jump")
+        #expect(message == "\"Moon Jump\" was not accepted by this core.")
+    }
+
+    @Test func unsupportedCoreSaysSo() {
+        #expect(CheatsStateError.cheatsUnsupportedByCore.failureMessage(forCheatNamed: "X") == "This core does not support cheats.")
+    }
+
+    @Test func databaseFailuresDoNotBlameTheCore() {
+        for error in [CheatsStateError.realmWriteError(Underlying()), .noCoreFound("core.id")] {
+            let message = error.failureMessage(forCheatNamed: "Moon Jump")
+            #expect(message.hasPrefix("\"Moon Jump\" could not be saved."))
+            #expect(!message.contains("not accepted"))
+        }
+    }
+}
+
 @MainActor
 struct CheatCatalogLoaderTests {
-    private struct Offline: Error {}
-
     /// Counts the online lookups and remembers whether the last one was forced.
     private actor Calls {
         private(set) var online = 0
@@ -209,6 +251,26 @@ struct CheatCatalogLoaderTests {
         }
     }
 
+    /// Holds an online lookup until the test lets it go.
+    private actor Gate {
+        private var waiters: [CheckedContinuation<Void, Never>] = []
+        private var isOpen = false
+        func wait() async {
+            if isOpen { return }
+            await withCheckedContinuation { waiters.append($0) }
+        }
+        func open() {
+            isOpen = true
+            waiters.forEach { $0.resume() }
+            waiters = []
+        }
+    }
+
+    private struct BundledFailure: Error {}
+
+    private static let found = OnlineCheatSearchResult(entries: [entry("O", "2222", online: true)], isComplete: true)
+    private static let unreachable = OnlineCheatSearchResult(entries: [], isComplete: false)
+
     private let query = CheatCatalogQuery(gameMD5: "abc123", gameTitle: "Test Game", systemName: "Test - System", romSerial: nil)
 
     @Test func loadsBundledAndOnline() async {
@@ -216,14 +278,24 @@ struct CheatCatalogLoaderTests {
             query: query,
             cache: CheatCatalogSessionCache(),
             searchBundled: { _ in [entry("B", "1111")] },
-            searchOnline: { _, _ in [entry("O", "2222", online: true)] }
+            searchOnline: { _, _ in Self.found }
         )
         #expect(loader.onlineState == .idle)
         await loader.loadIfNeeded()
-        #expect(loader.bundled.map(\.cheatName) == ["B"])
-        #expect(loader.online.map(\.cheatName) == ["O"])
+        #expect(loader.offered.map(\.name) == ["B", "O"])
         #expect(loader.onlineState == .loaded)
         #expect(!loader.isLoading)
+    }
+
+    /// The list must not say "no cheats" in the moment before the lookups start.
+    @Test func countsAsLoadingBeforeTheFirstLoad() {
+        let loader = CheatCatalogLoader(
+            query: query,
+            cache: CheatCatalogSessionCache(),
+            searchBundled: { _ in [] },
+            searchOnline: { _, _ in Self.found }
+        )
+        #expect(loader.isLoading)
     }
 
     @Test func offlineKeepsTheBundledCheatsAndReportsFailure() async {
@@ -231,11 +303,10 @@ struct CheatCatalogLoaderTests {
             query: query,
             cache: CheatCatalogSessionCache(),
             searchBundled: { _ in [entry("B", "1111")] },
-            searchOnline: { _, _ in throw Offline() }
+            searchOnline: { _, _ in Self.unreachable }
         )
         await loader.loadIfNeeded()
-        #expect(loader.bundled.count == 1)
-        #expect(loader.online.isEmpty)
+        #expect(loader.offered.map(\.name) == ["B"])
         #expect(loader.onlineState == .failed)
         #expect(!loader.isLoading)
     }
@@ -244,12 +315,11 @@ struct CheatCatalogLoaderTests {
         let loader = CheatCatalogLoader(
             query: query,
             cache: CheatCatalogSessionCache(),
-            searchBundled: { _ in throw Offline() },
-            searchOnline: { _, _ in [entry("O", "2222", online: true)] }
+            searchBundled: { _ in throw BundledFailure() },
+            searchOnline: { _, _ in Self.found }
         )
         await loader.loadIfNeeded()
-        #expect(loader.bundled.isEmpty)
-        #expect(loader.online.count == 1)
+        #expect(loader.offered.map(\.name) == ["O"])
         #expect(loader.onlineState == .loaded)
     }
 
@@ -258,29 +328,74 @@ struct CheatCatalogLoaderTests {
         let calls = Calls()
         let online: CheatCatalogLoader.OnlineSearch = { _, forced in
             await calls.recordOnline(forced: forced)
-            return [entry("O", "2222", online: true)]
+            return Self.found
         }
         let first = CheatCatalogLoader(query: query, cache: cache, searchBundled: { _ in [] }, searchOnline: online)
         await first.loadIfNeeded()
         #expect(await calls.online == 1)
 
         let second = CheatCatalogLoader(query: query, cache: cache, searchBundled: { _ in [] }, searchOnline: online)
-        #expect(second.online.map(\.cheatName) == ["O"])
+        #expect(second.offered.map(\.name) == ["O"])
         #expect(second.onlineState == .loaded)
         await second.loadIfNeeded()
         #expect(await calls.online == 1)
     }
 
-    @Test func refreshFetchesAgainPastTheCache() async {
+    /// Some sources answered, one did not: show what was found, but ask again
+    /// the next time the menu opens.
+    @Test func aPartlyFailedLookupIsShownButNotCached() async {
         let cache = CheatCatalogSessionCache()
         let calls = Calls()
+        let online: CheatCatalogLoader.OnlineSearch = { _, forced in
+            await calls.recordOnline(forced: forced)
+            return OnlineCheatSearchResult(entries: [entry("O", "2222", online: true)], isComplete: false)
+        }
+        let first = CheatCatalogLoader(query: query, cache: cache, searchBundled: { _ in [] }, searchOnline: online)
+        await first.loadIfNeeded()
+        #expect(first.offered.map(\.name) == ["O"])
+        #expect(first.onlineState == .incomplete)
+        #expect(cache.online(for: "ABC123") == nil)
+
+        let second = CheatCatalogLoader(query: query, cache: cache, searchBundled: { _ in [] }, searchOnline: online)
+        #expect(second.onlineState == .idle)
+        await second.loadIfNeeded()
+        #expect(await calls.online == 2)
+    }
+
+    @Test func aFailedLookupIsNotCached() async {
+        let cache = CheatCatalogSessionCache()
+        let failing = CheatCatalogLoader(
+            query: query,
+            cache: cache,
+            searchBundled: { _ in [] },
+            searchOnline: { _, _ in Self.unreachable }
+        )
+        await failing.loadIfNeeded()
+        #expect(cache.online(for: "ABC123") == nil)
+    }
+
+    @Test func anEmptyCompleteAnswerIsCached() async {
+        let cache = CheatCatalogSessionCache()
         let loader = CheatCatalogLoader(
             query: query,
             cache: cache,
             searchBundled: { _ in [] },
+            searchOnline: { _, _ in OnlineCheatSearchResult(entries: [], isComplete: true) }
+        )
+        await loader.loadIfNeeded()
+        #expect(loader.onlineState == .loaded)
+        #expect(cache.online(for: "ABC123")?.isEmpty == true)
+    }
+
+    @Test func refreshFetchesAgainPastTheCache() async {
+        let calls = Calls()
+        let loader = CheatCatalogLoader(
+            query: query,
+            cache: CheatCatalogSessionCache(),
+            searchBundled: { _ in [] },
             searchOnline: { _, forced in
                 await calls.recordOnline(forced: forced)
-                return [entry("O", "2222", online: true)]
+                return Self.found
             }
         )
         await loader.loadIfNeeded()
@@ -291,33 +406,42 @@ struct CheatCatalogLoaderTests {
     }
 
     @Test func aFailedRefreshKeepsWhatWasShown() async {
+        let loader = CheatCatalogLoader(
+            query: query,
+            cache: CheatCatalogSessionCache(),
+            searchBundled: { _ in [] },
+            searchOnline: { _, forced in forced ? Self.unreachable : Self.found }
+        )
+        await loader.loadIfNeeded()
+        await loader.refresh()
+        #expect(loader.offered.map(\.name) == ["O"])
+        #expect(loader.onlineState == .failed)
+    }
+
+    /// Pull to refresh during the first lookup must not be dropped.
+    @Test func aRefreshDuringTheFirstLookupRunsAfterIt() async {
         let calls = Calls()
+        let gate = Gate()
         let loader = CheatCatalogLoader(
             query: query,
             cache: CheatCatalogSessionCache(),
             searchBundled: { _ in [] },
             searchOnline: { _, forced in
                 await calls.recordOnline(forced: forced)
-                if forced { throw Offline() }
-                return [entry("O", "2222", online: true)]
+                if !forced { await gate.wait() }
+                return Self.found
             }
         )
-        await loader.loadIfNeeded()
-        await loader.refresh()
-        #expect(loader.online.map(\.cheatName) == ["O"])
-        #expect(loader.onlineState == .failed)
-    }
-
-    @Test func aFailedLookupIsNotCached() async {
-        let cache = CheatCatalogSessionCache()
-        let failing = CheatCatalogLoader(
-            query: query,
-            cache: cache,
-            searchBundled: { _ in [] },
-            searchOnline: { _, _ in throw Offline() }
-        )
-        await failing.loadIfNeeded()
-        #expect(cache.online(for: "ABC123") == nil)
+        let firstLoad = Task { await loader.loadIfNeeded() }
+        while await calls.online == 0 { await Task.yield() }
+        let refresh = Task { await loader.refresh() }
+        await Task.yield()
+        await gate.open()
+        await firstLoad.value
+        await refresh.value
+        #expect(await calls.online == 2)
+        #expect(await calls.lastWasForced)
+        #expect(loader.onlineState == .loaded)
     }
 
     @Test func loadIfNeededRunsOnce() async {
@@ -328,7 +452,7 @@ struct CheatCatalogLoaderTests {
             searchBundled: { _ in [] },
             searchOnline: { _, forced in
                 await calls.recordOnline(forced: forced)
-                return []
+                return OnlineCheatSearchResult(entries: [], isComplete: true)
             }
         )
         await loader.loadIfNeeded()

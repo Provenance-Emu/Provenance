@@ -55,7 +55,24 @@ public actor GameHackingOrgLookup {
     private var memoryCache: [String: (fetchedAt: Date, entries: [CheatDatabaseEntry])] = [:]
     private var lastRequestDate: Date?
 
-    private init() {}
+    /// Fetches a page's HTML; `nil` when the site cannot be reached.
+    typealias HTMLFetcher = @Sendable (String) async -> String?
+
+    /// Replaces the network in tests.
+    private let htmlFetcher: HTMLFetcher?
+    /// Replaces the disk cache's folder in tests.
+    private let cacheDirectoryOverride: URL?
+
+    private init() {
+        htmlFetcher = nil
+        cacheDirectoryOverride = nil
+    }
+
+    /// A lookup that reads pages through `fetchHTML` and caches under `cacheDirectory`.
+    init(fetchHTML: @escaping HTMLFetcher, cacheDirectory: URL) {
+        htmlFetcher = fetchHTML
+        cacheDirectoryOverride = cacheDirectory
+    }
 
     // MARK: - Public API
 
@@ -65,15 +82,17 @@ public actor GameHackingOrgLookup {
     ///   - title: The game title to search for.
     ///   - systemSlug: Optional GameHacking.org system slug (e.g. `"gc"`, `"n64"`, `"gba"`).
     ///   - forceRefresh: Skip the memory and disk caches and fetch again.
-    /// - Returns: Array of `CheatDatabaseEntry` values with `isOnlineResult == true`
-    ///   and `deviceName == "GameHacking.org"`.  Returns empty on parse failure.
-    public func searchCheats(title: String, systemSlug: String?, forceRefresh: Bool = false) async -> [CheatDatabaseEntry] {
+    /// - Returns: Entries with `isOnlineResult == true` and
+    ///   `deviceName == "GameHacking.org"` (none on a parse failure), and
+    ///   whether the site answered. When it did not, the entries are the last
+    ///   cached ones, if any.
+    public func searchCheats(title: String, systemSlug: String?, forceRefresh: Bool = false) async -> OnlineCheatSearchResult {
         let key = makeCacheKey(title: title, slug: systemSlug)
 
         // 1. Memory cache
         if !forceRefresh, let hit = memoryCache[key], Date().timeIntervalSince(hit.fetchedAt) < Self.cacheTTL {
             DLOG("GameHackingOrgLookup: memory cache hit for '\(title)'")
-            return hit.entries
+            return OnlineCheatSearchResult(entries: hit.entries, isComplete: true)
         }
 
         // 2. Disk cache
@@ -81,7 +100,7 @@ public actor GameHackingOrgLookup {
             DLOG("GameHackingOrgLookup: disk cache hit for '\(title)'")
             evictMemoryCacheIfNeeded()
             memoryCache[key] = (fetchedAt: diskHit.fetchedAt, entries: diskHit.entries)
-            return diskHit.entries
+            return OnlineCheatSearchResult(entries: diskHit.entries, isComplete: true)
         }
 
         // 3. Network fetch — never throws outward; always returns empty on failure.
@@ -91,7 +110,8 @@ public actor GameHackingOrgLookup {
             // cheats menu looks cheats up every time it opens, and one open while
             // offline would otherwise hide this source for a day. A forced refresh
             // that fails falls back to what was cached.
-            return memoryCache[key]?.entries ?? loadDiskCache(forKey: key)?.entries ?? []
+            let cached = memoryCache[key]?.entries ?? loadDiskCache(forKey: key)?.entries ?? []
+            return OnlineCheatSearchResult(entries: cached, isComplete: false)
         }
 
         evictMemoryCacheIfNeeded()
@@ -99,7 +119,7 @@ public actor GameHackingOrgLookup {
         saveDiskCache(results, forKey: key)
 
         DLOG("GameHackingOrgLookup: \(results.count) codes for '\(title)'")
-        return results
+        return OnlineCheatSearchResult(entries: results, isComplete: true)
     }
 
     // MARK: - Fetch Logic
@@ -164,6 +184,7 @@ public actor GameHackingOrgLookup {
     // MARK: - HTML Fetching
 
     private func fetchHTML(_ urlString: String) async -> String? {
+        if let htmlFetcher { return await htmlFetcher(urlString) }
         guard let url = URL(string: urlString) else { return nil }
         await throttle()
         do {
@@ -513,7 +534,7 @@ public actor GameHackingOrgLookup {
     // MARK: - Disk Cache
 
     private var cacheDirectoryURL: URL? {
-        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
+        cacheDirectoryOverride ?? FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
             .appendingPathComponent("GameHackingOrgLookup", isDirectory: true)
     }
 

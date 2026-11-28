@@ -32,6 +32,8 @@ public struct iOSCheatsView: View {
     let gameSystemIdentifier: String?
     let onSaveCheat: CheatSaveHandler
     let onUpdateCheat: (PVCheats, UInt8) -> Void
+    /// Whether the session is in RetroAchievements hardcore mode right now.
+    let isHardcoreActive: () -> Bool
     let onDone: () -> Void
 
     @State private var loader: CheatCatalogLoader
@@ -42,6 +44,8 @@ public struct iOSCheatsView: View {
     /// The last cheat being switched on; the next one waits for it.
     @State private var enableChain: Task<Void, Never>?
     @State private var enableFailure: String?
+    /// An offered cheat waiting for the user to accept leaving hardcore mode.
+    @State private var hardcoreConfirmation: PendingEnable?
     @State private var showingAddCheat = false
     @State private var cheatToEdit: CheatEditContext?
     @State private var cheatToExport: SharedCheatEntry?
@@ -49,6 +53,10 @@ public struct iOSCheatsView: View {
     private struct CheatEditContext: Identifiable {
         let id: String
         let cheat: PVCheats
+    }
+
+    private struct PendingEnable {
+        let item: CheatCatalogItem
     }
 
     public init(
@@ -61,6 +69,7 @@ public struct iOSCheatsView: View {
         romSerial: String? = nil,
         onSaveCheat: @escaping CheatSaveHandler,
         onUpdateCheat: @escaping (PVCheats, UInt8) -> Void,
+        isHardcoreActive: @escaping () -> Bool = { false },
         onDone: @escaping () -> Void
     ) {
         self.cheats = cheats
@@ -71,6 +80,7 @@ public struct iOSCheatsView: View {
         self.gameSystemIdentifier = gameSystemIdentifier
         self.onSaveCheat = onSaveCheat
         self.onUpdateCheat = onUpdateCheat
+        self.isHardcoreActive = isHardcoreActive
         self.onDone = onDone
         _loader = State(initialValue: CheatCatalogLoader(query: CheatCatalogQuery(
             gameMD5: gameMD5,
@@ -88,8 +98,7 @@ public struct iOSCheatsView: View {
         CheatCatalog.filter(
             CheatCatalog.merge(
                 saved: allCheats.compactMap { SavedCheatSnapshot($0) },
-                bundled: loader.bundled,
-                online: loader.online
+                offered: loader.offered
             ),
             matching: filterText
         )
@@ -183,6 +192,19 @@ public struct iOSCheatsView: View {
         .pvAlert(item: $enableFailure) { message in
             PVAlert(title: "Cheat Not Switched On", message: message, type: .error)
         }
+        .pvAlert(item: $hardcoreConfirmation) { pending in
+            PVAlert(
+                title: "Turn Off Hardcore Mode?",
+                message: "Switching on \"\(pending.item.name)\" ends RetroAchievements hardcore mode for this session. Achievements still count as softcore.",
+                type: .warning,
+                actions: [
+                    PVAlertAction("Switch On Cheat", role: .destructive) {
+                        performEnable(pending)
+                    },
+                    .cancel()
+                ]
+            )
+        }
         .onAppear { loadCheats() }
         .task { await loader.loadIfNeeded() }
     }
@@ -230,11 +252,13 @@ public struct iOSCheatsView: View {
                 Text(verbatim: loader.isLoadingBundled ? "Looking up cheats…" : "Looking for more cheats online…")
                     .foregroundStyle(.secondary)
             }
-        } else if loader.onlineState == .failed {
+        } else if loader.onlineState == .failed || loader.onlineState == .incomplete {
             HStack(spacing: 12) {
                 Image(systemName: "wifi.slash")
                     .foregroundStyle(.secondary)
-                Text("Online cheats are unavailable right now.")
+                Text(verbatim: loader.onlineState == .failed
+                     ? "Online cheats are unavailable right now."
+                     : "Some online cheat sources could not be reached.")
                     .foregroundStyle(.secondary)
                 Spacer()
                 Button("Retry") {
@@ -256,8 +280,11 @@ public struct iOSCheatsView: View {
         }
     }
 
-    // MARK: - Helpers
+}
 
+// MARK: - Helpers
+
+extension iOSCheatsView {
     private func loadCheats() {
         // Re-query Realm when gameMD5 is available so newly added cheats
         // (written after this view was presented) are reflected on reload.
@@ -279,7 +306,19 @@ public struct iOSCheatsView: View {
     }
 
     /// Switches on a cheat from the database or an online source, which saves it.
+    /// In RetroAchievements hardcore mode this asks first: a cheat ends hardcore.
     private func enable(_ item: CheatCatalogItem) {
+        guard !pendingKeys.contains(item.key) else { return }
+        let pending = PendingEnable(item: item)
+        if isHardcoreActive() {
+            hardcoreConfirmation = pending
+        } else {
+            performEnable(pending)
+        }
+    }
+
+    private func performEnable(_ pending: PendingEnable) {
+        let item = pending.item
         guard !pendingKeys.contains(item.key) else { return }
         pendingKeys.insert(item.key)
         // One at a time: a cheat's index is the count of saved cheats, which is
@@ -674,6 +713,7 @@ public class iOSCheatsHostingController: UIHostingController<iOSCheatsView> {
         romSerial: String? = nil,
         onSaveCheat: @escaping CheatSaveHandler,
         onUpdateCheat: @escaping (PVCheats, UInt8) -> Void,
+        isHardcoreActive: @escaping () -> Bool = { false },
         onDone: @escaping () -> Void
     ) {
         let view = iOSCheatsView(
@@ -686,6 +726,7 @@ public class iOSCheatsHostingController: UIHostingController<iOSCheatsView> {
             romSerial: romSerial,
             onSaveCheat: onSaveCheat,
             onUpdateCheat: onUpdateCheat,
+            isHardcoreActive: isHardcoreActive,
             onDone: onDone
         )
         super.init(rootView: view)

@@ -110,6 +110,8 @@ public struct TVOSCheatsView: View {
     let gameMD5: String?
     let onSaveCheat: CheatSaveHandler
     let onUpdateCheat: (PVCheats, UInt8) -> Void
+    /// Whether the session is in RetroAchievements hardcore mode right now.
+    let isHardcoreActive: () -> Bool
     let onDone: () -> Void
 
     /// Rows before the filter field is worth the space it takes.
@@ -123,6 +125,8 @@ public struct TVOSCheatsView: View {
     /// The last cheat being switched on; the next one waits for it.
     @State private var enableChain: Task<Void, Never>?
     @State private var enableFailure: String?
+    /// An offered cheat waiting for the user to accept leaving hardcore mode.
+    @State private var hardcoreConfirmation: PendingEnable?
     @State private var showingAddCheat = false
     @State private var showingDeleteAlert = false
     @State private var cheatToDelete: PVCheats?
@@ -132,6 +136,12 @@ public struct TVOSCheatsView: View {
     private struct CheatEditContext: Identifiable {
         let id: String
         let cheat: PVCheats
+    }
+
+    private struct PendingEnable {
+        let item: CheatCatalogItem
+        /// The row focus moves to once this one has left the offered cheats.
+        let neighbourID: String?
     }
 
     private var accentColor: Color {
@@ -156,6 +166,7 @@ public struct TVOSCheatsView: View {
         romSerial: String? = nil,
         onSaveCheat: @escaping CheatSaveHandler,
         onUpdateCheat: @escaping (PVCheats, UInt8) -> Void,
+        isHardcoreActive: @escaping () -> Bool = { false },
         onDone: @escaping () -> Void
     ) {
         self.cheats = cheats
@@ -164,6 +175,7 @@ public struct TVOSCheatsView: View {
         self.gameMD5 = gameMD5
         self.onSaveCheat = onSaveCheat
         self.onUpdateCheat = onUpdateCheat
+        self.isHardcoreActive = isHardcoreActive
         self.onDone = onDone
         _loader = State(initialValue: CheatCatalogLoader(query: CheatCatalogQuery(
             gameMD5: gameMD5,
@@ -180,8 +192,7 @@ public struct TVOSCheatsView: View {
     private var allItems: [CheatCatalogItem] {
         CheatCatalog.merge(
             saved: allCheats.compactMap { SavedCheatSnapshot($0) },
-            bundled: loader.bundled,
-            online: loader.online
+            offered: loader.offered
         )
     }
 
@@ -242,6 +253,19 @@ public struct TVOSCheatsView: View {
                     PVAlertAction("Delete", role: .destructive) {
                         guard let cheat else { return }
                         deleteCheat(cheat)
+                    },
+                    .cancel()
+                ]
+            )
+        }
+        .pvAlert(item: $hardcoreConfirmation) { pending in
+            PVAlert(
+                title: "Turn Off Hardcore Mode?",
+                message: "Switching on \"\(pending.item.name)\" ends RetroAchievements hardcore mode for this session. Achievements still count as softcore.",
+                type: .warning,
+                actions: [
+                    PVAlertAction("Switch On Cheat", role: .destructive) {
+                        performEnable(pending)
                     },
                     .cancel()
                 ]
@@ -396,7 +420,6 @@ public struct TVOSCheatsView: View {
             .padding(.vertical, 24)
         }
     }
-
 }
 
 // MARK: - Rows and Actions
@@ -435,12 +458,14 @@ extension TVOSCheatsView {
                     .foregroundStyle(textColor.opacity(0.6))
             }
             .padding(.vertical, 16)
-        } else if loader.onlineState == .failed {
+        } else if loader.onlineState == .failed || loader.onlineState == .incomplete {
             HStack(spacing: 24) {
                 Image(systemName: "wifi.slash")
                     .font(.system(size: 24))
                     .foregroundStyle(textColor.opacity(0.6))
-                Text("Online cheats are unavailable right now.")
+                Text(verbatim: loader.onlineState == .failed
+                     ? "Online cheats are unavailable right now."
+                     : "Some online cheat sources could not be reached.")
                     .font(.system(size: 22))
                     .foregroundStyle(textColor.opacity(0.6))
                 Button(action: {
@@ -488,7 +513,6 @@ extension TVOSCheatsView {
     /// without the list jumping to the top.
     private func enable(_ item: CheatCatalogItem, among offeredItems: [CheatCatalogItem]) {
         guard !pendingKeys.contains(item.key) else { return }
-        pendingKeys.insert(item.key)
         var neighbourID: String?
         if let position = offeredItems.firstIndex(of: item) {
             if position + 1 < offeredItems.count {
@@ -497,6 +521,20 @@ extension TVOSCheatsView {
                 neighbourID = offeredItems[position - 1].id
             }
         }
+        // In RetroAchievements hardcore mode ask first: a cheat ends hardcore.
+        let pending = PendingEnable(item: item, neighbourID: neighbourID)
+        if isHardcoreActive() {
+            hardcoreConfirmation = pending
+        } else {
+            performEnable(pending)
+        }
+    }
+
+    private func performEnable(_ pending: PendingEnable) {
+        let item = pending.item
+        let neighbourID = pending.neighbourID
+        guard !pendingKeys.contains(item.key) else { return }
+        pendingKeys.insert(item.key)
         // One at a time: a cheat's index is the count of saved cheats, which is
         // only right once the cheat before it has been saved and reloaded.
         let previous = enableChain
@@ -1208,6 +1246,7 @@ public class TVOSCheatsHostingController: UIHostingController<TVOSCheatsView> {
         romSerial: String? = nil,
         onSaveCheat: @escaping CheatSaveHandler,
         onUpdateCheat: @escaping (PVCheats, UInt8) -> Void,
+        isHardcoreActive: @escaping () -> Bool = { false },
         onDone: @escaping () -> Void
     ) {
         let view = TVOSCheatsView(
@@ -1220,6 +1259,7 @@ public class TVOSCheatsHostingController: UIHostingController<TVOSCheatsView> {
             romSerial: romSerial,
             onSaveCheat: onSaveCheat,
             onUpdateCheat: onUpdateCheat,
+            isHardcoreActive: isHardcoreActive,
             onDone: onDone
         )
         super.init(rootView: view)

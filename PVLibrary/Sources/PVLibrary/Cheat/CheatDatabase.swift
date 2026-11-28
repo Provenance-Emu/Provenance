@@ -71,22 +71,19 @@ public actor CheatDatabase {
     // MARK: - Unified Search (both databases)
 
     /// Search both the existing DS cheatbase AND the libretro cheat database.
+    /// Bundled data only: this never waits on the network.
     ///
     /// - Parameters:
     ///   - md5: The MD5 hash of the ROM (for exact match in DS cheatbase).
     ///   - title: The game title for fuzzy search across both databases.
     ///   - systemIdentifier: The libretro system directory name (e.g. "Nintendo - Super Nintendo Entertainment System").
-    ///   - romSerial: The ROM serial / disc ID for GC/Wii GeckoCodes lookup (e.g. "RMCE01").
     ///   - limit: Maximum number of results to return.
-    ///   - forceRefresh: Skip the disc-serial lookup's 24-hour cache and fetch again.
     /// - Returns: Combined, deduplicated array of cheat entries from both databases.
     public func searchAllCheats(
         byMD5 md5: String? = nil,
         title: String? = nil,
         systemIdentifier: String? = nil,
-        romSerial: String? = nil,
-        limit: Int = 300,
-        forceRefresh: Bool = false
+        limit: Int = 300
     ) async throws -> [CheatDatabaseEntry] {
         var results: [CheatDatabaseEntry] = []
         var seenCodes = Set<String>()
@@ -160,25 +157,6 @@ public actor CheatDatabase {
             } catch {
                 ELOG("CheatDatabase: Title search error: \(error)")
                 lastError = error
-            }
-        }
-
-        // 4. GeckoCodes online lookup for GameCube / Wii (requires romSerial from disc header).
-        if let serial = romSerial, !serial.isEmpty {
-            do {
-                let geckoResults = try await searchDiscSerialCheats(
-                    romSerial: serial, systemIdentifier: systemIdentifier, forceRefresh: forceRefresh
-                )
-                for entry in geckoResults {
-                    let key = entry.cheatCode.lowercased()
-                    if seenCodes.insert(key).inserted {
-                        results.append(entry)
-                    }
-                }
-                DLOG("CheatDatabase: \(geckoResults.count) results from GeckoCodes for serial '\(serial)'")
-            } catch {
-                WLOG("CheatDatabase: GeckoCodes lookup error for serial '\(serial)': \(error)")
-                // GeckoCodes failure is non-fatal; do not update lastError
             }
         }
 
@@ -289,97 +267,92 @@ public actor CheatDatabase {
         return try await GeckoCodesLookup.shared.searchCheats(gameID: serial, forceRefresh: forceRefresh)
     }
 
-    // MARK: - Pre-warming
-
-    /// Pre-warm both databases to avoid first-use lag when the user opens the cheat search.
-    /// Safe to call fire-and-forget at app startup.
-    public static func warmUpDatabases() {
-        Task.detached(priority: .utility) {
-            await LibretroCheatDatabase.shared.warmUp()
-        }
-    }
-
     // MARK: - Online Search
 
-    /// Fetch cheat codes from all online sources in parallel.
+    /// Fetch cheat codes from all online sources.
     ///
     /// Sources queried:
-    ///   1. `CheatOnlineLookup` — libretro cheat database on GitHub
-    ///   2. `GameHackingOrgLookup` — GameHacking.org HTML scraper
+    ///   1. `CheatOnlineLookup` — libretro cheat database on GitHub (needs a title and a system)
+    ///   2. `GameHackingOrgLookup` — GameHacking.org HTML scraper (needs a title)
+    ///   3. `GeckoCodesLookup` — Gecko codes for a GameCube or Wii disc (needs its serial)
     ///
-    /// Results are merged and deduplicated by cheat code.
+    /// Results are merged and deduplicated by cheat code. A source that cannot
+    /// be reached does not fail the search: the others' entries are returned
+    /// and the result says it is incomplete.
     ///
     /// - Parameters:
     ///   - title: The game title.
     ///   - systemIdentifier: The libretro system directory name (used to derive
     ///     the GameHacking.org system slug via `SystemIdentifier.gameHackingOrgSlug`).
+    ///   - romSerial: The ROM serial / disc ID (e.g. "RMCE01").
     ///   - forceRefresh: Skip each source's 24-hour cache and fetch again.
-    /// - Returns: Combined, deduplicated array of `CheatDatabaseEntry` values
-    ///   with `isOnlineResult == true`.
+    /// - Returns: Entries with `isOnlineResult == true`, and whether every source answered.
     public func searchCheatsOnline(
-        title: String,
+        title: String?,
         systemIdentifier: String? = nil,
+        romSerial: String? = nil,
         forceRefresh: Bool = false
-    ) async throws -> [CheatDatabaseEntry] {
-        // Derive the GameHacking.org system slug from the libretro system identifier.
-        let ghOrgSlug: String? = {
-            guard let sysID = systemIdentifier else { return nil }
-            // Map from libretro database name back to SystemIdentifier, then to GH.org slug.
-            // The libretro name is the `libretroDatabaseName` or `libretroCheatSystemName` value.
-            return SystemIdentifier.allCases.first { id in
-                id.libretroDatabaseName == sysID || id.libretroCheatSystemName == sysID
-            }?.gameHackingOrgSlug
-        }()
-
-        // Start GameHacking.org lookup unconditionally (title-only when no slug available).
-        // GameHackingOrgLookup.searchCheats never throws, so it's safe to await independently.
-        async let ghOrgFuture: [CheatDatabaseEntry] = GameHackingOrgLookup.shared.searchCheats(
-            title: title,
-            systemSlug: ghOrgSlug,
-            forceRefresh: forceRefresh
-        )
-
-        // Run libretro lookup only when systemIdentifier is present — it throws on nil/empty.
-        // Use a do-catch so a libretro failure does not cancel the already-started GH.org task.
+    ) async -> OnlineCheatSearchResult {
+        var isComplete = true
         var libretroResults: [CheatDatabaseEntry] = []
-        var libretroError: Error?
-        if let sysID = systemIdentifier, !sysID.isEmpty {
-            async let libretroFuture = CheatOnlineLookup.shared.searchCheats(
+        var ghOrgResults: [CheatDatabaseEntry] = []
+        var geckoResults: [CheatDatabaseEntry] = []
+
+        if let title, !title.isEmpty {
+            // Map from the libretro database name back to SystemIdentifier, then to the GH.org slug.
+            let ghOrgSlug: String? = systemIdentifier.flatMap { sysID in
+                SystemIdentifier.allCases.first { id in
+                    id.libretroDatabaseName == sysID || id.libretroCheatSystemName == sysID
+                }?.gameHackingOrgSlug
+            }
+
+            // GameHacking.org runs alongside the libretro lookup (title-only when no slug is known).
+            async let ghOrgFuture = GameHackingOrgLookup.shared.searchCheats(
                 title: title,
-                systemIdentifier: sysID,
+                systemSlug: ghOrgSlug,
                 forceRefresh: forceRefresh
             )
+
+            // The libretro lookup throws without a system, so it runs only with one.
+            if let sysID = systemIdentifier, !sysID.isEmpty {
+                do {
+                    libretroResults = try await CheatOnlineLookup.shared.searchCheats(
+                        title: title,
+                        systemIdentifier: sysID,
+                        forceRefresh: forceRefresh
+                    )
+                } catch {
+                    isComplete = false
+                    WLOG("CheatDatabase: libretro online lookup failed: \(error)")
+                }
+            }
+
+            let ghOrg = await ghOrgFuture
+            ghOrgResults = ghOrg.entries
+            isComplete = isComplete && ghOrg.isComplete
+        }
+
+        if let serial = romSerial, !serial.isEmpty {
             do {
-                libretroResults = try await libretroFuture
+                geckoResults = try await searchDiscSerialCheats(
+                    romSerial: serial, systemIdentifier: systemIdentifier, forceRefresh: forceRefresh
+                )
             } catch {
-                libretroError = error
-                WLOG("CheatDatabase: libretro online lookup failed: \(error)")
+                isComplete = false
+                WLOG("CheatDatabase: GeckoCodes lookup error for serial '\(serial)': \(error)")
             }
         }
 
-        // Await GH.org result (was already running in parallel above).
-        let ghOrgResults = await ghOrgFuture
-
-        // Merge, deduplicating by normalised cheat code
+        // Merge, deduplicating by cheat code
         var seenCodes = Set<String>()
         var merged: [CheatDatabaseEntry] = []
-
-        for entry in libretroResults {
-            if seenCodes.insert(entry.cheatCode.lowercased()).inserted {
-                merged.append(entry)
-            }
-        }
-        for entry in ghOrgResults {
-            if seenCodes.insert(entry.cheatCode.lowercased()).inserted {
-                merged.append(entry)
-            }
+        for entry in libretroResults + ghOrgResults + geckoResults
+        where seenCodes.insert(entry.cheatCode.lowercased()).inserted {
+            merged.append(entry)
         }
 
-        DLOG("CheatDatabase: searchCheatsOnline — libretro=\(libretroResults.count) ghorg=\(ghOrgResults.count) merged=\(merged.count)")
-        if merged.isEmpty, let libretroError {
-            throw libretroError
-        }
-        return merged
+        DLOG("CheatDatabase: searchCheatsOnline — libretro=\(libretroResults.count) ghorg=\(ghOrgResults.count) gecko=\(geckoResults.count) merged=\(merged.count) complete=\(isComplete)")
+        return OnlineCheatSearchResult(entries: merged, isComplete: isComplete)
     }
 }
 
