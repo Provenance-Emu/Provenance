@@ -225,5 +225,7 @@ asset URL in `CoresRetro/RetroArch/scripts/release-assets.sha256`. Verify the ZI
 against the release's `SHA256SUMS` before deriving the dylib hash. The downloader
 checks these hashes before extraction and before reusing an installed dylib.
 
-fMSX uses separate arm64 device assets for iOS and tvOS. Both are packaged as
-`fmsx.libretro.framework` by the normal RetroArch build phases.
+fMSX uses arm64 device assets and universal arm64/x86_64 simulator assets for
+iOS and tvOS. The downloader selects the simulator archives on simulator SDKs.
+All variants retain the existing `fmsx.libretro.framework` bundle name and
+carry the Mach-O platform of their build SDK.

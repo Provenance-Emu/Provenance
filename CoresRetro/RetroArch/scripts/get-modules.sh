@@ -105,6 +105,13 @@ else
 	CURRENT_PLATFORM="ios"
 fi
 
+CURRENT_DESTINATION="$CURRENT_PLATFORM"
+case "$PLATFORM_NAME" in
+	iphonesimulator|appletvsimulator)
+		CURRENT_DESTINATION="$CURRENT_PLATFORM-simulator"
+		;;
+esac
+
 if [ -n "${CUSTOM_URLS}" ]; then
 	if [ ! -f "${CUSTOM_URLS}" ]; then
 		echo "GetModule: ERROR — --urls file not found: ${CUSTOM_URLS}" >&2
@@ -115,6 +122,10 @@ if [ -n "${CUSTOM_URLS}" ]; then
 	# Sibling of the platform dir, not a child: the shipping extraction runs `find` recursively there.
 	CORES_ARCHIVE_DIR="${CORES_ARCHIVE_DIR}-urls-${CUSTOM_LIST_ID}"
 	echo "GetModule: custom URL list ${CUSTOM_URLS} (state in ${CORES_ARCHIVE_DIR})"
+fi
+
+if [ "$CURRENT_DESTINATION" != "$CURRENT_PLATFORM" ]; then
+	CORES_ARCHIVE_DIR="$CORES_ARCHIVE_DIR-simulator"
 fi
 
 # Detect platform switch: compare current platform to the last-active platform
@@ -128,8 +139,8 @@ ACTIVE_PLATFORM_FILE="${CORES_DIR}/active_platform.txt"
 if [ -f "${ACTIVE_PLATFORM_FILE}" ]; then
 	STORED_PLATFORM=$(cat "${ACTIVE_PLATFORM_FILE}" 2>/dev/null || true)
 fi
-if [ -n "${STORED_PLATFORM}" ] && [ "${CURRENT_PLATFORM}" != "${STORED_PLATFORM}" ]; then
-	echo "GetModule: platform changed (${STORED_PLATFORM} -> ${CURRENT_PLATFORM}), will purge stale dylibs"
+if [ -n "${STORED_PLATFORM}" ] && [ "${CURRENT_DESTINATION}" != "${STORED_PLATFORM}" ]; then
+	echo "GetModule: platform changed (${STORED_PLATFORM} -> ${CURRENT_DESTINATION}), will purge stale dylibs"
 	PLATFORM_CHANGED=1
 fi
 
@@ -203,6 +214,14 @@ if [ ! -d "${CORES_ARCHIVE_DIR}" ]; then
 	mkdir -p "${CORES_ARCHIVE_DIR}"
 fi
 
+# Switch only the published fMSX asset on simulator destinations. The archive
+# still contains the same dylib basename expected by the framework phases.
+if [ "$CURRENT_DESTINATION" != "$CURRENT_PLATFORM" ]; then
+	SIMULATOR_MODULE_LIST="$CORES_ARCHIVE_DIR/urls_simulator.txt"
+	sed -E 's@(https://github.com/Provenance-Emu/fmsx-libretro/releases/download/[^/]+/)(fmsx_libretro_(ios|tvos)\.dylib\.zip)$@\1simulator-\2@' "$EFFECTIVE_MODULE_LIST" > "$SIMULATOR_MODULE_LIST"
+	EFFECTIVE_MODULE_LIST="$SIMULATOR_MODULE_LIST"
+fi
+
 # Fingerprint the URL list (+ pin) so `generate_core_lists.py` / cores.yml regen
 # invalidates the weekly fast-path without deleting modules/ manually.
 MANIFEST_CHANGED=0
@@ -257,7 +276,8 @@ matches_release_hash() {
 for asset in "${LOCKED_ASSETS[@]}"; do
 	read -r archive_sha dylib_sha url <<< "$asset"
 	archive="${url##*/}"
-	if ! matches_release_hash "${CORES_DIR}/${archive%.zip}" "$dylib_sha"; then
+	installed="${archive#simulator-}"
+	if ! matches_release_hash "${CORES_DIR}/${installed%.zip}" "$dylib_sha"; then
 		# A missing or stale dylib must bypass the count-based cache fast path.
 		MANIFEST_CHANGED=1
 		if ! matches_release_hash "${CORES_ARCHIVE_DIR}/$archive" "$archive_sha"; then
@@ -293,6 +313,7 @@ prune_dylibs_not_in_manifest() {
 	while IFS= read -r url || [ -n "$url" ]; do
 		case "$url" in \#*|"") continue ;; esac
 		zip_base=$(basename "$url")
+		zip_base="${zip_base#simulator-}"
 		echo "${zip_base%.zip}"
 	done < "$manifest" | sort -u > "$raw"
 	: > "$expected"
@@ -376,7 +397,7 @@ custom_list_present() {
 	while IFS= read -r url || [ -n "$url" ]; do
 		case "$url" in \#*|"") continue ;; esac
 		total=$((total + 1))
-		base=$(basename "$url"); base="${base%.zip}"; stem="${base%.dylib}"
+		base=$(basename "$url"); base="${base#simulator-}"; base="${base%.zip}"; stem="${base%.dylib}"
 		if [ ! -f "${CORES_DIR}/${base}" ] && [ ! -f "${CORES_DIR}/${stem}_ios.dylib" ] && [ ! -f "${CORES_DIR}/${stem}_tvos.dylib" ]; then
 			missing=$((missing + 1))
 		fi
@@ -600,7 +621,8 @@ fi
 for asset in "${LOCKED_ASSETS[@]}"; do
 	read -r archive_sha dylib_sha url <<< "$asset"
 	archive="${url##*/}"
-	if ! matches_release_hash "${CORES_DIR}/${archive%.zip}" "$dylib_sha"; then
+	installed="${archive#simulator-}"
+	if ! matches_release_hash "${CORES_DIR}/${installed%.zip}" "$dylib_sha"; then
 		echo "GetModule: ERROR — installed dylib checksum mismatch for $url" >&2
 		exit 1
 	fi
@@ -663,7 +685,7 @@ echo "GetModule: Completed — ${VALID_ZIPS} valid zips, ${DYLIB_COUNT} dylibs (
 # Record the active platform so the fast-path check above can skip extraction
 # on subsequent same-platform builds without re-purging or re-extracting.
 mkdir -p "$(dirname "${ACTIVE_PLATFORM_FILE}")"
-echo "${CURRENT_PLATFORM}" > "${ACTIVE_PLATFORM_FILE}"
+echo "${CURRENT_DESTINATION}" > "${ACTIVE_PLATFORM_FILE}"
 
 # Save manifest fingerprint after a full run so regen of urls*.txt invalidates cache.
 if [ -n "${CURRENT_MANIFEST_SHA}" ]; then

@@ -346,6 +346,26 @@ for dylib in $(find "$BASE_DIR"/modules -maxdepth 1 -type f -regex '.*libretro.*
     fwName="${intermediate//_/.}"
     fwDir="${OUTDIR}/${fwName}.framework"
 
+    # fMSX ships a real simulator binary. Keep its platform load commands
+    # intact and reject a stale binary from the other destination.
+    if [ "$fwName" = fmsx.libretro ]; then
+        case "${PLATFORM_NAME:-}" in
+            iphoneos) expected_platform=IOS ;;
+            appletvos) expected_platform=TVOS ;;
+            iphonesimulator) expected_platform=IOSSIMULATOR ;;
+            appletvsimulator) expected_platform=TVOSSIMULATOR ;;
+            *) expected_platform="" ;;
+        esac
+        if [ -n "$expected_platform" ] &&
+            ! vtool -show-build "$dylib" | awk -v expected="$expected_platform" '
+                $1 == "platform" { found++; wrong += ($2 != expected) }
+                END { exit (!found || wrong) }
+            '; then
+            echo "MakeFrameworks: ERROR — fMSX is incompatible with ${PLATFORM_NAME}" >&2
+            exit 1
+        fi
+    fi
+
     # Compute hash of the input dylib to detect changes
     DYLIB_HASH=$(md5 -q "$dylib" 2>/dev/null || md5sum "$dylib" | awk '{print $1}')
     echo "${DYLIB_BASE}:${DYLIB_HASH}" >> "$NEW_CACHE_FILE"
@@ -379,7 +399,7 @@ for dylib in $(find "$BASE_DIR"/modules -maxdepth 1 -type f -regex '.*libretro.*
         continue
     fi
     # Apply packaging metadata to the framework copy so the source hash stays valid.
-    if [ "$MF_PLATFORM_FAMILY" = "iOS" ] || [ "$MF_PLATFORM_FAMILY" = "tvOS" ] ; then
+    if [ "$fwName" != fmsx.libretro ] && { [ "$MF_PLATFORM_FAMILY" = "iOS" ] || [ "$MF_PLATFORM_FAMILY" = "tvOS" ]; }; then
         build_sdk=$(vtool -show-build "$dylib" | grep sdk | awk '{print $2}')
         if ! vtool -set-build-version "${PLATFORM}" "${DEPLOYMENT_TARGET}" "${build_sdk}" -set-build-tool "$PLATFORM" ld 1115.7.3 -set-source-version 0.0 -replace -output "$fwDir/$fwName" "$fwDir/$fwName"; then
             echo "MakeFrameworks: WARNING — vtool failed for ${fwName}; build version metadata may be missing" >&2
