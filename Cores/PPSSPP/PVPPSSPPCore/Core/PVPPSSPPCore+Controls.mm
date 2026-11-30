@@ -259,7 +259,7 @@ extern bool _isInitialized;
 		axisInput.deviceId = DEVICE_ID_PAD_0;
         axisInput.axisId = axis == 0 ? JOYSTICK_AXIS_X : JOYSTICK_AXIS_Y;
 		axisInput.value = value;
-		NativeAxis(axisInput);
+		NativeAxis(&axisInput, 1);
 	}
 }
 
