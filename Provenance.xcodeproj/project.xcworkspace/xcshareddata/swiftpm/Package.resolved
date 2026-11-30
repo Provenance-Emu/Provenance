@@ -265,8 +265,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVWidgets.git",
       "state" : {
-        "revision" : "63f04c9846b9bc8dbb6c5c4bf6c4450e00b64399",
-        "version" : "0.1.0"
+        "revision" : "71200e5de3bb25486a1a34822775af5f2013a348",
+        "version" : "0.1.1"
       }
     },
     {
@@ -353,8 +353,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/SkinKit",
       "state" : {
-        "revision" : "deda1ec2655a1f3f623a76d47de6bd3eb25706dc",
-        "version" : "0.11.0"
+        "revision" : "d22ef51b5c12c265f23683624dbf9360c10d27c4",
+        "version" : "0.12.0"
       }
     },
     {
