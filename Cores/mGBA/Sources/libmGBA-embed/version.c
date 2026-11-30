@@ -8,10 +8,10 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 #include <mgba/core/version.h>
 
-MGBA_EXPORT const char* const gitCommit = "c3c8e5e813f245028de118a56734e1dc0f35ce2a";
-MGBA_EXPORT const char* const gitCommitShort = "c3c8e5e8";
+MGBA_EXPORT const char* const gitCommit = "c4fe856f2b33d116b8f54267359d4c81653759f6";
+MGBA_EXPORT const char* const gitCommitShort = "c4fe856f";
 MGBA_EXPORT const char* const gitBranch = "master";
-MGBA_EXPORT const int gitRevision = 9146;
+MGBA_EXPORT const int gitRevision = 9204;
 MGBA_EXPORT const char* const binaryName = "mgba";
 MGBA_EXPORT const char* const projectName = "mGBA";
-MGBA_EXPORT const char* const projectVersion = "0.11-9146-c3c8e5e8";
+MGBA_EXPORT const char* const projectVersion = "0.11-9204-c4fe856f";
