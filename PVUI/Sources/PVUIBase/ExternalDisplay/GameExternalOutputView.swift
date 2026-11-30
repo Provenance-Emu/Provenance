@@ -14,6 +14,7 @@ import PVLogging
 import PVSettings
 import PVShaders
 import SkinKitBezels
+import SkinKitBezelsUI
 import SkinKitCore
 import SkinKitUI
 
@@ -69,6 +70,9 @@ final class GameExternalOutputView: UIView {
     private let bezelImageView = UIImageView()
     /// The image bezel shown, for its size and where its screen is.
     private var imageBezel: TVBezel.ImageArtwork?
+    /// Where a portrait room goes when it is larger than the view: under a clamshell controller the room is
+    /// drawn for the whole display, so it runs on below the shortened window (and, from a closer seat, above it).
+    private var portraitRoomFrame: CGRect?
     /// The image bezel's screen in this view's coordinates, while one is shown.
     private var bezelScreenFrame: CGRect?
     var hasImageBezel: Bool { bezelScreenFrame != nil }
@@ -105,6 +109,12 @@ final class GameExternalOutputView: UIView {
         fatalError("init(coder:) is not supported")
     }
 
+    override func willMove(toWindow newWindow: UIWindow?) {
+        super.willMove(toWindow: newWindow)
+        // A room carried on under a clamshell controller leaves with the view that shows it.
+        if newWindow == nil { setPortraitRoom(nil, bezel: nil) }
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         guard let metalLayer else { return }
@@ -132,7 +142,7 @@ final class GameExternalOutputView: UIView {
             bezelScreenFrame = nil
             return
         }
-        let frame = RenderGeometry.aspectFit(aspect: art.size, in: bounds)
+        let frame = portraitRoomFrame ?? RenderGeometry.aspectFit(aspect: art.size, in: bounds)
         let scale = frame.width / art.size.width
         bezelImageView.frame = frame
         bezelScreenFrame = CGRect(x: frame.minX + art.screen.minX * scale, y: frame.minY + art.screen.minY * scale,
@@ -211,6 +221,11 @@ final class GameExternalOutputView: UIView {
         let shape = pictureShape
         // The bezel presets place a centred tube only, so a portrait room, whose TV is at the
         // top, is laid over the picture as a plain image: no glass or reflections there.
+        if isBuiltIn, let covered = coveredPortraitLayout(bezel, seat: seat), let room = covered.canvas {
+            showPortraitBezel(bezel, canvas: room, shape: covered.shape, drawableSize: drawableSize, covered: covered,
+                              didChange: didChange)
+            return
+        }
         if isBuiltIn, let portrait = TVBezelPlainArtwork.portraitCanvas(of: bezel, display: drawableSize, seat: seat) {
             showPortraitBezel(bezel, canvas: portrait, shape: shape, drawableSize: drawableSize, didChange: didChange)
             return
@@ -301,6 +316,7 @@ final class GameExternalOutputView: UIView {
             guard let self, self.bezelKey == key else { return }
             self.bezelLoadInFlight = false
             self.clearShaderBezel()
+            self.setPortraitRoom(nil, bezel: bezel)
             self.imageBezel = image == nil ? nil : art
             self.bezelImageView.image = image
             self.setNeedsLayout()
@@ -336,6 +352,7 @@ final class GameExternalOutputView: UIView {
 
     private func clearImageBezel() {
         guard imageBezel != nil || bezelImageView.image != nil else { return }
+        setPortraitRoom(nil, bezel: nil)
         imageBezel = nil
         bezelImageView.image = nil
         layoutImageBezel()
@@ -417,14 +434,19 @@ extension GameExternalOutputView {
 
     /// Lays a built-in TV's portrait room over the picture: its artwork as one image with the
     /// tube left see-through, shown the way an image bezel is. Drawn off the main thread.
+    ///
+    /// - Parameter covered: the layout of a room under a clamshell controller (`coveredPortraitLayout`): its
+    ///   artwork is larger than the view and goes where the layout put it.
     private func showPortraitBezel(_ bezel: TVBezel, canvas: CGSize, shape: TVBezelPictureShape, drawableSize: CGSize,
-                                   didChange: @escaping () -> Void) {
+                                   covered: TVBezelLayout? = nil, didChange: @escaping () -> Void) {
         let maxPixel = max(drawableSize.width, drawableSize.height)
         // No size yet: `layoutSubviews` asks again once the drawable has one.
         guard maxPixel > 0 else { return }
         // The set hangs from the top of the screen: it goes below a notch or Dynamic Island.
-        let topInset = bounds.width > 0 ? safeAreaTopInWindow * canvas.width / bounds.width : 0
+        let topInset = covered?.canvasTopInset ?? (bounds.width > 0 ? safeAreaTopInWindow * canvas.width / bounds.width : 0)
+        let roomFrame = covered?.artworkFrame
         let key = "\(bezel.id)|portrait|\(Int(maxPixel))|\(Int(canvas.width))x\(Int(canvas.height))|\(shape.rawValue)|\(Int(topInset))"
+            + (roomFrame.map { "|\(Int($0.minY))+\(Int($0.height))" } ?? "")
         guard key != bezelKey else { return }
         bezelKey = key
         bezelLoad?.cancel()
@@ -440,6 +462,7 @@ extension GameExternalOutputView {
             self.bezelLoadInFlight = false
             self.clearShaderBezel()
             // The canvas has the display's proportions, so the artwork fits it whole and the tube is its screen.
+            self.setPortraitRoom(drawn == nil ? nil : covered, bezel: bezel)
             self.imageBezel = drawn.map { TVBezel.ImageArtwork(fileURL: URL(fileURLWithPath: bezel.artwork), size: canvas, screen: $0.tube) }
             self.bezelImageView.image = drawn?.image
             self.setNeedsLayout()
@@ -451,6 +474,39 @@ extension GameExternalOutputView {
             }
             didChange()
         }
+    }
+
+    /// The layout of `bezel`'s portrait room while a clamshell controller covers the bottom of the phone and
+    /// this view is the whole (shortened) window: the room is drawn for the whole display, so the seat still
+    /// sets the tube's size and the room runs on under the window. `nil` otherwise.
+    private func coveredPortraitLayout(_ bezel: TVBezel, seat: TVBezelSeat) -> TVBezelLayout? {
+        #if os(iOS)
+        guard let window, window.windowScene?.session.role == .windowApplication, bounds.width > 0 else { return nil }
+        let obscured = ControllerClearance.shared.coveredHeight
+        let inWindow = convert(bounds, to: window)
+        guard obscured > 0, abs(inWindow.minX) < 1, abs(inWindow.minY) < 1,
+              abs(inWindow.maxX - window.bounds.maxX) < 1, abs(inWindow.maxY - window.bounds.maxY) < 1 else { return nil }
+        let aspect = pictureShape == .wide ? CGSize(width: 16, height: 9) : CGSize(width: 4, height: 3)
+        guard let layout = TVBezelLayout(bezel: bezel, container: bounds.size, pictureAspect: aspect, seat: seat,
+                                         safeAreaTop: safeAreaTopInWindow, bottomObscured: obscured),
+              layout.artworkOverflow > 0 else { return nil }
+        return layout
+        #else
+        return nil
+        #endif
+    }
+
+    /// Remembers where a covered room goes and has `ControllerClearance` carry it on under the window, where
+    /// the screen still shows round the pad; `nil` puts both back.
+    private func setPortraitRoom(_ layout: TVBezelLayout?, bezel: TVBezel?) {
+        portraitRoomFrame = layout?.artworkFrame
+        #if os(iOS)
+        if let layout, let bezel {
+            ControllerClearance.shared.showArtwork(bezel: bezel, layout: layout, owner: ObjectIdentifier(self))
+        } else {
+            ControllerClearance.shared.hideArtwork(owner: ObjectIdentifier(self))
+        }
+        #endif
     }
 
     /// How much of this view's top the window's safe area covers, in points. The view's own
