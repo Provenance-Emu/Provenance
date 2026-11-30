@@ -184,6 +184,7 @@ let fceuxCoreSources: [String] = [
     "fceux/src/drivers/common/hq2x.cpp",
     "fceux/src/drivers/common/hq3x.cpp",
     "fceux/src/drivers/common/nes_ntsc.c",
+    "fceux/src/drivers/common/os_utils.cpp",
     "fceux/src/drivers/common/scale2x.cpp",
     "fceux/src/drivers/common/scale3x.cpp",
     "fceux/src/drivers/common/scalebit.cpp",
@@ -221,6 +222,7 @@ let fceuxCoreSources: [String] = [
     "fceux/src/utils/unzip.cpp",
     "fceux/src/utils/xstring.cpp",
     "fceux/src/asm.cpp",
+    "fceux/src/boardctl.cpp",
     "fceux/src/cart.cpp",
     "fceux/src/cheat.cpp",
     "fceux/src/conddebug.cpp",
@@ -378,7 +380,8 @@ let package = Package(
             ],
             cxxSettings: cxxSettings(root: "fceux") + [
                 .headerSearchPath("PVFCEU/Shims"),
-                .unsafeFlags(["-w", "-Wno-write-strings"]),
+                // Driver declarations for fceu.cpp; see PVFCEU/Shims/PVFCEUDriver.h.
+                .unsafeFlags(["-w", "-Wno-write-strings", "-include", "PVFCEUDriver.h"]),
             ]
         ),
     ],
