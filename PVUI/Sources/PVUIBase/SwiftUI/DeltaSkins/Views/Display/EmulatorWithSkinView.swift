@@ -12,6 +12,7 @@ import Defaults
 import PVSettings
 import PVPrimitives
 import PVTouchOverlay
+import SkinKit2Render
 import SkinKitCore
 import SkinKitManager
 import SkinKitUI
@@ -290,34 +291,19 @@ struct EmulatorWithSkinView: View {
             // Pause menu "Edit Layout" / three-finger hold. The programmatic overlay answers the
             // same request when it is the one on screen, so act only for a fitting packaged skin.
             .onReceive(NotificationCenter.default.publisher(for: .overlayEditLayoutRequested)) { _ in
-                guard editableSkin != nil else { return }
-                isEditMode = true
+                guard let skin = editableSkin else { return }
+                if canEditControls(of: skin) {
+                    isEditMode = true
+                } else {
+                    showsSkinOptions = true
+                }
             }
             .onReceive(NotificationCenter.default.publisher(for: .packagedSkinOptionsRequested, object: coreInstance)) { _ in
                 guard editableSkin != nil else { return }
                 showsSkinOptions = true
             }
             .sheet(isPresented: $showsSkinOptions) {
-                if let skin = editableSkin {
-                    NavigationStack {
-                        DeltaSkinOptionsView(
-                            skin: skin,
-                            traits: createSkinTraits(),
-                            gameId: gameId,
-                            gameTitle: gameTitle,
-                            layoutEdits: layoutEdits,
-                            onEditControls: {
-                                isEditMode = true
-                                showsSkinOptions = false
-                            }
-                        )
-                        .toolbar {
-                            ToolbarItem(placement: .confirmationAction) {
-                                Button("Done") { showsSkinOptions = false }
-                            }
-                        }
-                    }
-                }
+                skinOptionsSheet
             }
             // The sheet hands its pause directly to the on-screen editor.
             .onChange(of: isConfiguringSkin) { _, editing in
@@ -372,6 +358,37 @@ struct EmulatorWithSkinView: View {
         guard !skinLoader.isLoading, let skin = skinLoader.selectedSkin,
               skin.supports(createSkinTraits()) else { return nil }
         return skin
+    }
+
+    /// Native format 2 layouts render their own controls, while the classic editor moves mapped buttons.
+    private func canEditControls(of skin: any DeltaSkinRenderable) -> Bool {
+        let traits = createSkinTraits()
+        return Skin2SourceInfo(infoJSON: skin.jsonRepresentation)?.isRenderable != true
+            && skin.mappingSize(for: traits) != nil && skin.buttons(for: traits)?.isEmpty == false
+    }
+
+    @ViewBuilder
+    private var skinOptionsSheet: some View {
+        if let skin = editableSkin {
+            NavigationStack {
+                DeltaSkinOptionsView(
+                    skin: skin,
+                    traits: createSkinTraits(),
+                    gameId: gameId,
+                    gameTitle: gameTitle,
+                    layoutEdits: layoutEdits,
+                    onEditControls: canEditControls(of: skin) ? {
+                        isEditMode = true
+                        showsSkinOptions = false
+                    } : nil
+                )
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { showsSkinOptions = false }
+                    }
+                }
+            }
+        }
     }
 
     private func postLayoutEditing(_ editing: Bool) {

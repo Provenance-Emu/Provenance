@@ -137,6 +137,7 @@ let package = Package(
                 .product(name: "PVSystems", package: "PVSystems"),
                 .product(name: "GamepadKit", package: "GamepadKit"),
                 .product(name: "PVLookup", package: "PVLookup"),
+                .product(name: "SkinKit2Render", package: "SkinKit"),
                 .product(name: "SkinKitCore", package: "SkinKit"),
                 // LogFileRouter and RetroLogViewModel zip log files; the same prebuilt copy SkinKit links.
                 .product(name: "ZIPFoundation", package: "PVDependencies"),
