@@ -16,6 +16,9 @@ public extension Notification.Name {
     /// only the one on screen acts (see `LayoutEditorKind`).
     static let overlayEditLayoutRequested = Notification.Name("PVOverlayEditLayoutRequested")
 
+    /// Open options on the packaged skin mounted for the core in `object`.
+    static let packagedSkinOptionsRequested = Notification.Name("PVPackagedSkinOptionsRequested")
+
     /// The overlay's game-screen frames changed (see `OverlayNotificationPayload.frames(from:)`):
     /// one frame, two for DS (top screen first), or none when the overlay goes away. A
     /// non-empty payload therefore also means "the overlay is mounted".

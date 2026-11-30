@@ -30,10 +30,15 @@ extension PVEmulatorViewController {
     /// Pause menu "Edit Layout": closes the menu, then asks the mounted controls (overlay or
     /// DeltaSkin) for their editor once the menu has resumed the core, so the editor's own
     /// pause takes over (and is released when it closes) instead of the game resuming under it.
-    func openLayoutEditor() {
+    func openLayoutEditor(showSkinOptions: Bool = false) {
         dismissNav(resumeEmulation: true) { [weak self] in
-            self?.restoreIndicatorOverlay()
-            NotificationCenter.default.post(name: .overlayEditLayoutRequested, object: nil)
+            guard let self else { return }
+            restoreIndicatorOverlay()
+            if showSkinOptions {
+                NotificationCenter.default.post(name: .packagedSkinOptionsRequested, object: core)
+            } else {
+                NotificationCenter.default.post(name: .overlayEditLayoutRequested, object: nil)
+            }
         }
     }
 

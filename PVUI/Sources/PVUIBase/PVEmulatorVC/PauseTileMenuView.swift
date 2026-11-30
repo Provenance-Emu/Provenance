@@ -798,6 +798,8 @@ struct PauseTileMenuView: View {
         #if !os(tvOS)
         case PauseTileMenuViewModel.controllerLayoutTileID:
             controllerLayoutContext = makeControllerLayoutContext()
+        case PauseTileMenuViewModel.skinOptionsTileID:
+            emulatorVC.openLayoutEditor(showSkinOptions: true)
         case PauseTileMenuViewModel.editOverlayLayoutTileID:
             emulatorVC.openLayoutEditor()
         #endif

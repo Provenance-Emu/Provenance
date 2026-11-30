@@ -12,6 +12,7 @@ import Defaults
 import PVSettings
 import PVPrimitives
 import PVTouchOverlay
+import SkinKit2Render
 import SkinKitCore
 import SkinKitManager
 import SkinKitUI
@@ -59,8 +60,12 @@ struct EmulatorWithSkinView: View {
     // Layout edit mode — when true, each button shows a drag handle for repositioning
     @State private var isEditMode = false
 
-    // Shared button offsets manager
-    @ObservedObject private var buttonOffsets = DeltaSkinButtonOffsets.shared
+    @State private var showsSkinOptions = false
+    @State private var layoutEdits = DeltaSkinLayoutEdits(
+        storage: DeltaSkinStorage(directory: DeltaSkinManager.shared.configuration.skinsDirectory)
+    )
+
+    private var isConfiguringSkin: Bool { isEditMode || showsSkinOptions }
 
     // Add this to the struct to track rotation changes
     @State private var rotationCount: Int = 0
@@ -174,30 +179,6 @@ struct EmulatorWithSkinView: View {
                     debugOverlayView
                 }
 
-                // Done / Reset controls, only while the layout editor is open. Nothing is shown
-                // during play: the editor opens from the pause menu ("Edit Layout") or the view
-                // controller's three-finger hold. iOS only; tvOS lacks DragGesture.
-                #if !os(tvOS)
-                if isEditMode, let activeSkin = editableSkin {
-                    VStack {
-                        HStack {
-                            Spacer()
-                            DeltaSkinEditModeToolbar(
-                                isEditMode: $isEditMode,
-                                skinIdentifier: activeSkin.identifier,
-                                buttonOffsets: buttonOffsets,
-                                hasCustomOffsets: buttonOffsets.hasCustomOffsets(
-                                    for: activeSkin.identifier
-                                )
-                            )
-                            .padding(.top, geometry.safeAreaInsets.top + 12)
-                            .padding(.trailing, 12)
-                        }
-                        Spacer()
-                    }
-                }
-                #endif
-
                 #if DEBUG
                 // Keep developer controls out of native screenshot captures.
                 if !LaunchArgument.screenshotMode.isEnabled {
@@ -302,8 +283,9 @@ struct EmulatorWithSkinView: View {
                 skinChangeObserver = nil
                 filterChangeObserver = nil
                 // Release the editor's pause if the skin goes away mid-edit.
-                if isEditMode {
+                if isConfiguringSkin {
                     isEditMode = false
+                    showsSkinOptions = false
                     postLayoutEditing(false)
                 }
             }
@@ -311,16 +293,30 @@ struct EmulatorWithSkinView: View {
             // Pause menu "Edit Layout" / three-finger hold. The programmatic overlay answers the
             // same request when it is the one on screen, so act only for a fitting packaged skin.
             .onReceive(NotificationCenter.default.publisher(for: .overlayEditLayoutRequested)) { _ in
-                guard editableSkin != nil else { return }
-                isEditMode = true
+                guard let skin = editableSkin else { return }
+                if canEditControls(of: skin) {
+                    isEditMode = true
+                } else {
+                    showsSkinOptions = true
+                }
             }
-            // The view controller pauses the core while the editor is open.
-            .onChange(of: isEditMode) { _, editing in
+            .onReceive(NotificationCenter.default.publisher(for: .packagedSkinOptionsRequested, object: coreInstance)) { _ in
+                guard editableSkin != nil else { return }
+                showsSkinOptions = true
+            }
+            .sheet(isPresented: $showsSkinOptions) {
+                skinOptionsSheet
+            }
+            // The sheet hands its pause directly to the on-screen editor.
+            .onChange(of: isConfiguringSkin) { _, editing in
                 postLayoutEditing(editing)
             }
             // The fallback overlay replaced the skin (rotation to an unsupported orientation).
             .onChange(of: editableSkin?.identifier) { _, identifier in
-                if identifier == nil, isEditMode { isEditMode = false }
+                if identifier == nil {
+                    showsSkinOptions = false
+                    isEditMode = false
+                }
             }
             #endif
             .onChange(of: selectedFilterName) { _ in
@@ -360,10 +356,41 @@ struct EmulatorWithSkinView: View {
 
     /// The packaged skin on screen when it can be edited: selected, loaded, and fitting the
     /// current orientation (otherwise the fallback overlay is showing instead).
-    private var editableSkin: (any DeltaSkinProtocol)? {
+    private var editableSkin: (any DeltaSkinRenderable)? {
         guard !skinLoader.isLoading, let skin = skinLoader.selectedSkin,
               skin.supports(createSkinTraits()) else { return nil }
         return skin
+    }
+
+    /// Native format 2 layouts render their own controls, while the classic editor moves mapped buttons.
+    private func canEditControls(of skin: any DeltaSkinRenderable) -> Bool {
+        let traits = createSkinTraits()
+        return Skin2SourceInfo(infoJSON: skin.jsonRepresentation)?.isRenderable != true
+            && skin.mappingSize(for: traits) != nil && skin.buttons(for: traits)?.isEmpty == false
+    }
+
+    @ViewBuilder
+    private var skinOptionsSheet: some View {
+        if let skin = editableSkin {
+            NavigationStack {
+                DeltaSkinOptionsView(
+                    skin: skin,
+                    traits: createSkinTraits(),
+                    gameId: gameId,
+                    gameTitle: gameTitle,
+                    layoutEdits: layoutEdits,
+                    onEditControls: canEditControls(of: skin) ? {
+                        isEditMode = true
+                        showsSkinOptions = false
+                    } : nil
+                )
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { showsSkinOptions = false }
+                    }
+                }
+            }
+        }
     }
 
     private func postLayoutEditing(_ editing: Bool) {
@@ -494,7 +521,7 @@ struct EmulatorWithSkinView: View {
                 coreInstance.viewportLayoutDelegate?.viewportFrameDidUpdate(frame)
             },
             isEditMode: $isEditMode,
-            buttonOffsets: buttonOffsets
+            layoutEdits: layoutEdits
         )
         .environmentObject(inputHandler)
         .deltaSkinInputHandler(inputHandler)
