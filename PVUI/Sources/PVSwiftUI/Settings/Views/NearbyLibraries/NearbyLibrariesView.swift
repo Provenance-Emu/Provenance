@@ -339,7 +339,7 @@ private struct AddContentServerView: View {
     private var url: URL? { try? ECSConnection.origin(for: address) }
 
     private var canAdd: Bool {
-        url != nil && (useToken ? !accessToken.isEmpty : username.isEmpty == password.isEmpty)
+        url != nil && (useToken || username.isEmpty == password.isEmpty)
     }
 
     var body: some View {
@@ -357,7 +357,7 @@ private struct AddContentServerView: View {
                     NearbySwitchRow(title: "Use access token", cursorID: NearbyCursor.useToken, isOn: $useToken)
                     if useToken {
                         NearbyTextFieldRow(
-                            placeholder: "Read access token", text: $accessToken,
+                            placeholder: "Read access token (optional)", text: $accessToken,
                             cursorID: NearbyCursor.token, isSecure: true, editing: $editingField
                         )
                     } else {
@@ -384,7 +384,7 @@ private struct AddContentServerView: View {
                     if url?.scheme == "http" {
                         NearbySwitchRow(title: "Allow pairing over local HTTP", cursorID: NearbyCursor.allowPairingHTTP, isOn: $allowPairingHTTP)
                     }
-                    Button("Request Access", action: requestAccess)
+                    Button("Pair with PIN", action: requestAccess)
                         .buttonStyle(NearbyChipButtonStyle(cursorID: NearbyCursor.requestAccess))
                         .disabled(url == nil)
                     if let pairingError { NearbyNote(text: pairingError) }
@@ -418,7 +418,13 @@ private struct AddContentServerView: View {
             }
         }
         #endif
-        .onChange(of: address) { allowPairingHTTP = false; pairingError = nil }
+        .onChange(of: address) {
+            allowPairingHTTP = false
+            pairingError = nil
+            username = ""
+            password = ""
+            accessToken = ""
+        }
         .nearbyControllerCursor(
             NearbyCursor.addServer(usesToken: useToken, showsHTTPConsent: url?.scheme == "http"),
             cursor: $cursorID,
@@ -445,7 +451,8 @@ private struct AddContentServerView: View {
 
     private func add() {
         guard let url else { return }
-        onAdd(url, useToken ? "" : username, useToken ? "" : password, useToken ? accessToken : nil)
+        let token = accessToken.trimmingCharacters(in: .whitespacesAndNewlines)
+        onAdd(url, useToken ? "" : username, useToken ? "" : password, useToken && !token.isEmpty ? token : nil)
         dismiss()
     }
 
