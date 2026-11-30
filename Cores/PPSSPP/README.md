@@ -9,9 +9,8 @@ replacements, the Objective-C++ bridge and the Swift wrapper. `Package.swift`
 records explicit source membership and per-library definitions. The tracked
 configuration headers under `cmake/` are source inputs; no generated Xcode project
 or CMake cache is consulted during the build. Keep source membership and these
-configuration inputs aligned when updating the upstream submodule. Local translation
-units under `SwiftPM/Native` guard the x86 thunk on ARM and isolate PPSSPP's
-incremental MD5 function from RetroAchievements' different context layout.
+configuration inputs aligned when updating the upstream submodule. The translation unit under
+`SwiftPM/Native` guards the x86 thunk on ARM. Upstream prefixes its MD5 functions.
 
 Core.plist belongs to the Swift resource bundle. `cmake/assets` belongs to the
 bridge resource bundle and preserves its font, flash0 and shader directories.
@@ -37,3 +36,21 @@ under `libretro_ppsspp/ffmpeg`; no codecs with additional licensing options are 
 
 Validate the slice metadata and legacy API linkage with
 `python3 -m unittest Scripts.cores.tests.test_ppsspp_ffmpeg`.
+
+## Engine binary releases
+
+The default build uses source. To build the static native engine for arm64 iOS,
+tvOS and both simulators, run `Scripts/cores/build_ppsspp_engine.sh`. It writes
+`build/ppsspp-engine/PPSSPPEngine.xcframework.zip` and prints its SwiftPM checksum.
+The release workflow attaches that archive and a SHA-256 file to a
+`ppsspp-engine-*` tag on the frontend repository. The tag pins the package's
+source membership and local patches as well as the fork revision.
+
+For the v1.16.6 integration, install the matching `ppsspp-engine-1.16.6-pv1`
+archive by verifying the release checksum and extracting the bundle under
+`SwiftPM/Artifacts/1.16.6-pv1/` in this package. SwiftPM then links the
+prebuilt engine. The bridge, wrapper, resources, shared rcheevos client,
+FFmpeg and MoltenVK retain their normal package ownership. The bridge needs
+the matching engine headers in either mode.
+
+See [PATCHES.md](PATCHES.md) for the fork history and the release-port procedure.

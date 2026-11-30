@@ -19,7 +19,7 @@ public enum CorePlist {
   public static let pvPrincipleClass: String = "PVPPSSPP.PVPPSSPPCore"
   public static let pvProjectName: String = "PPSSPP"
   public static let pvProjectURL: String = "https://github.com/hrydgard/ppsspp.git"
-  public static let pvProjectVersion: String = "v1.13.2-2467"
+  public static let pvProjectVersion: String = "v1.16.6"
   public static let pvSupportedSystems: [String] = ["com.provenance.psp"]
 
   #if canImport(PVCoreBridge)

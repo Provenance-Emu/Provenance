@@ -282,6 +282,8 @@
 
 	// Internal Options
 	g_Config.bEnableCheats = true;
+    // Provenance manages achievements through its shared client.
+    g_Config.bAchievementsEnable = false;
 	g_Config.bEnableNetworkChat = false;
 	g_Config.bDiscordPresence = false;
 	g_Config.bHideSlowWarnings = true;

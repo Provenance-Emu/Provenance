@@ -1,0 +1,46 @@
+name: Release native PPSSPP engine
+on:
+  push:
+    branches: ['develop', 'codex/**']
+    tags: ['ppsspp-engine-*']
+    paths:
+      - 'Cores/PPSSPP/**'
+      - 'PVRcheevos/rcheevos'
+      - 'Scripts/cores/build_ppsspp_engine.sh'
+      - '.github/workflows/ppsspp-engine-release.yml'
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare pinned engine sources
+        run: |
+          git submodule update --init Cores/PPSSPP/libretro_ppsspp PVRcheevos/rcheevos
+          git -C Cores/PPSSPP/libretro_ppsspp submodule update --init --recursive --depth 1 -- ext libretro/libretro-common
+      - name: Build device and simulator XCFramework
+        run: Scripts/cores/build_ppsspp_engine.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PPSSPPEngine
+          path: build/ppsspp-engine/PPSSPPEngine.xcframework.zip
+          if-no-files-found: error
+  publish:
+    if: startsWith(github.ref, 'refs/tags/ppsspp-engine-')
+    needs: release
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: PPSSPPEngine
+      - name: Publish the archive and SwiftPM checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          archive=PPSSPPEngine.xcframework.zip
+          sha256sum "$archive" > "$archive.sha256"
+          gh release create "$GITHUB_REF_NAME" "$archive" "$archive.sha256" --verify-tag --latest=false --title "$GITHUB_REF_NAME" --notes "Engine $(git rev-parse HEAD:Cores/PPSSPP/libretro_ppsspp)"
