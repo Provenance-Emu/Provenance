@@ -235,6 +235,10 @@ extension PVEmulatorViewController {
             }
         }
 
+        let isHardcoreActive: () -> Bool = { [weak self] in
+            (self?.core as? CoreRetroAchievements)?.hardcoreMode ?? false
+        }
+
         #if os(tvOS)
         let cheatsVC = TVOSCheatsHostingController(
             cheats: cheats, coreID: coreID, cheatTypes: cheatTypes,
@@ -242,6 +246,7 @@ extension PVEmulatorViewController {
             gameSystemIdentifier: systemName, romSerial: romSerial,
             onSaveCheat: onSaveCheat,
             onUpdateCheat: onUpdateCheat,
+            isHardcoreActive: isHardcoreActive,
             onDone: { [weak self] in
                 guard let self else { return }
                 self.enableControllerInput(false)
@@ -259,6 +264,7 @@ extension PVEmulatorViewController {
             gameSystemIdentifier: systemName, romSerial: romSerial,
             onSaveCheat: onSaveCheat,
             onUpdateCheat: onUpdateCheat,
+            isHardcoreActive: isHardcoreActive,
             onDone: { [weak self] in
                 self?.enableControllerInput(false)
             }

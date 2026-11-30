@@ -42,6 +42,11 @@ final class CheatCatalogSessionCache {
 
     func online(for key: String) -> [CheatDatabaseEntry]? { entries[key] }
 
+    func invalidate(_ key: String) {
+        entries.removeValue(forKey: key)
+        order.removeAll { $0 == key }
+    }
+
     func store(_ online: [CheatDatabaseEntry], for key: String) {
         order.removeAll { $0 == key }
         order.append(key)
@@ -61,28 +66,36 @@ final class CheatCatalogLoader {
         case idle
         case loading
         case loaded
-        /// The online sources could not be reached. The list still shows the
-        /// saved and bundled cheats, and the cheats fetched earlier if any.
+        /// Some online sources answered and some could not be reached. What
+        /// was found is shown; it is not remembered as the full answer.
+        case incomplete
+        /// No online source could be reached. The list still shows the saved
+        /// and bundled cheats, and the cheats fetched earlier if any.
         case failed
     }
 
     typealias BundledSearch = @Sendable (CheatCatalogQuery) async throws -> [CheatDatabaseEntry]
     /// The flag is true for a refresh the user asked for, which skips the caches.
-    typealias OnlineSearch = @Sendable (CheatCatalogQuery, Bool) async throws -> [CheatDatabaseEntry]
+    typealias OnlineSearch = @Sendable (CheatCatalogQuery, Bool) async -> OnlineCheatSearchResult
 
-    private(set) var bundled: [CheatDatabaseEntry] = []
-    private(set) var online: [CheatDatabaseEntry] = []
+    /// The cheats on offer, bundled first, without duplicates. Rebuilt when a
+    /// lookup finishes, so that drawing the list does not normalize every code again.
+    private(set) var offered: [CheatCatalogItem] = []
     private(set) var isLoadingBundled = false
     private(set) var onlineState: OnlineState = .idle
 
-    /// True while either lookup runs.
-    var isLoading: Bool { isLoadingBundled || onlineState == .loading }
+    /// True from creation until both lookups have finished, and during a refresh.
+    var isLoading: Bool { !hasStarted || isLoadingBundled || onlineState == .loading }
 
     private let query: CheatCatalogQuery
     private let cache: CheatCatalogSessionCache
     private let searchBundled: BundledSearch
     private let searchOnline: OnlineSearch
-    private var hasLoaded = false
+    private var bundled: [CheatDatabaseEntry] = []
+    private var online: [CheatDatabaseEntry] = []
+    private var hasStarted = false
+    /// The online lookup in flight; a refresh asked for meanwhile runs after it.
+    private var onlineTask: Task<Void, Never>?
 
     init(
         query: CheatCatalogQuery,
@@ -97,13 +110,14 @@ final class CheatCatalogLoader {
         if let key = query.cacheKey, let cached = cache.online(for: key) {
             online = cached
             onlineState = .loaded
+            rebuildOffered()
         }
     }
 
     /// Loads both sources the first time the menu appears. Later calls do nothing.
     func loadIfNeeded() async {
-        guard !hasLoaded else { return }
-        hasLoaded = true
+        guard !hasStarted else { return }
+        hasStarted = true
         async let bundledDone: Void = loadBundled()
         // Cheats remembered from earlier this session are already showing.
         if onlineState != .loaded {
@@ -113,11 +127,12 @@ final class CheatCatalogLoader {
     }
 
     /// Fetches the online cheats again, past every cache. The user's refresh.
+    /// Asked for while a lookup runs, it starts when that lookup ends.
     func refresh() async {
-        hasLoaded = true
+        hasStarted = true
         async let bundledDone: Void = loadBundled()
-        async let onlineDone: Void = loadOnline(forceRefresh: true)
-        _ = await (bundledDone, onlineDone)
+        await loadOnline(forceRefresh: true)
+        await bundledDone
     }
 
     private func loadBundled() async {
@@ -126,35 +141,58 @@ final class CheatCatalogLoader {
         defer { isLoadingBundled = false }
         do {
             bundled = try await searchBundled(query)
+            rebuildOffered()
         } catch {
             WLOG("CheatCatalogLoader: bundled cheat search failed: \(error)")
         }
     }
 
     private func loadOnline(forceRefresh: Bool) async {
-        guard onlineState != .loading else { return }
+        while let inFlight = onlineTask {
+            await inFlight.value
+            if !forceRefresh { return }
+        }
+        let task = Task { [weak self] in
+            guard let self else { return }
+            await self.runOnlineSearch(forceRefresh: forceRefresh)
+            self.onlineTask = nil
+        }
+        onlineTask = task
+        await task.value
+    }
+
+    private func runOnlineSearch(forceRefresh: Bool) async {
         onlineState = .loading
-        do {
-            let found = try await searchOnline(query, forceRefresh)
-            online = found
+        let result = await searchOnline(query, forceRefresh)
+        if !result.isComplete, let key = query.cacheKey { cache.invalidate(key) }
+        if result.isComplete {
+            online = result.entries
             onlineState = .loaded
             if let key = query.cacheKey {
-                cache.store(found, for: key)
+                cache.store(result.entries, for: key)
             }
-        } catch {
+        } else if result.entries.isEmpty {
             // Quiet by design: no network is an ordinary state for this menu.
             // Whatever was fetched before stays on screen.
-            ILOG("CheatCatalogLoader: online cheat lookup failed: \(error.localizedDescription)")
+            ILOG("CheatCatalogLoader: no online cheat source could be reached")
             onlineState = .failed
+        } else {
+            // Not cached: the next time the menu opens the sources are asked again.
+            online = result.entries + online
+            onlineState = .incomplete
         }
+        rebuildOffered()
+    }
+
+    private func rebuildOffered() {
+        offered = CheatCatalog.offered(bundled: bundled, online: online)
     }
 }
 
 // MARK: - Sources
 
 extension CheatCatalogLoader {
-    /// The bundled databases only. The serial is left out so that this never
-    /// waits on the network; `defaultOnlineSearch` uses it.
+    /// The bundled databases only, so this never waits on the network.
     nonisolated static let defaultBundledSearch: BundledSearch = { query in
         try await CheatDatabase.shared.searchAllCheats(
             byMD5: query.gameMD5,
@@ -166,34 +204,11 @@ extension CheatCatalogLoader {
     /// The libretro cheat repository, GameHacking.org and, for GameCube and
     /// Wii discs, the Gecko code server.
     nonisolated static let defaultOnlineSearch: OnlineSearch = { query, forceRefresh in
-        var found: [CheatDatabaseEntry] = []
-        var failure: Error?
-
-        if let title = query.gameTitle, !title.isEmpty {
-            do {
-                found = try await CheatDatabase.shared.searchCheatsOnline(
-                    title: title,
-                    systemIdentifier: query.systemName,
-                    forceRefresh: forceRefresh
-                )
-            } catch {
-                failure = error
-            }
-        }
-
-        if let serial = query.romSerial, !serial.isEmpty {
-            do {
-                found.append(contentsOf: try await CheatDatabase.shared.searchDiscSerialCheats(
-                    romSerial: serial,
-                    systemIdentifier: query.systemName,
-                    forceRefresh: forceRefresh
-                ))
-            } catch {
-                failure = failure ?? error
-            }
-        }
-
-        if found.isEmpty, let failure { throw failure }
-        return found
+        await CheatDatabase.shared.searchCheatsOnline(
+            title: query.gameTitle,
+            systemIdentifier: query.systemName,
+            romSerial: query.romSerial,
+            forceRefresh: forceRefresh
+        )
     }
 }

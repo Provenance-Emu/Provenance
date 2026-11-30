@@ -118,24 +118,17 @@ enum CheatCatalog {
         bundled: [CheatDatabaseEntry],
         online: [CheatDatabaseEntry]
     ) -> [CheatCatalogItem] {
+        merge(saved: saved, offered: offered(bundled: bundled, online: online))
+    }
+
+    /// The cheats on offer: the bundled database's, then the online ones,
+    /// without entries that repeat an earlier code or have none.
+    ///
+    /// This normalizes every code, so it is done once per lookup (by the
+    /// loader), not each time the list is drawn.
+    static func offered(bundled: [CheatDatabaseEntry], online: [CheatDatabaseEntry]) -> [CheatCatalogItem] {
         var items: [CheatCatalogItem] = []
         var seen = Set<String>()
-
-        for cheat in saved {
-            let key = CheatCodeNormalizer.normalize(cheat.code)
-            seen.insert(key)
-            items.append(CheatCatalogItem(
-                id: "saved:\(cheat.id)",
-                name: cheat.name.isEmpty ? untitledName : cheat.name,
-                code: cheat.code,
-                codeType: cheat.codeType,
-                detail: cheat.codeType.isEmpty ? nil : cheat.codeType,
-                source: .saved,
-                isEnabled: cheat.isEnabled,
-                savedID: cheat.id,
-                key: key
-            ))
-        }
 
         func add(_ entries: [CheatDatabaseEntry], source: CheatCatalogItem.Source) {
             for entry in entries {
@@ -148,8 +141,7 @@ enum CheatCatalog {
                     code: entry.cheatCode,
                     codeType: codeType(for: entry),
                     detail: detail(for: entry),
-                    // An entry says itself whether it came from the network: the
-                    // GameCube and Wii code lookup answers with the bundled search.
+                    // An entry says itself whether it came from the network.
                     source: entry.isOnlineResult ? .online : source,
                     isEnabled: false,
                     savedID: nil,
@@ -159,6 +151,30 @@ enum CheatCatalog {
         }
         add(bundled, source: .bundled)
         add(online, source: .online)
+        return items
+    }
+
+    /// The saved cheats, in the order given, followed by the offered cheats
+    /// whose code no saved cheat has.
+    static func merge(saved: [SavedCheatSnapshot], offered: [CheatCatalogItem]) -> [CheatCatalogItem] {
+        var items: [CheatCatalogItem] = []
+        var savedKeys = Set<String>()
+        for cheat in saved {
+            let key = CheatCodeNormalizer.normalize(cheat.code)
+            savedKeys.insert(key)
+            items.append(CheatCatalogItem(
+                id: "saved:\(cheat.id)",
+                name: cheat.name.isEmpty ? untitledName : cheat.name,
+                code: cheat.code,
+                codeType: cheat.codeType,
+                detail: cheat.codeType.isEmpty ? nil : cheat.codeType,
+                source: .saved,
+                isEnabled: cheat.isEnabled,
+                savedID: cheat.id,
+                key: key
+            ))
+        }
+        items.append(contentsOf: offered.filter { !savedKeys.contains($0.key) })
         return items
     }
 
