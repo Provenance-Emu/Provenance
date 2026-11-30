@@ -1,5 +1,5 @@
 mupen64plus-core 2.6.0+ (0x020600) - submodule Provenance-Emu/mupen64plus-core@Provenance-master
-  Base: mupen64plus/mupen64plus-core b20b27ebf9
+  Base: mupen64plus/mupen64plus-core daae68e2cc
   Provenance patches: compile out new_vi() under IN_OPENEMU (frontend supplies its own)
 
 GLideN64 v2.0.0 (0x020000) - vendored from Provenance-Emu/GLideN64@provenance (2018 base cbf5821f8e)
@@ -7,13 +7,13 @@ GLideN64 v2.0.0 (0x020000) - vendored from Provenance-Emu/GLideN64@provenance (2
   iOS patches: iOS framebuffer binder, OS_IOS NPOT texture clamp, CommonPluginAPI int return type
 
 mupen64plus-rsp-hle - submodule Provenance-Emu/mupen64plus-rsp-hle@Provenance-master
-  Base: mupen64plus/mupen64plus-rsp-hle 8a7a472a71; Provenance patches: none
+  Base: mupen64plus/mupen64plus-rsp-hle 4cdc3051ef; Provenance patches: none
 
 mupen64plus-rsp-cxd4 - submodule Provenance-Emu/mupen64plus-rsp-cxd4@Provenance-master
-  Base: mupen64plus/mupen64plus-rsp-cxd4 00906a9264; Provenance patches: none
+  Base: mupen64plus/mupen64plus-rsp-cxd4 2a4a30094f; Provenance patches: none
 
 mupen64plus-video-rice - submodule Provenance-Emu/mupen64plus-video-rice@Provenance-master
-  Base: mupen64plus/mupen64plus-video-rice f0a7b9f391
+  Base: mupen64plus/mupen64plus-video-rice 8a2b10d72d
   Provenance patches: SDL GL attribute skip + _PV_ForceUpdateWindowSize, GLES RGBA upload + shader swizzle
 
 Mupen64Plus-NX (RetroArch) - real git submodule
