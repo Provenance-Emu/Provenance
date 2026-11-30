@@ -386,6 +386,7 @@ extension PVEmulatorViewController {
             #if os(iOS) || os(tvOS)
             // Buttons are placed against the bare picture, so the TV steps aside while editing.
             self.isOverlayLayoutEditing = editing
+            self.updateOnScreenControlsVisibility()
             self.updateGameplayBezel()
             #endif
             guard self.core.isOn else { return }

@@ -134,6 +134,10 @@ extension PVEmulatorViewController {
     /// Auto-hide is on and a real gamepad is connected (snapshots, which include the
     /// keyboard-backed controller, don't count). Layout passes use the same rule.
     var controllerHidesOnScreenControls: Bool {
+        #if os(iOS)
+        // The layout editor and its Done button live in the touch controls' container.
+        guard !isOverlayLayoutEditing else { return false }
+        #endif
         guard Defaults[.hideOnScreenControlsWithController] else { return false }
         return PVControllerManager.shared.controllers.contains { controller in
             Self.isGameplayController(controller)
