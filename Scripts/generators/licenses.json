@@ -375,7 +375,7 @@
       "name": "mGBA",
       "identifier": "com.provenance.core.mGBA",
       "projectURL": "https://mgba.io/",
-      "version": "0.11-9146-c3c8e5e8",
+      "version": "0.11-9204-c4fe856f",
       "license": "MPL-2.0",
       "licenseURL": "https://github.com/mgba-emu/mgba/blob/HEAD/LICENSE",
       "copyrightHolder": [

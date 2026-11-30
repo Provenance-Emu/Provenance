@@ -46,7 +46,7 @@ let libmGBAHeaderSearchPaths: [PackageDescription.CSetting] = [
 
 /// The `CORE_SRC` + `VFS_SRC` file set upstream's CMake builds on Apple with
 /// MINIMAL_CORE and ENABLE_VFS, from mgba/CMakeLists.txt and
-/// src/{core,arm,gba,gb,sm83,util}/CMakeLists.txt at master c3c8e5e813.
+/// src/{core,arm,gba,gb,sm83,util}/CMakeLists.txt at master c4fe856f2b.
 /// Not built: debuggers, scripting, SIO lockstep/dolphin, extras, GUI,
 /// the libretro/Qt/SDL frontends, and the zlib/libpng/lzma/sqlite3 deps
 /// (no zip/7z ROM loading, no PNG screenshots, no game database).
