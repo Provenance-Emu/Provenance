@@ -39,7 +39,10 @@ import PVSettings
 /// parsing fails, so it is safe to add as a best-effort fallback source.
 public actor GameHackingOrgLookup {
 
-    public static let shared = GameHackingOrgLookup()
+    public static let shared = GameHackingOrgLookup(
+        proxyBaseURL: { resolvedProxyURL() },
+        loadData: { try await URLSession.shared.data(for: $0) }
+    )
 
     // MARK: - Constants
 
@@ -60,7 +63,17 @@ public actor GameHackingOrgLookup {
     private var memoryCache: [String: (fetchedAt: Date, entries: [CheatDatabaseEntry])] = [:]
     private var lastRequestDate: Date?
 
-    private init() {}
+    private let proxyBaseURL: @Sendable () -> String?
+    private let loadData: @Sendable (URLRequest) async throws -> (Data, URLResponse)
+
+    /// Supplies the current proxy URL and the transport for both lookup paths.
+    init(
+        proxyBaseURL: @escaping @Sendable () -> String?,
+        loadData: @escaping @Sendable (URLRequest) async throws -> (Data, URLResponse)
+    ) {
+        self.proxyBaseURL = proxyBaseURL
+        self.loadData = loadData
+    }
 
     // MARK: - Public API
 
@@ -92,8 +105,7 @@ public actor GameHackingOrgLookup {
         DLOG("GameHackingOrgLookup: fetching online for title='\(title)' slug=\(systemSlug ?? "nil")")
         let results: [CheatDatabaseEntry]
 
-        let proxyURL = resolvedProxyURL()
-        if !proxyURL.isEmpty, Defaults[.useCheatProxy] {
+        if let proxyURL = proxyBaseURL(), !proxyURL.isEmpty {
             // fetchFromProxy returns nil when the proxy is unreachable or fails (caller should
             // fallback to direct scraping), or a non-nil array when the proxy successfully
             // responded — including an empty array meaning "no cheats found" (no fallback needed).
@@ -120,7 +132,8 @@ public actor GameHackingOrgLookup {
     // MARK: - Proxy URL Resolution
 
     /// Returns the effective proxy base URL, preferring the user-configured value over the compile-time default.
-    private func resolvedProxyURL() -> String {
+    private static func resolvedProxyURL() -> String? {
+        guard Defaults[.useCheatProxy] else { return nil }
         let stored = Defaults[.cheatProxyURL].trimmingCharacters(in: .whitespacesAndNewlines)
         if !stored.isEmpty { return stored }
         return Self.defaultProxyURL
@@ -154,10 +167,10 @@ public actor GameHackingOrgLookup {
         }
 
         do {
-            var request = URLRequest(url: url)
+            var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
             request.setValue("Provenance-Emu/1.0", forHTTPHeaderField: "User-Agent")
             request.timeoutInterval = 10
-            let (data, response) = try await URLSession.shared.data(for: request)
+            let (data, response) = try await loadData(request)
             guard let http = response as? HTTPURLResponse,
                   (200..<300).contains(http.statusCode) else {
                 WLOG("GameHackingOrgLookup: proxy non-200 for '\(title)'")
@@ -263,7 +276,7 @@ public actor GameHackingOrgLookup {
             request.setValue("Mozilla/5.0 (compatible; Provenance-Emu/1.0)", forHTTPHeaderField: "User-Agent")
             request.setValue("text/html,application/xhtml+xml", forHTTPHeaderField: "Accept")
             request.timeoutInterval = 20
-            let (data, response) = try await URLSession.shared.data(for: request)
+            let (data, response) = try await loadData(request)
             guard let http = response as? HTTPURLResponse,
                   (200..<300).contains(http.statusCode) else {
                 DLOG("GameHackingOrgLookup: non-200 response from \(urlString)")

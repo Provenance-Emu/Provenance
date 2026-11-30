@@ -27,9 +27,11 @@ so clients can safely decode without checking the status code. Invalid requests 
 include an `X-Validation-Error` header with a short description.
 
 Responses include an `X-Proxy-Status` header (`ok` or `error`) indicating whether the
-proxy successfully contacted GameHacking.org. Callers should treat an empty array with
+proxy completed the GameHacking.org lookup. Callers should treat an empty array with
 `X-Proxy-Status: ok` as "confirmed no cheats found" and skip the direct-scrape fallback;
-fall back only when the proxy request fails or `X-Proxy-Status` is missing or `error`.
+fall back when the proxy request fails or returns an empty array without `X-Proxy-Status: ok`.
+Successful lookups can be cached for 24 hours. Validation and upstream errors use
+`Cache-Control: no-store`.
 
 ## Health check
 

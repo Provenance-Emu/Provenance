@@ -23,7 +23,7 @@ const GAMEHACKING_SEARCH = "https://gamehacking.org/search/";
 
 const USER_AGENT = "Mozilla/5.0 (compatible; Provenance-Emu/1.0; +https://github.com/Provenance-Emu/Provenance)";
 
-// Maximum lengths for KV key inputs — Cloudflare KV keys are limited to 512 bytes
+// Maximum lengths for inputs forwarded upstream
 const MAX_TITLE_LENGTH = 200;
 const MAX_SYSTEM_LENGTH = 64;
 
@@ -49,18 +49,18 @@ export default {
         if (url.pathname !== "/cheats") {
             // Return empty array (200) rather than 404 so clients can always decode an array.
             // The path mismatch is surfaced via a diagnostic header.
-            return jsonResponse([], { "X-Validation-Error": "Unknown path — use /cheats" }, origin, env);
+            return jsonResponse([], { "X-Validation-Error": "Unknown path, use /cheats" }, origin, env);
         }
 
-        const title = url.searchParams.get("title");
-        const system = url.searchParams.get("system") || "";
+        const title = (url.searchParams.get("title") || "").trim();
+        const system = (url.searchParams.get("system") || "").trim();
 
-        if (!title || title.trim() === "") {
+        if (!title) {
             // Return empty array (200) so clients can always decode an array.
             return jsonResponse([], { "X-Validation-Error": "Missing required parameter: title" }, origin, env);
         }
 
-        if (title.trim().length > MAX_TITLE_LENGTH) {
+        if (title.length > MAX_TITLE_LENGTH) {
             return jsonResponse([], { "X-Validation-Error": "Parameter too long: title" }, origin, env);
         }
 
@@ -68,7 +68,7 @@ export default {
             return jsonResponse([], { "X-Validation-Error": "Parameter too long: system" }, origin, env);
         }
 
-        const cacheKey = makeCacheKey(title, system);
+        const cacheKey = await makeCacheKey(title, system);
 
         // Check KV cache
         if (env[KV_NAMESPACE]) {
@@ -126,13 +126,10 @@ function corsHeaders(origin, env) {
         ? env.ALLOWED_ORIGINS.split(",").map((o) => o.trim()).filter(Boolean)
         : [];
 
-    let allowOrigin = "*";
-    if (allowed.length > 0) {
-        allowOrigin = allowed.includes(origin) ? origin : allowed[0];
-    }
+    const allowOrigin = allowed.length === 0 ? "*" : allowed.includes(origin) ? origin : null;
 
     return {
-        "Access-Control-Allow-Origin": allowOrigin,
+        ...(allowOrigin ? { "Access-Control-Allow-Origin": allowOrigin } : {}),
         "Access-Control-Allow-Methods": "GET, OPTIONS",
         "Access-Control-Allow-Headers": "Content-Type",
         ...(allowed.length > 0 ? { "Vary": "Origin" } : {}),
@@ -143,36 +140,19 @@ function jsonResponse(data, extraHeaders = {}, origin = "", env = {}) {
     return new Response(JSON.stringify(data), {
         headers: {
             "Content-Type": "application/json",
-            "Cache-Control": `public, max-age=${CACHE_TTL_SECONDS}`,
+            "Cache-Control": extraHeaders["X-Proxy-Status"] === "ok" ? `public, max-age=${CACHE_TTL_SECONDS}` : "no-store",
             ...corsHeaders(origin, env),
             ...extraHeaders,
         },
     });
 }
 
-/**
- * Truncate a string so that its UTF-8 byte representation fits within maxBytes.
- * Cloudflare KV keys are limited by byte length (512 bytes), not character count,
- * so character-level slicing is insufficient for non-ASCII titles (e.g. CJK, emoji).
- */
-function truncateToBytes(str, maxBytes) {
-    if (str.length * 4 <= maxBytes) return str; // fast-path: all code-units use ≤4 bytes
-    const encoder = new TextEncoder();
-    const encoded = encoder.encode(str);
-    if (encoded.length <= maxBytes) return str;
-    const truncated = encoded.slice(0, maxBytes);
-    return new TextDecoder("utf-8", { fatal: false }).decode(truncated);
-}
-
-/**
- * Build a KV cache key from title and system.
- * Inputs are truncated by UTF-8 byte length to avoid exceeding Cloudflare KV's
- * 512-byte key limit even for non-ASCII titles (CJK, emoji, etc.).
- */
-function makeCacheKey(title, system) {
-    const t = truncateToBytes(title.toLowerCase().trim(), MAX_TITLE_LENGTH);
-    const s = truncateToBytes((system || "any").toLowerCase().trim(), MAX_SYSTEM_LENGTH);
-    return `ghorg::${t}::${s}`;
+/** Hash the full query pair into a fixed-size KV key. */
+async function makeCacheKey(title, system) {
+    const query = JSON.stringify([title.toLowerCase(), system.toLowerCase()]);
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(query));
+    const hex = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+    return `ghorg:v2:${hex}`;
 }
 
 // ─── Scraping ─────────────────────────────────────────────────────────────────
@@ -195,14 +175,12 @@ async function fetchCheats(title, systemSlug) {
 async function fetchSearchResults(title, systemSlug) {
     const searchURL = buildSearchURL(title, systemSlug);
     const searchHTML = await fetchHTML(searchURL);
-    if (!searchHTML) return [];
 
     const gamePath = bestGameLink(searchHTML, title);
     if (!gamePath) return [];
 
     const gameURL = GAMEHACKING_BASE + gamePath;
     const gameHTML = await fetchHTML(gameURL);
-    if (!gameHTML) return [];
 
     return parseCheatPage(gameHTML, title);
 }
@@ -220,12 +198,12 @@ async function fetchHTML(url) {
             "Accept": "text/html,application/xhtml+xml",
         },
     });
-    if (resp.status >= 500) {
-        // Server error — treat as transient failure so it is not KV-cached
+    if (!resp.ok) {
         throw new Error(`Upstream HTTP ${resp.status} from ${url}`);
     }
-    if (!resp.ok) return null; // 4xx → legitimate "not found"
-    return await resp.text();
+    const html = await resp.text();
+    if (!html.trim()) throw new Error(`Empty upstream response from ${url}`);
+    return html;
 }
 
 // ─── Search result parsing ────────────────────────────────────────────────────
