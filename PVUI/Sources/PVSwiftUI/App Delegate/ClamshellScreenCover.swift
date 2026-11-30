@@ -2,6 +2,7 @@
 import Combine
 import GameController
 import GamepadKit
+import SkinKitBezelsUI
 import SwiftUI
 import UIKit
 
@@ -18,14 +19,14 @@ private enum ClamshellDockPreferences {
     }
 }
 
-/// Shortens full-screen windows so presented content clears the controller too.
+/// Tells SkinKit's `ControllerClearance` how much of the screen a clamshell controller covers. It keeps the
+/// app's windows above the covered strip in portrait, so presented content clears the controller too, and
+/// draws the strip itself.
 @MainActor
 final class ClamshellScreenCover {
     static let shared = ClamshellScreenCover()
 
     private var subscriptions = Set<AnyCancellable>()
-    private var sceneObservers: [NSKeyValueObservation] = []
-    private let managedWindows = NSHashTable<UIWindow>.weakObjects()
 
     private init() {}
 
@@ -35,8 +36,7 @@ final class ClamshellScreenCover {
         let center = NotificationCenter.default
         for name in [
             .GCControllerDidConnect, .GCControllerDidDisconnect,
-            UIScene.didActivateNotification, UIScene.didDisconnectNotification,
-            UIWindow.didBecomeKeyNotification, UserDefaults.didChangeNotification
+            UIScene.didActivateNotification, UserDefaults.didChangeNotification
         ] {
             center.publisher(for: name)
                 .receive(on: DispatchQueue.main)
@@ -45,28 +45,12 @@ final class ClamshellScreenCover {
                 }
                 .store(in: &subscriptions)
         }
+        ControllerClearance.shared.tint = .accentColor
+        ControllerClearance.shared.start()
         refresh()
     }
 
     private func refresh() {
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-            .filter { $0.session.role == .windowApplication }
-        sceneObservers = scenes.map { scene in
-            scene.observe(\.effectiveGeometry, options: [.new]) { [weak self] scene, _ in
-                MainActor.assumeIsolated {
-                    self?.apply(to: scene)
-                    let transition = scene.keyWindow?.rootViewController?.transitionCoordinator
-                    transition?.animate(alongsideTransition: nil) { [weak self, weak scene] _ in
-                        guard let scene else { return }
-                        self?.apply(to: scene)
-                    }
-                }
-            }
-        }
-        scenes.forEach { apply(to: $0) }
-    }
-
-    private func apply(to scene: UIWindowScene) {
         let defaults = UserDefaults.standard
         let mode = defaults.string(forKey: ClamshellDockPreferences.modeKey)
             .flatMap(ClamshellDockMode.init(rawValue:)) ?? .automatic
@@ -74,22 +58,7 @@ final class ClamshellScreenCover {
         let cover = ClamshellDockCatalog.coverPoints(
             mode: mode, storedMillimetres: height, controllerNames: ClamshellDockPreferences.controllerNames
         )
-        let full = scene.coordinateSpace.bounds
-        let inset = scene.effectiveGeometry.interfaceOrientation == .portrait
-            ? min(CGFloat(cover), (full.height * 2 / 3).rounded()) : 0
-        let target = CGRect(origin: full.origin, size: CGSize(width: full.width, height: full.height - inset))
-
-        for window in scene.windows {
-            // Keep tracking the window in landscape. During rotation its frame may lag scene geometry.
-            if cover > 0 {
-                guard window.frame == full || managedWindows.contains(window) else { continue }
-                managedWindows.add(window)
-            } else {
-                guard managedWindows.contains(window) else { continue }
-                managedWindows.remove(window)
-            }
-            if window.frame != target { window.frame = target }
-        }
+        ControllerClearance.shared.setCover(points: CGFloat(cover))
     }
 }
 
@@ -120,6 +89,7 @@ struct ClamshellDockSettingsRows: View {
                         in: ClamshellDockPreferences.heightRange,
                         step: 2
                     )
+                    ControllerClearanceStylePicker()
                 }
                 Text("Keeps the app above the controller in portrait. Automatic applies to recognized clamshell controllers.")
                     .font(.footnote)

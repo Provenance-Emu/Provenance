@@ -304,6 +304,7 @@ let package = Package(
                 .product(name: "SkinCatalogKit", package: "SkinKit"),
                 .product(name: "SkinKitManager", package: "SkinKit"),
                 .product(name: "SkinKitUI", package: "SkinKit"),
+                .product(name: "SkinKitBezelsUI", package: "SkinKit"),
                 "PVUIBase",
                 "PVUIKit",
                 "PVLogging",
