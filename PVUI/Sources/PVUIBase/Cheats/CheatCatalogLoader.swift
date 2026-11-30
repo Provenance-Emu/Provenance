@@ -35,19 +35,19 @@ final class CheatCatalogSessionCache {
     /// Games remembered before the oldest is dropped.
     static let capacity = 24
 
-    private var entries: [String: [CheatDatabaseEntry]] = [:]
+    private var entries: [String: OnlineCheatSearchResult] = [:]
     private var order: [String] = []
 
     init() {}
 
-    func online(for key: String) -> [CheatDatabaseEntry]? { entries[key] }
+    func online(for key: String) -> OnlineCheatSearchResult? { entries[key] }
 
     func invalidate(_ key: String) {
         entries.removeValue(forKey: key)
         order.removeAll { $0 == key }
     }
 
-    func store(_ online: [CheatDatabaseEntry], for key: String) {
+    func store(_ online: OnlineCheatSearchResult, for key: String) {
         order.removeAll { $0 == key }
         order.append(key)
         entries[key] = online
@@ -85,17 +85,18 @@ final class CheatCatalogLoader {
     private(set) var onlineState: OnlineState = .idle
 
     /// True from creation until both lookups have finished, and during a refresh.
-    var isLoading: Bool { !hasStarted || isLoadingBundled || onlineState == .loading }
+    var isLoading: Bool { !hasStarted || isLoadingBundled || onlineState == .loading || refreshTask != nil }
 
     private let query: CheatCatalogQuery
     private let cache: CheatCatalogSessionCache
     private let searchBundled: BundledSearch
     private let searchOnline: OnlineSearch
     private var bundled: [CheatDatabaseEntry] = []
-    private var online: [CheatDatabaseEntry] = []
+    private var online = OnlineCheatSearchResult(sources: [])
     private var hasStarted = false
-    /// The online lookup in flight; a refresh asked for meanwhile runs after it.
-    private var onlineTask: Task<Void, Never>?
+    private var initialOnlineTask: Task<Void, Never>?
+    /// All overlapping refreshes await this task, including while it waits for the initial lookup.
+    private var refreshTask: Task<Void, Never>?
 
     init(
         query: CheatCatalogQuery,
@@ -121,7 +122,12 @@ final class CheatCatalogLoader {
         async let bundledDone: Void = loadBundled()
         // Cheats remembered from earlier this session are already showing.
         if onlineState != .loaded {
-            await loadOnline(forceRefresh: false)
+            let task = Task {
+                await runOnlineSearch(forceRefresh: false)
+                initialOnlineTask = nil
+            }
+            initialOnlineTask = task
+            await task.value
         }
         await bundledDone
     }
@@ -131,7 +137,18 @@ final class CheatCatalogLoader {
     func refresh() async {
         hasStarted = true
         async let bundledDone: Void = loadBundled()
-        await loadOnline(forceRefresh: true)
+        if let refreshTask {
+            await refreshTask.value
+        } else {
+            let initial = initialOnlineTask
+            let task = Task {
+                await initial?.value
+                await runOnlineSearch(forceRefresh: true)
+                refreshTask = nil
+            }
+            refreshTask = task
+            await task.value
+        }
         await bundledDone
     }
 
@@ -147,45 +164,25 @@ final class CheatCatalogLoader {
         }
     }
 
-    private func loadOnline(forceRefresh: Bool) async {
-        while let inFlight = onlineTask {
-            await inFlight.value
-            if !forceRefresh { return }
-        }
-        let task = Task { [weak self] in
-            guard let self else { return }
-            await self.runOnlineSearch(forceRefresh: forceRefresh)
-            self.onlineTask = nil
-        }
-        onlineTask = task
-        await task.value
-    }
-
     private func runOnlineSearch(forceRefresh: Bool) async {
         onlineState = .loading
         let result = await searchOnline(query, forceRefresh)
-        if !result.isComplete, let key = query.cacheKey { cache.invalidate(key) }
+        online = result.retainingFallback(from: online)
         if result.isComplete {
-            online = result.entries
             onlineState = .loaded
-            if let key = query.cacheKey {
-                cache.store(result.entries, for: key)
-            }
-        } else if result.entries.isEmpty {
-            // Quiet by design: no network is an ordinary state for this menu.
-            // Whatever was fetched before stays on screen.
-            ILOG("CheatCatalogLoader: no online cheat source could be reached")
-            onlineState = .failed
+            if let key = query.cacheKey { cache.store(result, for: key) }
         } else {
-            // Not cached: the next time the menu opens the sources are asked again.
-            online = result.entries + online
-            onlineState = .incomplete
+            if let key = query.cacheKey { cache.invalidate(key) }
+            onlineState = result.anySourceAnswered ? .incomplete : .failed
+            if onlineState == .failed {
+                ILOG("CheatCatalogLoader: no online cheat source could be reached")
+            }
         }
         rebuildOffered()
     }
 
     private func rebuildOffered() {
-        offered = CheatCatalog.offered(bundled: bundled, online: online)
+        offered = CheatCatalog.offered(bundled: bundled, online: online.entries)
     }
 }
 

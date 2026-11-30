@@ -257,14 +257,18 @@ public actor CheatDatabase {
         systemIdentifier: String?,
         forceRefresh: Bool = false
     ) async throws -> [CheatDatabaseEntry] {
-        let isValidDiscID = serial.count == 6 && serial.allSatisfy({ $0.isLetter || $0.isNumber })
-        let isGCWiiSystem = systemIdentifier?.contains("GameCube") == true
-            || systemIdentifier?.contains("Wii") == true
-        guard isValidDiscID && isGCWiiSystem else {
+        guard Self.canSearchDiscSerial(serial, systemIdentifier: systemIdentifier) else {
             DLOG("CheatDatabase: skipping GeckoCodes for serial '\(serial)' — not a GC/Wii disc ID or wrong system")
             return []
         }
         return try await GeckoCodesLookup.shared.searchCheats(gameID: serial, forceRefresh: forceRefresh)
+    }
+
+    private static func canSearchDiscSerial(_ serial: String, systemIdentifier: String?) -> Bool {
+        let isValidDiscID = serial.count == 6 && serial.allSatisfy({ $0.isLetter || $0.isNumber })
+        let isGCWiiSystem = systemIdentifier?.contains("GameCube") == true
+            || systemIdentifier?.contains("Wii") == true
+        return isValidDiscID && isGCWiiSystem
     }
 
     // MARK: - Online Search
@@ -293,10 +297,7 @@ public actor CheatDatabase {
         romSerial: String? = nil,
         forceRefresh: Bool = false
     ) async -> OnlineCheatSearchResult {
-        var isComplete = true
-        var libretroResults: [CheatDatabaseEntry] = []
-        var ghOrgResults: [CheatDatabaseEntry] = []
-        var geckoResults: [CheatDatabaseEntry] = []
+        var sources: [OnlineCheatSearchResult.SourceResult] = []
 
         if let title, !title.isEmpty {
             // Map from the libretro database name back to SystemIdentifier, then to the GH.org slug.
@@ -316,43 +317,32 @@ public actor CheatDatabase {
             // The libretro lookup throws without a system, so it runs only with one.
             if let sysID = systemIdentifier, !sysID.isEmpty {
                 do {
-                    libretroResults = try await CheatOnlineLookup.shared.searchCheats(
+                    let entries = try await CheatOnlineLookup.shared.searchCheats(
                         title: title,
                         systemIdentifier: sysID,
                         forceRefresh: forceRefresh
                     )
+                    sources.append(.init(.libretro, entries: entries, answered: true))
                 } catch {
-                    isComplete = false
+                    sources.append(.init(.libretro, entries: [], answered: false))
                     WLOG("CheatDatabase: libretro online lookup failed: \(error)")
                 }
             }
 
-            let ghOrg = await ghOrgFuture
-            ghOrgResults = ghOrg.entries
-            isComplete = isComplete && ghOrg.isComplete
+            sources.append(contentsOf: await ghOrgFuture.sources)
         }
 
-        if let serial = romSerial, !serial.isEmpty {
+        if let serial = romSerial, Self.canSearchDiscSerial(serial, systemIdentifier: systemIdentifier) {
             do {
-                geckoResults = try await searchDiscSerialCheats(
-                    romSerial: serial, systemIdentifier: systemIdentifier, forceRefresh: forceRefresh
-                )
+                let entries = try await GeckoCodesLookup.shared.searchCheats(gameID: serial, forceRefresh: forceRefresh)
+                sources.append(.init(.gecko, entries: entries, answered: true))
             } catch {
-                isComplete = false
+                sources.append(.init(.gecko, entries: [], answered: false))
                 WLOG("CheatDatabase: GeckoCodes lookup error for serial '\(serial)': \(error)")
             }
         }
 
-        // Merge, deduplicating by cheat code
-        var seenCodes = Set<String>()
-        var merged: [CheatDatabaseEntry] = []
-        for entry in libretroResults + ghOrgResults + geckoResults
-        where seenCodes.insert(entry.cheatCode.lowercased()).inserted {
-            merged.append(entry)
-        }
-
-        DLOG("CheatDatabase: searchCheatsOnline — libretro=\(libretroResults.count) ghorg=\(ghOrgResults.count) gecko=\(geckoResults.count) merged=\(merged.count) complete=\(isComplete)")
-        return OnlineCheatSearchResult(entries: merged, isComplete: isComplete)
+        return OnlineCheatSearchResult(sources: sources)
     }
 }
 
