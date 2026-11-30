@@ -44,8 +44,8 @@ public struct iOSCheatsView: View {
     /// The last cheat being switched on; the next one waits for it.
     @State private var enableChain: Task<Void, Never>?
     @State private var enableFailure: String?
-    /// An offered cheat waiting for the user to accept leaving hardcore mode.
-    @State private var hardcoreConfirmation: PendingEnable?
+    /// A cheat waiting for the user to accept leaving hardcore mode.
+    @State private var hardcoreConfirmation: CheatHardcoreConfirmation?
     @State private var showingAddCheat = false
     @State private var cheatToEdit: CheatEditContext?
     @State private var cheatToExport: SharedCheatEntry?
@@ -53,10 +53,6 @@ public struct iOSCheatsView: View {
     private struct CheatEditContext: Identifiable {
         let id: String
         let cheat: PVCheats
-    }
-
-    private struct PendingEnable {
-        let item: CheatCatalogItem
     }
 
     public init(
@@ -174,6 +170,7 @@ public struct iOSCheatsView: View {
                 iOSAddCheatView(
                     cheatTypes: cheatTypes,
                     cheatIndex: nextCheatIndex,
+                    isHardcoreActive: isHardcoreActive,
                     onSave: { code, name, codeType, index, enabled in
                         Task {
                             _ = await onSaveCheat(code, name, codeType, index, enabled)
@@ -192,19 +189,7 @@ public struct iOSCheatsView: View {
         .pvAlert(item: $enableFailure) { message in
             PVAlert(title: "Cheat Not Switched On", message: message, type: .error)
         }
-        .pvAlert(item: $hardcoreConfirmation) { pending in
-            PVAlert(
-                title: "Turn Off Hardcore Mode?",
-                message: "Switching on \"\(pending.item.name)\" ends RetroAchievements hardcore mode for this session. Achievements still count as softcore.",
-                type: .warning,
-                actions: [
-                    PVAlertAction("Switch On Cheat", role: .destructive) {
-                        performEnable(pending)
-                    },
-                    .cancel()
-                ]
-            )
-        }
+        .pvAlert(item: $hardcoreConfirmation) { $0.alert }
         .onAppear { loadCheats() }
         .task { await loader.loadIfNeeded() }
     }
@@ -217,7 +202,7 @@ public struct iOSCheatsView: View {
             let cheat = allCheats[index]
             iOSCheatRow(item: item, isPending: false)
                 .contentShape(Rectangle())
-                .onTapGesture { toggleCheat(cheat, at: index) }
+                .onTapGesture { toggleCheat(cheat) }
                 .accessibilityAddTraits(.isButton)
                 .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                     Button(role: .destructive) {
@@ -309,16 +294,14 @@ extension iOSCheatsView {
     /// In RetroAchievements hardcore mode this asks first: a cheat ends hardcore.
     private func enable(_ item: CheatCatalogItem) {
         guard !pendingKeys.contains(item.key) else { return }
-        let pending = PendingEnable(item: item)
         if isHardcoreActive() {
-            hardcoreConfirmation = pending
+            hardcoreConfirmation = CheatHardcoreConfirmation(name: item.name) { performEnable(item) }
         } else {
-            performEnable(pending)
+            performEnable(item)
         }
     }
 
-    private func performEnable(_ pending: PendingEnable) {
-        let item = pending.item
+    private func performEnable(_ item: CheatCatalogItem) {
         guard !pendingKeys.contains(item.key) else { return }
         pendingKeys.insert(item.key)
         // One at a time: a cheat's index is the count of saved cheats, which is
@@ -336,10 +319,26 @@ extension iOSCheatsView {
         }
     }
 
-    private func toggleCheat(_ cheat: PVCheats, at index: Int) {
+    private func toggleCheat(_ cheat: PVCheats) {
         guard !cheat.isInvalidated else {
-            loadCheats(); return
+            loadCheats()
+            return
         }
+        let id = cheat.id
+        let enabled = !cheat.enabled
+        if enabled && isHardcoreActive() {
+            hardcoreConfirmation = CheatHardcoreConfirmation(name: cheat.type ?? "Cheat Code") {
+                setCheatEnabled(true, id: id)
+            }
+        } else {
+            setCheatEnabled(enabled, id: id)
+        }
+    }
+
+    private func setCheatEnabled(_ enabled: Bool, id: String) {
+        guard let index = allCheats.firstIndex(where: { !$0.isInvalidated && $0.id == id }) else { return }
+        let cheat = allCheats[index]
+        guard cheat.enabled != enabled else { return }
         // Use the realm that manages this object — opening a fresh Realm() risks
         // a different instance and causes a cross-Realm write crash.
         guard let realm = cheat.realm else {
@@ -347,7 +346,7 @@ extension iOSCheatsView {
             return
         }
         do {
-            try realm.write { cheat.enabled.toggle() }
+            try realm.write { cheat.enabled = enabled }
             onUpdateCheat(cheat, UInt8(min(index, Int(UInt8.max))))
             loadCheats()
         } catch {
@@ -447,8 +446,10 @@ struct iOSAddCheatView: View {
 
     let cheatTypes: [String]
     let cheatIndex: UInt8
+    let isHardcoreActive: () -> Bool
     let onSave: (String, String, String, UInt8, Bool) -> Void
 
+    @State private var hardcoreConfirmation: CheatHardcoreConfirmation?
     @State private var cheatName = ""
     @State private var cheatCode = ""
     @State private var selectedTypeIndex = 0
@@ -485,6 +486,7 @@ struct iOSAddCheatView: View {
             }
             .onAppear { focusedField = .name }
         }
+        .pvAlert(item: $hardcoreConfirmation) { $0.alert }
     }
 
     @ViewBuilder
@@ -562,8 +564,16 @@ struct iOSAddCheatView: View {
         let name = trimmedName.isEmpty ? "Cheat Code" : trimmedName
         let code = cheatCode.trimmingCharacters(in: .whitespaces)
         guard !code.isEmpty else { return }
-        onSave(code, name, selectedType, cheatIndex, true)
-        dismiss()
+        let codeType = selectedType
+        let pending = CheatHardcoreConfirmation(name: name) {
+            onSave(code, name, codeType, cheatIndex, true)
+            dismiss()
+        }
+        if isHardcoreActive() {
+            hardcoreConfirmation = pending
+        } else {
+            pending.enable()
+        }
     }
 }
 

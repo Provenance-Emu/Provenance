@@ -92,7 +92,7 @@ public actor GameHackingOrgLookup {
         // 1. Memory cache
         if !forceRefresh, let hit = memoryCache[key], Date().timeIntervalSince(hit.fetchedAt) < Self.cacheTTL {
             DLOG("GameHackingOrgLookup: memory cache hit for '\(title)'")
-            return OnlineCheatSearchResult(entries: hit.entries, isComplete: true)
+            return OnlineCheatSearchResult(sources: [.init(.gameHackingOrg, entries: hit.entries, answered: true)])
         }
 
         // 2. Disk cache
@@ -100,10 +100,10 @@ public actor GameHackingOrgLookup {
             DLOG("GameHackingOrgLookup: disk cache hit for '\(title)'")
             evictMemoryCacheIfNeeded()
             memoryCache[key] = (fetchedAt: diskHit.fetchedAt, entries: diskHit.entries)
-            return OnlineCheatSearchResult(entries: diskHit.entries, isComplete: true)
+            return OnlineCheatSearchResult(sources: [.init(.gameHackingOrg, entries: diskHit.entries, answered: true)])
         }
 
-        // 3. Network fetch — never throws outward; always returns empty on failure.
+        // 3. Network fetch — falls back to cached entries on failure.
         DLOG("GameHackingOrgLookup: fetching online for title='\(title)' slug=\(systemSlug ?? "nil")")
         guard let results = await fetchWithFallback(title: title, systemSlug: systemSlug) else {
             // The site could not be reached. Don't cache that as "no cheats": the
@@ -111,7 +111,7 @@ public actor GameHackingOrgLookup {
             // offline would otherwise hide this source for a day. A forced refresh
             // that fails falls back to what was cached.
             let cached = memoryCache[key]?.entries ?? loadDiskCache(forKey: key)?.entries ?? []
-            return OnlineCheatSearchResult(entries: cached, isComplete: false)
+            return OnlineCheatSearchResult(sources: [.init(.gameHackingOrg, entries: cached, answered: false)])
         }
 
         evictMemoryCacheIfNeeded()
@@ -119,7 +119,7 @@ public actor GameHackingOrgLookup {
         saveDiskCache(results, forKey: key)
 
         DLOG("GameHackingOrgLookup: \(results.count) codes for '\(title)'")
-        return OnlineCheatSearchResult(entries: results, isComplete: true)
+        return OnlineCheatSearchResult(sources: [.init(.gameHackingOrg, entries: results, answered: true)])
     }
 
     // MARK: - Fetch Logic

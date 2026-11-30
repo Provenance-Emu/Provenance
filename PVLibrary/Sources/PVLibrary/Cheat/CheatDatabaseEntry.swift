@@ -55,15 +55,45 @@ public struct CheatDatabaseEntry: Sendable, Identifiable {
     }
 }
 
-/// What an online cheat search found, and whether every source answered.
+/// What each applicable online cheat source found.
 public struct OnlineCheatSearchResult: Sendable {
-    public let entries: [CheatDatabaseEntry]
-    /// False when at least one source could not be reached, so `entries` may
-    /// be short and should not be remembered as the full answer.
-    public let isComplete: Bool
+    public struct SourceResult: Sendable {
+        public enum Source: Hashable, Sendable {
+            case libretro, gameHackingOrg, gecko
+        }
 
-    public init(entries: [CheatDatabaseEntry], isComplete: Bool) {
-        self.entries = entries
-        self.isComplete = isComplete
+        public let source: Source
+        public let entries: [CheatDatabaseEntry]
+        /// A source can answer successfully with zero matches, or return cached entries on failure.
+        public let answered: Bool
+
+        public init(_ source: Source, entries: [CheatDatabaseEntry], answered: Bool) {
+            self.source = source
+            self.entries = entries
+            self.answered = answered
+        }
+    }
+
+    public let sources: [SourceResult]
+    public var isComplete: Bool { sources.allSatisfy(\.answered) }
+    public var anySourceAnswered: Bool { sources.contains(where: \.answered) }
+
+    /// Deduplicate in source order, preferring entries from sources that answered.
+    public var entries: [CheatDatabaseEntry] {
+        let ordered = sources.filter(\.answered) + sources.filter { !$0.answered }
+        var seenCodes = Set<String>()
+        return ordered.flatMap(\.entries).filter { seenCodes.insert($0.cheatCode.lowercased()).inserted }
+    }
+
+    public init(sources: [SourceResult]) {
+        self.sources = sources
+    }
+
+    /// Keep previous entries only for sources that failed this lookup.
+    public func retainingFallback(from previous: OnlineCheatSearchResult) -> OnlineCheatSearchResult {
+        OnlineCheatSearchResult(sources: sources.map { result in
+            guard !result.answered, let prior = previous.sources.first(where: { $0.source == result.source }) else { return result }
+            return SourceResult(result.source, entries: prior.entries, answered: false)
+        })
     }
 }

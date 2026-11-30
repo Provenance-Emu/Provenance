@@ -125,8 +125,8 @@ public struct TVOSCheatsView: View {
     /// The last cheat being switched on; the next one waits for it.
     @State private var enableChain: Task<Void, Never>?
     @State private var enableFailure: String?
-    /// An offered cheat waiting for the user to accept leaving hardcore mode.
-    @State private var hardcoreConfirmation: PendingEnable?
+    /// A cheat waiting for the user to accept leaving hardcore mode.
+    @State private var hardcoreConfirmation: CheatHardcoreConfirmation?
     @State private var showingAddCheat = false
     @State private var showingDeleteAlert = false
     @State private var cheatToDelete: PVCheats?
@@ -136,12 +136,6 @@ public struct TVOSCheatsView: View {
     private struct CheatEditContext: Identifiable {
         let id: String
         let cheat: PVCheats
-    }
-
-    private struct PendingEnable {
-        let item: CheatCatalogItem
-        /// The row focus moves to once this one has left the offered cheats.
-        let neighbourID: String?
     }
 
     private var accentColor: Color {
@@ -215,7 +209,7 @@ public struct TVOSCheatsView: View {
                     // Header
                     headerView
 
-                    if allItems.isEmpty, !loader.isLoading {
+                    if allItems.isEmpty, !loader.isLoading, loader.onlineState == .loaded {
                         emptyStateView
                     } else {
                         cheatsListView(items: items, showsFilter: allItems.count > Self.filterThreshold)
@@ -232,6 +226,7 @@ public struct TVOSCheatsView: View {
             TVOSAddCheatView(
                 cheatTypes: cheatTypes,
                 cheatIndex: nextCheatIndex,
+                isHardcoreActive: isHardcoreActive,
                 onSave: { code, type, codeType, index, enabled in
                     Task {
                         _ = await onSaveCheat(code, type, codeType, index, enabled)
@@ -258,19 +253,7 @@ public struct TVOSCheatsView: View {
                 ]
             )
         }
-        .pvAlert(item: $hardcoreConfirmation) { pending in
-            PVAlert(
-                title: "Turn Off Hardcore Mode?",
-                message: "Switching on \"\(pending.item.name)\" ends RetroAchievements hardcore mode for this session. Achievements still count as softcore.",
-                type: .warning,
-                actions: [
-                    PVAlertAction("Switch On Cheat", role: .destructive) {
-                        performEnable(pending)
-                    },
-                    .cancel()
-                ]
-            )
-        }
+        .pvAlert(item: $hardcoreConfirmation) { $0.alert }
         .pvAlert(item: $enableFailure) { message in
             PVAlert(title: "Cheat Not Switched On", message: message, type: .error)
         }
@@ -367,9 +350,7 @@ public struct TVOSCheatsView: View {
                 .font(.system(size: 32, weight: .bold))
                 .foregroundStyle(textColor.opacity(0.7))
 
-            Text(verbatim: loader.onlineState == .failed
-                 ? "Online cheats are unavailable right now. Add a code, or try again later."
-                 : "No cheats were found for this game. Add a code to get started.")
+            Text("No cheats were found for this game. Add a code to get started.")
                 .font(.system(size: 24))
                 .foregroundStyle(textColor.opacity(0.5))
         }
@@ -433,7 +414,7 @@ extension TVOSCheatsView {
                 cheat: cheat,
                 index: UInt8(min(index, Int(UInt8.max))),
                 accentColor: accentColor,
-                onToggle: { toggleCheat(cheat, at: index) },
+                onToggle: { toggleCheat(cheat) },
                 onEdit: {
                     cheatToEdit = CheatEditContext(id: cheat.id, cheat: cheat)
                 },
@@ -522,17 +503,14 @@ extension TVOSCheatsView {
             }
         }
         // In RetroAchievements hardcore mode ask first: a cheat ends hardcore.
-        let pending = PendingEnable(item: item, neighbourID: neighbourID)
         if isHardcoreActive() {
-            hardcoreConfirmation = pending
+            hardcoreConfirmation = CheatHardcoreConfirmation(name: item.name) { performEnable(item, neighbourID: neighbourID) }
         } else {
-            performEnable(pending)
+            performEnable(item, neighbourID: neighbourID)
         }
     }
 
-    private func performEnable(_ pending: PendingEnable) {
-        let item = pending.item
-        let neighbourID = pending.neighbourID
+    private func performEnable(_ item: CheatCatalogItem, neighbourID: String?) {
         guard !pendingKeys.contains(item.key) else { return }
         pendingKeys.insert(item.key)
         // One at a time: a cheat's index is the count of saved cheats, which is
@@ -553,16 +531,32 @@ extension TVOSCheatsView {
         }
     }
 
-    private func toggleCheat(_ cheat: PVCheats, at index: Int) {
+    private func toggleCheat(_ cheat: PVCheats) {
         guard !cheat.isInvalidated else {
-            loadCheats(); return
+            loadCheats()
+            return
         }
+        let id = cheat.id
+        let enabled = !cheat.enabled
+        if enabled && isHardcoreActive() {
+            hardcoreConfirmation = CheatHardcoreConfirmation(name: cheat.type ?? "Cheat Code") {
+                setCheatEnabled(true, id: id)
+            }
+        } else {
+            setCheatEnabled(enabled, id: id)
+        }
+    }
+
+    private func setCheatEnabled(_ enabled: Bool, id: String) {
+        guard let index = allCheats.firstIndex(where: { !$0.isInvalidated && $0.id == id }) else { return }
+        let cheat = allCheats[index]
+        guard cheat.enabled != enabled else { return }
         guard let realm = cheat.realm else {
             ELOG("toggleCheat: cheat has no associated realm")
             return
         }
         do {
-            try realm.write { cheat.enabled.toggle() }
+            try realm.write { cheat.enabled = enabled }
             onUpdateCheat(cheat, UInt8(min(index, Int(UInt8.max))))
             loadCheats()
         } catch {
@@ -772,8 +766,10 @@ struct TVOSAddCheatView: View {
 
     let cheatTypes: [String]
     let cheatIndex: UInt8
+    let isHardcoreActive: () -> Bool
     let onSave: (String, String, String, UInt8, Bool) -> Void
 
+    @State private var hardcoreConfirmation: CheatHardcoreConfirmation?
     @State private var cheatName = ""
     @State private var cheatCode = ""
     @State private var selectedCodeType = 0
@@ -987,6 +983,7 @@ struct TVOSAddCheatView: View {
         .onAppear {
             focusedField = .name
         }
+        .pvAlert(item: $hardcoreConfirmation) { $0.alert }
     }
 
     private func saveCheat() {
@@ -994,8 +991,16 @@ struct TVOSAddCheatView: View {
         guard !code.isEmpty else { return }
         let trimmedName = cheatName.trimmingCharacters(in: .whitespaces)
         let name = trimmedName.isEmpty ? "Cheat Code" : trimmedName
-        onSave(code, name, selectedCodeTypeString, cheatIndex, true)
-        dismiss()
+        let codeType = selectedCodeTypeString
+        let pending = CheatHardcoreConfirmation(name: name) {
+            onSave(code, name, codeType, cheatIndex, true)
+            dismiss()
+        }
+        if isHardcoreActive() {
+            hardcoreConfirmation = pending
+        } else {
+            pending.enable()
+        }
     }
 }
 
