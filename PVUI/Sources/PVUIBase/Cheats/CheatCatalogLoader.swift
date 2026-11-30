@@ -42,6 +42,11 @@ final class CheatCatalogSessionCache {
 
     func online(for key: String) -> [CheatDatabaseEntry]? { entries[key] }
 
+    func invalidate(_ key: String) {
+        entries.removeValue(forKey: key)
+        order.removeAll { $0 == key }
+    }
+
     func store(_ online: [CheatDatabaseEntry], for key: String) {
         order.removeAll { $0 == key }
         order.append(key)
@@ -159,6 +164,7 @@ final class CheatCatalogLoader {
     private func runOnlineSearch(forceRefresh: Bool) async {
         onlineState = .loading
         let result = await searchOnline(query, forceRefresh)
+        if !result.isComplete, let key = query.cacheKey { cache.invalidate(key) }
         if result.isComplete {
             online = result.entries
             onlineState = .loaded
