@@ -61,7 +61,9 @@ struct EmulatorWithSkinView: View {
     @State private var isEditMode = false
 
     @State private var showsSkinOptions = false
-    @State private var layoutEdits = DeltaSkinLayoutEdits()
+    @State private var layoutEdits = DeltaSkinLayoutEdits(
+        storage: DeltaSkinStorage(directory: DeltaSkinManager.shared.configuration.skinsDirectory)
+    )
 
     private var isConfiguringSkin: Bool { isEditMode || showsSkinOptions }
 
