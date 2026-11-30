@@ -7,19 +7,20 @@ It serves as a porting guide when updating the dependencies.
 
 | Component | Source | Base | Provenance patches |
 |-----------|--------|------|--------------------|
-| mupen64plus-core | submodule, Provenance-Emu fork `Provenance-master` | upstream b20b27ebf9 (2.6.0+, 0x020600) | 1 (new_vi guard) |
-| mupen64plus-rsp-hle | submodule, Provenance-Emu fork `Provenance-master` | upstream 8a7a472a71 | none |
-| mupen64plus-rsp-cxd4 | submodule, Provenance-Emu fork `Provenance-master` | upstream 00906a9264 | none |
-| mupen64plus-video-rice | submodule, Provenance-Emu fork `Provenance-master` | upstream f0a7b9f391 | 2 |
+| mupen64plus-core | submodule, Provenance-Emu fork `Provenance-master` | upstream daae68e2cc (2.6.0+, 0x020600, 2026-11-10) | 1 (new_vi guard) |
+| mupen64plus-rsp-hle | submodule, Provenance-Emu fork `Provenance-master` | upstream 4cdc3051ef (2026-11-10) | none |
+| mupen64plus-rsp-cxd4 | submodule, Provenance-Emu fork `Provenance-master` | upstream 2a4a30094f (2026-11-21) | none |
+| mupen64plus-video-rice | submodule, Provenance-Emu fork `Provenance-master` | upstream 8a2b10d72d (2026-11-21) | 2 |
 | GLideN64 | **vendored** (not a gitlink) | Provenance-Emu/GLideN64@provenance, 2018 base cbf5821f8e | see below |
 | Mupen64Plus-NX (RetroArch) | real submodule | spm-2024 (388bd4b) | 72 commits behind libretro:develop (2026-03) |
 
 ## Submodules and patches
 
 Core, rsp-hle, rsp-cxd4 and rice are real submodules tracking each fork's `Provenance-master`
-branch: upstream master plus the Provenance commits, in order. The patch files those commits were
-made from are listed below; keep them as separate commits on `Provenance-master` so a future
-upstream bump is a rebase.
+branch: upstream master plus the Provenance commits. The patch files those commits were made from
+are listed below. Upstream is brought in with a merge commit (`git merge upstream/master`), never a
+rebase or force-push: the Provenance commits stay as they are and `git log upstream/master..` lists
+them. A fork with no Provenance commits (rsp-hle, rsp-cxd4) is fast-forwarded.
 
 GLideN64 is still vendored as plain files at `Sources/Plugins/Video/gliden64`, even though
 `.gitmodules` has an entry for it. The upstream jump is about 916 commits (threaded GL wrapper,
@@ -113,6 +114,10 @@ Implements `osd/screenshot.h` for iOS (likely no-op or writes to app documents).
 - Battery saves: new saves are named `<goodname>-<md5 prefix>.<ext>` (`SaveFilenameFormat=1`),
   but the core first looks for the old `<goodname>.<ext>` file and keeps using it if present.
 - Save states: 2.6 writes format 1.9 and still loads the 1.3 states the old core wrote.
+  The 2026-11 upstream merge (core daae68e2cc) leaves the format at 1.9 and the layout unchanged.
+  Loading is stricter: a state whose event queue has no terminator, or whose PIF channel offset
+  lies outside PIF RAM, is refused instead of read out of bounds. States the core wrote itself
+  always pass both checks.
 
 ## Patches in `Sources/Plugins/Video/gliden64/` (GLideN64)
 
@@ -149,8 +154,8 @@ From the Provenance-Emu/GLideN64 `provenance` and `provenance_2025` branches:
 
 ## Update Roadmap
 
-1. **Submodules** (core, rsp-hle, rsp-cxd4, rice): rebase `Provenance-master` onto the new upstream
-   master, then bump the gitlink. Rebuild `PVMupen64Plus` for iOS and tvOS and diff the compiled file
+1. **Submodules** (core, rsp-hle, rsp-cxd4, rice): merge the new upstream master into
+   `Provenance-master` (fast-forward where we carry nothing), then bump the gitlink. Rebuild `PVMupen64Plus` for iOS and tvOS and diff the compiled file
    list against the upstream Makefile `SOURCE` set.
 2. **GLideN64**: convert to a submodule on `Provenance-Emu/GLideN64@Provenance-master` with:
    - NPOT texture wrap-mode guard (`OS_IOS`)
