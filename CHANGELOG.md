@@ -533,6 +533,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Apple TV Arcade Controls** — Keep Insert Coin, Start, and Select visible for every slot in four-player arcade games, even with full controllers connected
 
 ### Changed
+- **FCEU (NES) core updated to FCEUX 2.8.0** — Brings upstream crash fixes for malformed iNES, UNIF and IPS files, small CHR-RAM carts and mapper 218. Existing save states still load; on VRC7 games (Lagrange Point) the FM sound state of an older save state is not restored. (#3881)
 - **Cheats Menu Finds Cheats by Itself** — Opening the cheats menu for a game now lists your saved cheats together with the cheats known for that game from the built-in database and from online sources, which are fetched in the background. Select a cheat to switch it on; nothing is switched on for you. The separate search and download screen is gone, and Refresh checks online again. (#3868)
 - **Network Play offers every game** — Any downloaded game whose system has a core that supports network play can be hosted or joined. The "Unverified" list, the multiplayer details editor and the play-style filter are gone. (#3867)
 - **Network Play settings are a tab** — Settings sit beside Games and Rooms on the Network Play screen instead of opening as a separate screen. (#3867)
