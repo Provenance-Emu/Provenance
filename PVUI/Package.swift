@@ -144,6 +144,7 @@ let package = Package(
                 .product(name: "SkinCatalogKit", package: "SkinKit"),
                 .product(name: "SkinKitManager", package: "SkinKit"),
                 .product(name: "SkinKitUI", package: "SkinKit"),
+                .product(name: "SkinKitRetroArch", package: "SkinKit"),
                 // The TV around the game picture: rules, bundled TVs, the pause-menu switcher.
                 .product(name: "SkinKitBezels", package: "SkinKit"),
                 .product(name: "SkinKitBezelsUI", package: "SkinKit"),

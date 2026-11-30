@@ -30,6 +30,11 @@ struct ProvenanceApp: App {
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var sceneCoordinator = SceneCoordinator.shared
 
+#if os(iOS)
+    @State private var retroArchExportLink: RetroArchExportLink?
+    @State private var pendingRetroArchExportLink: RetroArchExportLink?
+#endif
+
 #if !os(tvOS)
     /// A log file (`.log`, an exported `.zip` bundle, or an exported `.txt`)
     /// opened from another app, shown in the log viewer.
@@ -158,6 +163,11 @@ struct ProvenanceApp: App {
                     handleIntentUserActivity(userActivity)
                 }
             #endif
+            #if os(iOS)
+                .sheet(item: $retroArchExportLink) { link in
+                    link.makeSheet()
+                }
+            #endif
                 .onOpenURL { url in
                     // Handle the URL
                     let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
@@ -245,6 +255,13 @@ struct ProvenanceApp: App {
 
                         // CRITICAL: Now that bootup is complete, handle any pending emulator scene requests
                         openEmulatorSceneIfNeeded()
+
+#if os(iOS)
+                        if let pending = pendingRetroArchExportLink {
+                            pendingRetroArchExportLink = nil
+                            retroArchExportLink = pending
+                        }
+#endif
 
 #if !os(tvOS)
                         // A log file opened at cold launch waited for the root view; show it now.
@@ -459,6 +476,17 @@ extension ProvenanceApp {
 
     func handle(appURL url: URL) -> Bool {
         if appServices.handleEcosystemCallback(url) { return true }
+
+#if os(iOS)
+        if let link = RetroArchExportLink(url: url) {
+            if case .completed = appState.bootupStateManager.currentState {
+                retroArchExportLink = link
+            } else {
+                pendingRetroArchExportLink = link
+            }
+            return true
+        }
+#endif
 
         let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
 
