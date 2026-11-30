@@ -20,7 +20,10 @@ for platform in iphoneos iphonesimulator appletvos appletvsimulator; do
           --scratch-path "$out/$platform" --triple "$triple" --sdk "$(xcrun --sdk "$platform" --show-sdk-path)")
     PV_PPSSPP_BUILD_ENGINE=1 xcrun swift build "${opts[@]}" -j "${JOBS:-4}"
     bin=$(PV_PPSSPP_BUILD_ENGINE=1 xcrun swift build "${opts[@]}" --show-bin-path)
-    args+=(-library "$bin/libPPSSPPEngine.a" -headers "$package/SwiftPM/EngineHeaders")
+    mkdir "$stage/$platform"
+    archive="$stage/$platform/libPPSSPPEngine.a"
+    xcrun strip -S -o "$archive" "$bin/libPPSSPPEngine.a"
+    args+=(-library "$archive" -headers "$package/SwiftPM/EngineHeaders")
 done
 xcodebuild -create-xcframework "${args[@]}" -output "$stage/PPSSPPEngine.xcframework"
 ditto -c -k --keepParent "$stage/PPSSPPEngine.xcframework" "$stage/PPSSPPEngine.xcframework.zip"
