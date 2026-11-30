@@ -46,7 +46,7 @@ let package = Package(
         ),
         .binaryTarget(
             name: "libep128emu",
-            url: "https://github.com/Provenance-Emu/ep128emu-core/releases/download/apple-1.2.13-7746bbc-r2/libep128emu.xcframework.zip",
+            url: "https://github.com/Provenance-Emu/ep128emu-core/releases/download/apple-1.2.13-7746bbc-r3/libep128emu.xcframework.zip",
             checksum: "8efac4f21e23fd47d5b1b5140678f053bc262ba7aa33a55ea0d8127753ba13a7"
         )
     ],
