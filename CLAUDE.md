@@ -556,6 +556,7 @@ Agents MUST run these checks before creating a PR. Do NOT skip any step.
 
 ### PR Requirements
 - Target the `develop` branch
+- **Push first on an open PR.** When a branch already has a pull request, commit and push each fix as soon as it is written (review-bot fixes included), then run local builds and tests while CI runs. Never hold a push for a local build; if the local build fails, push a follow-up. Say in the PR what is still unverified.
 - **Include unit tests for new logic** — this is not optional. If you add a new class, manager, or utility, add tests. Use `swift test` for SPM modules.
 - Keep scope focused — one logical change per PR
 - Run `swiftlint` on changed files before submitting
