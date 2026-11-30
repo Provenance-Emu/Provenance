@@ -317,6 +317,7 @@ private struct AddContentServerView: View {
     @State private var useToken = true
     @State private var allowPairingHTTP = false
     @State private var pairing: PairingTarget?
+    @State private var probe: Task<Void, Never>?
     @State private var paired = false
     #if os(iOS)
     @State private var showingInvitationScanner = false
@@ -339,7 +340,7 @@ private struct AddContentServerView: View {
     private var url: URL? { try? ECSConnection.origin(for: address) }
 
     private var canAdd: Bool {
-        url != nil && (useToken || username.isEmpty == password.isEmpty)
+        probe == nil && url != nil && (useToken || username.isEmpty == password.isEmpty)
     }
 
     var body: some View {
@@ -398,7 +399,10 @@ private struct AddContentServerView: View {
                         .disabled(!canAdd)
                 }
             }
+            .disabled(probe != nil)
+            .overlay { if probe != nil { ProgressView() } }
         }
+        .onDisappear { probe?.cancel() }
         .sheet(item: $pairing, onDismiss: { if paired { dismiss() } }) { target in
             DevicePairingView(client: target.client, name: "Provenance", legacyApprovalURL: { pin in
                 DevicePairingClient.legacyApprovalURL(origin: target.origin, pin: pin)
@@ -452,8 +456,29 @@ private struct AddContentServerView: View {
     private func add() {
         guard let url else { return }
         let token = accessToken.trimmingCharacters(in: .whitespacesAndNewlines)
-        onAdd(url, useToken ? "" : username, useToken ? "" : password, useToken && !token.isEmpty ? token : nil)
-        dismiss()
+        guard canAdd else { return }
+        if useToken && !token.isEmpty || !useToken && !username.isEmpty {
+            onAdd(url, useToken ? "" : username, useToken ? "" : password, useToken ? token : nil)
+            dismiss()
+            return
+        }
+        pairingError = nil
+        probe = Task { @MainActor in
+            defer { probe = nil }
+            let source = ECSSource(server: url, username: "", password: nil, deviceName: "Provenance", tokens: InMemoryECSTokenStore())
+            do {
+                _ = try await source.libraries()
+                guard !Task.isCancelled, self.url == url else { return }
+                onAdd(url, "", "", nil)
+                dismiss()
+            } catch {
+                guard !Task.isCancelled, self.url == url else { return }
+                switch error as? LibrarySharingError {
+                case .signInFailed, .declined: requestAccess()
+                default: pairingError = error.localizedDescription
+                }
+            }
+        }
     }
 
     /// B: leave the field being typed in first, then close.
@@ -466,6 +491,7 @@ private struct AddContentServerView: View {
     }
 
     private func activate(_ item: String) {
+        guard probe == nil else { return }
         switch item {
         case NearbyCursor.useToken: useToken.toggle()
         case NearbyCursor.allowPairingHTTP: allowPairingHTTP.toggle()

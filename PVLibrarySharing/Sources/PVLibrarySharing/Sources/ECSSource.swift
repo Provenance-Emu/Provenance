@@ -293,7 +293,7 @@ public actor ECSSource: LibrarySource {
                 request, to: partialFile, resumeOffset: resumeOffset, progress: progress
             )
             if isPullerHandledDownloadStatus(response.status) { return response }
-            if response.status == 401, attempt == 0 {
+            if response.status == 401, attempt == 0, password != nil {
                 forgetToken()
                 continue
             }
@@ -431,7 +431,7 @@ public actor ECSSource: LibrarySource {
         for attempt in 0..<2 {
             let signed = try await signedRequest(request)
             let response = try await (catalogueRead ? sendCatalogueRead(signed) : transport.send(signed))
-            if response.status == 401, attempt == 0 {
+            if response.status == 401, attempt == 0, password != nil {
                 forgetToken()
                 continue
             }
