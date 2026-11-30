@@ -154,9 +154,15 @@ static const NSInteger kMaxPlayers = 4;
 
 - (BOOL)loadFileAtPath:(NSString *)path error:(NSError *__autoreleasing *)error {
     // Set the default palette (NTSC)
+#if defined(SWIFTPM_MODULE_BUNDLE)
+    NSString *palettePath = [SWIFTPM_MODULE_BUNDLE pathForResource:@"default" ofType:@"act" inDirectory:@"act"];
+#else
     NSString *palettePath = [[[NSBundle bundleForClass:[self class]] resourcePath] stringByAppendingPathComponent:@"Default.act"];
-    strcpy(COLOURS_NTSC_external.filename, [palettePath UTF8String]);
-    COLOURS_NTSC_external.loaded = TRUE;
+#endif
+    if (palettePath) {
+        strlcpy(COLOURS_NTSC_external.filename, palettePath.fileSystemRepresentation, sizeof(COLOURS_NTSC_external.filename));
+        COLOURS_NTSC_external.loaded = TRUE;
+    }
 
     Atari800_tv_mode = Atari800_TV_NTSC;
 
@@ -1171,6 +1177,13 @@ void UI_Run(void)
 // ui.c is not compiled: this frontend supplies its own UI_* hooks. atari.c's
 // Atari800_Initialise and cfg.c still reference these two, so they must exist,
 // but the bridge never calls Atari800_Initialise or reads a config file.
+// Frontend state required by the headless Atari800 engine.
+int UI_is_active;
+int UI_alt_function = -1;
+char UI_atari_files_dir[UI_MAX_DIRECTORIES][FILENAME_MAX];
+char UI_saved_files_dir[UI_MAX_DIRECTORIES][FILENAME_MAX];
+int UI_n_atari_files_dir;
+int UI_n_saved_files_dir;
 int UI_show_hidden_files = FALSE;
 
 int UI_Initialise(int *argc, char *argv[])
