@@ -42,7 +42,7 @@ extension PVAtari800: EmulatorCoreInfoPlistProvider {
      <key>PVProjectURL</key>
      <string>https://atari800.github.io</string>
      <key>PVProjectVersion</key>
-     <string>7.2.1</string>
+     <string>7.2.1+98cc2dc7</string>
      </dict>
      </plist>
      */
@@ -52,7 +52,7 @@ extension PVAtari800: EmulatorCoreInfoPlistProvider {
         supportedSystems: ["com.provenance.5200", "com.provenance.atari8bit"],
         projectName: "Atari 800",
         projectURL: "https://atari800.github.io",
-        projectVersion: "7.2.1"
+        projectVersion: "7.2.1+98cc2dc7"
     )}
 
     public static let resourceBundle: Bundle = Bundle.module
@@ -89,4 +89,3 @@ extension PVAtari800: EmulatorCoreInfoPlistProvider {
     @objc
     public var corePlist: EmulatorCoreInfoPlist { Self.corePlist }
 }
-
