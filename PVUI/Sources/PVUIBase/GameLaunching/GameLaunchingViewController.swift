@@ -1213,6 +1213,7 @@ extension GameLaunchingViewController where Self: UIViewController {
 
     @MainActor
     func openSaveState(_ saveState: PVSaveState) async {
+        guard !saveState.isInvalidated else { return }
 
         if let gameVC = presentedViewController as? PVEmualatorControllerProtocol {
             // The emulator VC itself (a `GCEventViewController` on tvOS) is the view that
@@ -1248,16 +1249,26 @@ extension GameLaunchingViewController where Self: UIViewController {
                 }
             }
 
-            try? saveState.realm!.write {
-                saveState.lastOpened = Date()
+            // The library can hand us a frozen state, and it may be deleted
+            // while the version confirmation is onscreen.
+            guard !saveState.isInvalidated,
+                  let liveState = saveState.isFrozen ? saveState.thaw() : saveState,
+                  let path = liveState.file?.url?.path else { return }
+
+            if let realm = liveState.realm {
+                do {
+                    try realm.write {
+                        liveState.lastOpened = Date()
+                    }
+                } catch {
+                    WLOG("Could not update save state's last-opened time: \(error.localizedDescription)")
+                }
             }
 
             gameVC.core.setPauseEmulation(true)
 
             do {
-                if let path = saveState.file?.url?.path {
-                    try await gameVC.core.loadState(fromFileAtPath: path)
-                }
+                try await gameVC.core.loadState(fromFileAtPath: path)
                 gameVC.core.setPauseEmulation(false)
             } catch {
                 let description = error.localizedDescription
