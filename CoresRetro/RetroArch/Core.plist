@@ -2444,7 +2444,7 @@
 			<key>PVProjectURL</key>
 			<string>https://github.com/libretro/fmsx-libretro</string>
 			<key>PVProjectVersion</key>
-			<string>Nightly</string>
+			<string>6.0</string>
 			<key>PVSupportedSystems</key>
 			<array>
 				<string>com.provenance.msx</string>
