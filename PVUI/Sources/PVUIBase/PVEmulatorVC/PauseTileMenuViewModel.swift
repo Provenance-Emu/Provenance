@@ -1127,6 +1127,7 @@ final class PauseTileMenuViewModel: ObservableObject {
 
     #if !os(tvOS)
     static let controllerLayoutTileID = "controllerLayout"
+    static let skinOptionsTileID = "packagedSkinOptions"
     static let editOverlayLayoutTileID = "editOverlayLayout"
 
     /// Touch-control entries: "Edit Layout" while editable controls are on screen (the
@@ -1145,6 +1146,16 @@ final class PauseTileMenuViewModel: ObservableObject {
                 label: String(localized: "Controller Layout"),
                 description: String(localized: "Pick the controller the touch controls and the core use."),
                 colorKey: .blue,
+                dismissOnTap: false
+            ))
+        }
+        if emulatorVC.activeLayoutEditorKind == .deltaSkin {
+            entries.append(PauseMenuTile(
+                id: skinOptionsTileID,
+                icon: "slider.horizontal.3",
+                label: String(localized: "Skin Options"),
+                description: String(localized: "Choose skin variants or edit the controls."),
+                colorKey: .purple,
                 dismissOnTap: false
             ))
         }
