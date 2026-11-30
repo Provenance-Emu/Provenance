@@ -268,8 +268,8 @@ struct CheatCatalogLoaderTests {
 
     private struct BundledFailure: Error {}
 
-    private static let found = OnlineCheatSearchResult(sources: [.init(.libretro, entries: [entry("O", "2222", online: true)], answered: true)])
-    private static let unreachable = OnlineCheatSearchResult(sources: [.init(.libretro, entries: [], answered: false)])
+    private nonisolated static let found = OnlineCheatSearchResult(sources: [.init(.libretro, entries: [entry("O", "2222", online: true)], answered: true)])
+    private nonisolated static let unreachable = OnlineCheatSearchResult(sources: [.init(.libretro, entries: [], answered: false)])
 
     private let query = CheatCatalogQuery(gameMD5: "abc123", gameTitle: "Test Game", systemName: "Test - System", romSerial: nil)
 
