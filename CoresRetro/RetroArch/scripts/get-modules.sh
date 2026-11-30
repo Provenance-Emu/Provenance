@@ -239,6 +239,33 @@ if [ "${PINNED_DATE}" != "${STORED_PIN}" ] && { [ -n "${PINNED_DATE}" ] || [ -n 
 	rm -f "${CORES_ARCHIVE_DIR}/timestamp.txt"
 fi
 
+# Release assets carry a checked-in hash for both the archive and the installed dylib.
+# Look up the full URL so a Buildbot ZIP with the same basename cannot satisfy the lock.
+LOCKED_ASSETS=()
+RELEASE_LOCK="${SCRIPTS_DIR}/release-assets.sha256"
+if [ -f "${RELEASE_LOCK}" ]; then
+	while read -r archive_sha dylib_sha url; do
+		[ -n "$url" ] && grep -Fxq "$url" "${EFFECTIVE_MODULE_LIST}" || continue
+		LOCKED_ASSETS+=("$archive_sha $dylib_sha $url")
+	done < "${RELEASE_LOCK}"
+fi
+
+matches_release_hash() {
+	[ -f "$1" ] && [ "$(shasum -a 256 < "$1" | cut -d ' ' -f 1)" = "$2" ]
+}
+
+for asset in "${LOCKED_ASSETS[@]}"; do
+	read -r archive_sha dylib_sha url <<< "$asset"
+	archive="${url##*/}"
+	if ! matches_release_hash "${CORES_DIR}/${archive%.zip}" "$dylib_sha"; then
+		# A missing or stale dylib must bypass the count-based cache fast path.
+		MANIFEST_CHANGED=1
+		if ! matches_release_hash "${CORES_ARCHIVE_DIR}/$archive" "$archive_sha"; then
+			rm -f "${CORES_ARCHIVE_DIR}/timestamp.txt"
+		fi
+	fi
+done
+
 if [ -f "${CORES_ARCHIVE_DIR}/timestamp.txt" ] ; then
 	LAST_TIMESTAMP=$(cat "${CORES_ARCHIVE_DIR}/timestamp.txt")
 fi
@@ -506,6 +533,16 @@ if (( TIMESTAMP > LAST_TIMESTAMP )); then
 	echo "${PINNED_DATE}" > "${CORES_ARCHIVE_DIR}/pinned_date.txt"
 fi
 
+for asset in "${LOCKED_ASSETS[@]}"; do
+	read -r archive_sha dylib_sha url <<< "$asset"
+	archive="${url##*/}"
+	if ! matches_release_hash "${CORES_ARCHIVE_DIR}/$archive" "$archive_sha"; then
+		echo "GetModule: ERROR — missing or checksum mismatch for $url" >&2
+		rm -f "${CORES_ARCHIVE_DIR}/$archive" "${CORES_ARCHIVE_DIR}/timestamp.txt"
+		exit 1
+	fi
+done
+
 # Validate downloaded zips before extracting — purge any that are HTML error pages
 # or otherwise not valid zip archives.
 VALID_ZIPS=0
@@ -559,6 +596,15 @@ elif [ "${PLATFORM_CHANGED}" = "1" ] || [ -z "${STORED_PLATFORM}" ]; then
 else
 	find "${CORES_ARCHIVE_DIR}" -name "*.zip" -exec unzip -n {} "${UNZIP_EXCLUDE_ARGS[@]}" -d "${CORES_DIR}/" ';'
 fi
+
+for asset in "${LOCKED_ASSETS[@]}"; do
+	read -r archive_sha dylib_sha url <<< "$asset"
+	archive="${url##*/}"
+	if ! matches_release_hash "${CORES_DIR}/${archive%.zip}" "$dylib_sha"; then
+		echo "GetModule: ERROR — installed dylib checksum mismatch for $url" >&2
+		exit 1
+	fi
+done
 
 # Sanity-check extracted dylibs: each must be non-trivial in size and a real
 # Mach-O object (mirrors the framework validation in make_frameworks_retroarch.sh,

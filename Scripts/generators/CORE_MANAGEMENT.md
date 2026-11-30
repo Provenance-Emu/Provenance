@@ -212,7 +212,18 @@ These cores use a single filename without `_ios`/`_tvos` suffix, shared between 
 |------|----------|
 | dolphin | `dolphin_libretro.dylib` |
 | flycast | `flycast_libretro.dylib` |
-| fmsx | `fmsx_libretro.dylib` |
 | melondsds | `melondsds_libretro.dylib` |
 | ppsspp | `ppsspp_libretro.dylib` |
 | vice_xscpu64 | `vice_xscpu64_ibretro.dylib` *(note: typo in upstream filename preserved)* |
+
+## Tagged Fork Releases
+
+For cores published by a Provenance fork, set `release_base_url` in `cores.yml` to the
+tagged release download directory. Regenerate the URL lists with the Python generator.
+For each platform, record the ZIP SHA-256, the unpacked dylib SHA-256, and the full
+asset URL in `CoresRetro/RetroArch/scripts/release-assets.sha256`. Verify the ZIP
+against the release's `SHA256SUMS` before deriving the dylib hash. The downloader
+checks these hashes before extraction and before reusing an installed dylib.
+
+fMSX uses separate arm64 device assets for iOS and tvOS. Both are packaged as
+`fmsx.libretro.framework` by the normal RetroArch build phases.

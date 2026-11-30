@@ -373,16 +373,17 @@ for dylib in $(find "$BASE_DIR"/modules -maxdepth 1 -type f -regex '.*libretro.*
     echo "MakeFrameworks: Making framework $fwName from $dylib"
 
     mkdir -p "$fwDir"
-    if [ "$MF_PLATFORM_FAMILY" = "iOS" ] || [ "$MF_PLATFORM_FAMILY" = "tvOS" ] ; then
-        build_sdk=$(vtool -show-build "$dylib" | grep sdk | awk '{print $2}')
-        if ! vtool -set-build-version "${PLATFORM}" "${DEPLOYMENT_TARGET}" "${build_sdk}" -set-build-tool "$PLATFORM" ld 1115.7.3 -set-source-version 0.0 -replace -output "$dylib" "$dylib"; then
-            echo "MakeFrameworks: WARNING — vtool failed for ${fwName}; build version metadata may be missing" >&2
-        fi
-    fi
     if ! lipo -create "$dylib" -output "$fwDir/$fwName"; then
         echo "MakeFrameworks: ERROR — lipo failed for ${fwName}" >&2
         FW_FAIL=$((FW_FAIL + 1))
         continue
+    fi
+    # Apply packaging metadata to the framework copy so the source hash stays valid.
+    if [ "$MF_PLATFORM_FAMILY" = "iOS" ] || [ "$MF_PLATFORM_FAMILY" = "tvOS" ] ; then
+        build_sdk=$(vtool -show-build "$dylib" | grep sdk | awk '{print $2}')
+        if ! vtool -set-build-version "${PLATFORM}" "${DEPLOYMENT_TARGET}" "${build_sdk}" -set-build-tool "$PLATFORM" ld 1115.7.3 -set-source-version 0.0 -replace -output "$fwDir/$fwName" "$fwDir/$fwName"; then
+            echo "MakeFrameworks: WARNING — vtool failed for ${fwName}; build version metadata may be missing" >&2
+        fi
     fi
     if ! sed -e "s,%CORE%,$fwName," -e "s,%BUNDLE%,$fwName," -e "s,%IDENTIFIER%,$fwName," -e "s,%OSVER%,$DEPLOYMENT_TARGET," "$BASE_DIR"/fw.tmpl > "$fwDir/Info.plist"; then
         echo "MakeFrameworks: ERROR — Info.plist creation failed for ${fwName}" >&2
