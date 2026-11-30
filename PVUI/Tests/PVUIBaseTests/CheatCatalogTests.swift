@@ -362,6 +362,23 @@ struct CheatCatalogLoaderTests {
         #expect(await calls.online == 2)
     }
 
+    @Test func incompleteRefreshInvalidatesEarlierCompleteAnswer() async {
+        let cache = CheatCatalogSessionCache()
+        let calls = Calls()
+        let search: CheatCatalogLoader.OnlineSearch = { _, forced in
+            await calls.recordOnline(forced: forced)
+            return forced ? OnlineCheatSearchResult(entries: [], isComplete: false) : Self.found
+        }
+        let loader = CheatCatalogLoader(query: query, cache: cache, searchBundled: { _ in [] }, searchOnline: search)
+        await loader.loadIfNeeded()
+        await loader.refresh()
+        #expect(loader.offered.map(\.name) == ["O"])
+
+        let reopened = CheatCatalogLoader(query: query, cache: cache, searchBundled: { _ in [] }, searchOnline: search)
+        await reopened.loadIfNeeded()
+        #expect(await calls.online == 3)
+    }
+
     @Test func aFailedLookupIsNotCached() async {
         let cache = CheatCatalogSessionCache()
         let failing = CheatCatalogLoader(
