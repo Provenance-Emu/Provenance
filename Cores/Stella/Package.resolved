@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/Core-Stella.git",
       "state" : {
-        "revision" : "d89611a587cfa59a7f5ff786caaa66faaa51bb3a",
-        "version" : "0.1.1"
+        "revision" : "d2b36aa2e730ad9ce02b166a1de843d0b341eef9",
+        "version" : "0.1.2"
       }
     },
     {
