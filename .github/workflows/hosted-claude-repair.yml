@@ -1,7 +1,5 @@
 name: Hosted Claude repair
 on:
-  push:
-    branches: [codex/hosted-claude-repair]
   workflow_dispatch:
     inputs:
       pr:
@@ -31,7 +29,7 @@ jobs:
       toolkit_ref: 6c281aa30d340f2c6d148921f12b2ec7a98eee84
       repository: Provenance
       provider: anthropic
-      pr: ${{ github.event_name == 'push' && '3518' || inputs.pr }}
+      pr: ${{ inputs.pr }}
       dry_run: ${{ inputs.dry_run || false }}
       scan_only: false
     secrets:
