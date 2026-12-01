@@ -262,9 +262,13 @@ jobs:
               # A schedule can rediscover the same conflict. Retry failed dispatches,
               # but send one successful repair request per PR head and base.
               marker="<!-- rebase-repair:$expected_head:$(git rev-parse origin/develop) -->"
-              existing=$(gh api --paginate "repos/$REPO/issues/$pr_num/comments?per_page=100" \
-                --jq '.[] | select(.user.login == "github-actions[bot]") | .body')
-              if grep -Fxq "$marker" <<< "$existing" && [[ "$GITHUB_EVENT_NAME" != workflow_dispatch ]]; then
+              # A failed or interrupted fixer may leave the same conflict. The
+              # repair workflows serialize runs per PR; retry after a cooldown.
+              existing=$(gh api --paginate "repos/$REPO/issues/$pr_num/comments?per_page=100" |
+                jq -s --arg marker "$marker" 'any(.[][]; .user.login == "github-actions[bot]"
+                  and (.created_at | fromdateiso8601) > now - 21600
+                  and (.body | split("\n") | index($marker) != null))')
+              if [[ "$existing" == true && "$GITHUB_EVENT_NAME" != workflow_dispatch ]]; then
                 echo "A repair was already requested for this conflict"
                 exit 0
               fi
