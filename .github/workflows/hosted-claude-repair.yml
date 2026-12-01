@@ -1,5 +1,7 @@
 name: Hosted Claude repair
 on:
+  schedule:
+    - cron: '7 * * * *'
   workflow_dispatch:
     inputs:
       repository:
@@ -32,14 +34,15 @@ concurrency:
 
 jobs:
   repair:
-    uses: Provenance-Emu/.github/.github/workflows/repair-ci.yml@9d6a66c2ac381638e79e77b093e2a6adcd10b036
+    uses: Provenance-Emu/.github/.github/workflows/repair-ci.yml@a40672bc8259626f662b105af1fced976960fd30
     with:
-      toolkit_ref: 9d6a66c2ac381638e79e77b093e2a6adcd10b036
-      repository: ${{ inputs.repository }}
+      toolkit_ref: a40672bc8259626f662b105af1fced976960fd30
+      repository: ${{ github.event_name == 'schedule' && 'Provenance' || inputs.repository }}
       provider: anthropic
       pr: ${{ inputs.pr }}
       dry_run: ${{ inputs.dry_run || false }}
       scan_only: false
-      retry: ${{ inputs.pr != '' && inputs.retry }}
+      scheduled_agent: ${{ github.event_name == 'schedule' }}
+      retry: ${{ github.event_name == 'workflow_dispatch' && inputs.pr != '' && inputs.retry }}
     secrets:
       anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
