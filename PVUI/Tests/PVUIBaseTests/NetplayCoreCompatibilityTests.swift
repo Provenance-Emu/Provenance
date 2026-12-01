@@ -13,6 +13,15 @@ struct NetplayCoreCompatibilityTests {
         #expect(support.coreVersion == "test")
     }
 
+    @Test func jagLinkUsesTwoConsoleCableMode() throws {
+        for system in ["com.provenance.jaguar", "com.provenance.jaguarcd"] {
+            let support = try #require(NetplayCoreCompatibility.support(coreIdentifier: "virtualjaguar.libretro.framework",
+                                                                       systemIdentifier: system, coreVersion: UUID().uuidString))
+            #expect(support.modes == [.linkCable])
+            #expect(support.maxPlayers == 2)
+        }
+    }
+
     @Test func consoleAndHistoricalRetroArchSupportAreInsufficient() {
         #expect(NetplayCoreCompatibility.support(coreIdentifier: "com.provenance.core.mGBA", systemIdentifier: "com.provenance.gamecube") == nil)
         #expect(NetplayCoreCompatibility.support(coreIdentifier: "snes9x.libretro.framework", systemIdentifier: "com.provenance.snes") == nil)
