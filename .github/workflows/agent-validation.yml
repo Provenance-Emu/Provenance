@@ -566,7 +566,7 @@ jobs:
   # so compilation is unchanged. Saves 30 min × N PRs on every develop advance.
   smoke-build:
     name: Build (Provenance-Dev-Coreless Simulator)
-    runs-on: xcode-27
+    runs-on: ${{ (vars.MACOS_RUNNER_LABELS != '' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON(vars.MACOS_RUNNER_LABELS) || 'xcode-27' }}
     env:
       TUIST_VERSION: "4.200.0"
     # 30 was not enough for a COLD build and created a trap: hitting the timeout
@@ -586,8 +586,18 @@ jobs:
           submodules: false
           fetch-depth: 1
 
-      - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_27.2.app
+      - name: Select Studio Xcode
+        if: runner.environment == 'self-hosted'
+        env:
+          XCODE_PATH: ${{ vars.XCODE_PATH || '/Applications/Xcode.app' }}
+        run: |
+          export DEVELOPER_DIR="$XCODE_PATH/Contents/Developer"
+          xcodebuild -version | grep -E '^Xcode 27([.]|$)'
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          echo "/opt/homebrew/bin" >> "$GITHUB_PATH"
+      - name: Select hosted Xcode
+        if: runner.environment == 'github-hosted'
+        run: echo 'DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer' >> "$GITHUB_ENV"
 
       # These dirs are top-level git submodules, empty with submodules: false.
       # xcodebuild resolves ALL XCLocalSwiftPackageReference entries in the workspace
@@ -667,6 +677,7 @@ jobs:
         run: bash Scripts/lookup/fetch-lookup-databases.sh Scripts/lookup/databases.lock.json LookupDatabases
 
       - name: Cache DerivedData
+        if: runner.environment == 'github-hosted'
         uses: actions/cache@v4
         with:
           path: ~/Library/Developer/Xcode/DerivedData
@@ -681,11 +692,14 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           MISE_GITHUB_TOKEN: ${{ github.token }}
         run: |
-          curl -fsSL https://mise.run | sh
+          if ! command -v mise >/dev/null && [[ ! -x "$HOME/.local/bin/mise" ]]; then
+            curl -fsSL https://mise.run | sh
+          fi
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           echo "$HOME/.local/share/mise/shims" >> "$GITHUB_PATH"
-          "$HOME/.local/bin/mise" install "tuist@${TUIST_VERSION}"
-          "$HOME/.local/bin/mise" exec -- tuist version | tee /dev/stderr | grep -qx "${TUIST_VERSION}" \
+          export PATH="$HOME/.local/bin:$PATH"
+          mise install "tuist@${TUIST_VERSION}"
+          mise exec -- tuist version | tee /dev/stderr | grep -qx "${TUIST_VERSION}" \
             || { echo "::error::tuist ${TUIST_VERSION} not installed"; exit 1; }
 
       - name: Prepare Azahar package binary
