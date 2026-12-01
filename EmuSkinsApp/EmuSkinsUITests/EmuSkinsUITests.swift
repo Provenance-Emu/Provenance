@@ -28,15 +28,16 @@ final class EmuSkinsUITests: XCTestCase {
         catalog.tap()
         let catalogBar = app.navigationBars["Skin Catalog"]
         XCTAssertTrue(catalogBar.waitForExistence(timeout: 10))
-        let entry = app.staticTexts["EmuSkins Catalog Fixture"].firstMatch
-        XCTAssertTrue(entry.waitForExistence(timeout: 10))
-        entry.tap()
+        let entryName = "EmuSkins Catalog Fixture"
+        let catalogEntry = app.buttons[entryName].firstMatch
+        XCTAssertTrue(catalogEntry.waitForExistence(timeout: 10))
+        catalogEntry.tap()
         let details = app.navigationBars["Skin Details"]
         XCTAssertTrue(details.waitForExistence(timeout: 10))
-        XCTAssertTrue(entry.exists)
-        details.buttons.firstMatch.tap()
+        XCTAssertTrue(app.staticTexts[entryName].firstMatch.exists)
+        details.buttons["BackButton"].tap()
         XCTAssertTrue(catalogBar.waitForExistence(timeout: 10))
-        catalogBar.buttons.firstMatch.tap()
+        catalogBar.buttons["BackButton"].tap()
 
         XCTAssertTrue(reveal(skin, in: app))
         skin.tap()
