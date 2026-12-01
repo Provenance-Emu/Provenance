@@ -1,0 +1,38 @@
+name: Hosted Claude repair
+on:
+  push:
+    branches: [codex/hosted-claude-repair]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Optional Provenance pull request number
+        type: string
+      dry_run:
+        description: List candidates without running Claude
+        type: boolean
+        default: false
+
+permissions:
+  actions: read
+  checks: read
+  contents: read
+  issues: read
+  pull-requests: read
+  statuses: read
+
+concurrency:
+  group: hosted-claude-repair
+  cancel-in-progress: false
+
+jobs:
+  repair:
+    uses: Provenance-Emu/.github/.github/workflows/repair-ci.yml@6c281aa30d340f2c6d148921f12b2ec7a98eee84
+    with:
+      toolkit_ref: 6c281aa30d340f2c6d148921f12b2ec7a98eee84
+      repository: Provenance
+      provider: anthropic
+      pr: ${{ github.event_name == 'push' && '3518' || inputs.pr }}
+      dry_run: ${{ inputs.dry_run || false }}
+      scan_only: false
+    secrets:
+      anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
