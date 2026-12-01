@@ -14,7 +14,7 @@ name: Auto-rebase PRs on develop push
 # This workflow only handles the "rebase everything after develop advances" case.
 #
 # Only rebases PRs from the same repo (not forks - we can't push to those).
-# Skips draft PRs and PRs that are already up to date.
+# Skips drafts, PRs labelled hold-auto-rebase, and branches already up to date.
 # Dispatches Claude to resolve rebase conflicts automatically.
 #
 # Each eligible PR is rebased in a separate matrix job (up to 8 in parallel)
@@ -69,6 +69,7 @@ jobs:
           prs=$(gh api "repos/$REPO/pulls?base=develop&state=open&per_page=100" \
             --jq '[.[] | select(
               .draft == false and
+              (any(.labels[]?; .name == "hold-auto-rebase") | not) and
               .head.repo.full_name == .base.repo.full_name
             ) | {number: .number, branch: .head.ref}]')
 
