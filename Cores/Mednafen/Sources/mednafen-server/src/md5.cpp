@@ -8,7 +8,9 @@
    include of "types.h".
 */
 
-#ifdef HAVE_CONFIG_H
+#ifdef PROVENANCE_EMBEDDED_SERVER
+#include "../include/config.h"
+#elif defined(HAVE_CONFIG_H)
 #include <config.h>
 #endif
 
