@@ -109,6 +109,8 @@ class VerifyLinkTests(unittest.TestCase):
                 release.archived_application(root)
             app.mkdir(parents=True)
             self.assertEqual(release.archived_application(root), app)
+            info.write_bytes(plistlib.dumps({"ApplicationProperties": {}}))
+            self.assertEqual(release.archived_application(root), app)
             other = app.with_name("Other.app")
             other.mkdir()
             with self.assertRaisesRegex(SystemExit, "found 2"):
