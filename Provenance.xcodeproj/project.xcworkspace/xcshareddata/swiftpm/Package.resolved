@@ -59,8 +59,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/Core-Atari800.git",
       "state" : {
-        "revision" : "4d152c32bcb3a4265b6cf62cc2cf6a86acfb4fa5",
-        "version" : "0.1.0"
+        "revision" : "58e75f39bf277179c27649aaeabd91b2c348d799",
+        "version" : "0.1.2"
       }
     },
     {
@@ -68,8 +68,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/Core-Stella.git",
       "state" : {
-        "revision" : "6e617257cffd97561126b857bb81ca7bc3d0f519",
-        "version" : "0.1.0"
+        "revision" : "d89611a587cfa59a7f5ff786caaa66faaa51bb3a",
+        "version" : "0.1.1"
       }
     },
     {
@@ -95,7 +95,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/emulator-content-server.git",
       "state" : {
-        "revision" : "7b30839778e502573ee0cfb91c4bf94a1de51fa8"
+        "revision" : "b43da34c0a811b0685e50a9ebb0ba7922427ceb5",
+        "version" : "0.1.7"
       }
     },
     {

@@ -37,7 +37,9 @@
 	Better exception handling - different exceptions for client-specific error and game-end "error".
 */
 
-#ifdef HAVE_CONFIG_H
+#ifdef PROVENANCE_EMBEDDED_SERVER
+#include "../include/config.h"
+#elif defined(HAVE_CONFIG_H)
 #include <config.h>
 #endif
 

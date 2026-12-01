@@ -85,6 +85,9 @@ extension PVThinLibretroCore: GameWithCheat {
            coreID.contains("pcsx") || sysID.contains("psx") || sysID.contains("ps1") {
             return CheatCodeTypesMakeStringArray([.gameShark, .codeBreaker, .proActionReplay])
         }
+        if coreID.contains("virtualjaguar") {
+            return CheatCodeTypesMakeStringArray([.proActionReplay, .gameShark, .rawCode])
+        }
         // MAME / arcade – raw codes only
         if coreID.contains("mame") || sysID.contains("mame") || sysID.contains("arcade") {
             return CheatCodeTypesMakeStringArray([.rawCode])

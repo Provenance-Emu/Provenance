@@ -1379,12 +1379,12 @@
     {
       "name": "Atari Jaguar (Virtual Jaguar)",
       "identifier": "virtualjaguar.libretro.framework",
-      "projectURL": "https://docs.libretro.com/library/virtual_jaguar/",
-      "version": "2.1.0",
+      "projectURL": "https://github.com/Provenance-Emu/virtualjaguar-libretro",
+      "version": "3.13.1",
       "license": "GPL-3.0-or-later",
-      "licenseURL": "https://github.com/libretro/virtualjaguar-libretro/blob/master/LICENSE",
+      "licenseURL": "https://github.com/Provenance-Emu/virtualjaguar-libretro/blob/apple-3.13.1-e7804b01/LICENSE",
       "copyrightHolder": [
-        "Copyright © 2010-2024 ADB Contributors"
+        "Copyright © Virtual Jaguar contributors"
       ],
       "upstreamProjectURL": null,
       "forkNotes": null,

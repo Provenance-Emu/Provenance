@@ -54,6 +54,8 @@ let GCC_PREPROCESSOR_DEFINITIONS: [CSetting] = [
   .define("SIZEOF_SIZE_T", to: "8"),
   .define("SIZEOF_VOID_P", to: "8"),
   .define("__STDC_LIMIT_MACROS", to: "1"),
+  // Apple SDKs declare iconv with a mutable char ** input buffer.
+  .define("ICONV_CONST", to: ""),
   .define("HAVE_POSIX_SOCKETS", to: "1"),
 ]
 
