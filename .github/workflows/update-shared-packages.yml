@@ -38,7 +38,7 @@ jobs:
         run: |
           curl -fsSL https://raw.githubusercontent.com/Provenance-Emu/.github/main/scripts/bump-shared-packages.py \
             -o "$RUNNER_TEMP/bump-shared-packages.py"
-          python3 "$RUNNER_TEMP/bump-shared-packages.py" --summary "$RUNNER_TEMP/summary.md"
+          python3 "$RUNNER_TEMP/bump-shared-packages.py" --summary "$RUNNER_TEMP/summary.md" --changed-files "$RUNNER_TEMP/package-paths"
 
       - name: Open or update the pull request
         if: steps.bump.outputs.changed == 'true'
@@ -50,7 +50,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B "$branch"
-          git commit -am "build(deps): $PACKAGES"
+          git --literal-pathspecs commit --only --pathspec-from-file="$RUNNER_TEMP/package-paths" --pathspec-file-nul -m "build(deps): $PACKAGES"
           # Same content as the branch already has: leave it, so CI does not rerun every hour.
           # The pull request is still opened or updated below: an earlier run may have pushed
           # the branch and then failed, or the pull request may have been closed.
