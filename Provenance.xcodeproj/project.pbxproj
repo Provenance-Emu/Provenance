@@ -11331,8 +11331,8 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/Provenance-Emu/PVWidgets.git";
 			requirement = {
-				kind = upToNextMinorVersion;
-				minimumVersion = 0.1.2;
+				kind = exactVersion;
+				version = 0.1.2;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

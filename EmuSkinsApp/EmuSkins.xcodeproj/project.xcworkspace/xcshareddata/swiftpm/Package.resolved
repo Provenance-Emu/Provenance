@@ -1,5 +1,5 @@
 {
-  "originHash" : "327cc22b9437ece296c157b2a896417f5f0476689481821236a66f5c4fc9111b",
+  "originHash" : "fe4f96ad254523f257ede54fc809435d2d7f0b8170a68db2eb9e6e5ec22e7cf4",
   "pins" : [
     {
       "identity" : "activityindicatorview",
@@ -69,7 +69,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/emulator-content-server.git",
       "state" : {
-        "revision" : "7b30839778e502573ee0cfb91c4bf94a1de51fa8"
+        "revision" : "b43da34c0a811b0685e50a9ebb0ba7922427ceb5",
+        "version" : "0.1.7"
       }
     },
     {
