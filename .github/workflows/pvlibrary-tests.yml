@@ -32,7 +32,7 @@ permissions:
 jobs:
   test:
     name: PVLibrary Tests (iOS Simulator)
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - name: Checkout
@@ -42,7 +42,7 @@ jobs:
           fetch-depth: 1
 
       - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_26.3.app
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app
 
       # Transitive `.package(path:)` / target-path submodules of PVLibrary's local
       # deps (the same set pvui-test needs, since PVUI depends on PVLibrary).

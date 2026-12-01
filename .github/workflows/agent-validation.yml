@@ -241,7 +241,7 @@ jobs:
     name: SPM Test (${{ matrix.module }})
     needs: spm-changed
     if: needs.spm-changed.outputs.modules != '[]'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -255,7 +255,7 @@ jobs:
           fetch-depth: 1
 
       - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_26.3.app
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app
 
       # `set -o pipefail` is required: the default shell here is `bash -e`
       # (no pipefail), so piping into `tail` masked the real exit status and
@@ -296,7 +296,7 @@ jobs:
     name: PVUI Tests (${{ matrix.platform }} Simulator)
     needs: spm-changed
     if: needs.spm-changed.outputs.pvui == 'true'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -316,7 +316,7 @@ jobs:
           fetch-depth: 1
 
       - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_26.3.app
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app
 
       # Transitive `.package(path:)` / target-path submodules of PVUI's local deps.
       # Same sources as smoke-build's list, minus the workspace-only Cores.
@@ -409,7 +409,7 @@ jobs:
     name: PVCoreBridgeRetro Tests (iOS Simulator)
     needs: spm-changed
     if: needs.spm-changed.outputs.corebridgeretro == 'true'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 120
     steps:
       - name: Checkout
@@ -419,7 +419,7 @@ jobs:
           fetch-depth: 1
 
       - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_26.3.app
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app
 
       - name: Init package source dependencies
         run: git submodule update --init --depth 1 Dependencies/SWCompression PVRcheevos/rcheevos
@@ -501,7 +501,7 @@ jobs:
     name: PVCoreBridge Tests (iOS Simulator)
     needs: spm-changed
     if: needs.spm-changed.outputs.corebridge == 'true'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - name: Checkout
@@ -511,7 +511,7 @@ jobs:
           fetch-depth: 1
 
       - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_26.3.app
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app
 
       - name: Cache DerivedData
         uses: actions/cache@v4
@@ -561,7 +561,7 @@ jobs:
   # so compilation is unchanged. Saves 30 min × N PRs on every develop advance.
   smoke-build:
     name: Build (Provenance-Dev-Coreless Simulator)
-    runs-on: macos-26
+    runs-on: xcode-27
     env:
       TUIST_VERSION: "4.200.0"
     # 30 was not enough for a COLD build and created a trap: hitting the timeout
@@ -582,7 +582,7 @@ jobs:
           fetch-depth: 1
 
       - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_26.3.app
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app
 
       # These dirs are top-level git submodules, empty with submodules: false.
       # xcodebuild resolves ALL XCLocalSwiftPackageReference entries in the workspace

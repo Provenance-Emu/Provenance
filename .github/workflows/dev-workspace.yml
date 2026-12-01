@@ -47,7 +47,7 @@ permissions:
 jobs:
   build:
     name: ${{ matrix.scheme }} (${{ matrix.destination }})
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 90
     strategy:
       fail-fast: false
@@ -62,7 +62,7 @@ jobs:
           fetch-depth: 1
 
       - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_26.3.app
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app
 
       # Same set as agent-validation's smoke build (package resolution needs them), plus the
       # cores Provenance-Dev-UI (mGBA, Stella, snes9x, FCEU, Genesis) and Provenance-Dev-N64

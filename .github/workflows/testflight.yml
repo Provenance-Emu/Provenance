@@ -50,7 +50,7 @@ env:
   # Studio runner does NOT use it - it selects Xcode from vars.XCODE_PATH (default
   # /Applications/Xcode.app, currently Xcode 27) in the "Select Xcode (self-hosted)" step.
   # DEVELOPER_DIR is deliberately not set at workflow level so hosted runs are unaffected.
-  XCODE_VERSION: '26.3'
+  XCODE_VERSION: '27.2'
   # Self-hosted Homebrew is owned by another user: never auto-update, never
   # fail a job over a brew hiccup when the tool is already installed.
   HOMEBREW_NO_AUTO_UPDATE: 1
@@ -84,13 +84,13 @@ jobs:
     needs: plan
     # Runner toggle: set the repo variable MACOS_RUNNER_LABELS (JSON array, e.g.
     # ["self-hosted","macOS","ARM64","studio"]) to run this job on the Mac Studio; leave it
-    # unset to use GitHub-hosted macos-26. Pull requests from forks ALWAYS run on the
+    # unset to use GitHub-hosted xcode-27. Pull requests from forks ALWAYS run on the
     # hosted runner - never run untrusted fork code on the self-hosted machine.
     # TESTFLIGHT_RUNNER_LABELS, when set, overrides MACOS_RUNNER_LABELS for this job only:
     # signing needs a runner in a logged-in GUI session (["self-hosted","studio-gui"]); the
     # Studio's LaunchDaemon runners (ghrunner) fail every codesign with errSecInternalComponent
     # (iCube runs 38851908047, 38855707340).
-    runs-on: ${{ ((vars.TESTFLIGHT_RUNNER_LABELS || vars.MACOS_RUNNER_LABELS) != '' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON(vars.TESTFLIGHT_RUNNER_LABELS || vars.MACOS_RUNNER_LABELS) || 'macos-26' }}
+    runs-on: ${{ ((vars.TESTFLIGHT_RUNNER_LABELS || vars.MACOS_RUNNER_LABELS) != '' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON(vars.TESTFLIGHT_RUNNER_LABELS || vars.MACOS_RUNNER_LABELS) || 'xcode-27' }}
     # One platform per job. Previously a single job archived both in sequence,
     # and the second one — tvOS — died at the very end with exit 65 and no
     # diagnostic (run 33841167021), while iOS alone (33851969129) and tvOS alone
@@ -116,7 +116,7 @@ jobs:
       # First step, before checkout. No sudo on the self-hosted runner, so Xcode is selected
       # via DEVELOPER_DIR (exported to later steps) rather than `xcode-select -s`. Default is
       # the Studio's /Applications/Xcode.app (Xcode 27); set the repo variable XCODE_PATH
-      # (e.g. /Applications/Xcode_26.3.app) to override. A missing Xcode breaks the
+      # (e.g. /Applications/Xcode_27.2.app) to override. A missing Xcode breaks the
       # /usr/bin/git shim used by checkout, so fail here with a clear message instead.
       # GitHub-hosted runners skip this and use setup-xcode below (XCODE_VERSION).
       - name: Select Xcode (self-hosted)
@@ -130,7 +130,7 @@ jobs:
             exit 1
           fi
           echo "DEVELOPER_DIR=$DEV" >> "$GITHUB_ENV"
-          DEVELOPER_DIR="$DEV" xcodebuild -version
+          DEVELOPER_DIR="$DEV" xcodebuild -version | grep -E '^Xcode 27([.]|$)'
           # Xcode 26+ ships the Metal compiler as a separate component. The Studio's Xcode 27
           # had none ("cannot execute tool 'metal' due to missing Metal Toolchain"), and every
           # app build compiles shaders. Installed system-wide, so this is a no-op once present.
