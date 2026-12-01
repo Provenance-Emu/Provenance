@@ -471,6 +471,7 @@ jobs:
 
           start_time=$(date +%s)
           link_maps=$(mktemp -d "$RUNNER_TEMP/azahar-link-maps.XXXXXX")
+          echo "AZAHAR_LINK_MAPS=$link_maps" >> "$GITHUB_ENV"
           xcodebuild -configuration Release \
           -workspace Provenance.xcworkspace \
           -scheme "${{ matrix.scheme }}" \
@@ -554,6 +555,42 @@ jobs:
         with:
           name: "xcodebuild-log-${{ matrix.IPA_NAME }}"
           path: ${{ runner.temp }}/xcodebuild.log
+          retention-days: 3
+          if-no-files-found: warn
+
+      - name: Collect the processed Azahar link input on failure
+        if: failure() && env.AZAHAR_LINK_MAPS != ''
+        run: |
+          for map in "$AZAHAR_LINK_MAPS"/PVAzahar*.txt; do
+            [[ -f "$map" ]] || continue
+            IFS= read -r header < "$map"
+            case "$header" in
+              '# Path: '*/InstallationBuildProductsLocation/Library/Frameworks/PVAzahar*.framework/*)
+                output=${header#"# Path: "}
+                intermediates=${output%/InstallationBuildProductsLocation/*}
+                input="$intermediates/BuildProductsPath/Release-${{ matrix.sdk }}/PVlibAzahar.framework/PVlibAzahar"
+                if [[ -f "$input" ]]; then
+                  cp "$input" "$AZAHAR_LINK_MAPS/processed-PVlibAzahar.a"
+                  shasum -a 256 "$input"
+                fi
+                ;;
+            esac
+          done
+
+      - name: Preserve Azahar archive verification evidence
+        if: failure() && env.AZAHAR_LINK_MAPS != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: "azahar-link-evidence-${{ matrix.sdk }}"
+          path: |
+            ${{ env.AZAHAR_LINK_MAPS }}/PVAzahar*.txt
+            ${{ env.AZAHAR_LINK_MAPS }}/processed-PVlibAzahar.a
+            archive.xcarchive/Info.plist
+            archive.xcarchive/Products/Applications/*.app/Info.plist
+            archive.xcarchive/Products/Applications/*.app/Frameworks/PVAzahar*.framework/PVAzahar*
+            archive.xcarchive/Products/Library/Frameworks/PVAzahar*.framework/PVAzahar*
+            archive.xcarchive/dSYMs/PVAzahar*.framework.dSYM/Contents/Resources/DWARF/*
+            Cores/Azahar/build/xcframework/PVlibAzahar.xcframework/*/PVlibAzahar.framework/PVlibAzahar
           retention-days: 3
           if-no-files-found: warn
 

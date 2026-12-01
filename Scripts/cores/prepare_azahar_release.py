@@ -123,7 +123,8 @@ def verify_link(platform: str, archive: Path, maps: Path, digest: str) -> None:
 
     matching = []
     for path in maps.glob("*.txt"):
-        with path.open() as handle:
+        # Linker symbol names can contain arbitrary bytes. Preserve filesystem path bytes.
+        with path.open(encoding="utf-8", errors="surrogateescape") as handle:
             output = handle.readline().rstrip("\n")
             arch = handle.readline().rstrip("\n")
         if output.startswith("# Path: ") and arch == "# Arch: arm64":
@@ -135,11 +136,19 @@ def verify_link(platform: str, archive: Path, maps: Path, digest: str) -> None:
 
     link_map, linked = matching[0]
     archived = frameworks / linked.parent.name / linked.name
+    if not linked.is_file() and linked.parts[-5:-2] == (
+        "InstallationBuildProductsLocation", "Library", "Frameworks"
+    ):
+        # Xcode moves the installation products into the xcarchive after linking.
+        # This is the installed framework, separate from the copy embedded in the app.
+        linked = archive / "Products" / "Library" / "Frameworks" / linked.parent.name / linked.name
+    if not linked.is_file():
+        raise SystemExit(f"Azahar wrapper link output is missing: {linked}")
     wrapper_uuid = arm64_uuid(linked)
     if arm64_uuid(archived) != wrapper_uuid:
         raise SystemExit(f"Archived Azahar wrapper UUID differs from link output: {archived}")
 
-    contents = link_map.read_text().split("\n# Dead Stripped Symbols:", 1)[0]
+    contents = link_map.read_text(encoding="utf-8", errors="surrogateescape").split("\n# Dead Stripped Symbols:", 1)[0]
     objects, _, symbols = contents.partition("\n# Symbols:\n")
     inputs = re.findall(r"^\[\s*(\d+)\] (.+)\([^\n]+\)$", objects, re.MULTILINE)
     live_ids = set(re.findall(r"^0x[^\n]*?\[\s*(\d+)\]", symbols, re.MULTILINE))
@@ -155,6 +164,7 @@ def verify_link(platform: str, archive: Path, maps: Path, digest: str) -> None:
         raise SystemExit(f"No live Azahar archive members in {link_map}")
     for library in libraries:
         verify_static_library(library, digest)
+        native.log(f"Verified link-map static input {library} SHA-256 {digest}")
     wrapper_text = text_hash(linked)
     if text_hash(archived) != wrapper_text:
         raise SystemExit(f"Archived Azahar wrapper __text differs from link output: {archived}")
