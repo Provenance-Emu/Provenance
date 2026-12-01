@@ -11,8 +11,12 @@ import unittest
 PACKAGE = Path(__file__).resolve().parents[3] / "Cores/PPSSPP"
 
 
-def dump_package(engine_only, mode="0"):
-    env = dict(os.environ, PV_PPSSPP_BUILD_ENGINE=str(int(engine_only)), PV_PPSSPP_USE_BINARY=mode)
+def dump_package(engine_only, mode=None):
+    env = dict(os.environ, PV_PPSSPP_BUILD_ENGINE=str(int(engine_only)))
+    if mode is None:
+        env.pop("PV_PPSSPP_USE_BINARY", None)
+    else:
+        env["PV_PPSSPP_USE_BINARY"] = mode
     return json.loads(subprocess.check_output(
         ["swift", "package", "--package-path", str(PACKAGE), "dump-package"], env=env
     ))
@@ -20,8 +24,8 @@ def dump_package(engine_only, mode="0"):
 
 class PPSSPPEngineTests(unittest.TestCase):
     def test_release_contains_every_native_bridge_dependency(self):
-        source = dump_package(False)
-        engine = dump_package(True)
+        source = dump_package(False, mode="0")
+        engine = dump_package(True, mode="release")
         bridge = next(target for target in source["targets"] if target["name"] == "PVPPSSPPBridge")
         libraries = {dep["byName"][0] for dep in bridge["dependencies"] if "byName" in dep}
         product, = engine["products"]
@@ -38,7 +42,9 @@ class PPSSPPEngineTests(unittest.TestCase):
 
     def test_testflight_consumes_pinned_remote_engine(self):
         local = next(t for t in dump_package(False, mode="1")["targets"] if t["name"] == "PPSSPPEngine")
-        targets = {t["name"]: t for t in dump_package(False, mode="release")["targets"]}
+        released = dump_package(False, mode="release")
+        self.assertEqual(dump_package(False), released)
+        targets = {t["name"]: t for t in released["targets"]}
         binary = targets["PPSSPPEngine"]
         version = Path(local["path"]).parent.name
         self.assertEqual(binary["url"], f"https://github.com/Provenance-Emu/Provenance/releases/download/ppsspp-engine-{version}/PPSSPPEngine.xcframework.zip")

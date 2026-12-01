@@ -2255,7 +2255,8 @@ let engineOnly = ProcessInfo.processInfo.environment["PV_PPSSPP_BUILD_ENGINE"] =
 let engineRelease = "1.20.4-pv1"
 let archivePath = "SwiftPM/Artifacts/\(engineRelease)/PPSSPPEngine.xcframework"
 let binaryEngine: Target?
-switch engineOnly ? nil : ProcessInfo.processInfo.environment["PV_PPSSPP_USE_BINARY"] {
+let engineMode = ProcessInfo.processInfo.environment["PV_PPSSPP_USE_BINARY"] ?? "release"
+switch engineOnly ? "0" : engineMode {
 case "release":
     binaryEngine = .binaryTarget(
         name: "PPSSPPEngine",
