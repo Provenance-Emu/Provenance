@@ -64,6 +64,15 @@
       }
     },
     {
+      "identity" : "core-stella",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/Core-Stella.git",
+      "state" : {
+        "revision" : "6e617257cffd97561126b857bb81ca7bc3d0f519",
+        "version" : "0.1.0"
+      }
+    },
+    {
       "identity" : "daterangepicker",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/MrAsterisco/DateRangePicker",
