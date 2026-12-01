@@ -14,6 +14,7 @@ import EmulatorContentClient
 import PVLibrarySharing
 import PVSystems
 import PVThemes
+import PVFeatureFlags
 import SwiftUI
 
 struct NearbyLibrariesView: View {
@@ -340,7 +341,13 @@ private struct AddContentServerView: View {
     private var url: URL? { try? ECSConnection.origin(for: address) }
 
     private var canAdd: Bool {
-        probe == nil && url != nil && (useToken || username.isEmpty == password.isEmpty)
+        guard probe == nil, url != nil else { return false }
+        let signInRequired = PVFeatureFlags.shared.isEnabled(.requireContentServerSignIn)
+        if useToken {
+            return !signInRequired || !accessToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+        if username.isEmpty && password.isEmpty { return !signInRequired }
+        return !username.isEmpty && !password.isEmpty
     }
 
     var body: some View {
@@ -476,6 +483,10 @@ private struct AddContentServerView: View {
             do {
                 try await source.checkBrowseAccess()
                 guard !Task.isCancelled, self.url == url else { return }
+                guard !PVFeatureFlags.shared.isEnabled(.requireContentServerSignIn) else {
+                    requestAccess()
+                    return
+                }
                 onAdd(url, "", "", nil)
                 dismiss()
             } catch {

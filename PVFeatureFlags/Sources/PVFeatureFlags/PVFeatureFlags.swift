@@ -24,6 +24,8 @@ public enum PVFeature: String, CaseIterable, Sendable {
     /// destination button from a list, the user presses a physical button on their controller.
     /// Disabled by default while the feature is being developed.
     case tapToRemapUI = "tapToRemapUI"
+    /// Require PIN pairing or credentials when adding a content server, even if it allows anonymous reads.
+    case requireContentServerSignIn
 }
 
 /// Enum representing supported OS platforms for feature flag filtering
