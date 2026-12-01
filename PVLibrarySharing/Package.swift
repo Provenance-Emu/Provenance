@@ -24,10 +24,10 @@ let package = Package(
         )
     ],
     dependencies: [
-        .package(url: "https://github.com/Provenance-Emu/PVSystems.git", from: "1.0.3"),
+        .package(url: "https://github.com/Provenance-Emu/PVSystems.git", from: "1.0.4"),
         .package(path: "../PVLogging"),
-        .package(url: "https://github.com/Provenance-Emu/emulator-content-server.git", exact: "0.1.7"),
-        .package(url: "https://github.com/Provenance-Emu/PVRemoteLibrary.git", exact: "0.3.4")
+        .package(url: "https://github.com/Provenance-Emu/emulator-content-server.git", exact: "0.1.8"),
+        .package(url: "https://github.com/Provenance-Emu/PVRemoteLibrary.git", exact: "0.3.5")
     ],
     targets: [
         .target(

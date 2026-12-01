@@ -69,8 +69,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/emulator-content-server.git",
       "state" : {
-        "revision" : "b43da34c0a811b0685e50a9ebb0ba7922427ceb5",
-        "version" : "0.1.7"
+        "revision" : "765277350cc9faee0c7afa04e6bd5d108c820ab1",
+        "version" : "0.1.8"
       }
     },
     {
@@ -96,8 +96,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/GamepadKit.git",
       "state" : {
-        "revision" : "06ccc1b6b499b1f2c85aa33a03dd6cc5678ae9fd",
-        "version" : "0.3.3"
+        "revision" : "e4728ddbaa44eb179b993a8ba4470813ec079183",
+        "version" : "0.3.4"
       }
     },
     {
@@ -168,8 +168,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVCloudSync.git",
       "state" : {
-        "revision" : "46c9055ccc038ccc592146c65c585dd8951055bf",
-        "version" : "1.1.3"
+        "revision" : "e0925e1037443d27a9831081957673b2402c33df",
+        "version" : "1.1.4"
       }
     },
     {
@@ -177,8 +177,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVDependencies.git",
       "state" : {
-        "revision" : "cd29d1a4be90eab2a8266832813597fb4dcfa6fc",
-        "version" : "1.0.0"
+        "revision" : "107ce000bafebf037a33c110d4f6bf4137b55316",
+        "version" : "1.0.1"
       }
     },
     {
@@ -186,8 +186,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVHelp.git",
       "state" : {
-        "revision" : "c22cf78c0dc98b20011d9e063c00f3490991adda",
-        "version" : "1.0.2"
+        "revision" : "a92329501deec264225f64afe32f976fb29534d7",
+        "version" : "1.0.3"
       }
     },
     {
@@ -195,8 +195,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVLibrarySnapshot.git",
       "state" : {
-        "revision" : "640a8c1f2d43663b915e2b09c01b40133727e862",
-        "version" : "1.0.3"
+        "revision" : "6c6fa7f97dacabcc8f55e1a3693d6d829eed7daf",
+        "version" : "1.0.4"
       }
     },
     {
@@ -204,8 +204,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVLookup.git",
       "state" : {
-        "revision" : "3d31815c5d383ca1e6f0e0c5abf705f22b598b42",
-        "version" : "1.1.0"
+        "revision" : "e0249c99d58b93aefb31309f01f05f6dca78522e",
+        "version" : "1.1.1"
       }
     },
     {
@@ -213,8 +213,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVPatchEngine.git",
       "state" : {
-        "revision" : "c4118e6e580ae4d77604a79ea7af8bdec0541dcf",
-        "version" : "1.0.4"
+        "revision" : "2f07bfcae1b4db39868a8c697668773b47b044cd",
+        "version" : "1.0.5"
       }
     },
     {
@@ -222,8 +222,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVRemoteLibrary.git",
       "state" : {
-        "revision" : "89c5dc3fa17d31d75d1d9b42805cb1108d6eef9c",
-        "version" : "0.3.4"
+        "revision" : "f105fbef95482655cd9f9c0db624817c21f8a1a1",
+        "version" : "0.3.5"
       }
     },
     {
@@ -231,8 +231,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVSyncRules.git",
       "state" : {
-        "revision" : "d9e69a78f3bce744131a6a8b3656b1bdd2497bcb",
-        "version" : "1.0.6"
+        "revision" : "198504b2bddbbe9b52ec1aa09f42120e7ca31d17",
+        "version" : "1.0.7"
       }
     },
     {
@@ -240,8 +240,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVSystems.git",
       "state" : {
-        "revision" : "cd181df5955776c48d3ee735b6c0b92f2056a1b7",
-        "version" : "1.0.3"
+        "revision" : "e27d6fc23686d2d7524f3873cb863fee74229fea",
+        "version" : "1.0.4"
       }
     },
     {
@@ -249,8 +249,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVWebServer.git",
       "state" : {
-        "revision" : "aa9e2b550a499e487c0399c145213c133d0dd6ea",
-        "version" : "1.3.5"
+        "revision" : "0625ad6bb8e16f6fc8c3a0ef8587f9392a5c4aad",
+        "version" : "1.3.6"
       }
     },
     {
