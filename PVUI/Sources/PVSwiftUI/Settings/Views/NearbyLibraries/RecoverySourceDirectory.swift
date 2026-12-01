@@ -112,7 +112,7 @@ final class RecoverySourceDirectory {
         let tokens = KeychainECSTokenStore()
         for server in savedContentServers() {
             let name = server.url.host ?? "Content Server"
-            guard tokens.token(for: server.url) != nil else {
+            guard server.username.isEmpty || tokens.token(for: server.url) != nil else {
                 list.needsSignIn.append(name)
                 continue
             }

@@ -294,13 +294,14 @@ public actor ECSSource: LibrarySource {
             return LibraryDownloadResponse(status: 200, writtenFrom: 0, bytesOnDisk: file.size)
         }
         for attempt in 0..<2 {
-            let request = try await signedRequest(LibraryHTTPRequest(url: url))
+            let plain = LibraryHTTPRequest(url: url)
+            let request = try await readRequest(plain, attempt: attempt)
             let response = try await transport.download(
                 request, to: partialFile, resumeOffset: resumeOffset, progress: progress
             )
             if isPullerHandledDownloadStatus(response.status) { return response }
-            if response.status == 401, attempt == 0, password != nil {
-                forgetToken()
+            if response.status == 401, attempt == 0, request.headers["Authorization"] != nil {
+                if password != nil { forgetToken() }
                 continue
             }
             if response.status == 404 || response.status == 403 { throw LibrarySharingError.fileUnavailable(file.fileName) }
@@ -435,10 +436,10 @@ public actor ECSSource: LibrarySource {
     /// Sends with the bearer token, signing in again once on 401.
     private func authorized(_ request: LibraryHTTPRequest, catalogueRead: Bool = false) async throws -> LibraryHTTPResponse {
         for attempt in 0..<2 {
-            let signed = try await signedRequest(request)
+            let signed = try await readRequest(request, attempt: attempt)
             let response = try await (catalogueRead ? sendCatalogueRead(signed) : transport.send(signed))
-            if response.status == 401, attempt == 0, password != nil {
-                forgetToken()
+            if response.status == 401, attempt == 0, signed.headers["Authorization"] != nil {
+                if password != nil { forgetToken() }
                 continue
             }
             return response
@@ -446,7 +447,9 @@ public actor ECSSource: LibrarySource {
         throw LibrarySharingError.signInFailed
     }
 
-    private func signedRequest(_ request: LibraryHTTPRequest) async throws -> LibraryHTTPRequest {
+    private func readRequest(_ request: LibraryHTTPRequest, attempt: Int) async throws -> LibraryHTTPRequest {
+        // A server may allow an unsigned LAN read after rejecting an expired bearer.
+        if attempt > 0 && password == nil { return request }
         guard let token = try await currentToken() else { return request }
         guard token.unicodeScalars.allSatisfy({ $0.value >= 32 && $0.value != 127 }) else { throw LibrarySharingError.signInFailed }
         var result = request
