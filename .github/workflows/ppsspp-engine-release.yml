@@ -19,7 +19,7 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v4
       - name: Verify the release tag matches the package archive
@@ -60,4 +60,11 @@ jobs:
         run: |
           archive=PPSSPPEngine.xcframework.zip
           sha256sum "$archive" > "$archive.sha256"
-          gh release create "$GITHUB_REF_NAME" "$archive" "$archive.sha256" --verify-tag --latest=false --title "$GITHUB_REF_NAME" --notes "Engine $(git rev-parse HEAD:Cores/PPSSPP/libretro_ppsspp)"
+          printf 'Engine revision: %s\n\n' "$(git rev-parse HEAD:Cores/PPSSPP/libretro_ppsspp)" > release.md
+          cat >> release.md <<'PLATFORMS'
+          | Platform | Minimum OS | Device | Simulator |
+          | --- | --- | --- | --- |
+          | iOS | 17.0+ | arm64 | arm64 |
+          | tvOS | 17.0+ | arm64 | arm64 |
+          PLATFORMS
+          gh release create "$GITHUB_REF_NAME" "$archive" "$archive.sha256" --verify-tag --latest=false --title "$GITHUB_REF_NAME" --notes-file release.md
