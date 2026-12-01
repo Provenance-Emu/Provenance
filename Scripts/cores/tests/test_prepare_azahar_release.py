@@ -99,6 +99,27 @@ class PackDeviceTests(unittest.TestCase):
 
 
 class VerifyLinkTests(unittest.TestCase):
+    def test_unsigned_layout_and_metadata_mismatch(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            info = root / "Info.plist"
+            info.write_bytes(plistlib.dumps({}))
+            app = root / "Products/Applications/Provenance.app"
+            with self.assertRaisesRegex(SystemExit, "found 0"):
+                release.archived_application(root)
+            app.mkdir(parents=True)
+            self.assertEqual(release.archived_application(root), app)
+            info.write_bytes(plistlib.dumps({"ApplicationProperties": {}}))
+            self.assertEqual(release.archived_application(root), app)
+            other = app.with_name("Other.app")
+            other.mkdir()
+            with self.assertRaisesRegex(SystemExit, "found 2"):
+                release.archived_application(root)
+            other.rmdir()
+            info.write_bytes(plistlib.dumps({"ApplicationProperties": {"ApplicationPath": "Applications/Other.app"}}))
+            with self.assertRaisesRegex(SystemExit, "ApplicationPath"):
+                release.archived_application(root)
+
     def test_requires_live_members_and_exact_bytes_in_archived_wrapper(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
