@@ -37,7 +37,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          curl -fsSL https://raw.githubusercontent.com/Provenance-Emu/.github/main/scripts/bump-shared-packages.py \
+          curl -fsSL https://raw.githubusercontent.com/Provenance-Emu/.github/121eff45f01ce8049cef30acfdccf903c90129ea/scripts/bump-shared-packages.py \
             -o "$RUNNER_TEMP/bump-shared-packages.py"
           python3 "$RUNNER_TEMP/bump-shared-packages.py" --summary "$RUNNER_TEMP/summary.md" --changed-files "$RUNNER_TEMP/package-paths"
 
