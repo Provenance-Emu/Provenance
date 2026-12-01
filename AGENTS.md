@@ -20,6 +20,13 @@
 - Avoid touching generated files such as `Version.h`, `Version.swift`, or build output under generated directories.
 - Preserve existing comments and logic unless the task explicitly requires changing them.
 
+## Pull request CI and review ownership
+
+- Track the app PR, each core fork or packaging PR, and any release-tag workflow as separate deliverables. The coordinating agent owns follow-through when work is delegated.
+- After opening a PR or pushing a fix, inspect the current head's checks, inline review threads, and review findings in issue comments. Follow queued jobs to a terminal result. If using a monitor, confirm coverage for every repository and PR.
+- Diagnose red jobs and unexpected cancellations using the job log or annotations. Verify the replacement run and address review findings against the current diff. For binary releases, also verify the published asset through the consumer path.
+- Before merging, recheck the head SHA, reviews, CI, and dependency merge order. Report any external blocker with the PR and run links. Local validation and a published artifact are separate from a successful hosted build.
+
 ## Module tiers
 - Tier 0: `PVObjCUtils`, `PVFeatureFlags`, `PVCheevos`
 - Tier 1: `PVLogging`, `PVPlists`, `PVHashing`
