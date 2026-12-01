@@ -28,7 +28,7 @@ let package = Package(
             targets: ["PVAtari800"])
     ],
     dependencies: [
-        .package(url: "https://github.com/Provenance-Emu/Core-Atari800.git", exact: "0.1.0"),
+        .package(url: "https://github.com/Provenance-Emu/Core-Atari800.git", exact: "0.1.1"),
         .package(path: "../../PVCoreBridge"),
         .package(path: "../../PVCoreObjCBridge"),
         .package(path: "../../PVPlists"),
