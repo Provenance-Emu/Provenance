@@ -54,6 +54,13 @@ final class EmuSkinsUITests: XCTestCase {
     }
 
     @MainActor
+    func testLaunchPerformance() {
+        measure(metrics: [XCTApplicationLaunchMetric()]) {
+            XCUIApplication().launch()
+        }
+    }
+
+    @MainActor
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
         if element.waitForExistence(timeout: revealTimeout), element.isHittable {
             return true
