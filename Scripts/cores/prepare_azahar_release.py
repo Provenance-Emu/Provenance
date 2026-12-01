@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import tempfile
 
+from archive_app import archived_application
 import build_slice as native
 
 
@@ -118,8 +119,7 @@ def text_hash(binary: Path) -> str:
 
 def verify_link(platform: str, archive: Path, maps: Path, digest: str) -> None:
     """Associate the archived Azahar wrapper with live members of the pinned static library."""
-    app_path = plistlib.loads((archive / "Info.plist").read_bytes())["ApplicationProperties"]["ApplicationPath"]
-    frameworks = archive / "Products" / app_path / "Frameworks"
+    frameworks = archived_application(archive) / "Frameworks"
 
     matching = []
     for path in maps.glob("*.txt"):

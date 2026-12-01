@@ -2,9 +2,12 @@
 """Verify the selected TestFlight core and keep the matching dSYM with the archive."""
 import argparse
 from pathlib import Path
-import plistlib
 import shutil
 import subprocess
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "cores"))
+from archive_app import archived_application
 
 
 def uuid(path):
@@ -30,9 +33,7 @@ def main():
     if uuid(binary) != expected:
         raise SystemExit(f"{binary} differs from the released Dolphin core ({expected})")
     if args.archive:
-        with (args.archive / "Info.plist").open("rb") as info:
-            app = plistlib.load(info)["ApplicationProperties"]["ApplicationPath"]
-        embedded = args.archive / "Products" / app / "Frameworks" / framework_binary
+        embedded = archived_application(args.archive) / "Frameworks" / framework_binary
         if uuid(embedded) != expected:
             raise SystemExit(f"Archived {embedded} differs from the released Dolphin core ({expected})")
         shutil.copytree(symbols, args.archive / "dSYMs" / f"{name}.framework.dSYM", dirs_exist_ok=True)
