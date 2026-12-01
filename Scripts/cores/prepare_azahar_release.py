@@ -136,6 +136,14 @@ def verify_link(platform: str, archive: Path, maps: Path, digest: str) -> None:
 
     link_map, linked = matching[0]
     archived = frameworks / linked.parent.name / linked.name
+    if not linked.is_file() and linked.parts[-5:-2] == (
+        "InstallationBuildProductsLocation", "Library", "Frameworks"
+    ):
+        # Xcode moves the installation products into the xcarchive after linking.
+        # This is the installed framework, separate from the copy embedded in the app.
+        linked = archive / "Products" / "Library" / "Frameworks" / linked.parent.name / linked.name
+    if not linked.is_file():
+        raise SystemExit(f"Azahar wrapper link output is missing: {linked}")
     wrapper_uuid = arm64_uuid(linked)
     if arm64_uuid(archived) != wrapper_uuid:
         raise SystemExit(f"Archived Azahar wrapper UUID differs from link output: {archived}")
