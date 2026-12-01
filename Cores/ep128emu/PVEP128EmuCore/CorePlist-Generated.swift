@@ -19,7 +19,7 @@ public enum CorePlist {
   public static let pvPrincipleClass: String = "PVEP128Emu.PVEP128EmuCore"
   public static let pvProjectName: String = "EP128Emu"
   public static let pvProjectURL: String = "https://ep128emu.sourceforge.net/about.html"
-  public static let pvProjectVersion: String = "2.0.11"
+  public static let pvProjectVersion: String = "1.2.13"
   public static let pvSupportedSystems: [String] = ["com.provenance.ep128", "com.provenance.zxspectrum"]
 
   #if canImport(PVCoreBridge)
