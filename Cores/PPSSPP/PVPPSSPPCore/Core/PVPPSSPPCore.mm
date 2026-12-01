@@ -124,10 +124,8 @@
 @synthesize fastMemory = fastMemory;
 @synthesize hardwareTransform = hardwareTransform;
 @synthesize softwareSkinning = softwareSkinning;
-@synthesize vertexCache = vertexCache;
 @synthesize lazyTextureCaching = lazyTextureCaching;
 @synthesize separateSASThread = separateSASThread;
-@synthesize preloadFunctions = preloadFunctions;
 @synthesize cacheFullIsoInRam = cacheFullIsoInRam;
 @synthesize isPaused = isPaused;
 
@@ -147,10 +145,8 @@
 		isNTSC = YES;
 		hardwareTransform = true;
 		softwareSkinning = false;
-		vertexCache = true;
 		lazyTextureCaching = false;
 		separateSASThread = true;
-		preloadFunctions = true;
 		cacheFullIsoInRam = false;
 		dispatch_queue_attr_t queueAttributes = dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INTERACTIVE, 0);
 		_callbackQueue = dispatch_queue_create("org.provenance-emu.PPSSPP.CallbackHandlerQueue", queueAttributes);

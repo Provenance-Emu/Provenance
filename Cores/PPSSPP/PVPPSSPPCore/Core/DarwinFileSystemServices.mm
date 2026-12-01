@@ -63,10 +63,17 @@ Path DarwinFileSystemServices::reauthorizeBookmarkByPath(const Path &path) {
 #if TARGET_OS_IOS
     NSString *key = @(path.c_str());
     if (activeURLs[key]) return path;
-    NSData *data = [[NSUserDefaults standardUserDefaults] dataForKey:[@"PPSSPPBookmark:" stringByAppendingString:key]];
+    NSString *bookmarkKey = [@"PPSSPPBookmark:" stringByAppendingString:key];
+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+    NSData *data = [defaults dataForKey:bookmarkKey];
     if (data) {
-        NSURL *url = [NSURL URLByResolvingBookmarkData:data options:0 relativeToURL:nil bookmarkDataIsStale:nil error:nil];
-        if (url && [url startAccessingSecurityScopedResource]) {
+        BOOL stale = NO;
+        NSURL *url = [NSURL URLByResolvingBookmarkData:data options:0 relativeToURL:nil bookmarkDataIsStale:&stale error:nil];
+        if (url && (activeURLs[url.path] || [url startAccessingSecurityScopedResource])) {
+            if (stale) {
+                NSData *updated = [url bookmarkDataWithOptions:NSURLBookmarkCreationMinimalBookmark includingResourceValuesForKeys:nil relativeToURL:nil error:nil];
+                if (updated) [defaults setObject:updated forKey:bookmarkKey];
+            }
             if (!activeURLs) activeURLs = [NSMutableDictionary dictionary];
             activeURLs[url.path] = url;
             return Path(url.path.UTF8String);
