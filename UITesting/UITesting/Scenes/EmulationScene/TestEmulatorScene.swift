@@ -28,7 +28,9 @@ struct TestEmulatorScene: Scene {
                 .environmentObject(sceneCoordinator)
                 .preferredColorScheme(ThemeManager.shared.currentPalette.dark ? .dark : .light)
                 .hideHomeIndicator()
+                #if !os(tvOS)
                 .statusBar(hidden: true)
+                #endif
                 .onAppear {
                     ILOG("TestEmulatorScene: Scene appeared")
                     ILOG("TestEmulatorScene: AppState.shared instance: \(AppState.shared)")
@@ -61,6 +63,7 @@ struct TestEmulatorScene: Scene {
                     }
                 }
         }
+        #if !os(tvOS)
         .handlesExternalEvents(matching: ["emulator"])
         .commands {
             // Add any menu commands specific to the emulator scene
@@ -117,6 +120,7 @@ struct TestEmulatorScene: Scene {
                 .keyboardShortcut("q", modifiers: [.command, .shift])
             }
         }
+        #endif
     }
 }
 
