@@ -36,9 +36,10 @@ jobs:
             xcodebuild -version
             xcrun clang --version
             for sdk in iphoneos iphonesimulator appletvos appletvsimulator; do
-              echo "$sdk $(xcrun --sdk "$sdk" --show-sdk-version)"
+              printf '%s ' "$sdk"
+              xcrun --sdk "$sdk" --show-sdk-version
             done
-          } | tee -a "$GITHUB_STEP_SUMMARY"
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@v4
       - name: Verify the release tag matches the package archive
         if: startsWith(github.ref, 'refs/tags/ppsspp-engine-')
