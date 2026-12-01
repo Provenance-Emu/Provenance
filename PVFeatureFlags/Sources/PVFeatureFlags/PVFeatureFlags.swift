@@ -24,6 +24,8 @@ public enum PVFeature: String, CaseIterable, Sendable {
     /// destination button from a list, the user presses a physical button on their controller.
     /// Disabled by default while the feature is being developed.
     case tapToRemapUI = "tapToRemapUI"
+    /// Enables the iOS Send to RetroArch URL route. Enabled by default.
+    case retroArchExportDeepLink = "retroArchExportDeepLink"
 }
 
 /// Enum representing supported OS platforms for feature flag filtering

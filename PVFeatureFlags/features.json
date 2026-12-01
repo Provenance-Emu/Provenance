@@ -4,6 +4,11 @@
             "enabled": true,
             "description": "Enables the ROM path migration tool."
         },
+        "retroArchExportDeepLink": {
+            "enabled": true,
+            "allowedPlatforms": ["ios"],
+            "description": "Opens the Send to RetroArch sheet from a Provenance skin export link."
+        },
         "tapToRemapUI": {
             "enabled": false,
             "description": "Tap-to-remap UX in button remapping settings: press a physical controller button to select the remapping destination instead of choosing from a list. Disabled by default during development — enable in Settings > Advanced > Feature Flags."
