@@ -34,9 +34,9 @@ concurrency:
 
 jobs:
   repair:
-    uses: Provenance-Emu/.github/.github/workflows/repair-ci.yml@a40672bc8259626f662b105af1fced976960fd30
+    uses: Provenance-Emu/.github/.github/workflows/repair-ci.yml@ba7b2f25edf1f38f47afe891d1f2d4a21af6ea5e
     with:
-      toolkit_ref: a40672bc8259626f662b105af1fced976960fd30
+      toolkit_ref: ba7b2f25edf1f38f47afe891d1f2d4a21af6ea5e
       repository: ${{ github.event_name == 'schedule' && 'Provenance' || inputs.repository }}
       provider: anthropic
       pr: ${{ inputs.pr }}
