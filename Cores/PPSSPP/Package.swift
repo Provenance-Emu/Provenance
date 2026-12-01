@@ -3,7 +3,7 @@ import Foundation
 import PackageDescription
 
 // Source membership preserves the native archive and wrapper, including local replacements.
-// No generated Xcode project or prebuilt emulator archive participates in the package build.
+// The shipping bridge builds the engine from source by default and can opt in to a release archive.
 let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().path
 let nativeHeaders = ["PVPPSSPPCore/Core", "libretro_ppsspp", "libretro_ppsspp/ext/vulkan", "cmake/ffmpeg/ios/universal/include"]
 // App framework search paths precede ordinary -I paths. Keep PPSSPP's legacy
