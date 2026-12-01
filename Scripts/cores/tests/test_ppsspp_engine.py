@@ -1,6 +1,7 @@
 """Check the release product against the native libraries linked by the source bridge."""
 import json
 import os
+import plistlib
 from pathlib import Path
 import shutil
 import subprocess
@@ -23,6 +24,16 @@ def dump_package(engine_only, mode=None):
 
 
 class PPSSPPEngineTests(unittest.TestCase):
+    def test_release_version_matches_native_source_metadata(self):
+        release = (PACKAGE / "versionname.txt").read_text().strip()
+        upstream, separator, revision = release.rpartition("-pv")
+        self.assertEqual(separator, "-pv")
+        self.assertRegex(revision, r"^[1-9][0-9]*$")
+        version = f"v{upstream}"
+        metadata = plistlib.loads((PACKAGE / "PVPPSSPP/Core.plist").read_bytes())
+        self.assertEqual(metadata["PVProjectVersion"], version)
+        self.assertIn(f'PPSSPP_GIT_VERSION = "{version}-Provenance";', (PACKAGE / "cmake/git-version.cpp").read_text())
+
     def test_release_contains_every_native_bridge_dependency(self):
         source = dump_package(False, mode="0")
         engine = dump_package(True, mode="release")
@@ -47,7 +58,6 @@ class PPSSPPEngineTests(unittest.TestCase):
         targets = {t["name"]: t for t in released["targets"]}
         binary = targets["PPSSPPEngine"]
         version = Path(local["path"]).parent.name
-        self.assertEqual(version, (PACKAGE / "versionname.txt").read_text().strip())
         self.assertEqual(binary["url"], f"https://github.com/Provenance-Emu/Provenance/releases/download/ppsspp-engine-{version}/PPSSPPEngine.xcframework.zip")
         self.assertRegex(binary["checksum"], r"^[0-9a-f]{64}$")
         self.assertNotIn("PVPPSSPPCore", targets)
