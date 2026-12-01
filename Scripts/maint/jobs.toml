@@ -408,6 +408,7 @@ run = """python3 Scripts/tests/test_check_pbxproj_sources.py \
 title = "Build and upload a release"
 category = "Release"
 run = ["Scripts/release/release.sh"]
+files = ["Scripts/release/check-dolphin-core.py"]
 args_hint = "[options] — see the script header"
 needs = ["macos"]
 cli_only = true
