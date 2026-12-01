@@ -563,10 +563,12 @@ public final class InMemoryECSTokenStore: ECSTokenStore, @unchecked Sendable {
         }
     }
 
+    /// Returns the stored credential only while it remains eligible for a read.
     public func usableToken(for server: URL) -> String? {
         lock.withLock { tokens[server] == rejected[server] ? nil : tokens[server] }
     }
 
+    /// Marks this credential as rejected while preserving any replacement saved in the meantime.
     public func rejectToken(_ token: String, for server: URL) {
         lock.withLock { if tokens[server] == token { rejected[server] = token } }
     }
@@ -612,12 +614,14 @@ public struct KeychainECSTokenStore: ECSTokenStore {
         return String(data: bytes, encoding: .utf8)
     }
 
+    /// Returns the stored credential only while it remains eligible for a read.
     public func usableToken(for server: URL) -> String? {
         guard let row = record(for: server), row[kSecAttrComment as String] as? String != Self.rejectedRead,
               let bytes = row[kSecValueData as String] as? Data else { return nil }
         return String(data: bytes, encoding: .utf8)
     }
 
+    /// Marks this credential as rejected while preserving any replacement saved in the meantime.
     public func rejectToken(_ token: String, for server: URL) {
         guard let row = record(for: server), row[kSecValueData as String] as? Data == Data(token.utf8),
               let reference = row[kSecValuePersistentRef as String] as? Data else { return }

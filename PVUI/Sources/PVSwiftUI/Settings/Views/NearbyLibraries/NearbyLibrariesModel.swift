@@ -110,6 +110,7 @@ final class NearbyLibrariesModel {
                                    verifiedAnonymousBrowse: hasCredentials ? nil : true)
         contentServers.removeAll { $0.url == url }
         contentServers.append(server)
+        // A re-added server signs in again with the new password. Address-only re-adds clear old credentials.
         pendingPasswords[url] = password.isEmpty ? nil : password
         KeychainECSTokenStore().setToken(accessToken, for: url)
         peerModels[contentServerPeer(server).id]?.cancel()

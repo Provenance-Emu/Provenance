@@ -112,7 +112,9 @@ final class RecoverySourceDirectory {
         let tokens = KeychainECSTokenStore()
         for server in savedContentServers() {
             let name = server.url.host ?? "Content Server"
-            guard server.verifiedAnonymousBrowse == true || tokens.usableToken(for: server.url) != nil else {
+            // A revoked credential can still identify a saved LAN server that accepts anonymous reads.
+            // ECSSource suppresses the rejected bearer and reports sign-in if the server requires it.
+            guard server.verifiedAnonymousBrowse == true || tokens.token(for: server.url) != nil else {
                 list.needsSignIn.append(name)
                 continue
             }
