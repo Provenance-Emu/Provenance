@@ -22,7 +22,7 @@
       "name": "Atari 800",
       "identifier": "com.provenance.core.atari800",
       "projectURL": "https://atari800.github.io",
-      "version": "7.2.1",
+      "version": "7.2.1 98cc2dc7",
       "license": "GPL-2.0-or-later",
       "licenseURL": "https://github.com/atari800/atari800/blob/HEAD/COPYING",
       "copyrightHolder": [
@@ -2244,7 +2244,7 @@
       "name": "fMSX",
       "identifier": "fmsx.libretro.framework",
       "projectURL": "https://github.com/libretro/fmsx-libretro",
-      "version": "Nightly",
+      "version": "6.0",
       "license": "LicenseRef-NonCommercial",
       "licenseURL": "https://github.com/libretro/fmsx-libretro/blob/HEAD/LICENSE",
       "copyrightHolder": [
