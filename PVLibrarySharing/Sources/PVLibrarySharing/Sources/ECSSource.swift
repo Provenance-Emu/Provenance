@@ -36,6 +36,7 @@ public actor ECSSource: LibrarySource {
     private let deviceName: String
     private let systems: Set<SystemIdentifier>?
     private let tokens: any ECSTokenStore
+    private static let authorizationHeader = "Authorization"
     private let transport: any LibraryHTTPTransport
     private var rejectedBearer: String?
     private var token: String?
@@ -87,8 +88,23 @@ public actor ECSSource: LibrarySource {
 
     /// Verify browse permission without enumerating libraries or following cursors.
     public func checkBrowseAccess() async throws {
+        // Bound the whole probe, including a response that keeps delivering small chunks.
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            defer { group.cancelAll() }
+            group.addTask { try await self.readBrowseProbe() }
+            group.addTask {
+                try await Task.sleep(for: .seconds(8))
+                throw URLError(.timedOut)
+            }
+            try await group.next()
+        }
+    }
+
+    private func readBrowseProbe() async throws {
         try await checkCapabilities()
-        let _: Page<EmulatorContentClient.Library> = try await readPage(path: "/api/v1/browse-libraries", query: [], limit: 1, cursor: nil)
+        let _: Page<EmulatorContentClient.Library> = try await readPage(
+            path: "/api/v1/browse-libraries", query: [], limit: 1, cursor: nil
+        )
     }
 
     /// Libraries visible to the current token, for the app's library picker.
@@ -301,11 +317,11 @@ public actor ECSSource: LibrarySource {
                 request, to: partialFile, resumeOffset: resumeOffset, progress: progress
             )
             if isPullerHandledDownloadStatus(response.status) { return response }
-            if response.status == 401, attempt == 0, request.headers["Authorization"] != nil {
-                if password != nil { forgetToken() } else { rejectedBearer = request.headers["Authorization"] }
+            if response.status == 401, attempt == 0, request.headers[Self.authorizationHeader] != nil {
+                if password != nil { forgetToken() } else { rejectedBearer = request.headers[Self.authorizationHeader] }
                 continue
             }
-            if response.status == 403, request.headers["Authorization"] == nil { throw LibrarySharingError.signInFailed }
+            if response.status == 403, request.headers[Self.authorizationHeader] == nil { throw LibrarySharingError.signInFailed }
             if response.status == 404 || response.status == 403 { throw LibrarySharingError.fileUnavailable(file.fileName) }
             throw Self.error(forStatus: response.status)
         }
@@ -440,11 +456,11 @@ public actor ECSSource: LibrarySource {
         for attempt in 0..<2 {
             let signed = try await readRequest(request, attempt: attempt)
             let response = try await (catalogueRead ? sendCatalogueRead(signed) : transport.send(signed))
-            if response.status == 401, attempt == 0, signed.headers["Authorization"] != nil {
-                if password != nil { forgetToken() } else { rejectedBearer = signed.headers["Authorization"] }
+            if response.status == 401, attempt == 0, signed.headers[Self.authorizationHeader] != nil {
+                if password != nil { forgetToken() } else { rejectedBearer = signed.headers[Self.authorizationHeader] }
                 continue
             }
-            if response.status == 403, signed.headers["Authorization"] == nil { throw LibrarySharingError.signInFailed }
+            if response.status == 403, signed.headers[Self.authorizationHeader] == nil { throw LibrarySharingError.signInFailed }
             return response
         }
         throw LibrarySharingError.signInFailed
@@ -456,7 +472,7 @@ public actor ECSSource: LibrarySource {
         guard let token = try await currentToken() else { return request }
         guard token.unicodeScalars.allSatisfy({ $0.value >= 32 && $0.value != 127 }) else { throw LibrarySharingError.signInFailed }
         var result = request
-        result.headers["Authorization"] = "Bearer \(token)"
+        result.headers[Self.authorizationHeader] = "Bearer \(token)"
         return result
     }
 
@@ -497,7 +513,7 @@ public actor ECSSource: LibrarySource {
             url: server.appendingRoute("/api/v1/device-tokens"),
             body: DeviceTokenDraft(name: deviceName, scopes: [Self.readScope], expiresInSeconds: nil)
         )
-        mint.headers["Authorization"] = "Bearer \(session)"
+        mint.headers[Self.authorizationHeader] = "Bearer \(session)"
         let minted = try await transport.send(mint)
         if minted.status == 201 || minted.status == 200,
            let device = try? JSONDecoder().decode(DeviceTokenCreated.self, from: minted.body) {
