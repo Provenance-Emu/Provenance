@@ -99,12 +99,15 @@ public final class MissingROMRecoveryService: MissingROMRecovering {
         }
         if Task.isCancelled { return .declined }
         for name in report.needsSignIn where !needsSignIn.contains(name) { needsSignIn.append(name) }
-        guard let found, let origin = byIdentity[found.source.identity] else {
+        func tryRemainingSources(needsSignIn: [String]) async -> MissingROMRecoveryOutcome {
             #if os(iOS) || os(tvOS)
             return await recoverFromRomM(target, report: report, needsSignIn: needsSignIn, status: status, ask: ask)
             #else
             return .notFound(asked: report.asked, unreachable: report.unreachable, needsSignIn: needsSignIn)
             #endif
+        }
+        guard let found, let origin = byIdentity[found.source.identity] else {
+            return await tryRemainingSources(needsSignIn: needsSignIn)
         }
 
         ILOG("Missing ROM recovery: \(origin.name) has \(found.item.title) (md5 \(found.item.md5 ?? "none"), \(found.item.sizeBytes) bytes) as \(found.kind)")
@@ -150,7 +153,7 @@ public final class MissingROMRecoveryService: MissingROMRecovering {
             return .declined
         } catch LibrarySharingError.signInFailed {
             if !needsSignIn.contains(origin.name) { needsSignIn.append(origin.name) }
-            return .notFound(asked: report.asked, unreachable: report.unreachable, needsSignIn: needsSignIn)
+            return await tryRemainingSources(needsSignIn: needsSignIn)
         } catch {
             ELOG("Missing ROM recovery: copying \(query.title) from \(origin.name) failed: \(error)")
             return .failed(message: error.localizedDescription)

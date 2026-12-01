@@ -49,7 +49,9 @@ struct ProvenanceApp: App {
 #endif
 
     init() {
-        PVFeatureFlagsManager.shared.configureRemote(url: URL(string: "https://data.provenance-emu.com/features/features.json")!)
+        if let featureConfiguration = URL(string: "https://data.provenance-emu.com/features/features.json") {
+            PVFeatureFlagsManager.shared.configureRemote(url: featureConfiguration)
+        }
         // SkinKit's hooks (storage, case skins, theme, settings) before anything touches a skin.
         SkinKitSetup.configure()
         // Publish distribution/pending ownership before services can admit background ROM I/O.
