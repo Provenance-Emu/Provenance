@@ -29,9 +29,9 @@ let package = Package(
         .package(path: "../PVFeatureFlags"),
         .package(path: "../PVNetplay"),
         .package(path: "../PVLibrarySharing"),
-        .package(url: "https://github.com/Provenance-Emu/PVRemoteLibrary.git", exact: "0.3.4"),
-        .package(url: "https://github.com/Provenance-Emu/emulator-content-server.git", exact: "0.1.7"),
-        .package(url: "https://github.com/Provenance-Emu/PVHelp.git", from: "1.0.2"),
+        .package(url: "https://github.com/Provenance-Emu/PVRemoteLibrary.git", exact: "0.3.5"),
+        .package(url: "https://github.com/Provenance-Emu/emulator-content-server.git", exact: "0.1.8"),
+        .package(url: "https://github.com/Provenance-Emu/PVHelp.git", from: "1.0.3"),
         .package(path: "../PVCoreAudio"),
         .package(path: "../PVCoreBridge"),
         .package(path: "../PVCoreLoader"),
@@ -40,14 +40,14 @@ let package = Package(
         .package(path: "../PVLibrary"),
         /// Direct dependency so `PVUIBase` can `import PVSystems` (`SystemIdentifier` cheat lookup helpers).
         .package(path: "../PVPrimitives"),
-        .package(url: "https://github.com/Provenance-Emu/PVSystems.git", from: "1.0.3"),
-        .package(url: "https://github.com/Provenance-Emu/PVLookup.git", from: "1.1.0"),
+        .package(url: "https://github.com/Provenance-Emu/PVSystems.git", from: "1.0.4"),
+        .package(url: "https://github.com/Provenance-Emu/PVLookup.git", from: "1.1.1"),
         /// Skin model, manager, catalog and skin views, shared with iFly and iCube.
         /// Keep both direct dependencies and all consumer resolver files on the tested SkinKit revision.
         .package(url: "https://github.com/Provenance-Emu/SkinKit", .upToNextMinor(from: "0.12.0")),
-        .package(url: "https://github.com/Provenance-Emu/PVDependencies.git", from: "1.0.0"),
+        .package(url: "https://github.com/Provenance-Emu/PVDependencies.git", from: "1.0.1"),
         /// Direct dependency so `PVUIBase` can `import GamepadKit` (the synthesized-pad wrapper PVSupport configures).
-        .package(url: "https://github.com/Provenance-Emu/GamepadKit.git", .exact("0.3.3")),
+        .package(url: "https://github.com/Provenance-Emu/GamepadKit.git", .exact("0.3.4")),
         .package(path: "../PVLogging"),
         .package(path: "../PVPatreon"),
         .package(path: "../PVSupport"),
