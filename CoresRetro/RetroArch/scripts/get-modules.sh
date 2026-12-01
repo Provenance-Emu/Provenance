@@ -214,11 +214,11 @@ if [ ! -d "${CORES_ARCHIVE_DIR}" ]; then
 	mkdir -p "${CORES_ARCHIVE_DIR}"
 fi
 
-# Switch only the published fMSX asset on simulator destinations. The archive
+# Switch the published fMSX and Virtual Jaguar assets on simulator destinations. The archive
 # still contains the same dylib basename expected by the framework phases.
 if [ "$CURRENT_DESTINATION" != "$CURRENT_PLATFORM" ]; then
 	SIMULATOR_MODULE_LIST="$CORES_ARCHIVE_DIR/urls_simulator.txt"
-	sed -E 's@(https://github.com/Provenance-Emu/fmsx-libretro/releases/download/[^/]+/)(fmsx_libretro_(ios|tvos)\.dylib\.zip)$@\1simulator-\2@' "$EFFECTIVE_MODULE_LIST" > "$SIMULATOR_MODULE_LIST"
+	sed -E 's@(https://github.com/Provenance-Emu/(fmsx|virtualjaguar)-libretro/releases/download/[^/]+/)((fmsx|virtualjaguar)_libretro_(ios|tvos)\.dylib\.zip)$@\1simulator-\3@' "$EFFECTIVE_MODULE_LIST" > "$SIMULATOR_MODULE_LIST"
 	EFFECTIVE_MODULE_LIST="$SIMULATOR_MODULE_LIST"
 fi
 

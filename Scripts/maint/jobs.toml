@@ -254,7 +254,7 @@ files = ["CoresRetro/RetroArch/scripts/update-dylib-pins.sh"]
 [jobs.local-dylibs]
 title = "Custom-built core dylibs"
 category = "RetroArch cores"
-description = "flycast-jitless, virtualjaguar and other `local: true` cores live in the private dylib store."
+description = "flycast-jitless and other `local: true` cores live in the private dylib store."
 run = ["CoresRetro/RetroArch/scripts/local-dylibs.sh", "list"]
 args_hint = "upload|fetch|list [core…]"
 needs = ["gh"]
