@@ -1209,31 +1209,40 @@
 		</dict>
 		<dict>
 			<key>PVCopyright</key>
-			<string>Copyright © 2010-2024 ADB Contributors</string>
+			<string>Copyright © Virtual Jaguar contributors</string>
 			<key>PVCoreIdentifier</key>
 			<string>virtualjaguar.libretro.framework</string>
 			<key>PVLicenseName</key>
 			<string>GPL-3.0-or-later</string>
 			<key>PVLicenseURL</key>
-			<string>https://github.com/libretro/virtualjaguar-libretro/blob/master/LICENSE</string>
+			<string>https://github.com/Provenance-Emu/virtualjaguar-libretro/blob/apple-3.13.1-e7804b01/LICENSE</string>
 			<key>PVPrincipleClass</key>
 			<string>PVRetroArch.PVRetroArchCoreCore</string>
 			<key>PVProjectName</key>
 			<string>Atari Jaguar (Virtual Jaguar)</string>
 			<key>PVProjectURL</key>
-			<string>https://docs.libretro.com/library/virtual_jaguar/</string>
+			<string>https://github.com/Provenance-Emu/virtualjaguar-libretro</string>
 			<key>PVProjectVersion</key>
-			<string>2.1.0</string>
+			<string>3.13.1</string>
+			<key>PVSupportedCheatTypes</key>
+			<array>
+				<string>Pro Action Replay</string>
+				<string>Game Shark</string>
+				<string>Raw Code</string>
+			</array>
+			<key>PVCapabilities</key>
+			<array>
+				<string>linkCable</string>
+				<string>netplay</string>
+				<string>rewind</string>
+				<string>runAhead</string>
+				<string>cdAudio</string>
+				<string>cheats</string>
+				<string>retroAchievements</string>
+			</array>
 			<key>PVSupportedSystems</key>
 			<array>
 				<string>com.provenance.jaguar</string>
-				<!-- Jaguar CD (beta): our custom virtualjaguar dylib adds HLE Jaguar CD
-				     support and advertises supported_extensions "…|cue|cdi|iso", so it
-				     accepts CD content and boots most titles without the CD BIOS. This
-				     resolves the earlier tvOS insta-crash (the old upstream core rejected
-				     CD files). Disc formats routed via systems.plist: cue, cdi.
-				     ISO/CHD are excluded on purpose — retail Jaguar CD discs are
-				     multi-session, which those formats don't carry. -->
 				<string>com.provenance.jaguarcd</string>
 			</array>
 		</dict>

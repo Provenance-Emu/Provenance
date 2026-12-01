@@ -35,7 +35,9 @@ enum NetplayCoreCompatibility {
     /// The thin cores known to register env 78, and the mode they carry.
     static func netpacketMode(coreIdentifier: String, systemIdentifier: String) -> NetplayPlayMode? {
         switch (coreIdentifier, SystemIdentifier(rawValue: systemIdentifier)) {
-        case ("gpsp.libretro.framework", .GBA): return .linkCable
+        case ("gpsp.libretro.framework", .GBA),
+             ("virtualjaguar.libretro.framework", .AtariJaguar),
+             ("virtualjaguar.libretro.framework", .AtariJaguarCD): return .linkCable
         case ("melondsds.libretro.framework", .DS): return .localWireless
         default: return nil
         }
