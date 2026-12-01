@@ -70,12 +70,19 @@ Path DarwinFileSystemServices::reauthorizeBookmarkByPath(const Path &path) {
         BOOL stale = NO;
         NSURL *url = [NSURL URLByResolvingBookmarkData:data options:0 relativeToURL:nil bookmarkDataIsStale:&stale error:nil];
         if (url && (activeURLs[url.path] || [url startAccessingSecurityScopedResource])) {
-            if (stale) {
-                NSData *updated = [url bookmarkDataWithOptions:NSURLBookmarkCreationMinimalBookmark includingResourceValuesForKeys:nil relativeToURL:nil error:nil];
-                if (updated) [defaults setObject:updated forKey:bookmarkKey];
-            }
             if (!activeURLs) activeURLs = [NSMutableDictionary dictionary];
-            activeURLs[url.path] = url;
+            NSURL *activeURL = activeURLs[url.path] ?: url;
+            activeURLs[url.path] = activeURL;
+            if (stale) {
+                NSData *updated = [activeURL bookmarkDataWithOptions:NSURLBookmarkCreationMinimalBookmark includingResourceValuesForKeys:nil relativeToURL:nil error:nil];
+                if (updated) {
+                    data = updated;
+                    [defaults setObject:data forKey:bookmarkKey];
+                }
+            }
+            if (![url.path isEqualToString:key]) {
+                [defaults setObject:data forKey:[@"PPSSPPBookmark:" stringByAppendingString:url.path]];
+            }
             return Path(url.path.UTF8String);
         }
     }
