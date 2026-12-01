@@ -208,7 +208,7 @@ final class CoreManifestTests: XCTestCase {
 
     func testCoreCount() throws {
         let manifest = try loadFixture()
-        XCTAssertEqual(manifest.cores.count, 6)
+        XCTAssertEqual(manifest.cores.count, 7)
     }
 
     // MARK: - Helpers
