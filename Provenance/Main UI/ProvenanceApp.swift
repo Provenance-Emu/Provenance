@@ -31,8 +31,16 @@ struct ProvenanceApp: App {
     @ObservedObject private var sceneCoordinator = SceneCoordinator.shared
 
 #if os(iOS)
-    @State private var retroArchExportLink: RetroArchExportLink?
-    @State private var pendingRetroArchExportLink: RetroArchExportLink?
+    @State private var retroArchExports = RetroArchExportQueue()
+
+    private var retroArchExportEnabled: Bool { PVFeatureFlags.shared.isEnabled(.retroArchExportDeepLink) }
+
+    private var presentedRetroArchExport: Binding<RetroArchExportLink?> {
+        Binding(
+            get: { retroArchExports.active },
+            set: { if $0 == nil { retroArchExports.beginDismissal() } }
+        )
+    }
 #endif
 
 #if !os(tvOS)
@@ -164,9 +172,11 @@ struct ProvenanceApp: App {
                 }
             #endif
             #if os(iOS)
-                .sheet(item: $retroArchExportLink) { link in
-                    link.makeSheet()
-                }
+                .sheet(
+                    item: presentedRetroArchExport,
+                    onDismiss: { retroArchExports.finishDismissal(enabled: retroArchExportEnabled) },
+                    content: { $0.makeSheet() }
+                )
             #endif
                 .onOpenURL { url in
                     // Handle the URL
@@ -257,10 +267,7 @@ struct ProvenanceApp: App {
                         openEmulatorSceneIfNeeded()
 
 #if os(iOS)
-                        if let pending = pendingRetroArchExportLink {
-                            pendingRetroArchExportLink = nil
-                            retroArchExportLink = pending
-                        }
+                        retroArchExports.advance(enabled: retroArchExportEnabled)
 #endif
 
 #if !os(tvOS)
@@ -478,12 +485,8 @@ extension ProvenanceApp {
         if appServices.handleEcosystemCallback(url) { return true }
 
 #if os(iOS)
-        if let link = RetroArchExportLink(url: url) {
-            if case .completed = appState.bootupStateManager.currentState {
-                retroArchExportLink = link
-            } else {
-                pendingRetroArchExportLink = link
-            }
+        let isBooted = appState.bootupState == .completed
+        if retroArchExports.enqueue(url, enabled: retroArchExportEnabled, ready: isBooted) {
             return true
         }
 #endif

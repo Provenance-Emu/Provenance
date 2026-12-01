@@ -59,6 +59,17 @@ struct PVFeatureFlagsTests {
         #expect(config.features["tapToRemapUI"]?.enabled == false)
     }
 
+    @Test func testRetroArchExportDefaultAndRemoteDisable() {
+        let flags = PVFeatureFlags()
+        let key = PVFeature.retroArchExportDeepLink.rawValue
+        #expect(flags.configuration?.features[key]?.enabled == true)
+        #expect(flags.configuration?.features[key]?.allowedPlatforms == ["ios"])
+        #expect(flags.isEnabled(.retroArchExportDeepLink) == (PVPlatform.current == .ios))
+
+        flags.applyRemoteConfiguration(FeatureFlagsConfiguration(features: [key: FeatureFlag(enabled: false)]))
+        #expect(!flags.isEnabled(.retroArchExportDeepLink))
+    }
+
     // MARK: - PVAppType
 
     @Test func testAppTypeChecks() {

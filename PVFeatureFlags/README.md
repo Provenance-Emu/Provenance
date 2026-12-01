@@ -13,6 +13,10 @@ A Swift feature flags library that supports remote configuration, version contro
 - Platform agnostic (iOS, macOS, tvOS, etc.)
 - Comprehensive testing support
 
+## RetroArch export links
+
+`retroArchExportDeepLink` is enabled by default on iOS. A remote feature configuration can set it to `false` to disable `provenance://skins/retroarch` entry. This flag applies to Provenance's URL route. EmuSkins controls when to advertise the link on the website.
+
 ## Installation
 
 ### Swift Package Manager
