@@ -74,3 +74,12 @@ POST, runs only jobs named in `jobs.toml`, and never takes arguments from the pa
 ```bash
 python3 -m unittest discover -s Scripts/maint -p 'test_*.py'
 ```
+
+
+### Dolphin in TestFlight
+
+When advancing the Dolphin release, update the iCube submodule gitlink together with
+the release tag and dSYM ZIP checksum in `.github/workflows/testflight.yml`.
+The archive job verifies the iOS or tvOS core UUID before and after signing and
+keeps the matching symbols with the archive. The maintenance script tests
+exercise both platforms and reject a mismatched core.
