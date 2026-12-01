@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "totalSkins": 1,
+  "skins": [
+    {
+      "id": "emuskins-catalog-fixture",
+      "name": "EmuSkins Catalog Fixture",
+      "author": "Provenance Tests",
+      "systems": ["gbc"],
+      "gameTypeIdentifier": "com.rileytestut.delta.game.gbc",
+      "downloadURL": "https://example.invalid/emuskins-catalog-fixture.deltaskin"
+    }
+  ]
+}

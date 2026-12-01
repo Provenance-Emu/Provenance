@@ -28,7 +28,27 @@
       selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
       selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
       shouldUseLaunchSchemeArgsEnv = "YES"
-      shouldAutocreateTestPlan = "YES">
+      shouldAutocreateTestPlan = "NO">
+      <Testables>
+         <TestableReference skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "B34D0CCC2D6FE2A200627FCA"
+               BuildableName = "EmuSkinsTests.xctest"
+               BlueprintName = "EmuSkinsTests"
+               ReferencedContainer = "container:EmuSkins.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "B34D0CD62D6FE2A200627FCA"
+               BuildableName = "EmuSkinsUITests.xctest"
+               BlueprintName = "EmuSkinsUITests"
+               ReferencedContainer = "container:EmuSkins.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+      </Testables>
    </TestAction>
    <LaunchAction
       buildConfiguration = "Debug"
