@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "creators": [
+    {
+      "slug": "uitesting-fixture-studio",
+      "displayName": "Fixture Studio",
+      "claimed": true,
+      "bio": "Creates controller skins for console games.",
+      "skinIds": ["7e513226ce109601", "a75b32da53128602"],
+      "badges": [
+        {"id": "fixture-featured", "title": "Featured Creator", "symbol": "star.fill"}
+      ]
+    }
+  ]
+}

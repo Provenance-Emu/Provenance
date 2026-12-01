@@ -351,6 +351,36 @@ struct UITestingApp: SwiftUI.App {
         ProcessInfo.processInfo.arguments.contains("-gameCubeFormat2Fixture")
     }
 
+    private var showsCreatorFollowFixture: Bool {
+        ProcessInfo.processInfo.arguments.contains("-creatorFollowFixture")
+    }
+
+    @State private var creatorFixtureReady = false
+    @State private var creatorFixtureError: String?
+
+    @ViewBuilder
+    private var creatorFollowFixture: some View {
+        if let creatorFixtureError {
+            ContentUnavailableView(
+                "Creator fixture unavailable",
+                systemImage: "person.crop.circle.badge.exclamationmark",
+                description: Text(creatorFixtureError)
+            )
+        } else if creatorFixtureReady {
+            NavigationStack { SkinCatalogBrowserView() }
+        } else {
+            ProgressView("Loading fixture…")
+                .task {
+                    do {
+                        try await TestSkinResources.loadCreatorFollowFixture()
+                        creatorFixtureReady = true
+                    } catch {
+                        creatorFixtureError = error.localizedDescription
+                    }
+                }
+        }
+    }
+
     @ViewBuilder
     private var launchContent: some View {
         if showsFormat2Fixture {
@@ -367,6 +397,8 @@ struct UITestingApp: SwiftUI.App {
             } else {
                 ContentUnavailableView("GameCube fixture unavailable", systemImage: "gamecontroller")
             }
+        } else if showsCreatorFollowFixture {
+            creatorFollowFixture
         } else {
             ContentView()
         }
@@ -376,7 +408,7 @@ struct UITestingApp: SwiftUI.App {
         // Main window group for the UI
         WindowGroup(id: "main") {
             launchContent
-                .id(showsFormat2Fixture ? nil : viewRefreshTrigger) // Force view refresh when this changes
+                .id((showsFormat2Fixture || showsCreatorFollowFixture) ? nil : viewRefreshTrigger) // Force view refresh when this changes
                 #if !os(tvOS)
                 .handlesExternalEvents(preferring: ["main"], allowing: ["main"])
                 #endif
@@ -477,7 +509,7 @@ struct UITestingApp: SwiftUI.App {
                 }
         }
         .onChange(of: scenePhase) { newPhase in
-            guard !showsFormat2Fixture else { return }
+            guard !showsFormat2Fixture, !showsCreatorFollowFixture else { return }
             if newPhase == .active {
                 appState.startBootupSequence()
 
