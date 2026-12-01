@@ -332,6 +332,11 @@ jobs:
             git clone --depth 1 https://github.com/ZipArchive/ZipArchive.git Dependencies/ZipArchive
           fi
 
+      - name: Cache verified PVUI binary dependencies
+        uses: Provenance-Emu/.github/.github/actions/cache-pvdependencies@c861188169209f75e7b25f25c3a38dcd6169460c
+        with:
+          cache-path: ${{ runner.temp }}/pvui-package-cache-${{ matrix.platform }}
+
       - name: Test PVUI
         working-directory: PVUI
         run: |
