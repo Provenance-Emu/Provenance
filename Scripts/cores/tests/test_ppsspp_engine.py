@@ -64,14 +64,16 @@ xcbeautify() { cat; }
 lockf() {
     if [[ " $* " == *" -exportArchive "* ]]; then echo "Test export"; return; fi
     echo "Selected engine: ${PV_PPSSPP_USE_BINARY:-source}"
-    echo "ProcessXCFramework /artifacts/PPSSPPEngine.xcframework /products/libPPSSPPEngine.a $TEST_SLICE"
+    if [[ -n "$TEST_SLICE" ]]; then
+        echo "ProcessXCFramework /artifacts/PPSSPPEngine.xcframework /products/libPPSSPPEngine.a $TEST_SLICE"
+    fi
 }
 """)
             for platform, label in (("ios", "iOS"), ("tvos", "tvOS")):
                 (root / f"build/archives/Provenance-{label}.xcarchive").mkdir(parents=True)
-                for slice_name in ("ios", "tvos"):
+                for slice_name in ("ios", "tvos", ""):
                     with self.subTest(platform=platform, slice=slice_name):
-                        env = {"PATH": "/usr/bin:/bin", "HOME": directory, "BASH_ENV": str(bootstrap),
+                        env = {"PATH": "/usr/bin:/bin", "BASH_ENV": str(bootstrap),
                                "TEST_SLICE": slice_name, "ASC_API_KEY_PATH": str(bootstrap),
                                "ASC_API_ISSUER_ID": "test", "ASC_API_KEY_ID": "test"}
                         result = subprocess.run(["bash", str(script), "--channel", "testflight", "--platform", platform,
