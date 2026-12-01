@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
 import plistlib
+import re
 import shutil
 import subprocess
 import tempfile
@@ -36,6 +38,14 @@ def verified_archive(url: str, digest: str, cached: Path, destination: Path) -> 
     return True
 
 
+def verify_static_library(binary: Path, digest: str) -> None:
+    with binary.open("rb") as handle:
+        if handle.read(8) != b"!<arch>\n":
+            raise SystemExit(f"Expected an Azahar static archive: {binary}")
+    if native.file_hash(binary) != digest:
+        raise SystemExit(f"Azahar static archive SHA-256 mismatch: {binary}")
+
+
 def pack_device(spec: native.CoreSpec, platform: str, framework: Path, digest: str) -> None:
     """Pack only the selected verified slice, even when older slices exist in the checkout."""
     destination = spec.legacy_dir / f"{spec.product}.xcframework"
@@ -54,8 +64,7 @@ def pack_device(spec: native.CoreSpec, platform: str, framework: Path, digest: s
             raise SystemExit(f"Expected only the arm64 {platform} device slice in {packed}")
         entry = libraries[0]
         binary = packed / entry["LibraryIdentifier"] / entry["LibraryPath"] / spec.product
-        if native.file_hash(binary) != digest:
-            raise SystemExit(f"Azahar release XCFramework SHA-256 mismatch: {binary}")
+        verify_static_library(binary, digest)
         native.remove_path(destination)
         packed.rename(destination)
 
@@ -88,11 +97,80 @@ def prepare(spec: native.CoreSpec, platform: str, lock: dict, zip_cache: Path) -
     native.log(f"Azahar release verified {platform} {key} {locked_slice['library_sha256']}")
 
 
+def arm64_uuid(binary: Path) -> str:
+    rows = subprocess.check_output(["xcrun", "dwarfdump", "--uuid", str(binary)], text=True).splitlines()
+    if len(rows) != 1 or not (match := re.match(r"^UUID: ([0-9A-Fa-f-]+) \(arm64\) ", rows[0])):
+        raise SystemExit(f"Expected one arm64 UUID in {binary}")
+    return match[1]
+
+
+def text_hash(binary: Path) -> str:
+    """Hash the arm64 wrapper's __text dump, independent of its code signature."""
+    digest = hashlib.sha256()
+    with subprocess.Popen(["xcrun", "otool", "-X", "-s", "__TEXT", "__text", str(binary)],
+                          stdout=subprocess.PIPE) as proc:
+        for block in iter(lambda: proc.stdout.read(1024 * 1024), b""):
+            digest.update(block)
+        if proc.wait() or digest.digest() == hashlib.sha256(b"").digest():
+            raise SystemExit(f"Could not read Azahar wrapper __text: {binary}")
+    return digest.hexdigest()
+
+
+def verify_link(platform: str, archive: Path, maps: Path, digest: str) -> None:
+    """Associate the archived Azahar wrapper with live members of the pinned static library."""
+    app_path = plistlib.loads((archive / "Info.plist").read_bytes())["ApplicationProperties"]["ApplicationPath"]
+    frameworks = archive / "Products" / app_path / "Frameworks"
+
+    matching = []
+    for path in maps.glob("*.txt"):
+        with path.open() as handle:
+            output = handle.readline().rstrip("\n")
+            arch = handle.readline().rstrip("\n")
+        if output.startswith("# Path: ") and arch == "# Arch: arm64":
+            linked = Path(output.removeprefix("# Path: "))
+            if linked.parent.name in {"PVAzahar.framework", "PVAzahar-Dynamic.framework"}:
+                matching.append((path, linked))
+    if len(matching) != 1:
+        raise SystemExit(f"Expected one arm64 Azahar wrapper link map in {maps}")
+
+    link_map, linked = matching[0]
+    archived = frameworks / linked.parent.name / linked.name
+    wrapper_uuid = arm64_uuid(linked)
+    if arm64_uuid(archived) != wrapper_uuid:
+        raise SystemExit(f"Archived Azahar wrapper UUID differs from link output: {archived}")
+
+    contents = link_map.read_text().split("\n# Dead Stripped Symbols:", 1)[0]
+    objects, _, symbols = contents.partition("\n# Symbols:\n")
+    inputs = re.findall(r"^\[\s*(\d+)\] (.+)\([^\n]+\)$", objects, re.MULTILINE)
+    live_ids = set(re.findall(r"^0x[^\n]*?\[\s*(\d+)\]", symbols, re.MULTILINE))
+    libraries = set()
+    for index, path in inputs:
+        library = Path(path)
+        if index in live_ids and (
+            library.name.lower() in {"libazahar.a", "libpvlibazahar.a", "pvlibazahar.a"}
+            or library.as_posix().endswith("/PVlibAzahar.framework/PVlibAzahar")
+        ):
+            libraries.add(library)
+    if not libraries:
+        raise SystemExit(f"No live Azahar archive members in {link_map}")
+    for library in libraries:
+        verify_static_library(library, digest)
+    wrapper_text = text_hash(linked)
+    if text_hash(archived) != wrapper_text:
+        raise SystemExit(f"Archived Azahar wrapper __text differs from link output: {archived}")
+    native.log(f"Azahar archive link verified {platform} static archive SHA-256 {digest}, "
+               f"wrapper UUID {wrapper_uuid}, __text SHA-256 {wrapper_text}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("platform", choices=("ios", "tvos"))
+    parser.add_argument("--verify-link", nargs=2, type=Path, metavar=("ARCHIVE", "MAP_DIR"))
     args = parser.parse_args()
     lock = json.loads(Path(__file__).with_name("azahar-release.json").read_text())
+    if args.verify_link:
+        verify_link(args.platform, *args.verify_link, lock["slices"][args.platform]["library_sha256"])
+        return
     cache = Path(os.environ.get("PV_CORE_CACHE") or native.DEFAULT_CACHE).expanduser()
     prepare(native.core_specs(native.REPO_ROOT)["azahar"], args.platform, lock, cache / "azahar-release-zips")
 

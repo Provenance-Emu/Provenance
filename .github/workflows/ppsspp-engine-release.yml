@@ -30,6 +30,16 @@ jobs:
           xcodebuild -version | grep -E '^Xcode 27([.]|$)'
           echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
           echo "/opt/homebrew/bin" >> "$GITHUB_PATH"
+      - name: Record engine compiler and SDK versions
+        run: |
+          {
+            xcodebuild -version
+            xcrun clang --version
+            for sdk in iphoneos iphonesimulator appletvos appletvsimulator; do
+              printf '%s ' "$sdk"
+              xcrun --sdk "$sdk" --show-sdk-version
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@v4
       - name: Verify the release tag matches the package archive
         if: startsWith(github.ref, 'refs/tags/ppsspp-engine-')

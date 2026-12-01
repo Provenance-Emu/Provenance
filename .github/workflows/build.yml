@@ -349,10 +349,7 @@ jobs:
           path: ~/Library/Caches/PVLookupDatabases
           key: lookup-databases-${{ hashFiles('Scripts/lookup/databases.lock.json') }}
 
-      # Core slices (Azahar, Dolphin) are cached by Scripts/cores/build_slice.py content keys:
-      # submodule + nested externals, build script, toolchain, flags, Xcode and SDK. One entry per
-      # leg; the aggregates then link the cached slice instead of rebuilding it.
-      - name: Core slice cache keys
+      - name: Select device slice
         id: core-keys
         run: |
           case "${{ matrix.sdk }}" in
@@ -361,16 +358,12 @@ jobs:
             *) echo "::error::unknown sdk ${{ matrix.sdk }}"; exit 1 ;;
           esac
           echo "slice=$slice" >> "$GITHUB_OUTPUT"
-          echo "azahar=$(python3 Scripts/cores/build_slice.py azahar "$slice" --print-key | cut -c1-16)" >> "$GITHUB_OUTPUT"
-          echo "dolphin=$(python3 Scripts/cores/build_slice.py dolphin "$slice" --print-key | cut -c1-16)" >> "$GITHUB_OUTPUT"
 
-      - name: Cache core slices
+      - name: Cache Azahar release ZIPs
         uses: actions/cache@v4
         with:
-          path: ~/Library/Caches/Provenance/cores
-          key: cores-${{ runner.os }}-${{ matrix.sdk }}-${{ steps.core-keys.outputs.azahar }}-${{ steps.core-keys.outputs.dolphin }}
-          restore-keys: |
-            cores-${{ runner.os }}-${{ matrix.sdk }}-
+          path: ~/Library/Caches/Provenance/cores/azahar-release-zips
+          key: azahar-release-${{ runner.os }}-${{ steps.core-keys.outputs.slice }}-${{ hashFiles('Scripts/cores/azahar-release.json') }}
 
       - name: Cache slang shader download
         # Scripts/shaders/fetch_slang_shaders.py downloads the pinned library here; unpacking is fast.
@@ -436,26 +429,16 @@ jobs:
             fi
           done
 
-      - name: Prepare SwiftPM native artifacts
-        run: |
-          python3 Scripts/cores/prepare_azahar_release.py "${{ steps.core-keys.outputs.slice }}"
-          python3 Scripts/cores/build_slice.py dolphin "${{ steps.core-keys.outputs.slice }}" --xcframework
-
-      # Publish the prepared Dolphin slices as assets of Provenance-Emu/core-slices (build_slice.py
-      # --upload, a no-op when the asset exists), so dev Macs and other runners on the same Xcode
-      # download them instead of building for 30-40 minutes. CORE_SLICES_TOKEN is a token with
-      # contents:write on that repo; forks never get it, and an upload failure never fails the build.
-      - name: Share core slices
-        if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
-        continue-on-error: true
+      - name: Prepare and verify pinned SwiftPM native artifacts
         env:
-          GH_TOKEN: ${{ secrets.CORE_SLICES_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -z "$GH_TOKEN" ]; then
-            echo "::notice::CORE_SLICES_TOKEN is not set; not sharing core slices"
-            exit 0
-          fi
-          python3 Scripts/cores/build_slice.py dolphin "${{ steps.core-keys.outputs.slice }}" --upload
+          slice="${{ steps.core-keys.outputs.slice }}"
+          python3 Scripts/cores/prepare_azahar_release.py "$slice"
+          dir=$(mktemp -d "$RUNNER_TEMP/dolphin-symbols.XXXXXX")
+          python3 Scripts/release/check-dolphin-core.py prepare "$dir"
+          python3 Scripts/release/check-dolphin-core.py "$slice" "$dir/PVlibDolphin.dSYMs"
+          echo "PV_DOLPHIN_RELEASE_DSYMS=$dir/PVlibDolphin.dSYMs" >> "$GITHUB_ENV"
 
       - name: Build Provenance
         id: build
@@ -480,6 +463,7 @@ jobs:
           fi
 
           start_time=$(date +%s)
+          link_maps=$(mktemp -d "$RUNNER_TEMP/azahar-link-maps.XXXXXX")
           xcodebuild -configuration Release \
           -workspace Provenance.xcworkspace \
           -scheme "${{ matrix.scheme }}" \
@@ -494,6 +478,8 @@ jobs:
           CODE_SIGNING_REQUIRED=NO \
           AD_HOC_CODE_SIGNING_ALLOWED=YES \
           CODE_SIGNING_ALLOWED=NO \
+          LD_GENERATE_MAP_FILE=YES \
+          "LD_MAP_FILE_PATH=$link_maps/\$(TARGET_NAME)-\$(CURRENT_VARIANT)-\$(CURRENT_ARCH).txt" \
           SKIP_INSTALL=NO \
           SWIFT_PACKAGE_ALLOW_WRITING_TO_DIRECTORY=${{ env.SWIFT_PACKAGE_ALLOW_WRITING_TO_DIRECTORY }} \
           DEVELOPMENT_TEAM=S32Z3HMYVQ \
@@ -514,6 +500,10 @@ jobs:
               echo "Moved app from $APP_PATH to archive.xcarchive/Products/Applications/"
             fi
           fi
+          python3 Scripts/cores/prepare_azahar_release.py "${{ steps.core-keys.outputs.slice }}" \
+            --verify-link archive.xcarchive "$link_maps"
+          python3 Scripts/release/check-dolphin-core.py "${{ steps.core-keys.outputs.slice }}" \
+            "$PV_DOLPHIN_RELEASE_DSYMS" --archive archive.xcarchive
           end_time=$(date +%s)
           echo "duration=$((end_time - start_time))" >> $GITHUB_OUTPUT
 

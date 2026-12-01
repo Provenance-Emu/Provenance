@@ -75,7 +75,7 @@ class PackDeviceTests(unittest.TestCase):
             for folder in (framework, spec.legacy_dir / "PVlibAzahar-tvos.framework",
                            spec.legacy_dir / "PVlibAzahar-ios-sim.framework"):
                 folder.mkdir(parents=True)
-                (folder / spec.product).write_text(folder.name)
+                (folder / spec.product).write_bytes(b"!<arch>\n" + folder.name.encode())
             digest = release.native.file_hash(framework / spec.product)
 
             def pack(command, check):
@@ -96,6 +96,51 @@ class PackDeviceTests(unittest.TestCase):
             result = spec.legacy_dir / "PVlibAzahar.xcframework"
             self.assertEqual(release.native.file_hash(result / "ios-arm64" / "PVlibAzahar.framework" / spec.product),
                              digest)
+
+
+class VerifyLinkTests(unittest.TestCase):
+    def test_requires_live_members_and_exact_bytes_in_archived_wrapper(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            library = root / "libPVlibAzahar.a"
+            library.write_bytes(b"!<arch>\npinned")
+            digest = release.native.file_hash(library)
+            app = root / "Products/Applications/Provenance.app"
+            wrapper = Path("PVAzahar-Dynamic.framework/PVAzahar-Dynamic")
+            linked = root / "build" / wrapper
+            archived = app / "Frameworks" / wrapper
+            for binary in (linked, archived):
+                binary.parent.mkdir(parents=True)
+                binary.write_text("wrapper UUID")
+            (root / "Info.plist").write_bytes(plistlib.dumps({
+                "ApplicationProperties": {"ApplicationPath": "Applications/Provenance.app"},
+            }))
+            link_map = root / "PVAzahar-Dynamic.txt"
+            header = (
+                f"# Path: {linked}\n# Arch: arm64\n"
+                f"# Object files:\n[  7] {library}(core.o)\n# Sections:\n# Symbols:\n"
+            )
+            symbol = "0x0100\t0x0010\t[  7] _azahar_entry\n"
+            with (patch.object(release, "arm64_uuid", side_effect=lambda path: path.read_text().split(":")[0]),
+                  patch.object(release, "text_hash", side_effect=release.native.file_hash)):
+                link_map.write_text(header + "# Dead Stripped Symbols:\n" + symbol)
+                with self.assertRaisesRegex(SystemExit, "No live Azahar"):
+                    release.verify_link("ios", root, root, digest)
+                link_map.write_text(header + symbol)
+                release.verify_link("ios", root, root, digest)
+                archived.write_text("mismatched UUID")
+                with self.assertRaisesRegex(SystemExit, "wrapper UUID differs"):
+                    release.verify_link("ios", root, root, digest)
+                archived.write_text("wrapper UUID:modified __text")
+                with self.assertRaisesRegex(SystemExit, "wrapper __text differs"):
+                    release.verify_link("ios", root, root, digest)
+                archived.write_text("wrapper UUID")
+                library.write_bytes(b"!<arch>\ndifferent")
+                with self.assertRaisesRegex(SystemExit, "static archive SHA-256 mismatch"):
+                    release.verify_link("ios", root, root, digest)
+                library.write_bytes(b"\xcf\xfa\xed\xfestub")
+                with self.assertRaisesRegex(SystemExit, "Expected an Azahar static archive"):
+                    release.verify_link("ios", root, root, digest)
 
 
 if __name__ == "__main__":
