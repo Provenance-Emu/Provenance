@@ -155,7 +155,15 @@ jobs:
           submodules: false
           fetch-depth: 0
 
+      # The two persistent Studio runners already retain .git/modules, Xcode's
+      # SourcePackages and the SwiftPM cache. Uploading and restoring these
+      # directories per commit duplicates local data and delays the next archive.
+      - name: Use local dependency caches on persistent Studio runners
+        if: runner.environment == 'self-hosted' && (runner.name == 'studio-provenance' || runner.name == 'studio-gui-provenance')
+        run: echo "PV_STUDIO_LOCAL_CACHES=true" >> "$GITHUB_ENV"
+
       - name: Cache submodules
+        if: env.PV_STUDIO_LOCAL_CACHES != 'true'
         id: cache-submodules
         uses: actions/cache@v4
         with:
@@ -181,6 +189,7 @@ jobs:
       # parent's index, so this leaves them untouched — they'll be brought
       # into sync by `git submodule update --init` in the next step.
       - name: Restore parent-repo files inside cached paths
+        if: steps.cache-submodules.outcome == 'success'
         run: |
           git checkout HEAD -- Cores CoresRetro Dependencies PVRcheevos 2>/dev/null || true
           # Report any files that were actually overwritten — diagnostic only.
@@ -330,6 +339,7 @@ jobs:
       # successful iOS archive as "cancelled". Caching the small SPM dirs still
       # pays off; DerivedData does not. Xcode builds are cold either way.
       - name: Cache SPM
+        if: env.PV_STUDIO_LOCAL_CACHES != 'true'
         uses: actions/cache@v4
         with:
           path: |
@@ -472,7 +482,11 @@ jobs:
           start_time=$(date +%s)
           link_maps=$(mktemp -d "$RUNNER_TEMP/azahar-link-maps.XXXXXX")
           echo "AZAHAR_LINK_MAPS=$link_maps" >> "$GITHUB_ENV"
-          xcodebuild -configuration Release \
+          package_flags=()
+          if [[ "${PV_STUDIO_LOCAL_CACHES:-}" == true ]]; then
+            package_flags+=(-onlyUsePackageVersionsFromResolvedFile)
+          fi
+          xcodebuild -configuration Release "${package_flags[@]}" \
           -workspace Provenance.xcworkspace \
           -scheme "${{ matrix.scheme }}" \
           -sdk ${{ matrix.sdk }} \
