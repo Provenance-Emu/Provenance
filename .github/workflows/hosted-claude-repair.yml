@@ -9,6 +9,10 @@ on:
         description: List candidates without running Claude
         type: boolean
         default: false
+      retry:
+        description: Revisit prior repair artifacts for the selected pull request
+        type: boolean
+        default: false
 
 permissions:
   actions: read
@@ -24,13 +28,14 @@ concurrency:
 
 jobs:
   repair:
-    uses: Provenance-Emu/.github/.github/workflows/repair-ci.yml@6c281aa30d340f2c6d148921f12b2ec7a98eee84
+    uses: Provenance-Emu/.github/.github/workflows/repair-ci.yml@1f0f6e6d8466241fe772131ab1c0150d6eb928a7
     with:
-      toolkit_ref: 6c281aa30d340f2c6d148921f12b2ec7a98eee84
+      toolkit_ref: 1f0f6e6d8466241fe772131ab1c0150d6eb928a7
       repository: Provenance
       provider: anthropic
       pr: ${{ inputs.pr }}
       dry_run: ${{ inputs.dry_run || false }}
       scan_only: false
+      retry: ${{ inputs.pr != '' && inputs.retry }}
     secrets:
       anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
