@@ -2279,7 +2279,8 @@ let bridge = Target.target(name: "PVPPSSPPBridge", dependencies: bridgeDependenc
                            exclude: exclusions(for: bridgeSources, resources: ["cmake/assets"]), sources: bridgeSources,
                            resources: [.copy("cmake/assets")], publicHeadersPath: "SwiftPM/Bridge/include",
                            cSettings: [.unsafeFlags(engineFlags + ffmpegHeaderFlags + nativeHeaders.flatMap { ["-I", root + "/" + $0] } + commonFlags)],
-                           cxxSettings: [.unsafeFlags(["-DPPSSPP_FONT_BUNDLE=SWIFTPM_MODULE_BUNDLE"] + engineFlags + ffmpegHeaderFlags + nativeHeaders.flatMap { ["-I", root + "/" + $0] } + commonFlags + ["-fmodules", "-fcxx-modules"])],
+                           cxxSettings: [.unsafeFlags(["-DPPSSPP_FONT_BUNDLE=SWIFTPM_MODULE_BUNDLE"] + engineFlags + ffmpegHeaderFlags
+                               + nativeHeaders.flatMap { ["-I", root + "/" + $0] } + commonFlags + ["-fmodules", "-fcxx-modules"])],
                            linkerSettings: linkerSettings)
 let core = Target.target(name: "PVPPSSPP", dependencies: shared + ["PVPPSSPPBridge", .product(name: "Defaults", package: "Defaults")], path: ".",
                          exclude: exclusions(for: swiftSources, resources: ["PVPPSSPP/Core.plist"]), sources: swiftSources,

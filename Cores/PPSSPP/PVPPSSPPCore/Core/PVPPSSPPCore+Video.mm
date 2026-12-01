@@ -8,6 +8,8 @@
 //
 
 #import "OGLGraphicsContext.h"
+#import "iOSCoreAudio.h"
+#import "PVPPSSPPCore+Saves.h"
 #import "VulkanGraphicsContext.h"
 #import <PVLogging/PVLoggingObjC.h>
 
@@ -43,6 +45,8 @@
 #include "Core/Config.h"
 #include "Core/ConfigValues.h"
 #include "Core/System.h"
+#include "Core/RetroAchievements.h"
+#include "UI/Background.h"
 #if !PPSSPP_PLATFORM(WINDOWS) && !PPSSPP_PLATFORM(SWITCH)
     #include <dlfcn.h>
 #endif
@@ -106,6 +110,8 @@
 //#include "Core/HW/MemoryStick.h"
 //#include "Core/MemMap.h"
 //#include "Core/System.h"
+#include "Core/RetroAchievements.h"
+#include "UI/Background.h"
 //#include "Core/CoreTiming.h"
 //#include "Core/HW/Display.h"
 //#include "Core/CwCheat.h"
@@ -185,7 +191,7 @@ static std::atomic_bool threadStopped{true};
 }
 
 - (void)executeFrame {
-	if (_isInitialized && threadEnabled && !isPaused) {
+	if (_isInitialized && threadEnabled) {
 		graphicsContext->ThreadFrame(false);
 	}
 }
@@ -879,16 +885,24 @@ static std::atomic_bool threadStopped{true};
         ILOG(@"runVM: SetupEmulation OK\n");
         ILOG(@"runVM: NativeInitGraphics Starting\n");
         NativeInitGraphics(graphicsContext);
-        self->_isInitialized=true;
-        UpdateUIState(UISTATE_INGAME);
+        @synchronized (self) {
+            self->_isInitialized = threadEnabled.load();
+        }
         ILOG(@"runVM: NativeInitGraphics OK\n");
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 1 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
-            self->isPaused=false;
             [self refreshScreenSize];
         });
         ILOG(@"runVM: Emulation thread starting\n");
 		while (graphicsContext != NULL && threadEnabled) {
-            if (self->isPaused) {
+            BootState bootState = PSP_GetBootState();
+            BOOL ready = self.gameBootCompleted && bootState == BootState::Complete && !Achievements::IsBlockingExecution();
+            if (ready) {
+                [self processPendingStateLoads];
+            } else if (bootState == BootState::Failed || (bootState == BootState::Off && (boot_filename.empty() || !PSP_CoreParameter().errorString.empty()))) {
+                [self cancelPendingStateLoads];
+            }
+            // EmuScreen advances async boot from NativeFrame even when the frontend pauses for a state load.
+            if (self->isPaused && ready) {
                 usleep(700 * 1000);
             } else {
                 NativeFrame(graphicsContext);
@@ -903,6 +917,10 @@ static std::atomic_bool threadStopped{true};
             }
 		}
 		ILOG(@"runVM: Emulation thread shutting down\n");
+        @synchronized (self) {
+            self->_isInitialized = false;
+        }
+        iOSCoreAudioShutdown();
 		PSP_Shutdown(true);
 		NativeShutdownGraphics();
 		NativeShutdown();
@@ -913,12 +931,16 @@ static std::atomic_bool threadStopped{true};
 
 - (void)stopVM:(bool)deinitViews  {
     ILOG(@"Stop VM");
-    threadEnabled = false;
+    @synchronized (self) {
+        threadEnabled = false;
+        _isInitialized = false;
+    }
     while (!threadStopped) {
         if (self.gsPreference == 0 && graphicsContext)
             graphicsContext->ThreadFrame(false);
         usleep(5000);
     }
+    [self cancelPendingStateLoads];
     // Dispose GL objects on the render thread that started the context.
     if (self.gsPreference == 0 && graphicsContext)
         graphicsContext->ThreadEnd();

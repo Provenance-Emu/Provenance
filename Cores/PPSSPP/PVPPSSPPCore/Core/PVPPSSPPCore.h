@@ -55,6 +55,7 @@ typedef enum PVJaguarButton: NSInteger PVJaguarButton;
 	BOOL isNTSC;
 	BOOL isPaused;
 	BOOL _isInitialized;
+    NSMutableArray<void (^)(BOOL)> *_pendingStateLoads;
 	UIViewController *m_view_controller;
 	EAGLContext* m_gl_context;
 	CAMetalLayer* m_metal_layer;
@@ -89,6 +90,8 @@ typedef enum PVJaguarButton: NSInteger PVJaguarButton;
 /// and not paused). Used to drive the RetroAchievements per-frame tick, because this core runs
 /// its own loop and PVEmulatorCore's `executeFrame` is never called.
 @property (nonatomic, copy, nullable) void (^frameCompletedHandler)(void);
+/// Read on the emulation thread after NativeFrame delivers BOOT_DONE.
+- (BOOL)gameBootCompleted;
 - (void) runVM;
 - (void) stopVM:(bool)deinitViews;
 - (void) setupVideo;

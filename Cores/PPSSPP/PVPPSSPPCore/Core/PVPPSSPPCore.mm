@@ -99,12 +99,18 @@
 }
 @end
 #pragma mark - PVPPSSPPCore Begin
+// NativeFrame and BOOT_DONE run on the emulation thread.
+static thread_local bool gameBootCompleted;
+
+static void handleBootLifecycle(CoreLifecycle stage) {
+    if (stage == CoreLifecycle::STARTING) gameBootCompleted = false;
+}
+
 @implementation PVPPSSPPCoreBridge
 {
 	CoreParameter _coreParam;
 	float _frameInterval;
 	bool loggingEnabled;
-	NSString *autoLoadStatefileName;
 	NSString *_romPath;
 }
 
@@ -161,6 +167,11 @@
 
 #pragma mark - PVEmulatorCore
 - (BOOL)loadFileAtPath:(NSString *)path error:(NSError**)error {
+    if (!path.length || ![[NSFileManager defaultManager] isReadableFileAtPath:path]) {
+        if (error) *error = [NSError errorWithDomain:NSCocoaErrorDomain code:NSFileReadNoSuchFileError
+                                            userInfo:@{NSFilePathErrorKey: path ?: @""}];
+        return NO;
+    }
 	NSBundle *coreBundle = SWIFTPM_MODULE_BUNDLE;
 	const char *dataPath;
 	NSString *configPath = self.saveStatesPath;
@@ -180,7 +191,14 @@
 }
 
 #pragma mark - Running
+- (BOOL)gameBootCompleted {
+    return gameBootCompleted;
+}
+
 - (void)setupEmulation {
+    gameBootCompleted = false;
+    Core_ListenLifecycle(handleBootLifecycle);
+    PSP_CoreParameter().errorString.clear();
     VLOG(@"Setup Emulation");
     [self setOptionValues];
 	int argc = 2;
@@ -319,6 +337,7 @@
 - (void)startEmulation {
     NSLog(@"Start Emulation");
     [self prepareAudio];
+    isPaused = false;
     self.isViewReady = false;
     self.isGFXReady = false;
     _isInitialized = false;
@@ -339,7 +358,6 @@
 
 - (void)stopEmulation {
     [self setPauseEmulation:true];
-	_isInitialized = false;
     self.shouldStop = true;
 	[self stopGame:true];
 	[[NSNotificationCenter defaultCenter] removeObserver:self];
@@ -604,6 +622,7 @@ void System_Notify(SystemNotification notification) {
             case SystemNotification::DEBUG_MODE_CHANGE:
                 break;
             case SystemNotification::BOOT_DONE:
+                gameBootCompleted = true;
                 break;
             case SystemNotification::SYMBOL_MAP_UPDATED:
                 break;

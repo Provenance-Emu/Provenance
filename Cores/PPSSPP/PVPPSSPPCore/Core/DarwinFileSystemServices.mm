@@ -42,7 +42,12 @@ static NSMutableDictionary<NSString *, NSURL *> *activeURLs;
         return;
     }
     NSString *key = url.path;
-    if (!activeURLs[key] && [url startAccessingSecurityScopedResource]) {
+    if (!activeURLs[key]) {
+        if (![url startAccessingSecurityScopedResource]) {
+            BOOL readable = [[NSFileManager defaultManager] isReadableFileAtPath:key];
+            self.callback(readable, readable ? Path(key.UTF8String) : Path());
+            return;
+        }
         if (!activeURLs) activeURLs = [NSMutableDictionary dictionary];
         activeURLs[key] = url;
         NSData *bookmark = [url bookmarkDataWithOptions:NSURLBookmarkCreationMinimalBookmark includingResourceValuesForKeys:nil relativeToURL:nil error:nil];

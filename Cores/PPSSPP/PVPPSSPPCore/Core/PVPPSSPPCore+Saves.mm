@@ -77,11 +77,11 @@
 #include "Core/CwCheat.h"
 #include "Core/ELF/ParamSFO.h"
 #include "Core/SaveState.h"
+#include "Core/HLE/sceNet.h"
+#include "Core/RetroAchievements.h"
 #define MAX_WAIT 1000
 #define WAIT_INTERVAL 100
 
-extern bool _isInitialized;
-NSString *autoLoadStatefileName;
 static bool isComplete;
 static bool success;
 static int waited=0;
@@ -152,53 +152,51 @@ static bool processed;
 }
 
 - (BOOL)loadStateFromFileAtPath:(NSString *)fileName {
-    bool success=false;
-    if (!_isInitialized || GetUIState() != UISTATE_INGAME) {
-        autoLoadStatefileName = fileName;
-        [NSThread detachNewThreadSelector:@selector(autoloadWaitThread) toTarget:self withObject:nil];
-    } else {
-        SaveState::Load(Path([fileName fileSystemRepresentation]), 0);
-        success=true;
-    }
-    return true;
+    [self loadStateFromFileAtPath:fileName completionHandler:nil];
+    return YES;
 }
 
-- (void)loadStateFromFileAtPath:(NSString *)fileName completionHandler:(void (^)(NSError *))block {
-    bool success=false;
-    if (!_isInitialized || GetUIState() != UISTATE_INGAME) {
-        autoLoadStatefileName = fileName;
-        [NSThread detachNewThreadSelector:@selector(autoloadWaitThread) toTarget:self withObject:nil];
-    } else {
-        SaveState::Load(Path([fileName fileSystemRepresentation]), 0);
-        success=true;
-    }
-    
-    if(!success) {
-        NSDictionary *userInfo = @{
-                                   NSLocalizedDescriptionKey: @"Failed to load save game.",
-                                   NSLocalizedFailureReasonErrorKey: @"PPSSPP failed load save game."
-                                   };
-
-        NSError *saveError = [NSError errorWithDomain:PVEmulatorCoreErrorDomain
-                                                code:PVEmulatorCoreErrorCodeCouldNotLoadRom
-                                            userInfo:userInfo];
-        block(saveError);
-    } else {
-        block(nil);
+- (void)loadStateFromFileAtPath:(NSString *)fileName completionHandler:(void (^)(NSError *))completion {
+    void (^finish)(BOOL) = ^(BOOL loaded) {
+        if (!completion) return;
+        NSError *error = loaded ? nil : [NSError errorWithDomain:PVEmulatorCoreErrorDomain
+            code:PVEmulatorCoreErrorCodeCouldNotLoadRom userInfo:@{NSLocalizedDescriptionKey: @"Failed to load save game."}];
+        dispatch_async(dispatch_get_main_queue(), ^{ completion(error); });
+    };
+    @synchronized (self) {
+        if (self.shouldStop) {
+            finish(NO);
+            return;
+        }
+        if (!_pendingStateLoads) _pendingStateLoads = [NSMutableArray new];
+        [_pendingStateLoads addObject:^(BOOL ready) {
+            if (!ready || !NetworkAllowSaveState() || Achievements::HardcoreModeActive()) {
+                finish(NO);
+                return;
+            }
+            SaveState::Load(Path(fileName.fileSystemRepresentation), 0, [finish](SaveState::Status status, std::string_view) {
+                finish(status != SaveState::Status::FAILURE);
+            });
+        }];
     }
 }
 
-- (void)autoloadWaitThread
-{
-    @autoreleasepool
-    {
-        //Wait here until we get the signal for full initialization
-        while (!_isInitialized || GetUIState() != UISTATE_INGAME) {
-            sleep_ms(WAIT_INTERVAL, "waiting for savestate");
-        }
-        if(_isInitialized && GetUIState() == UISTATE_INGAME) {
-            SaveState::Load(Path([autoLoadStatefileName fileSystemRepresentation]), 0);
-        }
+- (NSArray<void (^)(BOOL)> *)takePendingStateLoads {
+    @synchronized (self) {
+        NSArray *loads = _pendingStateLoads;
+        _pendingStateLoads = nil;
+        return loads;
     }
+}
+
+- (void)processPendingStateLoads {
+    NSArray *loads = [self takePendingStateLoads];
+    if (!loads.count) return;
+    for (void (^load)(BOOL) in loads) load(YES);
+    SaveState::Process();
+}
+
+- (void)cancelPendingStateLoads {
+    for (void (^load)(BOOL) in [self takePendingStateLoads]) load(NO);
 }
 @end

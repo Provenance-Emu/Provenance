@@ -47,6 +47,7 @@ class PPSSPPEngineTests(unittest.TestCase):
         targets = {t["name"]: t for t in released["targets"]}
         binary = targets["PPSSPPEngine"]
         version = Path(local["path"]).parent.name
+        self.assertEqual(version, (PACKAGE / "versionname.txt").read_text().strip())
         self.assertEqual(binary["url"], f"https://github.com/Provenance-Emu/Provenance/releases/download/ppsspp-engine-{version}/PPSSPPEngine.xcframework.zip")
         self.assertRegex(binary["checksum"], r"^[0-9a-f]{64}$")
         self.assertNotIn("PVPPSSPPCore", targets)

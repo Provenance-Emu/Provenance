@@ -11,6 +11,8 @@
 NS_ASSUME_NONNULL_BEGIN
 
 @interface PVPPSSPPCoreBridge (Saves)
+- (void)processPendingStateLoads;
+- (void)cancelPendingStateLoads;
 
 @end
 
