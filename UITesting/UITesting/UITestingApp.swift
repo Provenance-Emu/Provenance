@@ -351,6 +351,10 @@ struct UITestingApp: SwiftUI.App {
         ProcessInfo.processInfo.arguments.contains("-gameCubeFormat2Fixture")
     }
 
+    private static let gameCubeFormat2Skin = TestSkinResources.gameCubeFormat2URL.flatMap { url in
+        try? DeltaSkin(fileURL: url)
+    }
+
     private var showsCreatorFollowFixture: Bool {
         ProcessInfo.processInfo.arguments.contains("-creatorFollowFixture")
     }
@@ -384,8 +388,7 @@ struct UITestingApp: SwiftUI.App {
     @ViewBuilder
     private var launchContent: some View {
         if showsFormat2Fixture {
-            if let url = TestSkinResources.gameCubeFormat2URL,
-               let skin = try? DeltaSkin(fileURL: url) {
+            if let skin = Self.gameCubeFormat2Skin {
                 #if os(tvOS)
                 let traits = DeltaSkinTraits(device: .tv, displayType: .standard, orientation: .landscape)
                 #else
@@ -429,8 +432,8 @@ struct UITestingApp: SwiftUI.App {
 #endif
                 }
                 .onReceive(bootupRefreshTimer) { _ in
-                    // Only refresh during bootup process
-                    if appState.bootupStateManager.currentState != .completed {
+                    // Only refresh while the regular library is booting.
+                    if !showsFormat2Fixture, !showsCreatorFollowFixture, appState.bootupStateManager.currentState != .completed {
                         viewRefreshTrigger = UUID()
                     }
                 }
