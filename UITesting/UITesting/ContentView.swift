@@ -74,6 +74,7 @@ struct ContentView: View {
                     // Show the main view
                     ZStack {
                         switch appState.mainUIMode {
+                            #if !os(tvOS)
                         // Match MainView: the paged (iOS default) mode is PVLibraryRootView, which also
                         // handles the ScreenNavigator deep links ScreenshotUITests relies on.
                         case .paged:
@@ -82,15 +83,14 @@ struct ContentView: View {
                                let gameImporter = appState.gameImporter {
                                 PVLibraryRootView(gameLibrary: gameLibrary, updatesController: updatesController, gameImporter: gameImporter)
                             }
+                            #endif
                         case .singlePage:
                             RetroMainView()
                                 .environmentObject(ThemeManager.shared)
                                 .edgesIgnoringSafeArea(.all)
                             #if os(tvOS)
                         case .tvosMedia:
-                            // TVMediaMainView is internal to PVSwiftUI; fall back to the
-                            // single-page UI. (UITesting does not yet build for tvOS anyway:
-                            // TestEmulatorScene uses iOS-only commands/keyboard-shortcut APIs.)
+                            // The media view is internal to PVSwiftUI, so the tester uses the single-page UI.
                             RetroMainView()
                                 .environmentObject(ThemeManager.shared)
                                 .edgesIgnoringSafeArea(.all)
