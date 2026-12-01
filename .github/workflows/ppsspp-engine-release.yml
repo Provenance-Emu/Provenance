@@ -1,0 +1,63 @@
+name: Release native PPSSPP engine
+on:
+  push:
+    tags: ['ppsspp-engine-*']
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'Cores/PPSSPP/**'
+      - '!Cores/PPSSPP/**/*.md'
+      - '!Cores/PPSSPP/cmake/assets/**'
+      - 'PVRcheevos/rcheevos'
+      - 'Scripts/cores/build_ppsspp_engine.sh'
+      - 'Scripts/cores/tests/test_ppsspp_engine.py'
+      - '.github/workflows/ppsspp-engine-release.yml'
+concurrency:
+  group: ppsspp-engine-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify the release tag matches the package archive
+        if: startsWith(github.ref, 'refs/tags/ppsspp-engine-')
+        run: |
+          version=$(sed -n 's|^let archivePath = "SwiftPM/Artifacts/\([^/]*\)/PPSSPPEngine\.xcframework"$|\1|p' Cores/PPSSPP/Package.swift)
+          if [[ -z "$version" || "$GITHUB_REF_NAME" != "ppsspp-engine-$version" ]]; then
+            echo "::error::Release tag $GITHUB_REF_NAME does not match the package archive version $version."
+            exit 1
+          fi
+      - name: Prepare pinned engine sources
+        run: |
+          git submodule update --init Cores/PPSSPP/libretro_ppsspp PVRcheevos/rcheevos
+          git -C Cores/PPSSPP/libretro_ppsspp submodule update --init --recursive --depth 1 -- ext libretro/libretro-common
+      - name: Check shipping and binary target membership
+        run: python3 -m unittest Scripts.cores.tests.test_ppsspp_engine
+      - name: Build device and simulator XCFramework
+        run: Scripts/cores/build_ppsspp_engine.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PPSSPPEngine
+          path: build/ppsspp-engine/PPSSPPEngine.xcframework.zip
+          if-no-files-found: error
+  publish:
+    if: startsWith(github.ref, 'refs/tags/ppsspp-engine-')
+    needs: build
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: PPSSPPEngine
+      - name: Publish the archive and SwiftPM checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          archive=PPSSPPEngine.xcframework.zip
+          sha256sum "$archive" > "$archive.sha256"
+          gh release create "$GITHUB_REF_NAME" "$archive" "$archive.sha256" --verify-tag --latest=false --title "$GITHUB_REF_NAME" --notes "Engine $(git rev-parse HEAD:Cores/PPSSPP/libretro_ppsspp)"

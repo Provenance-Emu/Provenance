@@ -26,6 +26,7 @@
 
 #include "Common/System/Display.h"
 #include "Common/System/NativeApp.h"
+#include "Common/System/OSD.h"
 #include "Common/System/System.h"
 #include "Common/GPU/Vulkan/VulkanContext.h"
 #include "Common/GPU/Vulkan/VulkanDebug.h"
@@ -850,7 +851,7 @@ static bool threadStopped = false;
     }
     graphicsContext->GetDrawContext()->SetErrorCallback([](const char *shortDesc, const char *details, void *userdata) {
         ILOG(@"setupVideo: Notify User Message: %s %s\n", shortDesc, details);
-        System_NotifyUserMessage(details, 5.0, 0xFFFFFFFF, "error_callback");
+        g_OSD.Show(OSDType::MESSAGE_ERROR, details, 5.0f, "error_callback");
     }, nullptr);
     dp_xscale = (float)g_display.dp_xres / (float)g_display.pixel_xres;
     dp_yscale = (float)g_display.dp_yres / (float)g_display.pixel_yres;
@@ -886,8 +887,7 @@ static bool threadStopped = false;
             if (self->isPaused) {
                 usleep(700 * 1000);
             } else {
-                NativeUpdate();
-                NativeRender(graphicsContext);
+                NativeFrame(graphicsContext);
                 // One PSP frame has run on this thread (the same thread that executes the
                 // PSP CPU), so guest RAM is quiescent here. This is the only per-frame hook:
                 // `skipEmulationLoop` is set, so PVEmulatorCore never calls `executeFrame`.

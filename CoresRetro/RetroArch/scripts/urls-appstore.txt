@@ -27,7 +27,7 @@ https://buildbot.libretro.com/nightly/apple/ios-arm64/latest/fbneo_libretro_ios.
 https://buildbot.libretro.com/nightly/apple/ios-arm64/latest/fceumm_libretro_ios.dylib.zip
 #https://buildbot.libretro.com/nightly/apple/ios-arm64/latest/flycast_libretro.dylib.zip
 #https://buildbot.libretro.com/nightly/apple/ios-arm64/latest/flycast-jitless_libretro.dylib.zip
-https://buildbot.libretro.com/nightly/apple/ios-arm64/latest/fmsx_libretro_ios.dylib.zip
+https://github.com/Provenance-Emu/fmsx-libretro/releases/download/apple-6.0-f04ffd2-r4/fmsx_libretro_ios.dylib.zip
 #https://buildbot.libretro.com/nightly/apple/ios-arm64/latest/freechaf_libretro_ios.dylib.zip
 https://buildbot.libretro.com/nightly/apple/ios-arm64/latest/freeintv_libretro_ios.dylib.zip
 https://buildbot.libretro.com/nightly/apple/ios-arm64/latest/fuse_libretro_ios.dylib.zip

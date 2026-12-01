@@ -29,7 +29,7 @@ let package = Package(
         .package(path: "../PVFeatureFlags"),
         .package(path: "../PVNetplay"),
         .package(path: "../PVLibrarySharing"),
-        .package(url: "https://github.com/Provenance-Emu/PVRemoteLibrary.git", from: "0.3.3"),
+        .package(url: "https://github.com/Provenance-Emu/PVRemoteLibrary.git", from: "0.3.4"),
         .package(url: "https://github.com/Provenance-Emu/emulator-content-server.git", revision: "7b30839778e502573ee0cfb91c4bf94a1de51fa8"),
         .package(url: "https://github.com/Provenance-Emu/PVHelp.git", from: "1.0.2"),
         .package(path: "../PVCoreAudio"),
@@ -47,7 +47,7 @@ let package = Package(
         .package(url: "https://github.com/Provenance-Emu/SkinKit", .upToNextMinor(from: "0.12.0")),
         .package(url: "https://github.com/Provenance-Emu/PVDependencies.git", from: "1.0.0"),
         /// Direct dependency so `PVUIBase` can `import GamepadKit` (the synthesized-pad wrapper PVSupport configures).
-        .package(url: "https://github.com/Provenance-Emu/GamepadKit.git", .upToNextMinor(from: "0.3.2")),
+        .package(url: "https://github.com/Provenance-Emu/GamepadKit.git", .upToNextMinor(from: "0.3.3")),
         .package(path: "../PVLogging"),
         .package(path: "../PVPatreon"),
         .package(path: "../PVSupport"),
@@ -144,6 +144,7 @@ let package = Package(
                 .product(name: "SkinCatalogKit", package: "SkinKit"),
                 .product(name: "SkinKitManager", package: "SkinKit"),
                 .product(name: "SkinKitUI", package: "SkinKit"),
+                .product(name: "SkinKitRetroArch", package: "SkinKit"),
                 // The TV around the game picture: rules, bundled TVs, the pause-menu switcher.
                 .product(name: "SkinKitBezels", package: "SkinKit"),
                 .product(name: "SkinKitBezelsUI", package: "SkinKit"),

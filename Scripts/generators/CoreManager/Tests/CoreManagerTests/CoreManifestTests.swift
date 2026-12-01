@@ -18,6 +18,13 @@ final class CoreManifestTests: XCTestCase {
         appstore: true
         enabled: true
 
+      - name: fmsx
+        ios: true
+        tvos: true
+        appstore: true
+        enabled: true
+        release_base_url: "https://example.com/releases/download/6.0"
+
       - name: snes9x
         ios: true
         tvos: true
@@ -114,6 +121,13 @@ final class CoreManifestTests: XCTestCase {
         )
     }
 
+    func testTaggedReleaseURLOverridesBuildbotOnBothPlatforms() throws {
+        let manifest = try loadFixture()
+        let fmsx = try XCTUnwrap(manifest.cores.first { $0.name == "fmsx" })
+        XCTAssertEqual(fmsx.iosURL(buildbot: manifest.buildbot), "https://example.com/releases/download/6.0/fmsx_libretro_ios.dylib.zip")
+        XCTAssertEqual(fmsx.tvosURL(buildbot: manifest.buildbot), "https://example.com/releases/download/6.0/fmsx_libretro_tvos.dylib.zip")
+    }
+
     func testPlatformNeutralURL() throws {
         let manifest = try loadFixture()
         let flycast = try XCTUnwrap(manifest.cores.first { $0.name == "flycast" })
@@ -194,7 +208,7 @@ final class CoreManifestTests: XCTestCase {
 
     func testCoreCount() throws {
         let manifest = try loadFixture()
-        XCTAssertEqual(manifest.cores.count, 6)
+        XCTAssertEqual(manifest.cores.count, 7)
     }
 
     // MARK: - Helpers

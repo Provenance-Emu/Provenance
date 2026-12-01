@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/GamepadKit.git",
       "state" : {
-        "revision" : "14bdd81420b4239ba309b4fbc6c69d0f315e36bf",
-        "version" : "0.3.2"
+        "revision" : "06ccc1b6b499b1f2c85aa33a03dd6cc5678ae9fd",
+        "version" : "0.3.3"
       }
     },
     {

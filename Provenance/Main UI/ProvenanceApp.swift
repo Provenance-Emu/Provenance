@@ -30,6 +30,19 @@ struct ProvenanceApp: App {
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var sceneCoordinator = SceneCoordinator.shared
 
+#if os(iOS)
+    @State private var retroArchExports = RetroArchExportQueue()
+
+    private var retroArchExportEnabled: Bool { PVFeatureFlags.shared.isEnabled(.retroArchExportDeepLink) }
+
+    private var presentedRetroArchExport: Binding<RetroArchExportLink?> {
+        Binding(
+            get: { retroArchExports.active },
+            set: { if $0 == nil { retroArchExports.beginDismissal() } }
+        )
+    }
+#endif
+
 #if !os(tvOS)
     /// A log file (`.log`, an exported `.zip` bundle, or an exported `.txt`)
     /// opened from another app, shown in the log viewer.
@@ -159,6 +172,13 @@ struct ProvenanceApp: App {
                     handleIntentUserActivity(userActivity)
                 }
             #endif
+            #if os(iOS)
+                .sheet(
+                    item: presentedRetroArchExport,
+                    onDismiss: { retroArchExports.finishDismissal(enabled: retroArchExportEnabled) },
+                    content: { $0.makeSheet() }
+                )
+            #endif
                 .onOpenURL { url in
                     // Handle the URL
                     let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
@@ -246,6 +266,10 @@ struct ProvenanceApp: App {
 
                         // CRITICAL: Now that bootup is complete, handle any pending emulator scene requests
                         openEmulatorSceneIfNeeded()
+
+#if os(iOS)
+                        retroArchExports.advance(enabled: retroArchExportEnabled)
+#endif
 
 #if !os(tvOS)
                         // A log file opened at cold launch waited for the root view; show it now.
@@ -460,6 +484,13 @@ extension ProvenanceApp {
 
     func handle(appURL url: URL) -> Bool {
         if appServices.handleEcosystemCallback(url) { return true }
+
+#if os(iOS)
+        let isBooted = appState.bootupState == .completed
+        if retroArchExports.enqueue(url, enabled: retroArchExportEnabled, ready: isBooted) {
+            return true
+        }
+#endif
 
         let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
 

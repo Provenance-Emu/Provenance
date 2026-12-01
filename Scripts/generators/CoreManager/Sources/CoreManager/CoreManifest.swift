@@ -47,6 +47,9 @@ struct CoreEntry: Codable {
     /// in ALL generated files — both url lists and xcfilelists.
     let enabled: Bool
 
+    /// Tagged release download directory, when this core is built outside Buildbot.
+    let releaseBaseURL: String?
+
     /// Optional custom filename for platform-neutral builds (no _ios/_tvos suffix).
     /// For example: "flycast_libretro.dylib".
     /// When nil, the standard platform-suffixed filename is derived from `name`.
@@ -65,6 +68,7 @@ struct CoreEntry: Codable {
 
     enum CodingKeys: String, CodingKey {
         case name, ios, tvos, appstore, enabled, filename
+        case releaseBaseURL = "release_base_url"
         case iosFilenameOverride = "ios_filename"
         case tvosFilenameOverride = "tvos_filename"
         case appstoreExcludedReason = "appstore_excluded_reason"
@@ -85,12 +89,12 @@ struct CoreEntry: Codable {
 
     /// The full download URL for iOS.
     func iosURL(buildbot: BuildbotConfig) -> String {
-        "\(buildbot.iosBase)/\(iosFilename).zip"
+        "\(releaseBaseURL ?? buildbot.iosBase)/\(iosFilename).zip"
     }
 
     /// The full download URL for tvOS.
     func tvosURL(buildbot: BuildbotConfig) -> String {
-        "\(buildbot.tvosBase)/\(tvosFilename).zip"
+        "\(releaseBaseURL ?? buildbot.tvosBase)/\(tvosFilename).zip"
     }
 }
 

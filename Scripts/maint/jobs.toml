@@ -498,6 +498,14 @@ category = "Audits"
 run = ["python3", "Scripts/tests/test_nearby_duplicate_admission.py"]
 needs = ["macos"]
 
+[jobs.ppsspp-engine]
+title = "Build the native PPSSPP engine XCFramework"
+category = "Dev workspace"
+run = ["Scripts/cores/build_ppsspp_engine.sh"]
+files = ["Scripts/cores/tests/test_ppsspp_engine.py"]
+needs = ["macos"]
+cli_only = true
+
 [jobs.ppsspp-ffmpeg]
 title = "Build PPSSPP legacy FFmpeg simulator slices"
 category = "Dev workspace"

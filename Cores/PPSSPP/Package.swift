@@ -3,12 +3,13 @@ import Foundation
 import PackageDescription
 
 // Source membership preserves the native archive and wrapper, including local replacements.
-// No generated Xcode project or prebuilt emulator archive participates in the package build.
+// The shipping bridge builds the engine from source by default and can opt in to a release archive.
 let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().path
 let nativeHeaders = ["PVPPSSPPCore/Core", "libretro_ppsspp", "libretro_ppsspp/ext/vulkan", "cmake/ffmpeg/ios/universal/include"]
 // App framework search paths precede ordinary -I paths. Keep PPSSPP's legacy
 // FFmpeg headers ahead of the shared app's newer FFmpeg framework headers.
 let ffmpegHeaderFlags = ["-iquote", root + "/cmake/ffmpeg/ios/universal/include"]
+let engineFlags = ["-DHTTPS_NOT_AVAILABLE", "-DPPSSPP_EXTERNAL_RCHEEVOS", "-DRC_CLIENT_SUPPORTS_HASH", "-I", root + "/../../PVRcheevos/rcheevos/include"]
 let commonFlags = ["-fno-strict-aliasing", "-U__STRICT_ANSI__", "-Wno-nullability-completeness", "-Wno-deprecated-register"]
 
 /// Exclude unselected branches before SwiftPM walks the large upstream test/build trees.
@@ -30,6 +31,9 @@ func exclusions(for sources: [String], resources: [String] = []) -> [String] {
 // type-check this expression in reasonable time" on the chained version.
 func nativeTarget(_ name: String, sources: [String], defines: [String], headers: [String]) -> Target {
     var flags: [String] = []
+    if ["PVPPSSPPCore", "PVPPSSPPCommon", "PVPPSSPPnative"].contains(name) {
+        flags.append(contentsOf: engineFlags)
+    }
     if name == "PVPPSSPPCore" || name == "PVPPSSPPnative" {
         flags.append(contentsOf: ffmpegHeaderFlags)
     }
@@ -56,12 +60,17 @@ func nativeTarget(_ name: String, sources: [String], defines: [String], headers:
 let nativeCommon = nativeTarget("PVPPSSPPCommon", sources: [
     "libretro_ppsspp/Common/ABI.cpp",
     "libretro_ppsspp/Common/Arm64Emitter.cpp",
+    "libretro_ppsspp/Common/LoongArchCPUDetect.cpp",
+    "libretro_ppsspp/Common/Net/HTTPNaettRequest.cpp",
+    "libretro_ppsspp/Common/Net/HTTPRequest.cpp",
+    "libretro_ppsspp/Common/System/OSD.cpp",
+    "libretro_ppsspp/Common/UI/IconCache.cpp",
     "libretro_ppsspp/Common/ArmCPUDetect.cpp",
     "libretro_ppsspp/Common/ArmEmitter.cpp",
     "libretro_ppsspp/Common/Buffer.cpp",
     "libretro_ppsspp/Common/CPUDetect.cpp",
     "libretro_ppsspp/Common/ConsoleListener.cpp",
-    "SwiftPM/Native/MD5.cpp",
+    "libretro_ppsspp/Common/Crypto/md5.cpp",
     "libretro_ppsspp/Common/Crypto/sha1.cpp",
     "libretro_ppsspp/Common/Crypto/sha256.cpp",
     "libretro_ppsspp/Common/Data/Color/RGBAUtil.cpp",
@@ -225,6 +234,38 @@ let nativeCommon = nativeTarget("PVPPSSPPCommon", sources: [
 
 let nativeCore = nativeTarget("PVPPSSPPCore", sources: [
     "cmake/git-version.cpp",
+    "libretro_ppsspp/Core/MIPS/IR/IRAnalysis.cpp",
+    "libretro_ppsspp/Core/MIPS/IR/IRNativeCommon.cpp",
+    "libretro_ppsspp/Core/MIPS/ARM64/Arm64IRAsm.cpp",
+    "libretro_ppsspp/Core/MIPS/ARM64/Arm64IRCompALU.cpp",
+    "libretro_ppsspp/Core/MIPS/ARM64/Arm64IRCompBranch.cpp",
+    "libretro_ppsspp/Core/MIPS/ARM64/Arm64IRCompFPU.cpp",
+    "libretro_ppsspp/Core/MIPS/ARM64/Arm64IRCompLoadStore.cpp",
+    "libretro_ppsspp/Core/MIPS/ARM64/Arm64IRCompSystem.cpp",
+    "libretro_ppsspp/Core/MIPS/ARM64/Arm64IRCompVec.cpp",
+    "libretro_ppsspp/Core/MIPS/ARM64/Arm64IRJit.cpp",
+    "libretro_ppsspp/Core/MIPS/ARM64/Arm64IRRegCache.cpp",
+    "libretro_ppsspp/Core/MIPS/x86/X64IRAsm.cpp",
+    "libretro_ppsspp/Core/MIPS/x86/X64IRCompALU.cpp",
+    "libretro_ppsspp/Core/MIPS/x86/X64IRCompBranch.cpp",
+    "libretro_ppsspp/Core/MIPS/x86/X64IRCompFPU.cpp",
+    "libretro_ppsspp/Core/MIPS/x86/X64IRCompLoadStore.cpp",
+    "libretro_ppsspp/Core/MIPS/x86/X64IRCompSystem.cpp",
+    "libretro_ppsspp/Core/MIPS/x86/X64IRCompVec.cpp",
+    "libretro_ppsspp/Core/MIPS/x86/X64IRJit.cpp",
+    "libretro_ppsspp/Core/MIPS/x86/X64IRRegCache.cpp",
+    "libretro_ppsspp/Core/MIPS/RiscV/RiscVAsm.cpp",
+    "libretro_ppsspp/Core/MIPS/RiscV/RiscVCompALU.cpp",
+    "libretro_ppsspp/Core/MIPS/RiscV/RiscVCompBranch.cpp",
+    "libretro_ppsspp/Core/MIPS/RiscV/RiscVCompFPU.cpp",
+    "libretro_ppsspp/Core/MIPS/RiscV/RiscVCompLoadStore.cpp",
+    "libretro_ppsspp/Core/MIPS/RiscV/RiscVCompSystem.cpp",
+    "libretro_ppsspp/Core/MIPS/RiscV/RiscVCompVec.cpp",
+    "libretro_ppsspp/Core/MIPS/RiscV/RiscVJit.cpp",
+    "libretro_ppsspp/Core/MIPS/RiscV/RiscVRegCache.cpp",
+    "libretro_ppsspp/Core/FrameTiming.cpp",
+    "libretro_ppsspp/Core/RetroAchievements.cpp",
+    "libretro_ppsspp/Core/Debugger/WebSocket/ClientConfigSubscriber.cpp",
     "libretro_ppsspp/Core/Compatibility.cpp",
     "libretro_ppsspp/Core/Config.cpp",
     "libretro_ppsspp/Core/ConfigSettings.cpp",
@@ -329,7 +370,7 @@ let nativeCore = nativeTarget("PVPPSSPPCore", sources: [
     "libretro_ppsspp/Core/HLE/sceKernelThread.cpp",
     "libretro_ppsspp/Core/HLE/sceKernelTime.cpp",
     "libretro_ppsspp/Core/HLE/sceKernelVTimer.cpp",
-    "SwiftPM/Native/SceMD5.cpp",
+    "libretro_ppsspp/Core/HLE/sceMd5.cpp",
     "libretro_ppsspp/Core/HLE/sceMp3.cpp",
     "libretro_ppsspp/Core/HLE/sceMp4.cpp",
     "libretro_ppsspp/Core/HLE/sceMpeg.cpp",
@@ -1150,6 +1191,9 @@ let nativeNative = nativeTarget("PVPPSSPPnative", sources: [
     "libretro_ppsspp/UI/ControlMappingScreen.cpp",
     "libretro_ppsspp/UI/CustomButtonMappingScreen.cpp",
     "libretro_ppsspp/UI/CwCheatScreen.cpp",
+    "libretro_ppsspp/UI/DebugOverlay.cpp",
+    "libretro_ppsspp/UI/RetroAchievementScreens.cpp",
+    "libretro_ppsspp/UI/TabbedDialogScreen.cpp",
     "libretro_ppsspp/UI/DevScreens.cpp",
     "libretro_ppsspp/UI/DiscordIntegration.cpp",
     "libretro_ppsspp/UI/DisplayLayoutScreen.cpp",
@@ -1706,7 +1750,7 @@ let ffmpeg = Target.binaryTarget(name: "PPSSPPFFmpeg", path: "SwiftPM/FFmpeg/PPS
 // Keep shader compiler definitions local when Azahar, Dolphin and PPSSPP share an app.
 let imageFlags = [
     "-ObjC",
-    "-unexported_symbol", "_PVPPSSPP_md5*",
+    "-unexported_symbol", "_ppsspp_md5*",
     "-unexported_symbol", "_glslang*", "-unexported_symbol", "_SPIRV*",
     "-unexported_symbol", "_TBuiltInResource*", "-unexported_symbol", "_EShLanguage*",
     "-unexported_symbol", "__ZN7glslang*", "-unexported_symbol", "__ZN5SPIRV*",
@@ -1736,15 +1780,24 @@ let linkerSettings: [LinkerSetting] = frameworks.map { .linkedFramework($0) } + 
     .linkedFramework("CoreMotion", .when(platforms: [.iOS])),
     .linkedLibrary("c++"), .linkedLibrary("z"), .linkedLibrary("bz2"), .linkedLibrary("sqlite3"), .linkedLibrary("iconv"), .unsafeFlags(imageFlags)
 ]
-let bridge = Target.target(name: "PVPPSSPPBridge", dependencies: shared + nativeDependencies + ["PPSSPPFFmpeg"], path: ".",
+// Release archives use the same target definitions as the shipping source build.
+let engineOnly = ProcessInfo.processInfo.environment["PV_PPSSPP_BUILD_ENGINE"] == "1"
+let archivePath = "SwiftPM/Artifacts/1.16.6-pv1/PPSSPPEngine.xcframework"
+let prebuiltEngine = !engineOnly && ProcessInfo.processInfo.environment["PV_PPSSPP_USE_BINARY"] == "1"
+let engineTargets: [Target] = prebuiltEngine ? [.binaryTarget(name: "PPSSPPEngine", path: archivePath)] : nativeTargets
+let engineDependencies: [Target.Dependency] = prebuiltEngine ? ["PPSSPPEngine"] : nativeDependencies
+let bridge = Target.target(name: "PVPPSSPPBridge", dependencies: shared + engineDependencies + ["PPSSPPFFmpeg"], path: ".",
                            exclude: exclusions(for: bridgeSources, resources: ["cmake/assets"]), sources: bridgeSources,
                            resources: [.copy("cmake/assets")], publicHeadersPath: "SwiftPM/Bridge/include",
-                           cSettings: [.unsafeFlags(ffmpegHeaderFlags + nativeHeaders.flatMap { ["-I", root + "/" + $0] } + commonFlags)],
-                           cxxSettings: [.unsafeFlags(ffmpegHeaderFlags + nativeHeaders.flatMap { ["-I", root + "/" + $0] } + commonFlags + ["-fmodules", "-fcxx-modules"])],
+                           cSettings: [.unsafeFlags(engineFlags + ffmpegHeaderFlags + nativeHeaders.flatMap { ["-I", root + "/" + $0] } + commonFlags)],
+                           cxxSettings: [.unsafeFlags(engineFlags + ffmpegHeaderFlags + nativeHeaders.flatMap { ["-I", root + "/" + $0] } + commonFlags + ["-fmodules", "-fcxx-modules"])],
                            linkerSettings: linkerSettings)
 let core = Target.target(name: "PVPPSSPP", dependencies: shared + ["PVPPSSPPBridge", .product(name: "Defaults", package: "Defaults")], path: ".",
                          exclude: exclusions(for: swiftSources, resources: ["PVPPSSPP/Core.plist"]), sources: swiftSources,
                          resources: [.process("PVPPSSPP/Core.plist")])
-let package = Package(name: "PVCorePPSSPP", platforms: [.iOS(.v17), .tvOS(.v17)],
+let package = engineOnly ? Package(name: "PPSSPPEngine", platforms: [.iOS(.v17), .tvOS(.v17)],
+                            products: [.library(name: "PPSSPPEngine", type: .static, targets: nativeTargets.map(\.name))],
+                            targets: nativeTargets, cLanguageStandard: .gnu11, cxxLanguageStandard: .gnucxx17)
+    : Package(name: "PVCorePPSSPP", platforms: [.iOS(.v17), .tvOS(.v17)],
                       products: [.library(name: "PVPPSSPP", targets: ["PVPPSSPP"]), .library(name: "PVPPSSPP-Dynamic", type: .dynamic, targets: ["PVPPSSPP"])],
-                      dependencies: dependencies, targets: nativeTargets + [ffmpeg, bridge, core], swiftLanguageModes: [.v5], cLanguageStandard: .gnu11, cxxLanguageStandard: .gnucxx17)
+                      dependencies: dependencies, targets: engineTargets + [ffmpeg, bridge, core], swiftLanguageModes: [.v5], cLanguageStandard: .gnu11, cxxLanguageStandard: .gnucxx17)

@@ -1,0 +1,47 @@
+name: Hosted Claude repair
+on:
+  schedule:
+    - cron: '7 * * * *'
+  workflow_dispatch:
+    inputs:
+      repository:
+        description: Optional first-party repository to inspect
+        type: string
+      pr:
+        description: Optional pull request number in the selected repository
+        type: string
+      dry_run:
+        description: Preview settled scheduled candidates without running Claude
+        type: boolean
+        default: false
+      retry:
+        description: Revisit prior repair artifacts for the selected pull request
+        type: boolean
+        default: false
+
+permissions:
+  actions: read
+  checks: read
+  contents: read
+  issues: read
+  pull-requests: read
+  statuses: read
+
+concurrency:
+  group: hosted-claude-repair
+  cancel-in-progress: false
+
+jobs:
+  repair:
+    uses: Provenance-Emu/.github/.github/workflows/repair-ci.yml@ad2fdaf6372c263f11734ff312f70d3d02be65a3
+    with:
+      toolkit_ref: ad2fdaf6372c263f11734ff312f70d3d02be65a3
+      repository: ${{ github.event_name == 'workflow_dispatch' && inputs.repository || '' }}
+      provider: anthropic
+      pr: ${{ inputs.pr }}
+      dry_run: ${{ inputs.dry_run || false }}
+      scan_only: false
+      scheduled_agent: ${{ github.event_name == 'schedule' || inputs.dry_run }}
+      retry: ${{ github.event_name == 'workflow_dispatch' && !inputs.dry_run && inputs.pr != '' && inputs.retry }}
+    secrets:
+      anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}

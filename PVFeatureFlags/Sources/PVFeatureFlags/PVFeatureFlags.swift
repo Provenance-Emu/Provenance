@@ -26,6 +26,8 @@ public enum PVFeature: String, CaseIterable, Sendable {
     case tapToRemapUI = "tapToRemapUI"
     /// Require PIN pairing or credentials when adding a content server, even if it allows anonymous reads.
     case requireContentServerSignIn
+    /// Enables the iOS Send to RetroArch URL route. Enabled by default.
+    case retroArchExportDeepLink = "retroArchExportDeepLink"
 }
 
 /// Enum representing supported OS platforms for feature flag filtering
