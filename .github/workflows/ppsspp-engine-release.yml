@@ -19,7 +19,11 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: ${{ (vars.MACOS_RUNNER_LABELS != '' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON(vars.MACOS_RUNNER_LABELS) || 'xcode-27' }}
+    # Manual builds and release tags can use a dedicated Studio listener.
+    runs-on: >-
+      ${{ (github.event_name != 'pull_request' && vars.PPSSPP_RELEASE_RUNNER_LABELS != '' && fromJSON(vars.PPSSPP_RELEASE_RUNNER_LABELS))
+          || ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.MACOS_RUNNER_LABELS != '' && fromJSON(vars.MACOS_RUNNER_LABELS))
+          || 'xcode-27' }}
     steps:
       - name: Select Studio Xcode
         if: runner.environment == 'self-hosted'
