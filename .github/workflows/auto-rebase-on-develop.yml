@@ -1,24 +1,8 @@
 name: Auto-rebase PRs on develop push
 
-# When develop receives new commits (push OR PR merge), automatically rebase
-# all open PRs targeting develop so they stay current.
-#
-# Triggers:
-#   push to develop    — direct commits (e.g. manual hotfixes)
-#   pull_request:closed — PR was squash/merge-merged; fires reliably even when
-#                         GitHub's push event is swallowed by rate-limiting or
-#                         is suppressed by concurrent workflow activity
-#   workflow_dispatch  — manual trigger for debugging
-#
-# /rebase comments are handled exclusively by rebase.yml (single-PR).
-# This workflow only handles the "rebase everything after develop advances" case.
-#
-# Only rebases PRs from the same repo (not forks - we can't push to those).
-# Skips drafts, PRs labelled hold-auto-rebase, and branches already up to date.
-# Dispatches Claude to resolve rebase conflicts automatically.
-#
-# Each eligible PR is rebased in a separate matrix job (up to 8 in parallel)
-# so a large backlog doesn't block for O(n) sequential time.
+# Update branches with conflicts, or green branches GitHub requires to catch up.
+# The periodic pass picks up PRs whose tests finish after develop advances.
+# A manual dispatch retains the full sync. /rebase still targets a single PR.
 
 on:
   push:
@@ -26,17 +10,17 @@ on:
   pull_request:
     types: [closed]
     branches: [develop]
+  schedule:
+    - cron: "17,47 * * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  # Only one rebase run at a time. Cancel stale runs so the latest develop
-  # state wins. NOTE: only push/pull_request/workflow_dispatch events land here
-  # now — bot comments no longer poison this group.
+  # Serialize duplicate push and merge events without interrupting an active update.
   group: auto-rebase-develop
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   # ── Job 1: Discover which PRs need rebasing ────────────────────────────────
@@ -47,7 +31,7 @@ jobs:
     if: |
       (github.event_name == 'push' && github.ref == 'refs/heads/develop') ||
       (github.event_name == 'pull_request' && github.event.pull_request.merged == true) ||
-      (github.event_name == 'workflow_dispatch')
+      (github.event_name == 'schedule') || github.event_name == 'workflow_dispatch'
     permissions:
       contents: read
       pull-requests: read
@@ -63,15 +47,29 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          echo "Develop was pushed to / PR merged. Looking for PRs to rebase..."
-
-          # Fetch all open non-draft PRs targeting develop from the same repo (not forks)
-          prs=$(gh api "repos/$REPO/pulls?base=develop&state=open&per_page=100" \
-            --jq '[.[] | select(
-              .draft == false and
-              (any(.labels[]?; .name == "hold-auto-rebase") | not) and
-              .head.repo.full_name == .base.repo.full_name
-            ) | {number: .number, branch: .head.ref}]')
+          query='query($owner:String!, $name:String!, $endCursor:String) {
+            repository(owner:$owner, name:$name) {
+              pullRequests(first:100, after:$endCursor, baseRefName:"develop", states:OPEN) {
+                pageInfo { hasNextPage endCursor }
+                nodes {
+                  number headRefName headRefOid isDraft isCrossRepository mergeStateStatus
+                  headRepository { nameWithOwner }
+                  labels(first:100) { nodes { name } pageInfo { hasNextPage } }
+                  commits(last:1) { nodes { commit { statusCheckRollup { state } } } }
+                }
+              }
+            }
+          }'
+          prs=$(gh api graphql --paginate -f query="$query" -f owner="${REPO%/*}" -f name="${REPO#*/}" |
+            jq -cs --arg event "$GITHUB_EVENT_NAME" --arg repo "$REPO" '[
+              .[].data.repository.pullRequests.nodes[]
+              | select(.isDraft == false and .isCrossRepository == false and .headRepository.nameWithOwner == $repo)
+              | select((.labels.pageInfo.hasNextPage | not) and all(.labels.nodes[]; .name != "hold-auto-rebase"))
+              | select($event == "workflow_dispatch"
+                  or (.mergeStateStatus == "DIRTY" and $event != "schedule")
+                  or (.mergeStateStatus == "BEHIND" and .commits.nodes[0].commit.statusCheckRollup.state == "SUCCESS"))
+              | {number, branch: .headRefName, sha: .headRefOid}
+            ]')
 
           count=$(echo "$prs" | jq length)
           echo "Found $count eligible open PR(s) targeting develop."
@@ -91,6 +89,9 @@ jobs:
       actions: write
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      branch: ${{ matrix.pr.branch }}
+      expected_head: ${{ matrix.pr.sha }}
     strategy:
       fail-fast: false        # One conflict shouldn't abort other PR rebases
       max-parallel: 8         # Cap concurrency to avoid GitHub API rate-limits
@@ -127,7 +128,6 @@ jobs:
       - name: Fetch develop + PR branch in one round-trip
         id: fetch
         run: |
-          branch="${{ matrix.pr.branch }}"
           if git fetch origin develop "$branch" 2>/dev/null; then
             echo "fetched=true" >> "$GITHUB_OUTPUT"
           else
@@ -139,8 +139,10 @@ jobs:
         id: check
         if: steps.fetch.outputs.fetched == 'true'
         run: |
-          branch="${{ matrix.pr.branch }}"
-          if git merge-base --is-ancestor origin/develop "origin/$branch" 2>/dev/null; then
+          if [[ "$(git rev-parse "origin/$branch")" != "$expected_head" ]]; then
+            echo "PR head changed since discovery — skipping"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          elif git merge-base --is-ancestor origin/develop "origin/$branch" 2>/dev/null; then
             echo "Already up to date — skipping"
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
@@ -154,7 +156,6 @@ jobs:
           REBASE_PAT: ${{ secrets.REBASE_PAT }}
           REPO: ${{ github.repository }}
         run: |
-          branch="${{ matrix.pr.branch }}"
           pr_num="${{ matrix.pr.number }}"
 
           # Attempt rebase first (linear history preferred).
