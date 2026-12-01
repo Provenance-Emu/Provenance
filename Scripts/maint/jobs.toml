@@ -405,6 +405,7 @@ run = """python3 Scripts/tests/test_check_pbxproj_sources.py \
 # ─────────────────────────────────────────────────────────── release
 
 [jobs.release]
+files = ["Scripts/cores/prepare_azahar_release.py", "Scripts/cores/azahar-release.json"]
 title = "Build and upload a release"
 category = "Release"
 run = ["Scripts/release/release.sh"]
