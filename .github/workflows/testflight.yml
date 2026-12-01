@@ -347,8 +347,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          core=Cores/Dolphin/dolphin-ios
+          pin=$(git rev-parse "HEAD:$core")
+          # The submodule cache may contain a locally repacked XCFramework.
+          git -C "$core" restore --source="$pin" --worktree -- build/xcframework/PVlibDolphin.xcframework
           dir=$(mktemp -d "$RUNNER_TEMP/dolphin-symbols.XXXXXX")
-          python3 Scripts/release/check-dolphin-core.py prepare "$dir"
+          gh release download dolphin-core-2d7ea6e42a -R Provenance-Emu/iCube -p PVlibDolphin.dSYMs.zip -D "$dir"
+          cd "$dir"
+          echo '234a5b0097cd01044a4d93e4d5cf3d6fc5eb083035079d03601bb7ba2ec5758b  PVlibDolphin.dSYMs.zip' | shasum -a 256 -c -
+          ditto -x -k PVlibDolphin.dSYMs.zip .
           echo "PV_DOLPHIN_RELEASE_DSYMS=$dir/PVlibDolphin.dSYMs" >> "$GITHUB_ENV"
 
       - name: Archive and upload
