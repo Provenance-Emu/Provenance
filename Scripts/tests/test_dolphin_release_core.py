@@ -17,6 +17,9 @@ class DolphinReleaseTests(unittest.TestCase):
         self.script = self.root / "Scripts/release/check-dolphin-core.py"
         self.script.parent.mkdir(parents=True)
         shutil.copy(Path(__file__).resolve().parents[1] / "release" / self.script.name, self.script)
+        cores = self.root / "Scripts/cores"
+        cores.mkdir()
+        shutil.copy(Path(__file__).resolve().parents[1] / "cores/archive_app.py", cores)
         xcrun = self.root / "xcrun"
         xcrun.write_text('#!/bin/sh\ntest "$1" = dwarfdump && test "$2" = --uuid && cat "$3"\n')
         xcrun.chmod(0o755)
