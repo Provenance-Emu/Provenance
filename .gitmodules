@@ -54,7 +54,8 @@
         url = https://github.com/rf2222222/emuThreeDS.git
 [submodule "Cores/PPSSPP/libretro_ppsspp"]
 	path = Cores/PPSSPP/libretro_ppsspp
-	url = https://github.com/hrydgard/ppsspp.git
+	url = https://github.com/Provenance-Emu/ppsspp.git
+	branch = Provenance/develop
 [submodule "Cores/emuThree/cmake/zstd"]
 	path = Cores/emuThree/cmake/zstd
 	url = https://github.com/facebook/zstd.git

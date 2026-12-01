@@ -114,7 +114,8 @@ public:
 			return;
 		}
 		if (g_Vulkan->InitSwapchain()) {
-			draw_ = Draw::T3DCreateVulkanContext(g_Vulkan);
+			const bool useRenderThread = g_Config.bRenderMultiThreading && g_Config.iInflightFrames != 1;
+			draw_ = Draw::T3DCreateVulkanContext(g_Vulkan, useRenderThread);
 			SetGPUBackend(GPUBackend::VULKAN);
 			success = draw_->CreatePresets();  // Doesn't fail, we ship the compiler.
 			_assert_msg_(success, "VulkanGraphicsContext: Failed to compile preset shaders");
@@ -156,9 +157,6 @@ public:
 		NSLog(@"VulkanGraphicsContext: Shutdown completed");
 	}
 
-	void SwapBuffers() override {
-	}
-
 	void Resize() override {
 		NSLog(@"VulkanGraphicsContext: Resize begin (oldsize: %dx%d)", g_Vulkan->GetBackbufferWidth(), g_Vulkan->GetBackbufferHeight());
 		draw_->HandleEvent(Draw::Event::LOST_BACKBUFFER, g_Vulkan->GetBackbufferWidth(), g_Vulkan->GetBackbufferHeight());
@@ -176,9 +174,6 @@ public:
 		g_Vulkan->InitSwapchain();
 		draw_->HandleEvent(Draw::Event::GOT_BACKBUFFER, g_Vulkan->GetBackbufferWidth(), g_Vulkan->GetBackbufferHeight());
 		NSLog(@"VulkanGraphicsContext: Resize end (final size: %dx%d)", g_Vulkan->GetBackbufferWidth(), g_Vulkan->GetBackbufferHeight());
-	}
-
-	void SwapInterval(int interval) override {
 	}
 
 	void *GetAPIContext() override {

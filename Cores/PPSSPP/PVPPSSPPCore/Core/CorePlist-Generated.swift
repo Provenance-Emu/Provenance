@@ -15,12 +15,17 @@ import Foundation
 
 // swiftlint:disable identifier_name line_length number_separator type_body_length
 public enum CorePlist {
+  public static let pvCopyright: String = "Copyright © 2012-2024 Henrik Rydgård and PPSSPP Contributors"
   public static let pvCoreIdentifier: String = "com.provenance.core.ppsspp"
+  public static let pvjitRequirement: String = "optional"
+  public static let pvLicenseName: String = "GPL-2.0-or-later"
+  public static let pvLicenseURL: String = "https://github.com/hrydgard/ppsspp/blob/HEAD/LICENSE.TXT"
   public static let pvPrincipleClass: String = "PVPPSSPP.PVPPSSPPCore"
   public static let pvProjectName: String = "PPSSPP"
-  public static let pvProjectURL: String = "https://github.com/hrydgard/ppsspp.git"
-  public static let pvProjectVersion: String = "v1.13.2-2467"
+  public static let pvProjectURL: String = "https://github.com/Provenance-Emu/ppsspp"
+  public static let pvProjectVersion: String = "v1.16.6"
   public static let pvSupportedSystems: [String] = ["com.provenance.psp"]
+  public static let pvUpstreamProjectURL: String = "https://github.com/hrydgard/ppsspp.git"
 
   #if canImport(PVCoreBridge)
     public static var corePlist: EmulatorCoreInfoPlist {
@@ -37,3 +42,4 @@ public enum CorePlist {
   #endif
 }
 // swiftlint:enable identifier_name line_length number_separator type_body_length
+// swiftlint:enable all

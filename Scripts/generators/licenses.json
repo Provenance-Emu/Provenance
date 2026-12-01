@@ -228,14 +228,14 @@
     {
       "name": "PPSSPP",
       "identifier": "com.provenance.core.ppsspp",
-      "projectURL": "https://github.com/hrydgard/ppsspp.git",
-      "version": "v1.13.2-2467",
+      "projectURL": "https://github.com/Provenance-Emu/ppsspp",
+      "version": "v1.16.6",
       "license": "GPL-2.0-or-later",
       "licenseURL": "https://github.com/hrydgard/ppsspp/blob/HEAD/LICENSE.TXT",
       "copyrightHolder": [
         "Copyright © 2012-2024 Henrik Rydgård and PPSSPP Contributors"
       ],
-      "upstreamProjectURL": null,
+      "upstreamProjectURL": "https://github.com/hrydgard/ppsspp.git",
       "forkNotes": null,
       "appStoreCompatible": null,
       "isRetroArch": false,

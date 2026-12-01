@@ -13,9 +13,11 @@
 	<key>PVProjectName</key>
 	<string>PPSSPP</string>
 	<key>PVProjectURL</key>
+	<string>https://github.com/Provenance-Emu/ppsspp</string>
+	<key>PVUpstreamProjectURL</key>
 	<string>https://github.com/hrydgard/ppsspp.git</string>
 	<key>PVProjectVersion</key>
-	<string>v1.13.2-2467</string>
+	<string>v1.16.6</string>
 	<key>PVJITRequirement</key>
 	<string>optional</string>
 	<key>PVLicenseName</key>

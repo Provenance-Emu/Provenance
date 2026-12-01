@@ -5,7 +5,7 @@ output_dir: PVPPSSPPCore
 plist:
   inputs: Core.plist
   outputs:
-    output: CorePlist-Generated.swift
+    output: Core/CorePlist-Generated.swift
     templatePath: ../../Stencils/Plists/core-inline-swift6.stencil
     params:
       publicAccess: true
