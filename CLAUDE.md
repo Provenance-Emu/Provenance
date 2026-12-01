@@ -555,6 +555,8 @@ Agents MUST run these checks before creating a PR. Do NOT skip any step.
    **Linux support** — Non-UI SPM modules (Tier 0-2: PVHashing, PVPlists, etc.) should compile and test on Linux. Use `#if canImport(Foundation)` not `#if canImport(UIKit)` for cross-platform code. CI runs `swift test` on Debian runners for these modules.
 
 ### PR Requirements
+
+Follow **Pull request CI and review ownership** in `AGENTS.md` for every app, fork, and release-tooling PR.
 - Target the `develop` branch
 - **Push first on an open PR.** When a branch already has a pull request, commit and push each fix as soon as it is written (review-bot fixes included), then run local builds and tests while CI runs. Never hold a push for a local build; if the local build fails, push a follow-up. Say in the PR what is still unverified.
 - **Include unit tests for new logic** — this is not optional. If you add a new class, manager, or utility, add tests. Use `swift test` for SPM modules.
