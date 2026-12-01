@@ -309,8 +309,9 @@ do_archive() {
     local label="$1" scheme="$2" destination="$3" archive="$4"
     local core_slice=ios
     case "$destination" in *tvOS*) core_slice=tvos ;; esac
+    local azahar_maps="$ARCHIVES_DIR/azahar-link-maps-$label"
     if ! $NO_BUILD; then
-        run python3 "$PROJECT_DIR/Scripts/cores/build_slice.py" azahar "$core_slice" --xcframework
+        run python3 "$PROJECT_DIR/Scripts/cores/prepare_azahar_release.py" "$core_slice"
         if [[ -n "${PV_DOLPHIN_RELEASE_DSYMS:-}" ]]; then
             run python3 "$PROJECT_DIR/Scripts/release/check-dolphin-core.py" "$core_slice" "$PV_DOLPHIN_RELEASE_DSYMS"
         else
@@ -318,6 +319,9 @@ do_archive() {
         fi
         log "Archiving $label ($scheme)..."
         run mkdir -p "$ARCHIVES_DIR"
+        if ! $DRY_RUN; then
+            azahar_maps="$(mktemp -d "$azahar_maps.XXXXXX")"
+        fi
         local cmd=(lockf -k -t 10800 /tmp/provenance-emu-release-signing.lock xcodebuild archive
             -workspace "$WORKSPACE"
             -scheme "$scheme"
@@ -329,7 +333,9 @@ do_archive() {
             -skipMacroValidation
             MARKETING_VERSION="$VERSION"
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
-            CODE_SIGN_STYLE=Automatic)
+            CODE_SIGN_STYLE=Automatic
+            LD_GENERATE_MAP_FILE=YES
+            "LD_MAP_FILE_PATH=$azahar_maps/\$(TARGET_NAME)-\$(CURRENT_VARIANT)-\$(CURRENT_ARCH).txt")
         # Headless/CI: automatic signing has no Xcode account to consult, so
         # -allowProvisioningUpdates can only create/download profiles when the
         # App Store Connect API key is passed here too (the export step gets it
@@ -380,6 +386,9 @@ do_archive() {
         fi
     fi
     $DRY_RUN || [[ -d "$archive" ]] || err "Archive not found: $archive (run without --no-build)"
+    if ! $NO_BUILD; then
+        run python3 "$PROJECT_DIR/Scripts/cores/prepare_azahar_release.py" "$core_slice" --verify-link "$archive" "$azahar_maps"
+    fi
     if [[ -n "${PV_DOLPHIN_RELEASE_DSYMS:-}" ]]; then
         run python3 "$PROJECT_DIR/Scripts/release/check-dolphin-core.py" "$core_slice" "$PV_DOLPHIN_RELEASE_DSYMS" --archive "$archive"
     fi

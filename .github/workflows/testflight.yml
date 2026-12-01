@@ -226,20 +226,11 @@ jobs:
         with:
           xcode-version: ${{ env.XCODE_VERSION }}
 
-      - name: Core slice cache keys
-        id: core-keys
-        run: |
-          slice="${{ matrix.platform }}"   # ios | tvos (device slices)
-          echo "azahar=$(python3 Scripts/cores/build_slice.py azahar "$slice" --print-key | cut -c1-16)" >> "$GITHUB_OUTPUT"
-          echo "dolphin=$(python3 Scripts/cores/build_slice.py dolphin "$slice" --print-key | cut -c1-16)" >> "$GITHUB_OUTPUT"
-
-      - name: Cache core slices
+      - name: Cache Azahar release ZIPs
         uses: actions/cache@v4
         with:
-          path: ~/Library/Caches/Provenance/cores
-          key: cores-${{ runner.os }}-${{ matrix.platform }}-${{ steps.core-keys.outputs.azahar }}-${{ steps.core-keys.outputs.dolphin }}
-          restore-keys: |
-            cores-${{ runner.os }}-${{ matrix.platform }}-
+          path: ~/Library/Caches/Provenance/cores/azahar-release-zips
+          key: azahar-release-${{ runner.os }}-${{ matrix.platform }}-${{ hashFiles('Scripts/cores/azahar-release.json') }}
 
       - name: Cache slang shader download
         # Scripts/shaders/fetch_slang_shaders.py downloads the pinned library here; unpacking is fast.
@@ -418,19 +409,6 @@ jobs:
           ARGS+=(--build "$BUILD")
           # release.sh holds the shared machine lock during archive and export.
           ./Scripts/release/release.sh "${ARGS[@]}" 2>&1 | tee /tmp/testflight.log | "$FORMATTER"
-
-      # release.sh prepared this platform's core slices; publish them to Provenance-Emu/core-slices
-      # like build.yml does (a no-op when the asset exists; never fails the release).
-      - name: Share core slices
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ secrets.CORE_SLICES_TOKEN }}
-        run: |
-          if [ -z "$GH_TOKEN" ]; then
-            echo "::notice::CORE_SLICES_TOKEN is not set; not sharing core slices"
-            exit 0
-          fi
-          python3 Scripts/cores/build_slice.py azahar "${{ matrix.platform }}" --upload
 
       # "What to Test" shown in TestFlight for this build: the commit subjects
       # since the last run of this workflow that finished successfully (found via
