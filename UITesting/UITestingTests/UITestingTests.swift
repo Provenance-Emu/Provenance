@@ -57,7 +57,7 @@ struct UITestingTests {
         let cache = try temporaryCache()
         defer { removeTemporaryCache(cache) }
         try original.write(to: cache)
-        let backup = cache.appendingPathExtension("uitesting-original")
+        let backup = cache.appendingPathExtension(TestSkinResources.backupSuffix)
         let files = DenyingRemovalFileManager(cache)
 
         do {
@@ -79,7 +79,7 @@ struct UITestingTests {
     func recoversInterruptedNewCache() throws {
         let cache = try temporaryCache()
         defer { removeTemporaryCache(cache) }
-        let marker = cache.appendingPathExtension("uitesting-absent")
+        let marker = cache.appendingPathExtension(TestSkinResources.absentSuffix)
         try Data().write(to: marker)
         try fixture.write(to: cache)
 

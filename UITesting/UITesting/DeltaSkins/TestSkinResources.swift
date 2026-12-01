@@ -3,6 +3,9 @@ import SkinCatalogKit
 
 /// Provides access to test skin resources
 enum TestSkinResources {
+    static let backupSuffix = "uitesting-original"
+    static let absentSuffix = "uitesting-absent"
+
     /// URL to the test GBC Sunrise skin
     static var gbcSunriseURL: URL { bundleURL(for: "GBC-Sunrise") }
 
@@ -51,9 +54,9 @@ enum TestSkinResources {
         try files.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try restoreFixtureCache(at: url, fileManager: files)
         if files.fileExists(atPath: url.path) {
-            try files.moveItem(at: url, to: url.appendingPathExtension("uitesting-original"))
+            try files.moveItem(at: url, to: url.appendingPathExtension(TestSkinResources.backupSuffix))
         } else {
-            try Data().write(to: url.appendingPathExtension("uitesting-absent"), options: .atomic)
+            try Data().write(to: url.appendingPathExtension(TestSkinResources.absentSuffix), options: .atomic)
         }
 
         let loadResult: Result<Void, Error>
@@ -70,8 +73,8 @@ enum TestSkinResources {
     }
 
     static func restoreFixtureCache(at url: URL, fileManager files: FileManager = .default) throws {
-        let backup = url.appendingPathExtension("uitesting-original")
-        let absent = url.appendingPathExtension("uitesting-absent")
+        let backup = url.appendingPathExtension(TestSkinResources.backupSuffix)
+        let absent = url.appendingPathExtension(TestSkinResources.absentSuffix)
         let hasBackup = files.fileExists(atPath: backup.path)
         let wasAbsent = files.fileExists(atPath: absent.path)
         guard hasBackup || wasAbsent else { return }
