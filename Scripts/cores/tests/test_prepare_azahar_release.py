@@ -1,6 +1,8 @@
 """Regression tests for the release ZIP verification path."""
 import hashlib
 from pathlib import Path
+import plistlib
+import shutil
 import sys
 import tempfile
 import unittest
@@ -63,6 +65,37 @@ class VerifiedArchiveTests(unittest.TestCase):
         with patch.object(release.native, "curl_download", return_value=False):
             self.assertFalse(self.verify())
         self.assertFalse(self.cached.exists())
+
+
+class PackDeviceTests(unittest.TestCase):
+    def test_stale_device_and_simulator_are_excluded(self):
+        with tempfile.TemporaryDirectory() as temp:
+            spec = release.native.core_specs(Path(temp))["azahar"]
+            framework = spec.legacy_dir / "PVlibAzahar-ios.framework"
+            for folder in (framework, spec.legacy_dir / "PVlibAzahar-tvos.framework",
+                           spec.legacy_dir / "PVlibAzahar-ios-sim.framework"):
+                folder.mkdir(parents=True)
+                (folder / spec.product).write_text(folder.name)
+            digest = release.native.file_hash(framework / spec.product)
+
+            def pack(command, check):
+                self.assertTrue(check)
+                self.assertEqual(command.count("-framework"), 1)
+                source = Path(command[command.index("-framework") + 1])
+                self.assertEqual(source.name, "PVlibAzahar.framework")
+                output = Path(command[-1])
+                shutil.copytree(source, output / "ios-arm64" / source.name)
+                with (output / "Info.plist").open("wb") as handle:
+                    plistlib.dump({"AvailableLibraries": [{
+                        "LibraryIdentifier": "ios-arm64", "LibraryPath": source.name,
+                        "SupportedPlatform": "ios", "SupportedArchitectures": ["arm64"],
+                    }]}, handle)
+
+            with patch.object(release.subprocess, "run", side_effect=pack):
+                release.pack_device(spec, "ios", framework, digest)
+            result = spec.legacy_dir / "PVlibAzahar.xcframework"
+            self.assertEqual(release.native.file_hash(result / "ios-arm64" / "PVlibAzahar.framework" / spec.product),
+                             digest)
 
 
 if __name__ == "__main__":
