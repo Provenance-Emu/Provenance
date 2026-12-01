@@ -2,8 +2,12 @@ name: Hosted Claude repair
 on:
   workflow_dispatch:
     inputs:
+      repository:
+        description: First-party repository to inspect
+        type: string
+        default: Provenance
       pr:
-        description: Optional Provenance pull request number
+        description: Optional pull request number in the selected repository
         type: string
       dry_run:
         description: List candidates without running Claude
@@ -28,10 +32,10 @@ concurrency:
 
 jobs:
   repair:
-    uses: Provenance-Emu/.github/.github/workflows/repair-ci.yml@1f0f6e6d8466241fe772131ab1c0150d6eb928a7
+    uses: Provenance-Emu/.github/.github/workflows/repair-ci.yml@9d6a66c2ac381638e79e77b093e2a6adcd10b036
     with:
-      toolkit_ref: 1f0f6e6d8466241fe772131ab1c0150d6eb928a7
-      repository: Provenance
+      toolkit_ref: 9d6a66c2ac381638e79e77b093e2a6adcd10b036
+      repository: ${{ inputs.repository }}
       provider: anthropic
       pr: ${{ inputs.pr }}
       dry_run: ${{ inputs.dry_run || false }}
