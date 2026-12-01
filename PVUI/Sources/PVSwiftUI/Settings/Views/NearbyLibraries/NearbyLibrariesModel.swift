@@ -75,6 +75,8 @@ final class NearbyLibrariesModel {
     struct ContentServer: Codable, Hashable, Identifiable {
         var url: URL
         var username: String
+        // Older saved servers predate the unsigned browse probe.
+        var verifiedAnonymousBrowse: Bool? = nil
         var id: URL { url }
     }
 
@@ -105,7 +107,8 @@ final class NearbyLibrariesModel {
     func addContentServer(url: URL, username: String, password: String, accessToken: String? = nil) {
         let replacingCredentials = accessToken != nil || !password.isEmpty || !username.isEmpty
         let previous = contentServers.first { $0.url == url }
-        let server = ContentServer(url: url, username: replacingCredentials ? username : previous?.username ?? username)
+        let server = ContentServer(url: url, username: replacingCredentials ? username : previous?.username ?? username,
+                                   verifiedAnonymousBrowse: replacingCredentials ? nil : true)
         contentServers.removeAll { $0.url == url }
         contentServers.append(server)
         if replacingCredentials {

@@ -328,6 +328,22 @@ final class ECSSourceTests: XCTestCase {
         }
     }
 
+    func testRejectedTokenRetriesAnonymouslyWhenLANReadsAreEnabled() async throws {
+        let fake = FakeContentServer()
+        let tokens = InMemoryECSTokenStore()
+        tokens.setToken("expired", for: server)
+        let transport = InProcessTransport { request in
+            if request.path == "/api/v1/browse-libraries", request.header("Authorization") == nil {
+                return .json(Data(#"{"items":[],"nextCursor":null}"#.utf8))
+            }
+            return fake.handle(request)
+        }
+        let ecs = ECSSource(server: server, username: "", password: nil, deviceName: "Provenance", tokens: tokens, transport: transport)
+        try await ecs.checkBrowseAccess()
+        XCTAssertEqual(tokens.token(for: server), "expired")
+        XCTAssertEqual(fake.logins, 0)
+    }
+
     func testExpiredTokenSignsInAgainOnce() async throws {
         let fake = FakeContentServer()
         let ecs = source(fake)
