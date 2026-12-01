@@ -6106,6 +6106,7 @@
 		<array>
 			<string>cue</string>
 			<string>cdi</string>
+			<string>chd</string>
 		</array>
 		<key>PVSystemIdentifier</key>
 		<string>com.provenance.jaguarcd</string>

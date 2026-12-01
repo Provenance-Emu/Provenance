@@ -1822,42 +1822,38 @@ extension PVThinLibretroCore: PVNeoGeoPocketSystemResponderClient {
 
 extension PVThinLibretroCore: PVJaguarSystemResponderClient {
     public func didPush(jaguarButton button: PVJaguarButton, forPlayer player: Int) {
-        if let kbKey = jaguarNumpadKey(button) {
+        if let kbKey = Self.jaguarNumpadKey(button, player: player) {
             _bridge.setKeyState(kbKey, pressed: true)
-        }
-        if let joypad = Self.jaguarMap(button) {
+        } else if let joypad = Self.jaguarMap(button) {
             pressButton(joypad, forPlayer: player)
         }
     }
     public func didRelease(jaguarButton button: PVJaguarButton, forPlayer player: Int) {
-        if let kbKey = jaguarNumpadKey(button) {
+        if let kbKey = Self.jaguarNumpadKey(button, player: player) {
             _bridge.setKeyState(kbKey, pressed: false)
-        }
-        if let joypad = Self.jaguarMap(button) {
+        } else if let joypad = Self.jaguarMap(button) {
             releaseButton(joypad, forPlayer: player)
         }
     }
 
-    // The upstream virtualjaguar-libretro core reads numpad buttons via
-    // RETRO_DEVICE_KEYBOARD (RETROK_0–9, RETROK_MINUS, RETROK_EQUALS),
-    // NOT via joypad buttons. Buttons 0–6 accept both joypad OR keyboard,
-    // but buttons 7–9/asterisk/pound are keyboard-ONLY (libretro.c:528–537).
-    // Dispatch all numpad presses as keyboard events so the full keypad works.
-    private func jaguarNumpadKey(_ button: PVJaguarButton) -> UInt32? {
+    /// The core polls one keyboard with separate bindings for its two Jaguar keypads.
+    /// Use the literal keypad keys so the Pro Controller preset cannot remap them.
+    static func jaguarNumpadKey(_ button: PVJaguarButton, player: Int) -> UInt32? {
+        guard player == 0 || player == 1 else { return nil }
         switch button {
-        case .button0:  return 48  // RETROK_0
-        case .button1:  return 49  // RETROK_1
-        case .button2:  return 50  // RETROK_2
-        case .button3:  return 51  // RETROK_3
-        case .button4:  return 52  // RETROK_4
-        case .button5:  return 53  // RETROK_5
-        case .button6:  return 54  // RETROK_6
-        case .button7:  return 55  // RETROK_7
-        case .button8:  return 56  // RETROK_8
-        case .button9:  return 57  // RETROK_9
-        case .asterisk: return 45  // RETROK_MINUS (maps to * on Jaguar pad)
-        case .pound:    return 61  // RETROK_EQUALS (maps to # on Jaguar pad)
-        default:        return nil
+        case .button0: return player == 0 ? 48 : 112  // 0, p
+        case .button1: return player == 0 ? 49 : 113  // 1, q
+        case .button2: return player == 0 ? 50 : 119  // 2, w
+        case .button3: return player == 0 ? 51 : 101  // 3, e
+        case .button4: return player == 0 ? 52 : 114  // 4, r
+        case .button5: return player == 0 ? 53 : 116  // 5, t
+        case .button6: return player == 0 ? 54 : 121  // 6, y
+        case .button7: return player == 0 ? 55 : 117  // 7, u
+        case .button8: return player == 0 ? 56 : 105  // 8, i
+        case .button9: return player == 0 ? 57 : 111  // 9, o
+        case .asterisk: return player == 0 ? 45 : 91  // -, [
+        case .pound: return player == 0 ? 61 : 93  // =, ]
+        default: return nil
         }
     }
 

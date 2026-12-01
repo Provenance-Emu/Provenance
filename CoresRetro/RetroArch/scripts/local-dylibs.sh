@@ -2,7 +2,7 @@
 # local-dylibs.sh — publish/fetch the custom-built libretro dylibs.
 #
 # Some cores are NOT on the libretro buildbot: they are custom Provenance builds
-# (flycast-jitless, virtualjaguar). cores.yml marks them `local: true`, which stops
+# (flycast-jitless). cores.yml marks them `local: true`, which stops
 # get-modules.sh downloading or pruning them — but says nothing about where they
 # live. They are gitignored (modules/.gitignore is `*`), so until now they existed
 # only on the machine that built them and were one `rm -rf modules/` from gone.

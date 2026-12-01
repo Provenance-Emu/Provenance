@@ -801,12 +801,12 @@ cores:
     appstore: true
     enabled: true
   - name: virtualjaguar
-    # Atari Jaguar — locally built (our fork has fixes not on buildbot)
+    # Virtual Jaguar and Jaguar CD, built from the Provenance fork.
     ios: true
     tvos: true
     appstore: true
     enabled: true
-    local: true
+    release_base_url: "https://github.com/Provenance-Emu/virtualjaguar-libretro/releases/download/apple-3.13.1-e7804b01"
   - name: x1
     # Sharp X1
     ios: true

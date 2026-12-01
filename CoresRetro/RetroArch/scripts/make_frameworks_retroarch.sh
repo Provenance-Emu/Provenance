@@ -346,9 +346,13 @@ for dylib in $(find "$BASE_DIR"/modules -maxdepth 1 -type f -regex '.*libretro.*
     fwName="${intermediate//_/.}"
     fwDir="${OUTDIR}/${fwName}.framework"
 
-    # fMSX ships a real simulator binary. Keep its platform load commands
+    # These cores ship native simulator binaries. Keep their platform load commands
     # intact and reject a stale binary from the other destination.
-    if [ "$fwName" = fmsx.libretro ]; then
+    case "$fwName" in
+        fmsx.libretro|virtualjaguar.libretro) native_slice=true ;;
+        *) native_slice=false ;;
+    esac
+    if "$native_slice"; then
         case "${PLATFORM_NAME:-}" in
             iphoneos) expected_platform=IOS ;;
             appletvos) expected_platform=TVOS ;;
@@ -361,7 +365,7 @@ for dylib in $(find "$BASE_DIR"/modules -maxdepth 1 -type f -regex '.*libretro.*
                 $1 == "platform" { found++; wrong += ($2 != expected) }
                 END { exit (!found || wrong) }
             '; then
-            echo "MakeFrameworks: ERROR — fMSX is incompatible with ${PLATFORM_NAME}" >&2
+            echo "MakeFrameworks: ERROR — $fwName is incompatible with ${PLATFORM_NAME}" >&2
             exit 1
         fi
     fi
@@ -399,7 +403,7 @@ for dylib in $(find "$BASE_DIR"/modules -maxdepth 1 -type f -regex '.*libretro.*
         continue
     fi
     # Apply packaging metadata to the framework copy so the source hash stays valid.
-    if [ "$fwName" != fmsx.libretro ] && { [ "$MF_PLATFORM_FAMILY" = "iOS" ] || [ "$MF_PLATFORM_FAMILY" = "tvOS" ]; }; then
+    if ! "$native_slice" && { [ "$MF_PLATFORM_FAMILY" = "iOS" ] || [ "$MF_PLATFORM_FAMILY" = "tvOS" ]; }; then
         build_sdk=$(vtool -show-build "$dylib" | grep sdk | awk '{print $2}')
         if ! vtool -set-build-version "${PLATFORM}" "${DEPLOYMENT_TARGET}" "${build_sdk}" -set-build-tool "$PLATFORM" ld 1115.7.3 -set-source-version 0.0 -replace -output "$fwDir/$fwName" "$fwDir/$fwName"; then
             echo "MakeFrameworks: WARNING — vtool failed for ${fwName}; build version metadata may be missing" >&2
