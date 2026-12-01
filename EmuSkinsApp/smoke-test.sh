@@ -19,7 +19,8 @@ catalog="$app_dir/SmokeFixtures/catalog.json"
 xcrun simctl bootstatus "$simulator"
 build_args=(-project "$app_dir/EmuSkins.xcodeproj" -scheme EmuSkins -configuration Debug
     -destination "$destination" -derivedDataPath "$derived_data" -only-testing:"$smoke_test"
-    -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO ARCHS=arm64)
+    -parallel-testing-enabled NO -skipPackagePluginValidation -skipMacroValidation
+    CODE_SIGNING_ALLOWED=NO ARCHS=arm64)
 xcodebuild build-for-testing "${build_args[@]}"
 
 xcrun simctl terminate "$simulator" "$bundle_id" 2>/dev/null || true
