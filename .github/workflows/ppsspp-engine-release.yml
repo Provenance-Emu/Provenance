@@ -44,7 +44,7 @@ jobs:
       - name: Verify the release tag matches the package archive
         if: startsWith(github.ref, 'refs/tags/ppsspp-engine-')
         run: |
-          version=$(sed -n 's|^let archivePath = "SwiftPM/Artifacts/\([^/]*\)/PPSSPPEngine\.xcframework"$|\1|p' Cores/PPSSPP/Package.swift)
+          version=$(sed -n 's/^let engineRelease = "\([^"]*\)"$/\1/p' Cores/PPSSPP/Package.swift)
           if [[ -z "$version" || "$GITHUB_REF_NAME" != "ppsspp-engine-$version" ]]; then
             echo "::error::Release tag $GITHUB_REF_NAME does not match the package archive version $version."
             exit 1

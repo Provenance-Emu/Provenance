@@ -1782,14 +1782,27 @@ let linkerSettings: [LinkerSetting] = frameworks.map { .linkedFramework($0) } + 
 ]
 // Release archives use the same target definitions as the shipping source build.
 let engineOnly = ProcessInfo.processInfo.environment["PV_PPSSPP_BUILD_ENGINE"] == "1"
-let archivePath = "SwiftPM/Artifacts/1.16.6-pv2/PPSSPPEngine.xcframework"
-let prebuiltEngine = !engineOnly && ProcessInfo.processInfo.environment["PV_PPSSPP_USE_BINARY"] == "1"
-let engineTargets: [Target] = prebuiltEngine ? [.binaryTarget(name: "PPSSPPEngine", path: archivePath)] : nativeTargets
-let engineDependencies: [Target.Dependency] = prebuiltEngine ? ["PPSSPPEngine"] : nativeDependencies
+let engineRelease = "1.16.6-pv2"
+let archivePath = "SwiftPM/Artifacts/\(engineRelease)/PPSSPPEngine.xcframework"
+let binaryEngine: Target?
+switch engineOnly ? nil : ProcessInfo.processInfo.environment["PV_PPSSPP_USE_BINARY"] {
+case "release":
+    binaryEngine = .binaryTarget(
+        name: "PPSSPPEngine",
+        url: "https://github.com/Provenance-Emu/Provenance/releases/download/ppsspp-engine-\(engineRelease)/PPSSPPEngine.xcframework.zip",
+        checksum: "de95ce202b37e88a364f95759a9ec0baa59f031503e1a6d3a56b500d191fa14b"
+    )
+case "1":
+    binaryEngine = .binaryTarget(name: "PPSSPPEngine", path: archivePath)
+default:
+    binaryEngine = nil
+}
+let engineTargets = binaryEngine.map { [$0] } ?? nativeTargets
+let engineDependencies: [Target.Dependency] = binaryEngine == nil ? nativeDependencies : ["PPSSPPEngine"]
 // The engine calls rc_client directly, including when it comes from the static XCFramework.
 let bridgeDependencies: [Target.Dependency] = shared + engineDependencies + [
     "PPSSPPFFmpeg",
-    .product(name: "CRcheevos", package: "PVRcheevos"),
+    .product(name: "CRcheevos", package: "PVRcheevos")
 ]
 let bridge = Target.target(name: "PVPPSSPPBridge", dependencies: bridgeDependencies, path: ".",
                            exclude: exclusions(for: bridgeSources, resources: ["cmake/assets"]), sources: bridgeSources,

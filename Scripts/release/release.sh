@@ -126,6 +126,11 @@ should_platform() { [[ "$PLATFORM" == "all" || "$PLATFORM" == "$1" ]]; }
 case "$PLATFORM" in ios|tvos|all) ;; *) err "Unknown --platform: $PLATFORM (use ios, tvos, or all)" ;; esac
 case "$CHANNEL" in testflight|github|all) ;; *) err "Unknown --channel: $CHANNEL (use testflight, github, or all)" ;; esac
 
+# TestFlight archives resolve the engine from its pinned, checksum-verified release.
+if should_run testflight; then
+    export PV_PPSSPP_USE_BINARY="${PV_PPSSPP_USE_BINARY:-release}"
+fi
+
 # ── Resolve version and build number ─────────────────────────────────────────────
 if [[ -z "$VERSION" ]]; then
     VERSION=$(grep -E '^MARKETING_VERSION[[:space:]]*=' "$XCCONFIG" | sed 's/.*=[[:space:]]*//' | tr -d '[:space:]')
@@ -372,6 +377,12 @@ do_archive() {
             # save_and_upload_dsyms), so tell the app's "Upload Debug Symbols to
             # Sentry" Run Script phase not to repeat the same upload mid-build.
             PV_SKIP_XCODE_SENTRY_UPLOAD=1 "${cmd[@]}" 2>&1 | tee "$logfile" | "$formatter"
+            if [[ "${PV_PPSSPP_USE_BINARY:-}" == release ]]; then
+                local slice_line
+                slice_line=$(grep -E "^ProcessXCFramework .*PPSSPPEngine\.xcframework .*libPPSSPPEngine\.a ${core_slice}$" "$logfile" | tail -1) \
+                    || err "Archive log has no PPSSPPEngine release slice for $label: $logfile"
+                info "$slice_line"
+            fi
         fi
     fi
     $DRY_RUN || [[ -d "$archive" ]] || err "Archive not found: $archive (run without --no-build)"

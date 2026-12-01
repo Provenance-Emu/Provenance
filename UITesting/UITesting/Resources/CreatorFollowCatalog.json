@@ -1,0 +1,25 @@
+{
+  "version": 3,
+  "skins": [
+    {
+      "id": "7e513226ce109601",
+      "name": "Studio GameCube",
+      "author": "Fixture Studio",
+      "creator": "uitesting-fixture-studio",
+      "systems": ["gamecube"],
+      "gameTypeIdentifier": "com.provenance.gamecube",
+      "downloadURL": "https://example.invalid/StudioGameCube.deltaskin",
+      "addedAt": "2026-11-01T00:00:00Z"
+    },
+    {
+      "id": "a75b32da53128602",
+      "name": "Studio Dreamcast",
+      "author": "Fixture Studio",
+      "creator": "uitesting-fixture-studio",
+      "systems": ["dreamcast"],
+      "gameTypeIdentifier": "com.provenance.dreamcast",
+      "downloadURL": "https://example.invalid/StudioDreamcast.deltaskin",
+      "addedAt": "2026-11-02T00:00:00Z"
+    }
+  ]
+}

@@ -6,6 +6,8 @@
 //
 
 import SwiftUI
+import SkinKitCore
+import SkinKitUI
 import PVSwiftUI
 import PVThemes
 import PVUIBase
@@ -32,7 +34,15 @@ struct UITestingApp: SwiftUI.App {
     static var shared: UITestingApp!
     @UIApplicationDelegateAdaptor(PVSystemEvents.self) var systemEvents
 
+    private let creatorCacheRecoveryError: String?
+
     init() {
+        switch TestSkinResources.startupCacheRecovery {
+        case .success:
+            creatorCacheRecoveryError = nil
+        case .failure(let error):
+            creatorCacheRecoveryError = error.localizedDescription
+        }
         UITestingApp.shared = self
         // The test skins render through SkinKit; wire its hooks first.
         SkinKitSetup.configure()
@@ -345,11 +355,81 @@ struct UITestingApp: SwiftUI.App {
     }
     private static var didHandleLaunchDeepLink = false
 
+    private var showsFormat2Fixture: Bool {
+        ProcessInfo.processInfo.arguments.contains("-gameCubeFormat2Fixture")
+    }
+
+    private static let gameCubeFormat2Skin = TestSkinResources.gameCubeFormat2URL.flatMap { url in
+        try? DeltaSkin(fileURL: url)
+    }
+
+    private var showsCreatorFollowFixture: Bool {
+        ProcessInfo.processInfo.arguments.contains("-creatorFollowFixture")
+    }
+
+    @State private var creatorFixtureReady = false
+    @State private var creatorFixtureError: String?
+
+    @ViewBuilder
+    private var creatorFollowFixture: some View {
+        if let creatorFixtureError {
+            ContentUnavailableView(
+                "Creator fixture unavailable",
+                systemImage: "person.crop.circle.badge.exclamationmark",
+                description: Text(creatorFixtureError)
+            )
+        } else if creatorFixtureReady {
+            NavigationStack { SkinCatalogBrowserView() }
+        } else {
+            ProgressView("Loading fixture…")
+                .task {
+                    do {
+                        try await TestSkinResources.loadCreatorFollowFixture()
+                        creatorFixtureReady = true
+                    } catch {
+                        creatorFixtureError = error.localizedDescription
+                    }
+                }
+        }
+    }
+
+    private var usesLibrary: Bool {
+        creatorCacheRecoveryError == nil && !showsFormat2Fixture && !showsCreatorFollowFixture
+    }
+
+    @ViewBuilder
+    private var launchContent: some View {
+        if let creatorCacheRecoveryError {
+            ContentUnavailableView(
+                "Skin catalog cache unavailable",
+                systemImage: "externaldrive.badge.exclamationmark",
+                description: Text(creatorCacheRecoveryError)
+            )
+        } else if showsFormat2Fixture {
+            if let skin = Self.gameCubeFormat2Skin {
+                #if os(tvOS)
+                let traits = DeltaSkinTraits(device: .tv, displayType: .standard, orientation: .landscape)
+                #else
+                let traits = UIDevice.current.userInterfaceIdiom == .pad
+                    ? DeltaSkinTraits(device: .ipad, displayType: .standard, orientation: .portrait)
+                    : DeltaSkinTraits(device: .iphone, displayType: .edgeToEdge, orientation: .portrait)
+                #endif
+                DeltaSkinFullscreenPagerView(skins: [skin], traits: traits)
+            } else {
+                ContentUnavailableView("GameCube fixture unavailable", systemImage: "gamecontroller")
+            }
+        } else if showsCreatorFollowFixture {
+            creatorFollowFixture
+        } else {
+            ContentView()
+        }
+    }
+
     var body: some Scene {
         // Main window group for the UI
         WindowGroup(id: "main") {
-            ContentView()
-                .id(viewRefreshTrigger) // Force view refresh when this changes
+            launchContent
+                .id(usesLibrary ? viewRefreshTrigger : nil) // Force view refresh when this changes
                 #if !os(tvOS)
                 .handlesExternalEvents(preferring: ["main"], allowing: ["main"])
                 #endif
@@ -370,8 +450,8 @@ struct UITestingApp: SwiftUI.App {
 #endif
                 }
                 .onReceive(bootupRefreshTimer) { _ in
-                    // Only refresh during bootup process
-                    if appState.bootupStateManager.currentState != .completed {
+                    // Only refresh while the regular library is booting.
+                    if usesLibrary, appState.bootupStateManager.currentState != .completed {
                         viewRefreshTrigger = UUID()
                     }
                 }
@@ -450,7 +530,7 @@ struct UITestingApp: SwiftUI.App {
                 }
         }
         .onChange(of: scenePhase) { newPhase in
-            if newPhase == .active {
+            if newPhase == .active, usesLibrary {
                 appState.startBootupSequence()
 
                 /// Swizzle sendEvent(UIEvent)
