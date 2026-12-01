@@ -54,7 +54,7 @@ final class CheatOnlineSearchTests: XCTestCase {
         lookup = GameHackingOrgLookup(fetchHTML: { await site.page(for: $0) }, cacheDirectory: cacheDirectory)
     }
 
-    override func tearDown() async throws {
+    override func tearDownWithError() throws {
         try? FileManager.default.removeItem(at: cacheDirectory)
     }
 
