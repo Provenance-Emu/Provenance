@@ -37,6 +37,7 @@ public actor ECSSource: LibrarySource {
     private let systems: Set<SystemIdentifier>?
     private let tokens: any ECSTokenStore
     private let transport: any LibraryHTTPTransport
+    private var rejectedBearer: String?
     private var token: String?
     private var pageSize = 100
     private var indexedSources: [String: EmulatorContentClient.SourceFile] = [:]
@@ -301,9 +302,10 @@ public actor ECSSource: LibrarySource {
             )
             if isPullerHandledDownloadStatus(response.status) { return response }
             if response.status == 401, attempt == 0, request.headers["Authorization"] != nil {
-                if password != nil { forgetToken() }
+                if password != nil { forgetToken() } else { rejectedBearer = request.headers["Authorization"] }
                 continue
             }
+            if response.status == 403, request.headers["Authorization"] == nil { throw LibrarySharingError.signInFailed }
             if response.status == 404 || response.status == 403 { throw LibrarySharingError.fileUnavailable(file.fileName) }
             throw Self.error(forStatus: response.status)
         }
@@ -439,9 +441,10 @@ public actor ECSSource: LibrarySource {
             let signed = try await readRequest(request, attempt: attempt)
             let response = try await (catalogueRead ? sendCatalogueRead(signed) : transport.send(signed))
             if response.status == 401, attempt == 0, signed.headers["Authorization"] != nil {
-                if password != nil { forgetToken() }
+                if password != nil { forgetToken() } else { rejectedBearer = signed.headers["Authorization"] }
                 continue
             }
+            if response.status == 403, signed.headers["Authorization"] == nil { throw LibrarySharingError.signInFailed }
             return response
         }
         throw LibrarySharingError.signInFailed
@@ -458,6 +461,10 @@ public actor ECSSource: LibrarySource {
     }
 
     private func currentToken() async throws -> String? {
+        if password == nil {
+            guard let stored = tokens.token(for: server), rejectedBearer != "Bearer \(stored)" else { return nil }
+            return stored
+        }
         if let token { return token }
         if let stored = tokens.token(for: server) {
             token = stored

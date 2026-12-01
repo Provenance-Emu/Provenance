@@ -98,6 +98,7 @@ public final class MissingROMRecoveryService: MissingROMRecovering {
             Task { @MainActor in status("Asking \(name)…") }
         }
         if Task.isCancelled { return .declined }
+        for name in report.needsSignIn where !needsSignIn.contains(name) { needsSignIn.append(name) }
         guard let found, let origin = byIdentity[found.source.identity] else {
             #if os(iOS) || os(tvOS)
             return await recoverFromRomM(target, report: report, needsSignIn: needsSignIn, status: status, ask: ask)
@@ -147,6 +148,9 @@ public final class MissingROMRecoveryService: MissingROMRecovering {
             return .restored
         } catch is CancellationError {
             return .declined
+        } catch LibrarySharingError.signInFailed {
+            if !needsSignIn.contains(origin.name) { needsSignIn.append(origin.name) }
+            return .notFound(asked: report.asked, unreachable: report.unreachable, needsSignIn: needsSignIn)
         } catch {
             ELOG("Missing ROM recovery: copying \(query.title) from \(origin.name) failed: \(error)")
             return .failed(message: error.localizedDescription)

@@ -38,6 +38,7 @@ public struct SearchReport: Sendable, Equatable {
     public var asked: [String] = []
     /// Names of the sources that timed out or failed.
     public var unreachable: [String] = []
+    public var needsSignIn: [String] = []
 }
 
 public actor MissingGameSearch {
@@ -80,21 +81,27 @@ public actor MissingGameSearch {
                 while lookups[index] == nil, let (finished, result) = await group.next() {
                     lookups[finished] = result
                 }
-                let catalogue: RemoteCatalogue?
-                switch lookups.removeValue(forKey: index) ?? .failed {
-                case .answered(let narrowed) where !narrowed.items.isEmpty || candidate.identity != hint?.sourceIdentity:
-                    catalogue = narrowed
-                case .answered, .unsupported:
-                    catalogue = await self.catalogue(of: candidate)
-                case .failed:
-                    catalogue = nil
+                var result = lookups.removeValue(forKey: index) ?? .failed
+                switch result {
+                case .unsupported: result = await self.catalogue(of: candidate)
+                case .answered(let narrowed) where narrowed.items.isEmpty && candidate.identity == hint?.sourceIdentity:
+                    result = await self.catalogue(of: candidate)
+                default: break
                 }
-                guard let catalogue else {
-                    report.unreachable.append(candidate.name)
+                guard case .answered(let catalogue) = result else {
+                    if case .needsSignIn = result { report.needsSignIn.append(candidate.name) }
+                    else { report.unreachable.append(candidate.name) }
                     continue
                 }
                 report.asked.append(candidate.name)
-                guard let found = await match(query, hint: hint, in: catalogue, from: candidate) else { continue }
+                let found: FoundGame
+                do {
+                    guard let match = try await match(query, hint: hint, in: catalogue, from: candidate) else { continue }
+                    found = match
+                } catch LibrarySharingError.signInFailed {
+                    report.needsSignIn.append(candidate.name)
+                    continue
+                } catch { continue }
                 if found.kind == .exact { return (found, report) }
                 if standIn == nil { standIn = found }
             }
@@ -104,16 +111,17 @@ public actor MissingGameSearch {
 
     private enum LookupResult: Sendable {
         case answered(RemoteCatalogue)
+        case needsSignIn
         case unsupported
         case failed
     }
 
     private static func lookup(_ query: MissingGameQuery, from source: any LibrarySource, timeout: Duration) async -> LookupResult {
         let result = await withTimeout(timeout) {
-            if let catalogue = try await source.lookup(query) {
-                return LookupResult.answered(catalogue)
-            }
-            return .unsupported
+            do {
+                if let catalogue = try await source.lookup(query) { return LookupResult.answered(catalogue) }
+                return .unsupported
+            } catch LibrarySharingError.signInFailed { return .needsSignIn }
         }
         return result ?? .failed
     }
@@ -123,19 +131,20 @@ public actor MissingGameSearch {
         catalogues = [:]
     }
 
-    private func catalogue(of candidate: SearchSource) async -> RemoteCatalogue? {
-        if let cached = catalogues[candidate.identity] { return cached }
+    private func catalogue(of candidate: SearchSource) async -> LookupResult {
+        if let cached = catalogues[candidate.identity] { return .answered(cached) }
         let source = candidate.source
         let fetched = await Self.withTimeout(catalogueTimeout) {
-            try await source.catalogue { _ in }
+            do { return LookupResult.answered(try await source.catalogue { _ in }) }
+            catch LibrarySharingError.signInFailed { return .needsSignIn }
         }
-        if let fetched { catalogues[candidate.identity] = fetched }
-        return fetched
+        if case .answered(let catalogue) = fetched { catalogues[candidate.identity] = catalogue }
+        return fetched ?? .failed
     }
 
     private func match(
         _ query: MissingGameQuery, hint: GameSourceHint?, in catalogue: RemoteCatalogue, from candidate: SearchSource
-    ) async -> FoundGame? {
+    ) async throws -> FoundGame? {
         if let item = MissingGameMatcher.hashMatches(for: query, in: catalogue).first {
             return FoundGame(source: candidate, item: item, manifest: nil, kind: .exact)
         }
@@ -146,8 +155,8 @@ public actor MissingGameSearch {
         }
         guard let item = MissingGameMatcher.nameCandidates(for: query, in: catalogue).first else { return nil }
         let source = candidate.source
-        guard let manifest = try? await source.pullManifest(for: item, progress: { _ in }),
-              let kind = MissingGameMatcher.classify(manifest, for: query) else { return nil }
+        let manifest = try await source.pullManifest(for: item, progress: { _ in })
+        guard let kind = MissingGameMatcher.classify(manifest, for: query) else { return nil }
         // A comparable hash that differs takes precedence over an equal filename and size.
         let hashDiffers = query.isSingleFileImage && !query.md5.isEmpty
             && item.md5.map { $0.caseInsensitiveCompare(query.md5) != .orderedSame } == true
