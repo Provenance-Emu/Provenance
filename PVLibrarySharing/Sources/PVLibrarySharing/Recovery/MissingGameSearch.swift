@@ -38,6 +38,7 @@ public struct SearchReport: Sendable, Equatable {
     public var asked: [String] = []
     /// Names of the sources that timed out or failed.
     public var unreachable: [String] = []
+    /// Names of sources that require sign-in to search for or retrieve the game.
     public var needsSignIn: [String] = []
 }
 
