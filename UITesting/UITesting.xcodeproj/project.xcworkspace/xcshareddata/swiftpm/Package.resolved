@@ -1,5 +1,5 @@
 {
-  "originHash" : "775b4ae1a11fa3296cbe6cb85d31ba525248e969369f01a91fd2e2358f521e46",
+  "originHash" : "cb82e6b6635a7111e4896fe0b1f945b73fb31de5aea6f1472b9edab9aa839a9c",
   "pins" : [
     {
       "identity" : "activityindicatorview",
@@ -51,8 +51,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/Core-Stella.git",
       "state" : {
-        "revision" : "d89611a587cfa59a7f5ff786caaa66faaa51bb3a",
-        "version" : "0.1.1"
+        "revision" : "d2b36aa2e730ad9ce02b166a1de843d0b341eef9",
+        "version" : "0.1.2"
       }
     },
     {
@@ -418,8 +418,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/SwiftGenPlugin.git",
       "state" : {
-        "branch" : "develop",
-        "revision" : "6c9745d44daf3b9db764433e4ea84c438796a714"
+        "revision" : "6c9745d44daf3b9db764433e4ea84c438796a714",
+        "version" : "1.1.3"
       }
     },
     {
