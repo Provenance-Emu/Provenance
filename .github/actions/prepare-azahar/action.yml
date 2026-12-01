@@ -12,9 +12,18 @@ runs:
       run: git submodule update --init --recursive --depth 1 Cores/Azahar/azahar
 
     - name: Set up native builder Python
+      if: runner.environment == 'github-hosted'
       uses: actions/setup-python@v5
       with:
         python-version: '3.12'
+
+    - name: Select Studio Python
+      if: runner.environment == 'self-hosted'
+      shell: bash
+      run: |
+        python_bin="$(brew --prefix python@3.12)/libexec/bin"
+        "$python_bin/python3" --version
+        echo "$python_bin" >> "$GITHUB_PATH"
 
     - name: Install native build tools
       shell: bash
