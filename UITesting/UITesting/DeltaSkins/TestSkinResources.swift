@@ -14,14 +14,25 @@ enum TestSkinResources {
         Bundle.main.url(forResource: "GameCube-Format2", withExtension: "deltaskin")
     }
 
-    /// Prime the native catalog and profile views from fixture data, preserving any existing disk cache.
-    static func loadCreatorFollowFixture() async throws {
+    // The pinned browser and profile read SkinKit's shared services directly.
+    // Keep the fixture's temporary cache writes in this tester and prime the services once per process.
+    private static let creatorFollowFixture = Task<Void, Error> {
         try await withFixtureCache(fixtureData("CreatorFollowCatalog"), at: SkinCatalogService.defaultCacheURL) {
             _ = try await SkinCatalogService.shared.catalog()
         }
         try await withFixtureCache(fixtureData("CreatorFollowDirectory"), at: SkinCreatorDirectory.defaultCacheURL) {
             _ = try await SkinCreatorDirectory.shared.index()
         }
+    }
+
+    static func loadCreatorFollowFixture() async throws {
+        try await creatorFollowFixture.value
+    }
+
+    /// Run once before either shared service can read a fixture left by an interrupted launch.
+    static let startupCacheRecovery = Result {
+        try restoreFixtureCache(at: SkinCatalogService.defaultCacheURL)
+        try restoreFixtureCache(at: SkinCreatorDirectory.defaultCacheURL)
     }
 
     private static func fixtureData(_ name: String) throws -> Data {
@@ -34,15 +45,15 @@ enum TestSkinResources {
     static func withFixtureCache(
         _ data: Data,
         at url: URL,
+        fileManager files: FileManager = .default,
         load: () async throws -> Void
     ) async throws {
-        let files = FileManager.default
-        let directory = url.deletingLastPathComponent()
-        try files.createDirectory(at: directory, withIntermediateDirectories: true)
-        let backup = directory.appendingPathComponent(".\(url.lastPathComponent).\(UUID().uuidString).backup")
-        let hadCache = files.fileExists(atPath: url.path)
-        if hadCache {
-            try files.moveItem(at: url, to: backup)
+        try files.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try restoreFixtureCache(at: url, fileManager: files)
+        if files.fileExists(atPath: url.path) {
+            try files.moveItem(at: url, to: url.appendingPathExtension("uitesting-original"))
+        } else {
+            try Data().write(to: url.appendingPathExtension("uitesting-absent"), options: .atomic)
         }
 
         let loadResult: Result<Void, Error>
@@ -54,23 +65,35 @@ enum TestSkinResources {
             loadResult = .failure(error)
         }
 
+        try restoreFixtureCache(at: url, fileManager: files)
+        try loadResult.get()
+    }
+
+    static func restoreFixtureCache(at url: URL, fileManager files: FileManager = .default) throws {
+        let backup = url.appendingPathExtension("uitesting-original")
+        let absent = url.appendingPathExtension("uitesting-absent")
+        let hasBackup = files.fileExists(atPath: backup.path)
+        let wasAbsent = files.fileExists(atPath: absent.path)
+        guard hasBackup || wasAbsent else { return }
+
         do {
             if files.fileExists(atPath: url.path) {
                 try files.removeItem(at: url)
             }
-            if hadCache {
+            if hasBackup {
                 try files.moveItem(at: backup, to: url)
+            } else {
+                try files.removeItem(at: absent)
             }
         } catch {
-            let operation = hadCache
+            let description = hasBackup
                 ? "Could not restore the original cache. The backup is at \(backup.path)."
                 : "Could not remove the fixture cache at \(url.path)."
             throw CocoaError(.fileWriteUnknown, userInfo: [
-                NSLocalizedDescriptionKey: operation,
+                NSLocalizedDescriptionKey: description,
                 NSUnderlyingErrorKey: error
             ])
         }
-        try loadResult.get()
     }
 
     private static func bundleURL(for name: String) -> URL {

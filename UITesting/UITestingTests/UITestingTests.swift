@@ -52,27 +52,56 @@ struct UITestingTests {
         #expect(restored == original)
     }
 
-    @Test("A failed restoration reports the backup path and preserves the original bytes")
+    @Test("A failed restoration reports the backup path and preserves recoverable bytes")
     func reportsRecoveryPathWhenRestoreFails() async throws {
         let cache = try temporaryCache()
-        let directory = cache.deletingLastPathComponent()
-        defer {
-            try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directory.path)
-            removeTemporaryCache(cache)
-        }
+        defer { removeTemporaryCache(cache) }
         try original.write(to: cache)
+        let backup = cache.appendingPathExtension("uitesting-original")
+        let files = DenyingRemovalFileManager(cache)
 
         do {
-            try await TestSkinResources.withFixtureCache(fixture, at: cache) {
-                try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: directory.path)
-            }
-            Issue.record("Expected restoration to fail in a read-only directory")
+            try await TestSkinResources.withFixtureCache(fixture, at: cache, fileManager: files) {}
+            Issue.record("Expected the injected restoration failure")
         } catch {
-            let remaining = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
-            let backup = try #require(remaining.first { $0.pathExtension == "backup" })
             #expect(error.localizedDescription.contains(backup.path))
             let saved = try Data(contentsOf: backup)
             #expect(saved == original)
+        }
+
+        try TestSkinResources.restoreFixtureCache(at: cache)
+        let restored = try Data(contentsOf: cache)
+        #expect(restored == original)
+        #expect(!FileManager.default.fileExists(atPath: backup.path))
+    }
+
+    @Test("A later launch removes an interrupted fixture when no cache existed before it")
+    func recoversInterruptedNewCache() throws {
+        let cache = try temporaryCache()
+        defer { removeTemporaryCache(cache) }
+        let marker = cache.appendingPathExtension("uitesting-absent")
+        try Data().write(to: marker)
+        try fixture.write(to: cache)
+
+        try TestSkinResources.restoreFixtureCache(at: cache)
+
+        #expect(!FileManager.default.fileExists(atPath: cache.path))
+        #expect(!FileManager.default.fileExists(atPath: marker.path))
+    }
+
+    private final class DenyingRemovalFileManager: FileManager, @unchecked Sendable {
+        private let cache: URL
+
+        init(_ cache: URL) {
+            self.cache = cache
+            super.init()
+        }
+
+        override func removeItem(at url: URL) throws {
+            if url == cache {
+                throw CocoaError(.fileWriteNoPermission)
+            }
+            try super.removeItem(at: url)
         }
     }
 

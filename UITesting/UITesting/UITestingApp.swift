@@ -34,7 +34,15 @@ struct UITestingApp: SwiftUI.App {
     static var shared: UITestingApp!
     @UIApplicationDelegateAdaptor(PVSystemEvents.self) var systemEvents
 
+    private let creatorCacheRecoveryError: String?
+
     init() {
+        switch TestSkinResources.startupCacheRecovery {
+        case .success:
+            creatorCacheRecoveryError = nil
+        case .failure(let error):
+            creatorCacheRecoveryError = error.localizedDescription
+        }
         UITestingApp.shared = self
         // The test skins render through SkinKit; wire its hooks first.
         SkinKitSetup.configure()
@@ -385,9 +393,19 @@ struct UITestingApp: SwiftUI.App {
         }
     }
 
+    private var usesLibrary: Bool {
+        creatorCacheRecoveryError == nil && !showsFormat2Fixture && !showsCreatorFollowFixture
+    }
+
     @ViewBuilder
     private var launchContent: some View {
-        if showsFormat2Fixture {
+        if let creatorCacheRecoveryError {
+            ContentUnavailableView(
+                "Skin catalog cache unavailable",
+                systemImage: "externaldrive.badge.exclamationmark",
+                description: Text(creatorCacheRecoveryError)
+            )
+        } else if showsFormat2Fixture {
             if let skin = Self.gameCubeFormat2Skin {
                 #if os(tvOS)
                 let traits = DeltaSkinTraits(device: .tv, displayType: .standard, orientation: .landscape)
@@ -411,7 +429,7 @@ struct UITestingApp: SwiftUI.App {
         // Main window group for the UI
         WindowGroup(id: "main") {
             launchContent
-                .id((showsFormat2Fixture || showsCreatorFollowFixture) ? nil : viewRefreshTrigger) // Force view refresh when this changes
+                .id(usesLibrary ? viewRefreshTrigger : nil) // Force view refresh when this changes
                 #if !os(tvOS)
                 .handlesExternalEvents(preferring: ["main"], allowing: ["main"])
                 #endif
@@ -433,7 +451,7 @@ struct UITestingApp: SwiftUI.App {
                 }
                 .onReceive(bootupRefreshTimer) { _ in
                     // Only refresh while the regular library is booting.
-                    if !showsFormat2Fixture, !showsCreatorFollowFixture, appState.bootupStateManager.currentState != .completed {
+                    if usesLibrary, appState.bootupStateManager.currentState != .completed {
                         viewRefreshTrigger = UUID()
                     }
                 }
@@ -512,7 +530,7 @@ struct UITestingApp: SwiftUI.App {
                 }
         }
         .onChange(of: scenePhase) { newPhase in
-            if newPhase == .active, !showsFormat2Fixture, !showsCreatorFollowFixture {
+            if newPhase == .active, usesLibrary {
                 appState.startBootupSequence()
 
                 /// Swizzle sendEvent(UIEvent)
