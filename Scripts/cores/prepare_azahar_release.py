@@ -123,7 +123,8 @@ def verify_link(platform: str, archive: Path, maps: Path, digest: str) -> None:
 
     matching = []
     for path in maps.glob("*.txt"):
-        with path.open() as handle:
+        # Linker symbol names can contain arbitrary bytes. Preserve filesystem path bytes.
+        with path.open(encoding="utf-8", errors="surrogateescape") as handle:
             output = handle.readline().rstrip("\n")
             arch = handle.readline().rstrip("\n")
         if output.startswith("# Path: ") and arch == "# Arch: arm64":
@@ -139,7 +140,7 @@ def verify_link(platform: str, archive: Path, maps: Path, digest: str) -> None:
     if arm64_uuid(archived) != wrapper_uuid:
         raise SystemExit(f"Archived Azahar wrapper UUID differs from link output: {archived}")
 
-    contents = link_map.read_text().split("\n# Dead Stripped Symbols:", 1)[0]
+    contents = link_map.read_text(encoding="utf-8", errors="surrogateescape").split("\n# Dead Stripped Symbols:", 1)[0]
     objects, _, symbols = contents.partition("\n# Symbols:\n")
     inputs = re.findall(r"^\[\s*(\d+)\] (.+)\([^\n]+\)$", objects, re.MULTILINE)
     live_ids = set(re.findall(r"^0x[^\n]*?\[\s*(\d+)\]", symbols, re.MULTILINE))
