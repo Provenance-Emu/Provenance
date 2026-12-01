@@ -305,10 +305,8 @@ do_archive() {
     if ! $NO_BUILD; then
         local core_slice=ios
         case "$destination" in *tvOS*) core_slice=tvos ;; esac
-        local core
-        for core in azahar dolphin; do
-            run python3 "$PROJECT_DIR/Scripts/cores/build_slice.py" "$core" "$core_slice" --xcframework
-        done
+        run python3 "$PROJECT_DIR/Scripts/cores/prepare_azahar_release.py" "$core_slice"
+        run python3 "$PROJECT_DIR/Scripts/cores/build_slice.py" dolphin "$core_slice" --xcframework
         log "Archiving $label ($scheme)..."
         run mkdir -p "$ARCHIVES_DIR"
         local cmd=(lockf -k -t 10800 /tmp/provenance-emu-release-signing.lock xcodebuild archive

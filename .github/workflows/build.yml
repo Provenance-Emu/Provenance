@@ -438,11 +438,10 @@ jobs:
 
       - name: Prepare SwiftPM native artifacts
         run: |
-          for core in azahar dolphin; do
-            python3 Scripts/cores/build_slice.py "$core" "${{ steps.core-keys.outputs.slice }}" --xcframework
-          done
+          python3 Scripts/cores/prepare_azahar_release.py "${{ steps.core-keys.outputs.slice }}"
+          python3 Scripts/cores/build_slice.py dolphin "${{ steps.core-keys.outputs.slice }}" --xcframework
 
-      # Publish the prepared slices as assets of Provenance-Emu/core-slices (build_slice.py
+      # Publish the prepared Dolphin slices as assets of Provenance-Emu/core-slices (build_slice.py
       # --upload, a no-op when the asset exists), so dev Macs and other runners on the same Xcode
       # download them instead of building for 30-40 minutes. CORE_SLICES_TOKEN is a token with
       # contents:write on that repo; forks never get it, and an upload failure never fails the build.
@@ -456,9 +455,7 @@ jobs:
             echo "::notice::CORE_SLICES_TOKEN is not set; not sharing core slices"
             exit 0
           fi
-          for core in azahar dolphin; do
-            python3 Scripts/cores/build_slice.py "$core" "${{ steps.core-keys.outputs.slice }}" --upload
-          done
+          python3 Scripts/cores/build_slice.py dolphin "${{ steps.core-keys.outputs.slice }}" --upload
 
       - name: Build Provenance
         id: build

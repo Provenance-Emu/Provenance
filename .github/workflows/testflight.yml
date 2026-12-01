@@ -403,7 +403,7 @@ jobs:
           # release.sh holds the shared machine lock during archive and export.
           ./Scripts/release/release.sh "${ARGS[@]}" 2>&1 | tee /tmp/testflight.log | "$FORMATTER"
 
-      # release.sh prepared this platform's core slices; publish them to Provenance-Emu/core-slices
+      # release.sh prepared this platform's Dolphin slice; publish it to Provenance-Emu/core-slices
       # like build.yml does (a no-op when the asset exists; never fails the release).
       - name: Share core slices
         continue-on-error: true
@@ -414,9 +414,7 @@ jobs:
             echo "::notice::CORE_SLICES_TOKEN is not set; not sharing core slices"
             exit 0
           fi
-          for core in azahar dolphin; do
-            python3 Scripts/cores/build_slice.py "$core" "${{ matrix.platform }}" --upload
-          done
+          python3 Scripts/cores/build_slice.py dolphin "${{ matrix.platform }}" --upload
 
       # "What to Test" shown in TestFlight for this build: the commit subjects
       # since the last run of this workflow that finished successfully (found via
