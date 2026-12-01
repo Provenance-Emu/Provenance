@@ -1,3 +1,4 @@
+#include <atomic>
 //
 //  PVPPSSPP+Video.m
 //  PVPPSSPP
@@ -121,8 +122,8 @@ static GraphicsContext *graphicsContext;
 static float dp_xscale = 1.0f;
 static float dp_yscale = 1.0f;
 static UIView *m_view;
-static bool threadEnabled = true;
-static bool threadStopped = false;
+static std::atomic_bool threadEnabled{false};
+static std::atomic_bool threadStopped{true};
 
 @interface PVPPSSPPCoreBridge (CustomLayout)
 @property (nonatomic, assign) BOOL useCustomRenderViewLayout;
@@ -862,18 +863,20 @@ static bool threadStopped = false;
     }
 
 - (void)runVM {
+    threadStopped = false;
+    threadEnabled = true;
     dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-        while (!self.isViewReady || !self.isGFXReady) {
+        while (threadEnabled && (!self.isViewReady || !self.isGFXReady)) {
             ILOG(@"runVM: %d %d", self.isViewReady, self.isGFXReady);
             usleep(200 * 1000);
+        }
+        if (!threadEnabled) {
+            threadStopped = true;
+            return;
         }
         ILOG(@"runVM: SetupEmulation Starting\n");
         [self setupEmulation];
         ILOG(@"runVM: SetupEmulation OK\n");
-        // A restart (reset) runs this again; clear the flag before the loop can
-        // be stopped, or the next stopVM would not wait for the emulation thread.
-        threadStopped=false;
-        threadEnabled=true;
         ILOG(@"runVM: NativeInitGraphics Starting\n");
         NativeInitGraphics(graphicsContext);
         self->_isInitialized=true;
@@ -904,28 +907,21 @@ static bool threadStopped = false;
 		NativeShutdownGraphics();
 		NativeShutdown();
 		ILOG(@"runVM: Emulation thread stopping\n");
-        if (self.gsPreference == 0 && graphicsContext) {
-            graphicsContext->ThreadEnd();
-        }
 		threadStopped = true;
 	});
 }
 
 - (void)stopVM:(bool)deinitViews  {
     ILOG(@"Stop VM");
-	if (threadEnabled) {
-		threadEnabled = false;
-        if (graphicsContext) {
-            while (!threadStopped) {
-                if (self.gsPreference == 0 && graphicsContext) {
-                    graphicsContext->ThreadFrame(false);
-                }
-                usleep(100 * 1000);
-            }
-            // The thread has finished; leave the flag clear for the next run.
-            threadStopped = false;
-        }
-	}
+    threadEnabled = false;
+    while (!threadStopped) {
+        if (self.gsPreference == 0 && graphicsContext)
+            graphicsContext->ThreadFrame(false);
+        usleep(5000);
+    }
+    // Dispose GL objects on the render thread that started the context.
+    if (self.gsPreference == 0 && graphicsContext)
+        graphicsContext->ThreadEnd();
 	[[NSNotificationCenter defaultCenter] removeObserver:self];
     if (graphicsContext) {
 		graphicsContext->Shutdown();

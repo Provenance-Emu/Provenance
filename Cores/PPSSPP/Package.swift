@@ -1281,7 +1281,6 @@ let nativeMiniupnpc = nativeTarget("PVPPSSPPminiupnpc", sources: [
 let nativeNative = nativeTarget("PVPPSSPPnative", sources: [
     "PVPPSSPPCore/Core/AppleBatteryClient.m",
     "libretro_ppsspp/Common/Render/Text/draw_text_qt.cpp",
-    "libretro_ppsspp/Common/Render/Text/draw_text_cocoa.mm",
     "libretro_ppsspp/UI/AudioCommon.cpp",
     "libretro_ppsspp/UI/BackgroundAudio.cpp",
     "libretro_ppsspp/UI/ChatScreen.cpp",
@@ -1790,15 +1789,12 @@ let nativeAt3standalone = nativeTarget("PVPPSSPPat3standalone", sources: [
     "libretro_ppsspp"
 ])
 
+// The 7zip target already compiles the identical branch filters, delta codec and LZMA decoder.
 let nativeChdr = nativeTarget("PVPPSSPPchdr", sources: [
     "libretro_ppsspp/ext/libchdr/deps/lzma-24.05/src/Alloc.c",
-    "libretro_ppsspp/ext/libchdr/deps/lzma-24.05/src/Bra.c",
-    "libretro_ppsspp/ext/libchdr/deps/lzma-24.05/src/Bra86.c",
     "libretro_ppsspp/ext/libchdr/deps/lzma-24.05/src/BraIA64.c",
     "libretro_ppsspp/ext/libchdr/deps/lzma-24.05/src/CpuArch.c",
-    "libretro_ppsspp/ext/libchdr/deps/lzma-24.05/src/Delta.c",
     "libretro_ppsspp/ext/libchdr/deps/lzma-24.05/src/LzFind.c",
-    "libretro_ppsspp/ext/libchdr/deps/lzma-24.05/src/LzmaDec.c",
     "libretro_ppsspp/ext/libchdr/deps/lzma-24.05/src/LzmaEnc.c",
     "libretro_ppsspp/ext/libchdr/deps/lzma-24.05/src/Lzma86Dec.c",
     "libretro_ppsspp/ext/libchdr/deps/lzma-24.05/src/Sort.c",
@@ -2094,6 +2090,7 @@ let swiftSources = [
     "PVPPSSPPCore/Core/PVPPSSPPCore+RetroAchievements.swift"
 ]
 let bridgeSources = [
+    "libretro_ppsspp/Common/Render/Text/draw_text_cocoa.mm",
     "PVPPSSPPCore/Core/MemArenaDarwin.cpp",
     "PVPPSSPPCore/Core/PVPPSSPPCore+Cheats.mm",
     "PVPPSSPPCore/Core/PVPPSSPPCore+Controls.mm",
@@ -2281,7 +2278,7 @@ let bridge = Target.target(name: "PVPPSSPPBridge", dependencies: bridgeDependenc
                            exclude: exclusions(for: bridgeSources, resources: ["cmake/assets"]), sources: bridgeSources,
                            resources: [.copy("cmake/assets")], publicHeadersPath: "SwiftPM/Bridge/include",
                            cSettings: [.unsafeFlags(engineFlags + ffmpegHeaderFlags + nativeHeaders.flatMap { ["-I", root + "/" + $0] } + commonFlags)],
-                           cxxSettings: [.unsafeFlags(engineFlags + ffmpegHeaderFlags + nativeHeaders.flatMap { ["-I", root + "/" + $0] } + commonFlags + ["-fmodules", "-fcxx-modules"])],
+                           cxxSettings: [.unsafeFlags(["-DPPSSPP_FONT_BUNDLE=SWIFTPM_MODULE_BUNDLE"] + engineFlags + ffmpegHeaderFlags + nativeHeaders.flatMap { ["-I", root + "/" + $0] } + commonFlags + ["-fmodules", "-fcxx-modules"])],
                            linkerSettings: linkerSettings)
 let core = Target.target(name: "PVPPSSPP", dependencies: shared + ["PVPPSSPPBridge", .product(name: "Defaults", package: "Defaults")], path: ".",
                          exclude: exclusions(for: swiftSources, resources: ["PVPPSSPP/Core.plist"]), sources: swiftSources,

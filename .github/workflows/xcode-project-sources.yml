@@ -67,7 +67,7 @@ jobs:
         run: |
           git submodule update --init --depth 1 Cores/PPSSPP/libretro_ppsspp
           git -C Cores/PPSSPP/libretro_ppsspp submodule update --init --depth 1 \
-            ext/SPIRV-Cross ext/armips ext/cpu_features ext/glslang ext/miniupnp ext/zstd
+            ext/OpenXR-SDK ext/SPIRV-Cross ext/aemu_postoffice ext/armips ext/cpu_features ext/freetype ext/glslang ext/libchdr ext/lua ext/miniupnp ext/zstd
 
       - name: Test the checker
         run: python3 Scripts/tests/test_check_pbxproj_sources.py
