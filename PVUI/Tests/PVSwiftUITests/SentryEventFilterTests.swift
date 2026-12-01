@@ -221,6 +221,62 @@ struct SentryEventFilterTests {
         #expect(!SentryEventFilter.shouldReport(snapshot))
     }
 
+    @Test("Drops untagged Dolphin CachedInterpreter CPU exception from the iCube binary (ICUBE-AP)")
+    func dropsUntaggedICubeCachedInterpreterCPUException() {
+        // On-device MetricKit shape of ICUBE-AP: no `emulating` tag (delivered on a later
+        // launch), unsymbolicated frames, and Dolphin linked into the iCube main executable.
+        let snapshot = SentryEventSnapshot(
+            mechanismType: "mx_cpu_exception",
+            exceptionValue: "MXCPUException totalCPUTime:90 sec totalSampledTime:157.993 sec",
+            exceptionType: "MXCPUException",
+            level: "warning",
+            transaction: nil,
+            requestURL: nil,
+            title: nil,
+            tags: [:],
+            frames: [
+                SentryEventFrame(function: nil, filename: nil, package: "libsystem_pthread.dylib", inApp: false),
+                SentryEventFrame(function: nil, filename: nil, package: "libsystem_pthread.dylib", inApp: false),
+                SentryEventFrame(function: nil, filename: nil, package: "libc++.1.dylib", inApp: false),
+                SentryEventFrame(
+                    function: nil,
+                    filename: nil,
+                    package: "/private/var/containers/Bundle/Application/UUID/iCube.app/iCube",
+                    inApp: true
+                ),
+                SentryEventFrame(function: nil, filename: nil, package: "iCube", inApp: true),
+                SentryEventFrame(function: nil, filename: nil, package: "iCube", inApp: true)
+            ]
+        )
+        #expect(!SentryEventFilter.shouldReport(snapshot))
+    }
+
+    @Test("Drops symbolicated Dolphin CachedInterpreter CPU exception (ICUBE-AP)")
+    func dropsSymbolicatedCachedInterpreterCPUException() {
+        let snapshot = SentryEventSnapshot(
+            mechanismType: "mx_cpu_exception",
+            exceptionValue: "MXCPUException totalCPUTime:90 sec totalSampledTime:157.993 sec",
+            exceptionType: "MXCPUException",
+            level: "warning",
+            transaction: nil,
+            requestURL: nil,
+            title: nil,
+            tags: [:],
+            frames: [
+                SentryEventFrame(function: "Core::EmuThread", filename: nil, package: "iCube", inApp: true),
+                SentryEventFrame(function: "Core::CpuThread", filename: nil, package: "iCube", inApp: true),
+                SentryEventFrame(function: "CachedInterpreter::Run", filename: nil, package: "iCube", inApp: true),
+                SentryEventFrame(
+                    function: "CachedInterpreter::MicroOpHandlers::ADD_IMM32<T>",
+                    filename: nil,
+                    package: "iCube",
+                    inApp: true
+                )
+            ]
+        )
+        #expect(!SentryEventFilter.shouldReport(snapshot))
+    }
+
     @Test("Keeps emulator-host mx_cpu_exception that also runs through a PV* framework")
     func keepsEmulatorHostWithPVFrameworkCPUException() {
         let snapshot = SentryEventSnapshot(
