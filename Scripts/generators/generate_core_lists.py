@@ -278,6 +278,7 @@ class CoreEntry:
         self.enabled: bool = self._parse_flag(data.get("enabled"), "enabled", default=True)
         self.local: bool = self._parse_flag(data.get("local"), "local", default=False)
         # Platform-neutral: same file for both iOS and tvOS
+        self.release_base_url: Optional[str] = data.get("release_base_url") or None
         self.filename: Optional[str] = data.get("filename") or None
         # Per-platform overrides (for cores with non-standard filenames)
         self._ios_filename: Optional[str] = data.get("ios_filename") or None
@@ -328,10 +329,10 @@ class CoreEntry:
         return f"{self.name}_libretro_tvos.dylib"
 
     def ios_url(self, buildbot: BuildbotConfig) -> str:
-        return f"{buildbot.ios_base}/{self.ios_filename()}.zip"
+        return f"{self.release_base_url or buildbot.ios_base}/{self.ios_filename()}.zip"
 
     def tvos_url(self, buildbot: BuildbotConfig) -> str:
-        return f"{buildbot.tvos_base}/{self.tvos_filename()}.zip"
+        return f"{self.release_base_url or buildbot.tvos_base}/{self.tvos_filename()}.zip"
 
 
 class CoreManifest:

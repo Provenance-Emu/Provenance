@@ -268,7 +268,8 @@ cores:
     local: true
 
   - name: fmsx
-    # MSX — buildbot uses fmsx_libretro_ios.dylib / fmsx_libretro_tvos.dylib (no neutral zip)
+    # Provenance fork source f04ffd2abebf49febf6cc5593428ea609b4cf5d1 (#3893).
+    release_base_url: "https://github.com/Provenance-Emu/fmsx-libretro/releases/download/apple-6.0-f04ffd2-r4"
     ios: true
     tvos: true
     appstore: true
