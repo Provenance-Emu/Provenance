@@ -14,6 +14,7 @@ import EmulatorContentClient
 import PVLibrarySharing
 import PVSystems
 import PVThemes
+import PVFeatureFlags
 import SwiftUI
 
 struct NearbyLibrariesView: View {
@@ -317,6 +318,7 @@ private struct AddContentServerView: View {
     @State private var useToken = true
     @State private var allowPairingHTTP = false
     @State private var pairing: PairingTarget?
+    @State private var probe: Task<Void, Never>?
     @State private var paired = false
     #if os(iOS)
     @State private var showingInvitationScanner = false
@@ -339,7 +341,13 @@ private struct AddContentServerView: View {
     private var url: URL? { try? ECSConnection.origin(for: address) }
 
     private var canAdd: Bool {
-        url != nil && (useToken ? !accessToken.isEmpty : username.isEmpty == password.isEmpty)
+        guard probe == nil, url != nil else { return false }
+        let signInRequired = PVFeatureFlags.shared.isEnabled(.requireContentServerSignIn)
+        if useToken {
+            return !signInRequired || !accessToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+        if username.isEmpty && password.isEmpty { return !signInRequired }
+        return !username.isEmpty && !password.isEmpty
     }
 
     var body: some View {
@@ -357,7 +365,7 @@ private struct AddContentServerView: View {
                     NearbySwitchRow(title: "Use access token", cursorID: NearbyCursor.useToken, isOn: $useToken)
                     if useToken {
                         NearbyTextFieldRow(
-                            placeholder: "Read access token", text: $accessToken,
+                            placeholder: "Read access token (optional)", text: $accessToken,
                             cursorID: NearbyCursor.token, isSecure: true, editing: $editingField
                         )
                     } else {
@@ -384,7 +392,7 @@ private struct AddContentServerView: View {
                     if url?.scheme == "http" {
                         NearbySwitchRow(title: "Allow pairing over local HTTP", cursorID: NearbyCursor.allowPairingHTTP, isOn: $allowPairingHTTP)
                     }
-                    Button("Request Access", action: requestAccess)
+                    Button("Pair with PIN", action: requestAccess)
                         .buttonStyle(NearbyChipButtonStyle(cursorID: NearbyCursor.requestAccess))
                         .disabled(url == nil)
                     if let pairingError { NearbyNote(text: pairingError) }
@@ -398,7 +406,17 @@ private struct AddContentServerView: View {
                         .disabled(!canAdd)
                 }
             }
+            .disabled(probe != nil)
+            .overlay {
+                if probe != nil {
+                    VStack {
+                        ProgressView()
+                        Button("Cancel", role: .cancel) { probe?.cancel(); dismiss() }
+                    }
+                }
+            }
         }
+        .onDisappear { probe?.cancel() }
         .sheet(item: $pairing, onDismiss: { if paired { dismiss() } }) { target in
             DevicePairingView(client: target.client, name: "Provenance", legacyApprovalURL: { pin in
                 DevicePairingClient.legacyApprovalURL(origin: target.origin, pin: pin)
@@ -418,7 +436,13 @@ private struct AddContentServerView: View {
             }
         }
         #endif
-        .onChange(of: address) { allowPairingHTTP = false; pairingError = nil }
+        .onChange(of: url) {
+            allowPairingHTTP = false
+            pairingError = nil
+            username = ""
+            password = ""
+            accessToken = ""
+        }
         .nearbyControllerCursor(
             NearbyCursor.addServer(usesToken: useToken, showsHTTPConsent: url?.scheme == "http"),
             cursor: $cursorID,
@@ -445,8 +469,34 @@ private struct AddContentServerView: View {
 
     private func add() {
         guard let url else { return }
-        onAdd(url, useToken ? "" : username, useToken ? "" : password, useToken ? accessToken : nil)
-        dismiss()
+        let token = accessToken.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard canAdd else { return }
+        if useToken && !token.isEmpty || !useToken && !username.isEmpty {
+            onAdd(url, useToken ? "" : username, useToken ? "" : password, useToken ? token : nil)
+            dismiss()
+            return
+        }
+        pairingError = nil
+        probe = Task { @MainActor in
+            defer { probe = nil }
+            let source = ECSSource(server: url, username: "", password: nil, deviceName: "Provenance", tokens: InMemoryECSTokenStore())
+            do {
+                try await source.checkBrowseAccess()
+                guard !Task.isCancelled, self.url == url else { return }
+                guard !PVFeatureFlags.shared.isEnabled(.requireContentServerSignIn) else {
+                    requestAccess()
+                    return
+                }
+                onAdd(url, "", "", nil)
+                dismiss()
+            } catch {
+                guard !Task.isCancelled, self.url == url else { return }
+                switch error as? LibrarySharingError {
+                case .signInFailed, .declined: requestAccess()
+                default: pairingError = error.localizedDescription
+                }
+            }
+        }
     }
 
     /// B: leave the field being typed in first, then close.
@@ -459,6 +509,8 @@ private struct AddContentServerView: View {
     }
 
     private func activate(_ item: String) {
+        if item == NearbyCursor.cancel { probe?.cancel(); dismiss(); return }
+        guard probe == nil else { return }
         switch item {
         case NearbyCursor.useToken: useToken.toggle()
         case NearbyCursor.allowPairingHTTP: allowPairingHTTP.toggle()
@@ -466,7 +518,6 @@ private struct AddContentServerView: View {
         #if os(iOS)
         case NearbyCursor.scanServerQR: showingInvitationScanner = true
         #endif
-        case NearbyCursor.cancel: dismiss()
         case NearbyCursor.add: if canAdd { add() }
         default: editingField = item
         }

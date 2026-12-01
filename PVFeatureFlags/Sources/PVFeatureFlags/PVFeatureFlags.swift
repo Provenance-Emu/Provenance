@@ -24,6 +24,8 @@ public enum PVFeature: String, CaseIterable, Sendable {
     /// destination button from a list, the user presses a physical button on their controller.
     /// Disabled by default while the feature is being developed.
     case tapToRemapUI = "tapToRemapUI"
+    /// Require PIN pairing or credentials when adding a content server, even if it allows anonymous reads.
+    case requireContentServerSignIn
     /// Enables the iOS Send to RetroArch URL route. Enabled by default.
     case retroArchExportDeepLink = "retroArchExportDeepLink"
 }
@@ -541,7 +543,10 @@ public final class PVFeatureFlags: @unchecked Sendable {
 
     /// Configure a remote URL for feature flags with optional cache and retry settings.
     public func configureRemote(url: URL, cacheDuration: TimeInterval = 3600, maxRetries: Int = 3) {
-        remoteFetcher = PVFeatureFlagsFetcher(url: url, maxRetries: maxRetries, cacheDuration: cacheDuration)
+        let fetcher = PVFeatureFlagsFetcher(url: url, maxRetries: maxRetries, cacheDuration: cacheDuration)
+        remoteFetcher = fetcher
+        // Restore the last policy before the first view can act, including offline launches.
+        if let cached = fetcher.loadCached() { featureFlags.applyRemoteConfiguration(cached) }
     }
 
     /// Load configuration from a specific URL (simple, no retry/cache logic).

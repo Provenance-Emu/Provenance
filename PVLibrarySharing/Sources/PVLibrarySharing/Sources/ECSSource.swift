@@ -14,6 +14,18 @@ import PVSystems
 public protocol ECSTokenStore: Sendable {
     func token(for server: URL) -> String?
     func setToken(_ token: String?, for server: URL)
+    func usableToken(for server: URL) -> String?
+    func rejectToken(_ token: String, for server: URL)
+}
+
+public extension ECSTokenStore {
+    /// The credential eligible for the next server request.
+    func usableToken(for server: URL) -> String? { token(for: server) }
+
+    /// Invalidate only the credential the server actually rejected.
+    func rejectToken(_ rejected: String, for server: URL) {
+        if token(for: server) == rejected { setToken(nil, for: server) }
+    }
 }
 
 /// A content server's generated Swift models adapted to `LibrarySource`.
@@ -36,6 +48,7 @@ public actor ECSSource: LibrarySource {
     private let deviceName: String
     private let systems: Set<SystemIdentifier>?
     private let tokens: any ECSTokenStore
+    private static let authorizationHeader = "Authorization"
     private let transport: any LibraryHTTPTransport
     private var token: String?
     private var pageSize = 100
@@ -82,6 +95,27 @@ public actor ECSSource: LibrarySource {
     struct Page<Item: Decodable>: Decodable {
         var items: [Item]
         var nextCursor: String?
+    }
+
+    /// Verify browse permission without enumerating libraries or following cursors.
+    public func checkBrowseAccess() async throws {
+        // Bound the whole probe, including a response that keeps delivering small chunks.
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            defer { group.cancelAll() }
+            group.addTask { try await self.readBrowseProbe() }
+            group.addTask {
+                try await Task.sleep(for: .seconds(8))
+                throw URLError(.timedOut)
+            }
+            try await group.next()
+        }
+    }
+
+    private func readBrowseProbe() async throws {
+        try await checkCapabilities()
+        let _: Page<EmulatorContentClient.Library> = try await readPage(
+            path: "/api/v1/browse-libraries", query: [], limit: 1, cursor: nil
+        )
     }
 
     /// Libraries visible to the current token, for the app's library picker.
@@ -288,15 +322,17 @@ public actor ECSSource: LibrarySource {
             return LibraryDownloadResponse(status: 200, writtenFrom: 0, bytesOnDisk: file.size)
         }
         for attempt in 0..<2 {
-            let request = try await signedRequest(LibraryHTTPRequest(url: url))
+            let plain = LibraryHTTPRequest(url: url)
+            let request = try await readRequest(plain, attempt: attempt)
             let response = try await transport.download(
                 request, to: partialFile, resumeOffset: resumeOffset, progress: progress
             )
             if isPullerHandledDownloadStatus(response.status) { return response }
-            if response.status == 401, attempt == 0 {
-                forgetToken()
+            if response.status == 401, attempt == 0, request.headers[Self.authorizationHeader] != nil {
+                rejectCredential(in: request)
                 continue
             }
+            if response.status == 403, request.headers[Self.authorizationHeader] == nil { throw LibrarySharingError.signInFailed }
             if response.status == 404 || response.status == 403 { throw LibrarySharingError.fileUnavailable(file.fileName) }
             throw Self.error(forStatus: response.status)
         }
@@ -429,28 +465,34 @@ public actor ECSSource: LibrarySource {
     /// Sends with the bearer token, signing in again once on 401.
     private func authorized(_ request: LibraryHTTPRequest, catalogueRead: Bool = false) async throws -> LibraryHTTPResponse {
         for attempt in 0..<2 {
-            let signed = try await signedRequest(request)
+            let signed = try await readRequest(request, attempt: attempt)
             let response = try await (catalogueRead ? sendCatalogueRead(signed) : transport.send(signed))
-            if response.status == 401, attempt == 0 {
-                forgetToken()
+            if response.status == 401, attempt == 0, signed.headers[Self.authorizationHeader] != nil {
+                rejectCredential(in: signed)
                 continue
             }
+            if response.status == 403, signed.headers[Self.authorizationHeader] == nil { throw LibrarySharingError.signInFailed }
             return response
         }
         throw LibrarySharingError.signInFailed
     }
 
-    private func signedRequest(_ request: LibraryHTTPRequest) async throws -> LibraryHTTPRequest {
+    private func readRequest(_ request: LibraryHTTPRequest, attempt: Int) async throws -> LibraryHTTPRequest {
+        // A server may allow an unsigned LAN read after rejecting an expired bearer.
+        if attempt > 0 && password == nil { return request }
         guard let token = try await currentToken() else { return request }
         guard token.unicodeScalars.allSatisfy({ $0.value >= 32 && $0.value != 127 }) else { throw LibrarySharingError.signInFailed }
         var result = request
-        result.headers["Authorization"] = "Bearer \(token)"
+        result.headers[Self.authorizationHeader] = "Bearer \(token)"
         return result
     }
 
     private func currentToken() async throws -> String? {
+        if password == nil {
+            return tokens.usableToken(for: server)
+        }
         if let token { return token }
-        if let stored = tokens.token(for: server) {
+        if let stored = tokens.usableToken(for: server) {
             token = stored
             return stored
         }
@@ -461,9 +503,11 @@ public actor ECSSource: LibrarySource {
         return fresh
     }
 
-    private func forgetToken() {
-        token = nil
-        tokens.setToken(nil, for: server)
+    private func rejectCredential(in request: LibraryHTTPRequest) {
+        guard let header = request.headers[Self.authorizationHeader], header.hasPrefix("Bearer ") else { return }
+        let rejected = String(header.dropFirst("Bearer ".count))
+        if token == rejected { token = nil }
+        tokens.rejectToken(rejected, for: server)
     }
 
     /// Login, then a read-scoped device token; the session token when the
@@ -481,7 +525,7 @@ public actor ECSSource: LibrarySource {
             url: server.appendingRoute("/api/v1/device-tokens"),
             body: DeviceTokenDraft(name: deviceName, scopes: [Self.readScope], expiresInSeconds: nil)
         )
-        mint.headers["Authorization"] = "Bearer \(session)"
+        mint.headers[Self.authorizationHeader] = "Bearer \(session)"
         let minted = try await transport.send(mint)
         if minted.status == 201 || minted.status == 200,
            let device = try? JSONDecoder().decode(DeviceTokenCreated.self, from: minted.body) {
@@ -504,6 +548,7 @@ public actor ECSSource: LibrarySource {
 public final class InMemoryECSTokenStore: ECSTokenStore, @unchecked Sendable {
     private let lock = NSLock()
     private var tokens: [URL: String] = [:]
+    private var rejected: [URL: String] = [:]
 
     public init() {}
 
@@ -512,7 +557,20 @@ public final class InMemoryECSTokenStore: ECSTokenStore, @unchecked Sendable {
     }
 
     public func setToken(_ token: String?, for server: URL) {
-        lock.withLock { tokens[server] = token }
+        lock.withLock {
+            tokens[server] = token
+            rejected[server] = nil
+        }
+    }
+
+    /// Returns the stored credential only while it remains eligible for a read.
+    public func usableToken(for server: URL) -> String? {
+        lock.withLock { tokens[server] == rejected[server] ? nil : tokens[server] }
+    }
+
+    /// Marks this credential as rejected while preserving any replacement saved in the meantime.
+    public func rejectToken(_ token: String, for server: URL) {
+        lock.withLock { if tokens[server] == token { rejected[server] = token } }
     }
 }
 
@@ -539,13 +597,36 @@ public struct KeychainECSTokenStore: ECSTokenStore {
         ]
     }
 
-    public func token(for server: URL) -> String? {
+    private static let rejectedRead = "Rejected ECS read credential"
+    private func record(for server: URL) -> [String: Any]? {
         var request = query(server)
         request[kSecReturnData as String] = true
+        request[kSecReturnAttributes as String] = true
+        request[kSecReturnPersistentRef as String] = true
         request[kSecMatchLimit as String] = kSecMatchLimitOne
         var result: CFTypeRef?
-        guard SecItemCopyMatching(request as CFDictionary, &result) == errSecSuccess, let data = result as? Data else { return nil }
-        return String(data: data, encoding: .utf8)
+        guard SecItemCopyMatching(request as CFDictionary, &result) == errSecSuccess else { return nil }
+        return result as? [String: Any]
+    }
+
+    public func token(for server: URL) -> String? {
+        guard let bytes = record(for: server)?[kSecValueData as String] as? Data else { return nil }
+        return String(data: bytes, encoding: .utf8)
+    }
+
+    /// Returns the stored credential only while it remains eligible for a read.
+    public func usableToken(for server: URL) -> String? {
+        guard let row = record(for: server), row[kSecAttrComment as String] as? String != Self.rejectedRead,
+              let bytes = row[kSecValueData as String] as? Data else { return nil }
+        return String(data: bytes, encoding: .utf8)
+    }
+
+    /// Marks this credential as rejected while preserving any replacement saved in the meantime.
+    public func rejectToken(_ token: String, for server: URL) {
+        guard let row = record(for: server), row[kSecValueData as String] as? Data == Data(token.utf8),
+              let reference = row[kSecValuePersistentRef as String] as? Data else { return }
+        SecItemUpdate([kSecValuePersistentRef as String: reference] as CFDictionary,
+                      [kSecAttrComment as String: Self.rejectedRead] as CFDictionary)
     }
 
     public func setToken(_ token: String?, for server: URL) {

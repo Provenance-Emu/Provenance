@@ -314,6 +314,41 @@ final class ECSSourceTests: XCTestCase {
         XCTAssertEqual(tokens.token(for: server), "session-1")
     }
 
+    func testUnauthorizedReadWithoutPasswordPreservesStoredToken() async throws {
+        let fake = FakeContentServer()
+        let tokens = InMemoryECSTokenStore()
+        tokens.setToken("expired", for: server)
+        let ecs = ECSSource(server: server, username: "", password: nil, deviceName: "Provenance", tokens: tokens, transport: InProcessTransport { fake.handle($0) })
+        do {
+            try await ecs.checkBrowseAccess()
+            XCTFail("Expected the server to require a new credential")
+        } catch {
+            XCTAssertEqual(tokens.token(for: server), "expired")
+            XCTAssertNil(tokens.usableToken(for: server))
+            XCTAssertEqual(fake.logins, 0)
+        }
+    }
+
+    func testRejectedTokenRetriesAnonymouslyWhenLANReadsAreEnabled() async throws {
+        let fake = FakeContentServer()
+        let tokens = InMemoryECSTokenStore()
+        tokens.setToken("expired", for: server)
+        let transport = InProcessTransport { request in
+            if request.path == "/api/v1/browse-libraries", request.header("Authorization") == nil {
+                return .json(Data(#"{"items":[],"nextCursor":null}"#.utf8))
+            }
+            return fake.handle(request)
+        }
+        let ecs = ECSSource(server: server, username: "", password: nil, deviceName: "Provenance", tokens: tokens, transport: transport)
+        try await ecs.checkBrowseAccess()
+        XCTAssertEqual(tokens.token(for: server), "expired")
+        XCTAssertNil(tokens.usableToken(for: server))
+        tokens.setToken("replacement", for: server)
+        tokens.rejectToken("expired", for: server)
+        XCTAssertEqual(tokens.usableToken(for: server), "replacement")
+        XCTAssertEqual(fake.logins, 0)
+    }
+
     func testExpiredTokenSignsInAgainOnce() async throws {
         let fake = FakeContentServer()
         let ecs = source(fake)

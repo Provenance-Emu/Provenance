@@ -90,67 +90,82 @@ public final class MissingROMRecoveryService: MissingROMRecovering {
         if available.localNetworkDenied { needsSignIn.append("Local Network access (Settings › Privacy)") }
 
         let byIdentity = Dictionary(available.sources.map { ($0.identity, $0) }, uniquingKeysWith: { first, _ in first })
-        let candidates = available.sources.map {
+        var candidates = available.sources.map {
             SearchSource(source: $0.source, name: $0.name, identity: $0.identity, rank: $0.rank)
         }
         let hint = await hints.hint(forMD5: md5)
-        let (found, report) = await search.find(query, hint: hint, in: candidates) { name in
-            Task { @MainActor in status("Asking \(name)…") }
-        }
-        if Task.isCancelled { return .declined }
-        guard let found, let origin = byIdentity[found.source.identity] else {
+        var asked: [String] = []
+        var unreachable: [String] = []
+        while !Task.isCancelled {
+            let (found, batch) = await search.find(query, hint: hint, in: candidates) { name in
+                Task { @MainActor in status("Asking \(name)…") }
+            }
+            if Task.isCancelled { return .declined }
+            var report = batch
+            for name in batch.asked where !asked.contains(name) { asked.append(name) }
+            for name in batch.unreachable where !unreachable.contains(name) { unreachable.append(name) }
+            for name in batch.needsSignIn where !needsSignIn.contains(name) { needsSignIn.append(name) }
+            guard let found, let origin = byIdentity[found.source.identity] else {
+                report.asked = asked.filter { !needsSignIn.contains($0) }
+                report.unreachable = unreachable
             #if os(iOS) || os(tvOS)
-            return await recoverFromRomM(target, report: report, needsSignIn: needsSignIn, status: status, ask: ask)
+                return await recoverFromRomM(target, report: report, needsSignIn: needsSignIn, status: status, ask: ask)
             #else
-            return .notFound(asked: report.asked, unreachable: report.unreachable, needsSignIn: needsSignIn)
+                return .notFound(asked: report.asked, unreachable: report.unreachable, needsSignIn: needsSignIn)
             #endif
-        }
+            }
 
-        ILOG("Missing ROM recovery: \(origin.name) has \(found.item.title) (md5 \(found.item.md5 ?? "none"), \(found.item.sizeBytes) bytes) as \(found.kind)")
-        switch found.kind {
-        case .exact:
-            if !Defaults[.missingROMRecoveryAlwaysAllow] {
-                switch await ask(.copy(title: query.title, source: origin.name)) {
-                case .cancel: return .declined
-                case .alwaysAllow: Defaults[.missingROMRecoveryAlwaysAllow] = true
-                case .allow: break
+            ILOG("Missing ROM recovery: \(origin.name) has \(found.item.title) (md5 \(found.item.md5 ?? "none"), \(found.item.sizeBytes) bytes) as \(found.kind)")
+            switch found.kind {
+            case .exact:
+                if !Defaults[.missingROMRecoveryAlwaysAllow] {
+                    switch await ask(.copy(title: query.title, source: origin.name)) {
+                    case .cancel: return .declined
+                    case .alwaysAllow: Defaults[.missingROMRecoveryAlwaysAllow] = true
+                    case .allow: break
+                    }
+                }
+            case .standIn:
+                let fileName = found.manifest?.primaryGameFile?.fileName ?? found.item.title
+                guard await ask(.standIn(title: query.title, fileName: fileName, source: origin.name)) != .cancel else {
+                    return .declined
                 }
             }
-        case .standIn:
-            let fileName = found.manifest?.primaryGameFile?.fileName ?? found.item.title
-            guard await ask(.standIn(title: query.title, fileName: fileName, source: origin.name)) != .cancel else {
-                return .declined
-            }
-        }
 
-        do {
-            status("Copying from \(origin.name)…")
-            let puller = LibraryPuller(staging: staging, peerKey: origin.peerKey)
-            let pulled = try await puller.pull(found.item, from: origin.source, manifest: found.manifest) { progress in
-                guard case let .downloading(_, _, _, bytesDone, totalBytes) = progress, totalBytes > 0 else { return }
-                let percent = Int(Double(bytesDone) / Double(totalBytes) * 100)
-                Task { @MainActor in status("Copying from \(origin.name): \(percent)%") }
+            do {
+                status("Copying from \(origin.name)…")
+                let puller = LibraryPuller(staging: staging, peerKey: origin.peerKey)
+                let pulled = try await puller.pull(found.item, from: origin.source, manifest: found.manifest) { progress in
+                    guard case let .downloading(_, _, _, bytesDone, totalBytes) = progress, totalBytes > 0 else { return }
+                    let percent = Int(Double(bytesDone) / Double(totalBytes) * 100)
+                    Task { @MainActor in status("Copying from \(origin.name): \(percent)%") }
+                }
+                try Task.checkCancellation()
+                // A verified single-file hash can be restored under the original filename.
+                let sameHash = query.isSingleFileImage && found.item.md5?.caseInsensitiveCompare(query.md5) == .orderedSame
+                let layout: RecoveryMatchKind = sameHash ? .standIn : found.kind
+                let result = try MissingGameRestorer.restore(pulled, to: target.files, kind: layout, staging: staging)
+                ILOG("Missing ROM recovery: restored \(result.restored.count) file(s) of \(query.title) from \(origin.name)")
+                if let primary = target.primaryURL {
+                    await GameFileStatusService.shared.markDownloaded(md5: md5, at: primary)
+                }
+                await hints.record(GameSourceHint(
+                    app: origin.source.app, sourceIdentity: origin.identity, remoteItemID: found.item.id,
+                    files: query.files, standInMD5: found.kind == .standIn ? (found.item.md5 ?? "") : nil
+                ), forMD5: md5)
+                return .restored
+            } catch is CancellationError {
+                return .declined
+            } catch LibrarySharingError.signInFailed {
+                if !needsSignIn.contains(origin.name) { needsSignIn.append(origin.name) }
+                candidates.removeAll { $0.identity == origin.identity }
+                continue
+            } catch {
+                ELOG("Missing ROM recovery: copying \(query.title) from \(origin.name) failed: \(error)")
+                return .failed(message: error.localizedDescription)
             }
-            try Task.checkCancellation()
-            // A verified single-file hash can be restored under the original filename.
-            let sameHash = query.isSingleFileImage && found.item.md5?.caseInsensitiveCompare(query.md5) == .orderedSame
-            let layout: RecoveryMatchKind = sameHash ? .standIn : found.kind
-            let result = try MissingGameRestorer.restore(pulled, to: target.files, kind: layout, staging: staging)
-            ILOG("Missing ROM recovery: restored \(result.restored.count) file(s) of \(query.title) from \(origin.name)")
-            if let primary = target.primaryURL {
-                await GameFileStatusService.shared.markDownloaded(md5: md5, at: primary)
-            }
-            await hints.record(GameSourceHint(
-                app: origin.source.app, sourceIdentity: origin.identity, remoteItemID: found.item.id,
-                files: query.files, standInMD5: found.kind == .standIn ? (found.item.md5 ?? "") : nil
-            ), forMD5: md5)
-            return .restored
-        } catch is CancellationError {
-            return .declined
-        } catch {
-            ELOG("Missing ROM recovery: copying \(query.title) from \(origin.name) failed: \(error)")
-            return .failed(message: error.localizedDescription)
         }
+        return .declined
     }
 
     #if os(iOS) || os(tvOS)

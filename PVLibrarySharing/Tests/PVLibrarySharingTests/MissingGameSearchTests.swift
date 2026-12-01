@@ -8,7 +8,8 @@ private actor FakeSource: LibrarySource {
     var lookupItems: [RemoteLibraryItem]?
     var manifests: [String: RemoteManifest] = [:]
     var delay: Duration = .zero
-    var fails = false
+    var lookupRequiresSignIn = false
+    var catalogueError: LibrarySharingError?
     private(set) var catalogueCalls = 0
     private(set) var manifestCalls = 0
     private let log: CallLog?
@@ -21,20 +22,22 @@ private actor FakeSource: LibrarySource {
     }
 
     func set(delay: Duration) { self.delay = delay }
-    func setFails() { fails = true }
+    func setFails(_ error: LibrarySharingError = .unreachable) { catalogueError = error }
+    func requireSignInForLookup() { lookupRequiresSignIn = true }
     func set(manifest: RemoteManifest, for id: String) { manifests[id] = manifest }
 
     func setLookupItems(_ items: [RemoteLibraryItem]) { lookupItems = items }
 
     func lookup(_ query: MissingGameQuery) async throws -> RemoteCatalogue? {
-        lookupItems.map { RemoteCatalogue(deviceName: name, items: $0, source: app) }
+        if lookupRequiresSignIn { throw LibrarySharingError.signInFailed }
+        return lookupItems.map { RemoteCatalogue(deviceName: name, items: $0, source: app) }
     }
 
     func catalogue(progress: @escaping @Sendable (LibraryBrowseProgress) -> Void) async throws -> RemoteCatalogue {
         catalogueCalls += 1
         await log?.add(name)
         if delay > .zero { try await Task.sleep(for: delay) }
-        if fails { throw LibrarySharingError.unreachable }
+        if let catalogueError { throw catalogueError }
         return RemoteCatalogue(deviceName: name, items: items, source: app)
     }
 
@@ -208,6 +211,17 @@ final class MissingGameSearchTests: XCTestCase {
         XCTAssertEqual(result.found?.source.name, "B")
         XCTAssertEqual(result.report, SearchReport(asked: ["B"], unreachable: ["A"]))
         XCTAssertLessThan(ContinuousClock.now - started, .seconds(3))
+    }
+
+    func testProtectedLookupAndCatalogueBothReportSignIn() async {
+        let lockedLookup = FakeSource("Lookup")
+        await lockedLookup.requireSignInForLookup()
+        let lockedCatalogue = FakeSource("Catalogue")
+        await lockedCatalogue.setFails(.signInFailed)
+        let result = await find([entry(lockedLookup, "Lookup", rank: 0), entry(lockedCatalogue, "Catalogue", rank: 1)])
+        XCTAssertEqual(result.report.needsSignIn, ["Lookup", "Catalogue"])
+        XCTAssertTrue(result.report.unreachable.isEmpty)
+        XCTAssertNil(result.found)
     }
 
     func testThrowingSourceIsUnreachable() async {
