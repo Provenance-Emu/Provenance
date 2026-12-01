@@ -380,7 +380,7 @@ category = "Dev workspace"
 description = "Azahar/Dolphin per-slice build keyed by submodule, script, toolchain, flags, Xcode and SDK; called by the BuildPVlibAzahar and Make XCFrameworks aggregates."
 run = ["python3", "Scripts/cores/build_slice.py"]
 args_hint = "<azahar|dolphin> <ios|ios-sim|tvos|tvos-sim> [--print-key] [--force] [--xcframework]"
-files = ["Scripts/cores/tests/*.py"]
+files = ["Scripts/cores/tests/*.py", "Scripts/cores/prepare_azahar_release.py", "Scripts/cores/azahar-release.json"]
 needs = ["macos", "submodules"]
 cli_only = true
 
@@ -405,7 +405,6 @@ run = """python3 Scripts/tests/test_check_pbxproj_sources.py \
 # ─────────────────────────────────────────────────────────── release
 
 [jobs.release]
-files = ["Scripts/cores/prepare_azahar_release.py", "Scripts/cores/azahar-release.json"]
 title = "Build and upload a release"
 category = "Release"
 run = ["Scripts/release/release.sh"]
