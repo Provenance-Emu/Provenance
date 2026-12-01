@@ -2,7 +2,9 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
+import tempfile
 import unittest
 
 
@@ -45,3 +47,41 @@ class PPSSPPEngineTests(unittest.TestCase):
         bridge_dependencies = targets["PVPPSSPPBridge"]["dependencies"]
         self.assertIn("PPSSPPEngine", [dep["byName"][0] for dep in bridge_dependencies if "byName" in dep])
         self.assertIn(["CRcheevos", "PVRcheevos"], [dep["product"][:2] for dep in bridge_dependencies if "product" in dep])
+
+    def test_testflight_archive_requires_its_device_slice_before_export(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            script = root / "Scripts/release/release.sh"
+            script.parent.mkdir(parents=True)
+            shutil.copy(PACKAGE.parents[1] / "Scripts/release/release.sh", script)
+            (root / "Provenance.xcworkspace").mkdir()
+            # Run the release command with synthetic Xcode output and no signing or network access.
+            bootstrap = root / "test-commands.sh"
+            bootstrap.write_text("""
+git() { :; }
+python3() { :; }
+xcbeautify() { cat; }
+lockf() {
+    if [[ " $* " == *" -exportArchive "* ]]; then echo "Test export"; return; fi
+    echo "Selected engine: ${PV_PPSSPP_USE_BINARY:-source}"
+    echo "ProcessXCFramework /artifacts/PPSSPPEngine.xcframework /products/libPPSSPPEngine.a $TEST_SLICE"
+}
+""")
+            for platform, label in (("ios", "iOS"), ("tvos", "tvOS")):
+                (root / f"build/archives/Provenance-{label}.xcarchive").mkdir(parents=True)
+                for slice_name in ("ios", "tvos"):
+                    with self.subTest(platform=platform, slice=slice_name):
+                        env = {"PATH": "/usr/bin:/bin", "HOME": directory, "BASH_ENV": str(bootstrap),
+                               "TEST_SLICE": slice_name, "ASC_API_KEY_PATH": str(bootstrap),
+                               "ASC_API_ISSUER_ID": "test", "ASC_API_KEY_ID": "test"}
+                        result = subprocess.run(["bash", str(script), "--channel", "testflight", "--platform", platform,
+                                                 "--version", "1", "--build", "1", "--no-distribute"],
+                                                env=env, capture_output=True, text=True)
+                        self.assertIn("Selected engine: release", result.stdout)
+                        if slice_name == platform:
+                            self.assertEqual(result.returncode, 0, result.stderr)
+                            self.assertIn("Test export", result.stdout)
+                        else:
+                            self.assertNotEqual(result.returncode, 0)
+                            self.assertIn("no PPSSPPEngine release slice", result.stderr)
+                            self.assertNotIn("Test export", result.stdout)
