@@ -19,7 +19,7 @@ permissions:
 
 concurrency:
   # Serialize duplicate push and merge events without interrupting an active update.
-  group: auto-rebase-develop
+  group: auto-rebase-develop-${{ github.event_name == 'workflow_dispatch' && 'manual' || github.event_name == 'pull_request' && !github.event.pull_request.merged && github.run_id || 'automatic' }}
   cancel-in-progress: false
 
 jobs:
@@ -66,7 +66,7 @@ jobs:
               | select(.isDraft == false and .isCrossRepository == false and .headRepository.nameWithOwner == $repo)
               | select((.labels.pageInfo.hasNextPage | not) and all(.labels.nodes[]; .name != "hold-auto-rebase"))
               | select($event == "workflow_dispatch"
-                  or (.mergeStateStatus == "DIRTY" and $event != "schedule")
+                  or .mergeStateStatus == "DIRTY"
                   or (.mergeStateStatus == "BEHIND" and .commits.nodes[0].commit.statusCheckRollup.state == "SUCCESS"))
               | {number, branch: .headRefName, sha: .headRefOid}
             ]')
@@ -247,12 +247,22 @@ jobs:
                 FOLLOWUP_AGENT="Cursor"
               fi
 
+              # A schedule can rediscover the same conflict. Retry failed dispatches,
+              # but send one successful repair request per PR head and base.
+              marker="<!-- rebase-repair:$expected_head:$(git rev-parse origin/develop) -->"
+              existing=$(gh api --paginate "repos/$REPO/issues/$pr_num/comments?per_page=100" \
+                --jq '.[] | select(.user.login == "github-actions[bot]") | .body' | grep -Fx "$marker" || true)
+              if [[ -n "$existing" && "$GITHUB_EVENT_NAME" != workflow_dispatch ]]; then
+                echo "A repair was already dispatched for this conflict"
+                exit 0
+              fi
+
               if gh workflow run "$FOLLOWUP_WORKFLOW" \
                    --repo "$REPO" \
                    -f pr_number="$pr_num" \
                    -f action="fix_rebase_conflict" 2>/dev/null; then
                 gh pr comment "$pr_num" --repo "$REPO" \
-                  --body $'🤖 **Merge conflict detected** — '"${FOLLOWUP_AGENT}"$' has been dispatched to resolve the conflicts automatically.\n\nIf conflicts cannot be resolved cleanly, the workflow will post a comment explaining what needs manual attention.' 2>/dev/null || true
+                  --body $'🤖 **Merge conflict detected** — '"${FOLLOWUP_AGENT}"$' has been dispatched to resolve the conflicts automatically.\n\nIf conflicts cannot be resolved cleanly, the workflow will post a comment explaining what needs manual attention.\n'"$marker"
               else
                 gh pr comment "$pr_num" --repo "$REPO" \
                   --body $'**Auto-sync conflict**\n\nThis PR could not be automatically synced with `develop` due to merge conflicts. Please resolve manually:\n\n```bash\ngit fetch origin\ngit checkout '"${branch}"'\ngit merge origin/develop\n# resolve conflicts, then:\ngit push\n```\n\nOr comment `/rebase` here to retry.' 2>/dev/null || true
