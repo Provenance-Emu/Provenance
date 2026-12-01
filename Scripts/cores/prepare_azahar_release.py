@@ -164,6 +164,7 @@ def verify_link(platform: str, archive: Path, maps: Path, digest: str) -> None:
         raise SystemExit(f"No live Azahar archive members in {link_map}")
     for library in libraries:
         verify_static_library(library, digest)
+        native.log(f"Verified link-map static input {library} SHA-256 {digest}")
     wrapper_text = text_hash(linked)
     if text_hash(archived) != wrapper_text:
         raise SystemExit(f"Archived Azahar wrapper __text differs from link output: {archived}")
