@@ -351,6 +351,22 @@ jobs:
               || { echo "::error::no '$want' identity after import"; exit 1; }
           done
 
+      - name: Prepare the released Dolphin core and symbols
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          core=Cores/Dolphin/dolphin-ios
+          pin=$(git rev-parse "HEAD:$core")
+          # The submodule cache may contain a locally repacked XCFramework.
+          git -C "$core" restore --source="$pin" --worktree -- build/xcframework/PVlibDolphin.xcframework
+          dir=$(mktemp -d "$RUNNER_TEMP/dolphin-symbols.XXXXXX")
+          gh release download dolphin-core-2d7ea6e42a -R Provenance-Emu/iCube -p PVlibDolphin.dSYMs.zip -D "$dir"
+          cd "$dir"
+          echo '234a5b0097cd01044a4d93e4d5cf3d6fc5eb083035079d03601bb7ba2ec5758b  PVlibDolphin.dSYMs.zip' | shasum -a 256 -c -
+          ditto -x -k PVlibDolphin.dSYMs.zip .
+          echo "PV_DOLPHIN_RELEASE_DSYMS=$dir/PVlibDolphin.dSYMs" >> "$GITHUB_ENV"
+
       - name: Archive and upload
         id: archive
         env:
@@ -414,9 +430,7 @@ jobs:
             echo "::notice::CORE_SLICES_TOKEN is not set; not sharing core slices"
             exit 0
           fi
-          for core in azahar dolphin; do
-            python3 Scripts/cores/build_slice.py "$core" "${{ matrix.platform }}" --upload
-          done
+          python3 Scripts/cores/build_slice.py azahar "${{ matrix.platform }}" --upload
 
       # "What to Test" shown in TestFlight for this build: the commit subjects
       # since the last run of this workflow that finished successfully (found via

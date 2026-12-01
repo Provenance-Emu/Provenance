@@ -302,13 +302,15 @@ resolve_asc_key() {
 
 do_archive() {
     local label="$1" scheme="$2" destination="$3" archive="$4"
+    local core_slice=ios
+    case "$destination" in *tvOS*) core_slice=tvos ;; esac
     if ! $NO_BUILD; then
-        local core_slice=ios
-        case "$destination" in *tvOS*) core_slice=tvos ;; esac
-        local core
-        for core in azahar dolphin; do
-            run python3 "$PROJECT_DIR/Scripts/cores/build_slice.py" "$core" "$core_slice" --xcframework
-        done
+        run python3 "$PROJECT_DIR/Scripts/cores/build_slice.py" azahar "$core_slice" --xcframework
+        if [[ -n "${PV_DOLPHIN_RELEASE_DSYMS:-}" ]]; then
+            run python3 "$PROJECT_DIR/Scripts/release/check-dolphin-core.py" "$core_slice" "$PV_DOLPHIN_RELEASE_DSYMS"
+        else
+            run python3 "$PROJECT_DIR/Scripts/cores/build_slice.py" dolphin "$core_slice" --xcframework
+        fi
         log "Archiving $label ($scheme)..."
         run mkdir -p "$ARCHIVES_DIR"
         local cmd=(lockf -k -t 10800 /tmp/provenance-emu-release-signing.lock xcodebuild archive
@@ -367,6 +369,9 @@ do_archive() {
         fi
     fi
     $DRY_RUN || [[ -d "$archive" ]] || err "Archive not found: $archive (run without --no-build)"
+    if [[ -n "${PV_DOLPHIN_RELEASE_DSYMS:-}" ]]; then
+        run python3 "$PROJECT_DIR/Scripts/release/check-dolphin-core.py" "$core_slice" "$PV_DOLPHIN_RELEASE_DSYMS" --archive "$archive"
+    fi
 }
 
 should_platform ios  && do_archive iOS  "$IOS_SCHEME"  "generic/platform=iOS"  "$IOS_ARCHIVE"
@@ -384,7 +389,7 @@ should_platform tvos && do_archive tvOS "$TVOS_SCHEME" "generic/platform=tvOS" "
 #
 # Not covered (no dSYM exists to collect — prebuilt binaries copied into the
 # bundle): the libretro buildbot *.libretro.framework cores, ffmpeg/libav*,
-# MoltenVK, Sentry.framework, and PVlibDolphin-ios.
+# MoltenVK and Sentry.framework. TestFlight adds the released Dolphin dSYM above.
 DSYM_KEPT_PATHS=()
 
 # $1 label, $2 short dir name (ios|tvos), $3 .xcarchive path
