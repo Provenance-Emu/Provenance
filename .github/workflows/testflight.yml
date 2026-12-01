@@ -151,7 +151,10 @@ jobs:
           submodules: false
           fetch-depth: 0
 
+      # Persistent Studio checkouts keep .git/modules between jobs. The normal
+      # initialization below still verifies every recursive gitlink before signing.
       - name: Cache submodules
+        if: runner.environment != 'self-hosted' || (runner.name != 'studio-provenance' && runner.name != 'studio-gui-provenance')
         id: cache-submodules
         uses: actions/cache@v4
         with:
@@ -171,6 +174,7 @@ jobs:
       # inside those dirs can be shadowed by a stale cached copy. Same guard
       # build.yml uses.
       - name: Restore parent-repo files inside cached paths
+        if: steps.cache-submodules.outcome == 'success'
         run: git checkout HEAD -- Cores CoresRetro Dependencies PVRcheevos 2>/dev/null || true
 
       - name: Initialize submodules
