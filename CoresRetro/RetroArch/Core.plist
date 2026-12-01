@@ -1224,18 +1224,14 @@
 			<string>https://github.com/Provenance-Emu/virtualjaguar-libretro</string>
 			<key>PVProjectVersion</key>
 			<string>3.13.1</string>
-			<key>PVContentless</key>
-			<true/>
 			<key>PVSupportedCheatTypes</key>
 			<array>
 				<string>Pro Action Replay</string>
 				<string>Game Shark</string>
+				<string>Raw Code</string>
 			</array>
 			<key>PVCapabilities</key>
 			<array>
-				<string>mouseSupport</string>
-				<string>lightgunSupport</string>
-				<string>multitapSupport</string>
 				<string>linkCable</string>
 				<string>netplay</string>
 				<string>rewind</string>

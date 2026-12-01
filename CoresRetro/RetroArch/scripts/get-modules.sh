@@ -218,7 +218,8 @@ fi
 # still contains the same dylib basename expected by the framework phases.
 if [ "$CURRENT_DESTINATION" != "$CURRENT_PLATFORM" ]; then
 	SIMULATOR_MODULE_LIST="$CORES_ARCHIVE_DIR/urls_simulator.txt"
-	sed -E 's@(https://github.com/Provenance-Emu/(fmsx|virtualjaguar)-libretro/releases/download/[^/]+/)((fmsx|virtualjaguar)_libretro_(ios|tvos)\.dylib\.zip)$@\1simulator-\3@' "$EFFECTIVE_MODULE_LIST" > "$SIMULATOR_MODULE_LIST"
+	simulator_url_rewrite='s@(https://github.com/Provenance-Emu/(fmsx|virtualjaguar)-libretro/releases/download/[^/]+/)((fmsx|virtualjaguar)_libretro_(ios|tvos)\.dylib\.zip)$@\1simulator-\3@'
+	sed -E "$simulator_url_rewrite" "$EFFECTIVE_MODULE_LIST" > "$SIMULATOR_MODULE_LIST"
 	EFFECTIVE_MODULE_LIST="$SIMULATOR_MODULE_LIST"
 fi
 
