@@ -492,7 +492,7 @@ jobs:
           DEVELOPMENT_TEAM=S32Z3HMYVQ \
           ORG_IDENTIFIER=org.provenance-emu \
           $EXTRA_BUILD_SETTINGS \
-          2>&1 | tee /tmp/xcodebuild.log | xcbeautify
+          2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | xcbeautify
 
           # Verify archive was created properly
           if [ ! -d "archive.xcarchive/Products/Applications" ]; then
@@ -517,7 +517,7 @@ jobs:
       - name: Print build errors on failure
         if: failure()
         run: |
-          if [ -f /tmp/xcodebuild.log ]; then
+          if [ -f "$RUNNER_TEMP/xcodebuild.log" ]; then
             # Two formats, both required:
             #   ": error:"  — raw clang/ld diagnostics. Matched with the leading
             #     colon because ObjC selectors like loadStateToFileAtPath:error:
@@ -529,23 +529,23 @@ jobs:
             #     failures looked like "exit 65 with no diagnostic at all" for
             #     weeks, on both iOS and tvOS.
             echo "::group::Compiler/linker diagnostics"
-            grep -E ": (fatal )?error:|^::error" /tmp/xcodebuild.log | tail -100 \
+            grep -E ": (fatal )?error:|^::error" "$RUNNER_TEMP/xcodebuild.log" | tail -100 \
               || echo "(no compiler diagnostics found)"
             echo "::endgroup::"
             # Run Script phase failures (e.g. "Script: Generate Frameworks" exiting
             # non-zero) only surface in this xcodebuild summary block — they never
             # produce an "error:" line of their own.
             echo "::group::Failed build commands"
-            grep -A15 "The following build commands failed:" /tmp/xcodebuild.log || echo "(no 'build commands failed' summary found)"
+            grep -A15 "The following build commands failed:" "$RUNNER_TEMP/xcodebuild.log" || echo "(no 'build commands failed' summary found)"
             echo "::endgroup::"
             echo "::group::Last 100 lines of raw log"
-            tail -100 /tmp/xcodebuild.log
+            tail -100 "$RUNNER_TEMP/xcodebuild.log"
             echo "::endgroup::"
             echo "::group::Build warnings (last 50)"
-            grep "warning:" /tmp/xcodebuild.log | tail -50 || true
+            grep "warning:" "$RUNNER_TEMP/xcodebuild.log" | tail -50 || true
             echo "::endgroup::"
           else
-            echo "::warning::/tmp/xcodebuild.log not found — build may have failed before xcodebuild ran"
+            echo "::warning::$RUNNER_TEMP/xcodebuild.log not found — build may have failed before xcodebuild ran"
           fi
 
       - name: Upload xcodebuild log on failure
@@ -553,7 +553,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: "xcodebuild-log-${{ matrix.IPA_NAME }}"
-          path: /tmp/xcodebuild.log
+          path: ${{ runner.temp }}/xcodebuild.log
           retention-days: 3
           if-no-files-found: warn
 
@@ -579,12 +579,12 @@ jobs:
           sed -e "s|\$(APP_GROUP_IDENTIFIER)|${APP_GROUP}|g" \
               -e "s|\$(ICLOUD_CONTAINER_IDENTIFIER)|${ICLOUD_CONTAINER}|g" \
               -e "s|\$(CFBundleIdentifier)|${BUNDLE_ID}|g" \
-              "Provenance/Provenance-AppStore.entitlements" > /tmp/fakesign.entitlements
-          if grep -q 'APP_GROUP_IDENTIFIER\|ICLOUD_CONTAINER_IDENTIFIER\|CFBundleIdentifier' /tmp/fakesign.entitlements || [ -z "$APP_GROUP" ] || [ -z "$BUNDLE_ID" ]; then
+              "Provenance/Provenance-AppStore.entitlements" > "$RUNNER_TEMP/fakesign.entitlements"
+          if grep -q 'APP_GROUP_IDENTIFIER\|ICLOUD_CONTAINER_IDENTIFIER\|CFBundleIdentifier' "$RUNNER_TEMP/fakesign.entitlements" || [ -z "$APP_GROUP" ] || [ -z "$BUNDLE_ID" ]; then
             echo "::error::Fakesign entitlements still hold placeholders (group='${APP_GROUP}', bundle='${BUNDLE_ID}')"
             exit 1
           fi
-          ldid -S/tmp/fakesign.entitlements "$APP_DIR/${{ matrix.APP_NAME }}" || echo "::warning::Fakesign failed but continuing build"
+          ldid -S"$RUNNER_TEMP/fakesign.entitlements" "$APP_DIR/${{ matrix.APP_NAME }}" || echo "::warning::Fakesign failed but continuing build"
 
       - name: Weak export audit (advisory)
         # Phase 1 of docs/superpowers/specs/2026-10-13-generated-project-and-dependency-dedup-design.md.
@@ -707,7 +707,7 @@ jobs:
       - name: Cleanup
         if: always()
         run: |
-          rm -rf ./build archive.xcarchive Payload *.ipa /tmp/xcodebuild.log
+          rm -rf ./build archive.xcarchive Payload *.ipa "$RUNNER_TEMP/xcodebuild.log"
 
   # Update rolling alpha release on successful develop pushes
   # tvOS is continue-on-error so this runs even if only iOS succeeds
@@ -784,7 +784,7 @@ jobs:
           fi
 
           # Write release notes to file (avoids quoting issues)
-          cat > /tmp/release_notes.md << NOTESEOF
+          cat > "$RUNNER_TEMP/release_notes.md" << NOTESEOF
           ## Alpha Build \`${SHORT_SHA}\`
 
           **Automated alpha build from \`develop\` branch**
@@ -805,14 +805,14 @@ jobs:
           NOTESEOF
 
           if [ -n "$MERGED_PRS" ]; then
-            cat >> /tmp/release_notes.md << PREOF
+            cat >> "$RUNNER_TEMP/release_notes.md" << PREOF
 
           ### Merged PRs
           ${MERGED_PRS}
           PREOF
           fi
 
-          cat >> /tmp/release_notes.md << FOOTEREOF
+          cat >> "$RUNNER_TEMP/release_notes.md" << FOOTEREOF
 
           ---
           These builds are unsigned and intended for sideloading via AltStore/SideStore.
@@ -842,9 +842,9 @@ jobs:
               echo "> [!WARNING]"
               echo "> **Incomplete build.** These locally-built cores are missing from the IPAs: ${MISSING_LOCAL}"
               echo
-              cat /tmp/release_notes.md
-            } > /tmp/release_notes.tmp
-            mv /tmp/release_notes.tmp /tmp/release_notes.md
+              cat "$RUNNER_TEMP/release_notes.md"
+            } > "$RUNNER_TEMP/release_notes.tmp"
+            mv "$RUNNER_TEMP/release_notes.tmp" "$RUNNER_TEMP/release_notes.md"
           fi
 
       - name: Update alpha release
@@ -896,14 +896,14 @@ jobs:
               tail -n +2 core-manifest.md
               echo
               echo "</details>"
-            } >> /tmp/release_notes.md
+            } >> "$RUNNER_TEMP/release_notes.md"
           fi
 
           # Create new pre-release with IPAs
           gh release create $TAG \
             --repo $REPO \
             --title "$TITLE" \
-            --notes-file /tmp/release_notes.md \
+            --notes-file "$RUNNER_TEMP/release_notes.md" \
             --prerelease \
             *.ipa $([ -f core-manifest.md ] && echo core-manifest.md) 2>/dev/null \
             || echo "::warning::No IPA files to attach"
