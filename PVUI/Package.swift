@@ -44,7 +44,7 @@ let package = Package(
         .package(url: "https://github.com/Provenance-Emu/PVLookup.git", from: "1.1.1"),
         /// Skin model, manager, catalog and skin views, shared with iFly and iCube.
         /// Keep both direct dependencies and all consumer resolver files on the tested SkinKit revision.
-        .package(url: "https://github.com/Provenance-Emu/SkinKit", .upToNextMinor(from: "0.12.0")),
+        .package(url: "https://github.com/Provenance-Emu/SkinKit", .exact("0.13.0")),
         .package(url: "https://github.com/Provenance-Emu/PVDependencies.git", from: "1.0.1"),
         /// Direct dependency so `PVUIBase` can `import GamepadKit` (the synthesized-pad wrapper PVSupport configures).
         .package(url: "https://github.com/Provenance-Emu/GamepadKit.git", .exact("0.3.4")),
