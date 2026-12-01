@@ -277,6 +277,7 @@ for asset in "${LOCKED_ASSETS[@]}"; do
 	read -r archive_sha dylib_sha url <<< "$asset"
 	archive="${url##*/}"
 	installed="${archive#simulator-}"
+	is_local_dylib "${installed%.zip}" && continue
 	if ! matches_release_hash "${CORES_DIR}/${installed%.zip}" "$dylib_sha"; then
 		# A missing or stale dylib must bypass the count-based cache fast path.
 		MANIFEST_CHANGED=1
@@ -622,6 +623,7 @@ for asset in "${LOCKED_ASSETS[@]}"; do
 	read -r archive_sha dylib_sha url <<< "$asset"
 	archive="${url##*/}"
 	installed="${archive#simulator-}"
+	is_local_dylib "${installed%.zip}" && continue
 	if ! matches_release_hash "${CORES_DIR}/${installed%.zip}" "$dylib_sha"; then
 		echo "GetModule: ERROR — installed dylib checksum mismatch for $url" >&2
 		exit 1
