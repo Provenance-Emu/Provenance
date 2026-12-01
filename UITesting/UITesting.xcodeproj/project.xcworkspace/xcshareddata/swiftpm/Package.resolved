@@ -1,5 +1,5 @@
 {
-  "originHash" : "4ccabed08130d5a1b8e8a0017e9a296acf10b1ece37a9525703cc3135456581b",
+  "originHash" : "775b4ae1a11fa3296cbe6cb85d31ba525248e969369f01a91fd2e2358f521e46",
   "pins" : [
     {
       "identity" : "activityindicatorview",
@@ -47,6 +47,15 @@
       }
     },
     {
+      "identity" : "core-stella",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/Core-Stella.git",
+      "state" : {
+        "revision" : "d89611a587cfa59a7f5ff786caaa66faaa51bb3a",
+        "version" : "0.1.1"
+      }
+    },
+    {
       "identity" : "daterangepicker",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/MrAsterisco/DateRangePicker",
@@ -65,6 +74,15 @@
       }
     },
     {
+      "identity" : "emulator-content-server",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/emulator-content-server.git",
+      "state" : {
+        "revision" : "b43da34c0a811b0685e50a9ebb0ba7922427ceb5",
+        "version" : "0.1.7"
+      }
+    },
+    {
       "identity" : "floatingbutton",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/exyte/FloatingButton.git",
@@ -80,6 +98,15 @@
       "state" : {
         "revision" : "540652a0a0ba8b1a998e6022d944e42ee545d867",
         "version" : "1.19.0"
+      }
+    },
+    {
+      "identity" : "gamepadkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/GamepadKit.git",
+      "state" : {
+        "revision" : "06ccc1b6b499b1f2c85aa33a03dd6cc5678ae9fd",
+        "version" : "0.3.3"
       }
     },
     {
@@ -179,6 +206,15 @@
       "state" : {
         "revision" : "c4118e6e580ae4d77604a79ea7af8bdec0541dcf",
         "version" : "1.0.4"
+      }
+    },
+    {
+      "identity" : "pvremotelibrary",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVRemoteLibrary.git",
+      "state" : {
+        "revision" : "89c5dc3fa17d31d75d1d9b42805cb1108d6eef9c",
+        "version" : "0.3.4"
       }
     },
     {
@@ -351,15 +387,6 @@
       }
     },
     {
-      "identity" : "swift-http-types",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/apple/swift-http-types",
-      "state" : {
-        "revision" : "ef18d829e8b92d731ad27bb81583edd2094d1ce3",
-        "version" : "1.3.1"
-      }
-    },
-    {
       "identity" : "swift-log",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-log.git",
@@ -378,15 +405,6 @@
       }
     },
     {
-      "identity" : "swift-openapi-runtime",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/apple/swift-openapi-runtime",
-      "state" : {
-        "revision" : "81c309c7b43cd56b2d2b90ca0170f17ff3d0c433",
-        "version" : "1.8.1"
-      }
-    },
-    {
       "identity" : "swift-syntax",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/swiftlang/swift-syntax.git",
@@ -401,7 +419,7 @@
       "location" : "https://github.com/Provenance-Emu/SwiftGenPlugin.git",
       "state" : {
         "branch" : "develop",
-        "revision" : "084f83c3b285560adc94b121b74c228e16a126f9"
+        "revision" : "6c9745d44daf3b9db764433e4ea84c438796a714"
       }
     },
     {
