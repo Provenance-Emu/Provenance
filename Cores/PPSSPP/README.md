@@ -48,7 +48,7 @@ source membership and local patches as well as the fork revision.
 
 For the v1.16.6 integration, install the matching `ppsspp-engine-1.16.6-pv1`
 archive by verifying the release checksum and extracting the bundle under
-`SwiftPM/Artifacts/1.16.6-pv1/` in this package. SwiftPM then links the
+`SwiftPM/Artifacts/1.16.6-pv1/` in this package. Set `PV_PPSSPP_USE_BINARY=1` in the process resolving the package to select the pinned release. Unset it when developing local engine changes. SwiftPM then links the
 prebuilt engine. The bridge, wrapper, resources, shared rcheevos client,
 FFmpeg and MoltenVK retain their normal package ownership. The bridge needs
 the matching engine headers in either mode.

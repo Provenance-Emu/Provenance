@@ -278,19 +278,17 @@ class PPSSPPPackageTests(unittest.TestCase):
             harness = directory / "main.cpp"
             harness.write_text("""
 #include <cstring>
-#include "Cores/PPSSPP/SwiftPM/Native/MD5Namespace.h"
 #include "Cores/PPSSPP/libretro_ppsspp/Common/Crypto/md5.h"
-#undef md5_finish
 #include "PVRcheevos/rcheevos/src/rhash/md5.h"
 int main() {
     unsigned char input[] = "abc";
     const unsigned char expected[16] = {0x90,0x01,0x50,0x98,0x3c,0xd2,0x4f,0xb0,0xd6,0x96,0x3f,0x7d,0x28,0xe1,0x7f,0x72};
     unsigned char psp[16], incremental[16], cheevos[16];
-    md5(input, 3, psp);
+    ppsspp_md5(input, 3, psp);
     md5_context pspContext;
-    md5_starts(&pspContext);
-    md5_update(&pspContext, input, 3);
-    PVPPSSPP_md5_finish(&pspContext, incremental);
+    ppsspp_md5_starts(&pspContext);
+    ppsspp_md5_update(&pspContext, input, 3);
+    ppsspp_md5_finish(&pspContext, incremental);
     md5_state_t cheevosContext;
     md5_init(&cheevosContext);
     md5_append(&cheevosContext, input, 3);
@@ -303,7 +301,7 @@ int main() {
                             "-o", str(cheevos)], check=True, capture_output=True)
             executable = directory / "digest-test"
             subprocess.run(["xcrun", "clang++", "-std=c++17", "-I", str(ROOT), str(harness),
-                            str(ROOT / "Cores/PPSSPP/SwiftPM/Native/MD5.cpp"), str(cheevos),
+                            str(ROOT / "Cores/PPSSPP/libretro_ppsspp/Common/Crypto/md5.cpp"), str(cheevos),
                             "-o", str(executable)], check=True, capture_output=True)
             subprocess.run([str(executable)], check=True, capture_output=True)
 

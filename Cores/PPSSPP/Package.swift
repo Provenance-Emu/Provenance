@@ -1783,7 +1783,7 @@ let linkerSettings: [LinkerSetting] = frameworks.map { .linkedFramework($0) } + 
 // Release archives use the same target definitions as the shipping source build.
 let engineOnly = ProcessInfo.processInfo.environment["PV_PPSSPP_BUILD_ENGINE"] == "1"
 let archivePath = "SwiftPM/Artifacts/1.16.6-pv1/PPSSPPEngine.xcframework"
-let prebuiltEngine = !engineOnly && FileManager.default.fileExists(atPath: root + "/" + archivePath)
+let prebuiltEngine = !engineOnly && ProcessInfo.processInfo.environment["PV_PPSSPP_USE_BINARY"] == "1"
 let engineTargets: [Target] = prebuiltEngine ? [.binaryTarget(name: "PPSSPPEngine", path: archivePath)] : nativeTargets
 let engineDependencies: [Target.Dependency] = prebuiltEngine ? ["PPSSPPEngine"] : nativeDependencies
 let bridge = Target.target(name: "PVPPSSPPBridge", dependencies: shared + engineDependencies + ["PPSSPPFFmpeg"], path: ".",

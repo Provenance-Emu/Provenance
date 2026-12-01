@@ -6,6 +6,8 @@ on:
   pull_request:
     paths:
       - 'Cores/PPSSPP/**'
+      - '!Cores/PPSSPP/**/*.md'
+      - '!Cores/PPSSPP/cmake/assets/**'
       - 'PVRcheevos/rcheevos'
       - 'Scripts/cores/build_ppsspp_engine.sh'
       - 'Scripts/cores/tests/test_ppsspp_engine.py'

@@ -229,7 +229,7 @@
       "name": "PPSSPP",
       "identifier": "com.provenance.core.ppsspp",
       "projectURL": "https://github.com/hrydgard/ppsspp.git",
-      "version": "v1.13.2-2467",
+      "version": "v1.16.6",
       "license": "GPL-2.0-or-later",
       "licenseURL": "https://github.com/hrydgard/ppsspp/blob/HEAD/LICENSE.TXT",
       "copyrightHolder": [
