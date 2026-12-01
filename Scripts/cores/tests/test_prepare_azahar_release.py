@@ -128,7 +128,7 @@ class VerifyLinkTests(unittest.TestCase):
             digest = release.native.file_hash(library)
             app = root / "Products/Applications/Provenance.app"
             wrapper = Path("PVAzahar-Dynamic.framework/PVAzahar-Dynamic")
-            linked = root / "build" / wrapper
+            linked = root / "InstallationBuildProductsLocation/Library/Frameworks" / wrapper
             archived = app / "Frameworks" / wrapper
             for binary in (linked, archived):
                 binary.parent.mkdir(parents=True)
@@ -149,6 +149,14 @@ class VerifyLinkTests(unittest.TestCase):
                     release.verify_link("ios", root, root, digest)
                 link_map.write_bytes((header + symbol).encode() + b"0x0120\t0x0004\t[  7] _non_utf8_\xc1\n")
                 release.verify_link("ios", root, root, digest)
+                relocated = root / "Products/Library/Frameworks" / wrapper
+                relocated.parent.mkdir(parents=True)
+                linked.rename(relocated)
+                release.verify_link("ios", root, root, digest)
+                relocated.unlink()
+                with self.assertRaisesRegex(SystemExit, "link output is missing"):
+                    release.verify_link("ios", root, root, digest)
+                relocated.write_text("wrapper UUID")
                 archived.write_text("mismatched UUID")
                 with self.assertRaisesRegex(SystemExit, "wrapper UUID differs"):
                     release.verify_link("ios", root, root, digest)
