@@ -324,6 +324,7 @@ final class ECSSourceTests: XCTestCase {
             XCTFail("Expected the server to require a new credential")
         } catch {
             XCTAssertEqual(tokens.token(for: server), "expired")
+            XCTAssertNil(tokens.usableToken(for: server))
             XCTAssertEqual(fake.logins, 0)
         }
     }
@@ -341,6 +342,10 @@ final class ECSSourceTests: XCTestCase {
         let ecs = ECSSource(server: server, username: "", password: nil, deviceName: "Provenance", tokens: tokens, transport: transport)
         try await ecs.checkBrowseAccess()
         XCTAssertEqual(tokens.token(for: server), "expired")
+        XCTAssertNil(tokens.usableToken(for: server))
+        tokens.setToken("replacement", for: server)
+        tokens.rejectToken("expired", for: server)
+        XCTAssertEqual(tokens.usableToken(for: server), "replacement")
         XCTAssertEqual(fake.logins, 0)
     }
 

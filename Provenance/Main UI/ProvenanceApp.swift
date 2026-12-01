@@ -49,6 +49,7 @@ struct ProvenanceApp: App {
 #endif
 
     init() {
+        PVFeatureFlagsManager.shared.configureRemote(url: URL(string: "https://data.provenance-emu.com/features/features.json")!)
         // SkinKit's hooks (storage, case skins, theme, settings) before anything touches a skin.
         SkinKitSetup.configure()
         // Publish distribution/pending ownership before services can admit background ROM I/O.
@@ -82,9 +83,7 @@ struct ProvenanceApp: App {
                 .environmentObject(appState.bootupStateManager)
                 .environmentObject(ThemeManager.shared)
                 .task {
-                    try? await PVFeatureFlagsManager.shared.loadConfiguration(
-                        from: URL(string: "https://data.provenance-emu.com/features/features.json")!
-                    )
+                    try? await PVFeatureFlagsManager.shared.loadRemoteConfiguration()
                 }
 #if canImport(FreemiumKit)
                 .environmentObject(FreemiumKit.shared)

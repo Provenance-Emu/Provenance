@@ -112,7 +112,7 @@ final class RecoverySourceDirectory {
         let tokens = KeychainECSTokenStore()
         for server in savedContentServers() {
             let name = server.url.host ?? "Content Server"
-            guard server.verifiedAnonymousBrowse == true || tokens.token(for: server.url) != nil else {
+            guard server.verifiedAnonymousBrowse == true || tokens.usableToken(for: server.url) != nil else {
                 list.needsSignIn.append(name)
                 continue
             }

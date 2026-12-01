@@ -14,6 +14,18 @@ import PVSystems
 public protocol ECSTokenStore: Sendable {
     func token(for server: URL) -> String?
     func setToken(_ token: String?, for server: URL)
+    func usableToken(for server: URL) -> String?
+    func rejectToken(_ token: String, for server: URL)
+}
+
+public extension ECSTokenStore {
+    /// The credential eligible for the next server request.
+    func usableToken(for server: URL) -> String? { token(for: server) }
+
+    /// Invalidate only the credential the server actually rejected.
+    func rejectToken(_ rejected: String, for server: URL) {
+        if token(for: server) == rejected { setToken(nil, for: server) }
+    }
 }
 
 /// A content server's generated Swift models adapted to `LibrarySource`.
@@ -38,7 +50,6 @@ public actor ECSSource: LibrarySource {
     private let tokens: any ECSTokenStore
     private static let authorizationHeader = "Authorization"
     private let transport: any LibraryHTTPTransport
-    private var rejectedBearer: String?
     private var token: String?
     private var pageSize = 100
     private var indexedSources: [String: EmulatorContentClient.SourceFile] = [:]
@@ -318,7 +329,7 @@ public actor ECSSource: LibrarySource {
             )
             if isPullerHandledDownloadStatus(response.status) { return response }
             if response.status == 401, attempt == 0, request.headers[Self.authorizationHeader] != nil {
-                if password != nil { forgetToken() } else { rejectedBearer = request.headers[Self.authorizationHeader] }
+                rejectCredential(in: request)
                 continue
             }
             if response.status == 403, request.headers[Self.authorizationHeader] == nil { throw LibrarySharingError.signInFailed }
@@ -457,7 +468,7 @@ public actor ECSSource: LibrarySource {
             let signed = try await readRequest(request, attempt: attempt)
             let response = try await (catalogueRead ? sendCatalogueRead(signed) : transport.send(signed))
             if response.status == 401, attempt == 0, signed.headers[Self.authorizationHeader] != nil {
-                if password != nil { forgetToken() } else { rejectedBearer = signed.headers[Self.authorizationHeader] }
+                rejectCredential(in: signed)
                 continue
             }
             if response.status == 403, signed.headers[Self.authorizationHeader] == nil { throw LibrarySharingError.signInFailed }
@@ -478,11 +489,10 @@ public actor ECSSource: LibrarySource {
 
     private func currentToken() async throws -> String? {
         if password == nil {
-            guard let stored = tokens.token(for: server), rejectedBearer != "Bearer \(stored)" else { return nil }
-            return stored
+            return tokens.usableToken(for: server)
         }
         if let token { return token }
-        if let stored = tokens.token(for: server) {
+        if let stored = tokens.usableToken(for: server) {
             token = stored
             return stored
         }
@@ -493,9 +503,11 @@ public actor ECSSource: LibrarySource {
         return fresh
     }
 
-    private func forgetToken() {
-        token = nil
-        tokens.setToken(nil, for: server)
+    private func rejectCredential(in request: LibraryHTTPRequest) {
+        guard let header = request.headers[Self.authorizationHeader], header.hasPrefix("Bearer ") else { return }
+        let rejected = String(header.dropFirst("Bearer ".count))
+        if token == rejected { token = nil }
+        tokens.rejectToken(rejected, for: server)
     }
 
     /// Login, then a read-scoped device token; the session token when the
@@ -536,6 +548,7 @@ public actor ECSSource: LibrarySource {
 public final class InMemoryECSTokenStore: ECSTokenStore, @unchecked Sendable {
     private let lock = NSLock()
     private var tokens: [URL: String] = [:]
+    private var rejected: [URL: String] = [:]
 
     public init() {}
 
@@ -544,7 +557,18 @@ public final class InMemoryECSTokenStore: ECSTokenStore, @unchecked Sendable {
     }
 
     public func setToken(_ token: String?, for server: URL) {
-        lock.withLock { tokens[server] = token }
+        lock.withLock {
+            tokens[server] = token
+            rejected[server] = nil
+        }
+    }
+
+    public func usableToken(for server: URL) -> String? {
+        lock.withLock { tokens[server] == rejected[server] ? nil : tokens[server] }
+    }
+
+    public func rejectToken(_ token: String, for server: URL) {
+        lock.withLock { if tokens[server] == token { rejected[server] = token } }
     }
 }
 
@@ -571,13 +595,34 @@ public struct KeychainECSTokenStore: ECSTokenStore {
         ]
     }
 
-    public func token(for server: URL) -> String? {
+    private static let rejectedRead = "Rejected ECS read credential"
+    private func record(for server: URL) -> [String: Any]? {
         var request = query(server)
         request[kSecReturnData as String] = true
+        request[kSecReturnAttributes as String] = true
+        request[kSecReturnPersistentRef as String] = true
         request[kSecMatchLimit as String] = kSecMatchLimitOne
         var result: CFTypeRef?
-        guard SecItemCopyMatching(request as CFDictionary, &result) == errSecSuccess, let data = result as? Data else { return nil }
-        return String(data: data, encoding: .utf8)
+        guard SecItemCopyMatching(request as CFDictionary, &result) == errSecSuccess else { return nil }
+        return result as? [String: Any]
+    }
+
+    public func token(for server: URL) -> String? {
+        guard let bytes = record(for: server)?[kSecValueData as String] as? Data else { return nil }
+        return String(data: bytes, encoding: .utf8)
+    }
+
+    public func usableToken(for server: URL) -> String? {
+        guard let row = record(for: server), row[kSecAttrComment as String] as? String != Self.rejectedRead,
+              let bytes = row[kSecValueData as String] as? Data else { return nil }
+        return String(data: bytes, encoding: .utf8)
+    }
+
+    public func rejectToken(_ token: String, for server: URL) {
+        guard let row = record(for: server), row[kSecValueData as String] as? Data == Data(token.utf8),
+              let reference = row[kSecValuePersistentRef as String] as? Data else { return }
+        SecItemUpdate([kSecValuePersistentRef as String: reference] as CFDictionary,
+                      [kSecAttrComment as String: Self.rejectedRead] as CFDictionary)
     }
 
     public func setToken(_ token: String?, for server: URL) {

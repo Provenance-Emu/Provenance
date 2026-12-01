@@ -541,7 +541,10 @@ public final class PVFeatureFlags: @unchecked Sendable {
 
     /// Configure a remote URL for feature flags with optional cache and retry settings.
     public func configureRemote(url: URL, cacheDuration: TimeInterval = 3600, maxRetries: Int = 3) {
-        remoteFetcher = PVFeatureFlagsFetcher(url: url, maxRetries: maxRetries, cacheDuration: cacheDuration)
+        let fetcher = PVFeatureFlagsFetcher(url: url, maxRetries: maxRetries, cacheDuration: cacheDuration)
+        remoteFetcher = fetcher
+        // Restore the last policy before the first view can act, including offline launches.
+        if let cached = fetcher.loadCached() { featureFlags.applyRemoteConfiguration(cached) }
     }
 
     /// Load configuration from a specific URL (simple, no retry/cache logic).
