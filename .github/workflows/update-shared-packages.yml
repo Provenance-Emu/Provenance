@@ -51,14 +51,22 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B "$branch"
           git --literal-pathspecs commit --only --pathspec-from-file="$RUNNER_TEMP/package-paths" --pathspec-file-nul -m "build(deps): $PACKAGES"
-          # Same content as the branch already has: leave it, so CI does not rerun every hour.
-          # The pull request is still opened or updated below: an earlier run may have pushed
-          # the branch and then failed, or the pull request may have been closed.
-          if git fetch --quiet --depth 1 origin "$branch" 2>/dev/null && git diff --quiet FETCH_HEAD HEAD; then
-            echo "The pull request branch is already up to date"
-          else
-            # The branch belongs to this workflow and is rebuilt from the default branch each run.
-            git push --force origin "$branch"
+          previous=$(git ls-remote --heads origin "refs/heads/$branch" | cut -f1)
+          same_patch=false
+          if [ -n "$previous" ]; then
+            git fetch --quiet --depth=2 origin "$previous"
+            # An unrelated develop commit must not restart CI on the same package update.
+            patch_id() { git diff --no-ext-diff --unified=0 "$1^" "$1" | git patch-id --stable | cut -d' ' -f1; }
+            if [ "$(patch_id "$previous")" = "$(patch_id HEAD)" ]; then
+              same_patch=true
+            elif [ "$(git show -s --format=%ae "$previous")" != "41898282+github-actions[bot]@users.noreply.github.com" ] &&
+                 [ -n "$(gh pr list --head "$branch" --state open --json number --jq '.[0].number')" ]; then
+              echo "Keeping the reviewed branch and its manual fixes until this PR closes."
+              exit 0
+            fi
+          fi
+          if [ "$same_patch" = false ]; then
+            git push --force-with-lease="refs/heads/$branch:$previous" origin "$branch"
           fi
           {
             echo "Shared packages with a newer release than this app asks for."
