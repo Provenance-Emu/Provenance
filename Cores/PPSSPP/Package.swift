@@ -2252,7 +2252,7 @@ let linkerSettings: [LinkerSetting] = frameworks.map { .linkedFramework($0) } + 
 ]
 // Release archives use the same target definitions as the shipping source build.
 let engineOnly = ProcessInfo.processInfo.environment["PV_PPSSPP_BUILD_ENGINE"] == "1"
-let engineRelease = "1.16.6-pv2"
+let engineRelease = "1.20.4-pv1"
 let archivePath = "SwiftPM/Artifacts/\(engineRelease)/PPSSPPEngine.xcframework"
 let binaryEngine: Target?
 switch engineOnly ? nil : ProcessInfo.processInfo.environment["PV_PPSSPP_USE_BINARY"] {
@@ -2260,7 +2260,7 @@ case "release":
     binaryEngine = .binaryTarget(
         name: "PPSSPPEngine",
         url: "https://github.com/Provenance-Emu/Provenance/releases/download/ppsspp-engine-\(engineRelease)/PPSSPPEngine.xcframework.zip",
-        checksum: "de95ce202b37e88a364f95759a9ec0baa59f031503e1a6d3a56b500d191fa14b"
+        checksum: "8f09ba1c33966244b9babd62cf75bdb4447115aaa371cc50d401f2bb86f250a3"
     )
 case "1":
     binaryEngine = .binaryTarget(name: "PPSSPPEngine", path: archivePath)
