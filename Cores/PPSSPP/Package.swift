@@ -69,7 +69,6 @@ let nativeCommon = nativeTarget("PVPPSSPPCommon", sources: [
     "libretro_ppsspp/Common/ArmEmitter.cpp",
     "libretro_ppsspp/Common/Buffer.cpp",
     "libretro_ppsspp/Common/CPUDetect.cpp",
-    "libretro_ppsspp/Common/ConsoleListener.cpp",
     "libretro_ppsspp/Common/Crypto/md5.cpp",
     "libretro_ppsspp/Common/Crypto/sha1.cpp",
     "libretro_ppsspp/Common/Crypto/sha256.cpp",
@@ -134,12 +133,10 @@ let nativeCommon = nativeTarget("PVPPSSPPCommon", sources: [
     "libretro_ppsspp/Common/Input/GestureDetector.cpp",
     "libretro_ppsspp/Common/Input/InputState.cpp",
     "libretro_ppsspp/Common/Log.cpp",
-    "libretro_ppsspp/Common/LogManager.cpp",
     "libretro_ppsspp/Common/LogReporting.cpp",
     "libretro_ppsspp/Common/Math/Statistics.cpp",
     "libretro_ppsspp/Common/Math/curves.cpp",
     "libretro_ppsspp/Common/Math/expression_parser.cpp",
-    "libretro_ppsspp/Common/Math/fast/fast_matrix.c",
     "libretro_ppsspp/Common/Math/lin/matrix4x4.cpp",
     "libretro_ppsspp/Common/Math/lin/vec3.cpp",
     "libretro_ppsspp/Common/Math/math_util.cpp",
@@ -147,8 +144,6 @@ let nativeCommon = nativeTarget("PVPPSSPPCommon", sources: [
     "libretro_ppsspp/Common/MemArenaPosix.cpp",
     "libretro_ppsspp/Common/MemArenaWin32.cpp",
     "libretro_ppsspp/Common/MemoryUtil.cpp",
-    "libretro_ppsspp/Common/MipsCPUDetect.cpp",
-    "libretro_ppsspp/Common/MipsEmitter.cpp",
     "libretro_ppsspp/Common/Net/HTTPClient.cpp",
     "libretro_ppsspp/Common/Net/HTTPHeaders.cpp",
     "libretro_ppsspp/Common/Net/HTTPServer.cpp",
@@ -202,32 +197,52 @@ let nativeCommon = nativeTarget("PVPPSSPPCommon", sources: [
     "libretro_ppsspp/Core/MIPS/JitCommon/JitCommon.cpp",
     "libretro_ppsspp/Core/MIPS/JitCommon/JitState.cpp",
     "libretro_ppsspp/Core/MIPS/fake/FakeJit.cpp",
-    "libretro_ppsspp/Core/Util/DisArm64.cpp"
+    "libretro_ppsspp/Core/Util/DisArm64.cpp",
+    "libretro_ppsspp/Common/LoongArch64Emitter.cpp",
+    "libretro_ppsspp/Common/File/VFS/SevenZipFileReader.cpp",
+    "libretro_ppsspp/Common/GPU/OpenGL/GLProfiler.cpp",
+    "libretro_ppsspp/Common/GPU/Vulkan/VulkanDescSet.cpp",
+    "libretro_ppsspp/Common/Render/AtlasGen.cpp",
+    "libretro_ppsspp/Common/Render/Text/draw_text_sdl.cpp",
+    "libretro_ppsspp/Common/UI/Notice.cpp",
+    "libretro_ppsspp/Common/UI/TabHolder.cpp",
+    "libretro_ppsspp/Common/GhidraClient.cpp",
+    "libretro_ppsspp/Common/Log/ConsoleListener.cpp",
+    "libretro_ppsspp/Common/Log/LogManager.cpp",
+    "libretro_ppsspp/Common/MemArenaHorizon.cpp",
+    "libretro_ppsspp/Common/MemoryUtilHorizon.cpp"
 ], defines: [
+    "GLES_SILENCE_DEPRECATION",
     "GL_ETC1_RGB8_OES=0",
-    "__STDC_CONSTANT_MACROS",
-    "USING_GLES2",
+    "MINIUPNPC_SET_SOCKET_TIMEOUT",
+    "MINIUPNP_STATICLIB",
     "MOBILE_DEVICE",
     "PNG_ARM_NEON_OPT=0",
     "SHARED_ZLIB",
-    "MINIUPNPC_SET_SOCKET_TIMEOUT",
+    "STACK_LINE_READER_BUFFER_SIZE=1024",
+    "USING_GLES2",
+    "WITH_UPNP",
+    "Z7_CRC_NUM_TABLES=1",
     "_BSD_SOURCE",
+    "_DARWIN_C_SOURCE",
     "_DEFAULT_SOURCE",
     "_POSIX_C_SOURCE=200112L",
-    "_DARWIN_C_SOURCE",
-    "WITH_UPNP",
-    "MINIUPNP_STATICLIB",
-    "STACK_LINE_READER_BUFFER_SIZE=1024"
+    "__STDC_CONSTANT_MACROS"
 ], headers: [
     "libretro_ppsspp/ext/glslang",
     "libretro_ppsspp/ext/glew",
     "libretro_ppsspp",
-    "libretro_ppsspp/ext/openxr",
+    "libretro_ppsspp/ext/OpenXR-SDK/include",
+    "libretro_ppsspp/ext",
     "libretro_ppsspp/Common",
     "libretro_ppsspp/ext/libzip",
+    "libretro_ppsspp/ext/lzma-sdk",
     "libretro_ppsspp/ext/libpng17",
     "libretro_ppsspp/ext/zstd/lib",
+    "libretro_ppsspp/ext/libchdr/include",
     "cmake",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/src",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/include",
     "libretro_ppsspp/ext/snappy/.",
     "libretro_ppsspp/ext/cmake/cpu_features/../../cpu_features/include"
 ])
@@ -422,8 +437,6 @@ let nativeCore = nativeTarget("PVPPSSPPCore", sources: [
     "libretro_ppsspp/Core/MIPS/ARM/ArmCompLoadStore.cpp",
     "libretro_ppsspp/Core/MIPS/ARM/ArmCompReplace.cpp",
     "libretro_ppsspp/Core/MIPS/ARM/ArmCompVFPU.cpp",
-    "libretro_ppsspp/Core/MIPS/ARM/ArmCompVFPUNEON.cpp",
-    "libretro_ppsspp/Core/MIPS/ARM/ArmCompVFPUNEONUtil.cpp",
     "libretro_ppsspp/Core/MIPS/ARM/ArmJit.cpp",
     "libretro_ppsspp/Core/MIPS/ARM/ArmRegCache.cpp",
     "libretro_ppsspp/Core/MIPS/ARM/ArmRegCacheFPU.cpp",
@@ -449,7 +462,6 @@ let nativeCore = nativeTarget("PVPPSSPPCore", sources: [
     "libretro_ppsspp/Core/MIPS/IR/IRPassSimplify.cpp",
     "libretro_ppsspp/Core/MIPS/IR/IRRegCache.cpp",
     "libretro_ppsspp/Core/MIPS/MIPS.cpp",
-    "libretro_ppsspp/Core/MIPS/MIPS/MipsJit.cpp",
     "libretro_ppsspp/Core/MIPS/MIPSAnalyst.cpp",
     "libretro_ppsspp/Core/MIPS/MIPSAsm.cpp",
     "libretro_ppsspp/Core/MIPS/MIPSCodeUtils.cpp",
@@ -482,7 +494,6 @@ let nativeCore = nativeTarget("PVPPSSPPCore", sources: [
     "libretro_ppsspp/Core/SaveState.cpp",
     "libretro_ppsspp/Core/Screenshot.cpp",
     "libretro_ppsspp/Core/System.cpp",
-    "libretro_ppsspp/Core/ThreadPools.cpp",
     "libretro_ppsspp/Core/TiltEventProcessor.cpp",
     "libretro_ppsspp/Core/Util/AudioFormat.cpp",
     "libretro_ppsspp/Core/Util/BlockAllocator.cpp",
@@ -566,57 +577,114 @@ let nativeCore = nativeTarget("PVPPSSPPCore", sources: [
     "libretro_ppsspp/GPU/Vulkan/TextureCacheVulkan.cpp",
     "libretro_ppsspp/GPU/Vulkan/VulkanUtil.cpp",
     "libretro_ppsspp/ext/disarm.cpp",
-    "libretro_ppsspp/ext/riscv-disas.cpp"
+    "libretro_ppsspp/ext/riscv-disas.cpp",
+    "libretro_ppsspp/Core/MIPS/LoongArch64/LoongArch64Asm.cpp",
+    "libretro_ppsspp/Core/MIPS/LoongArch64/LoongArch64CompALU.cpp",
+    "libretro_ppsspp/Core/MIPS/LoongArch64/LoongArch64CompBranch.cpp",
+    "libretro_ppsspp/Core/MIPS/LoongArch64/LoongArch64CompFPU.cpp",
+    "libretro_ppsspp/Core/MIPS/LoongArch64/LoongArch64CompLoadStore.cpp",
+    "libretro_ppsspp/Core/MIPS/LoongArch64/LoongArch64CompSystem.cpp",
+    "libretro_ppsspp/Core/MIPS/LoongArch64/LoongArch64CompVec.cpp",
+    "libretro_ppsspp/Core/MIPS/LoongArch64/LoongArch64Jit.cpp",
+    "libretro_ppsspp/Core/MIPS/LoongArch64/LoongArch64RegCache.cpp",
+    "libretro_ppsspp/GPU/Common/VertexDecoderLoongArch64.cpp",
+    "libretro_ppsspp/Core/LuaContext.cpp",
+    "libretro_ppsspp/Core/Dialog/PSPOskConstants.cpp",
+    "libretro_ppsspp/Core/HLE/AtracCtx.cpp",
+    "libretro_ppsspp/Core/HLE/AtracCtx2.cpp",
+    "libretro_ppsspp/Core/HLE/NetInetConstants.cpp",
+    "libretro_ppsspp/Core/HLE/SocketManager.cpp",
+    "libretro_ppsspp/Core/HLE/sceNet_lib.cpp",
+    "libretro_ppsspp/Core/HLE/NetAdhocCommon.cpp",
+    "libretro_ppsspp/ext/aemu_postoffice/client/postoffice.c",
+    "libretro_ppsspp/ext/aemu_postoffice/client/postoffice_mem_stdc.c",
+    "libretro_ppsspp/ext/aemu_postoffice/client/mutex_impl_cpp.cpp",
+    "libretro_ppsspp/ext/aemu_postoffice/client/delay_impl_cpp.cpp",
+    "libretro_ppsspp/ext/aemu_postoffice/client/log_impl_ppsspp.cpp",
+    "libretro_ppsspp/ext/aemu_postoffice/client/sock_impl_linux.c",
+    "libretro_ppsspp/Core/HLE/sceNetAdhocMatching.cpp",
+    "libretro_ppsspp/Core/HLE/sceNetInet.cpp",
+    "libretro_ppsspp/Core/HLE/sceNetApctl.cpp",
+    "libretro_ppsspp/Core/HLE/sceNetResolver.cpp",
+    "libretro_ppsspp/Core/HLE/sceAac.cpp",
+    "libretro_ppsspp/Core/HLE/sceReg.cpp",
+    "libretro_ppsspp/Core/HLE/sceSircs.cpp",
+    "libretro_ppsspp/Core/HW/Atrac3Standalone.cpp",
+    "libretro_ppsspp/Core/HW/GranularMixer.cpp",
+    "libretro_ppsspp/Core/FileLoaders/ZipFileLoader.cpp",
+    "libretro_ppsspp/Core/MIPS/MIPSTracer.cpp",
+    "libretro_ppsspp/Core/SaveStateRewind.cpp",
+    "libretro_ppsspp/Core/Util/AtracTrack.cpp",
+    "libretro_ppsspp/Core/Util/MemStick.cpp",
+    "libretro_ppsspp/Core/Util/GameDB.cpp",
+    "libretro_ppsspp/Core/Util/PathUtil.cpp",
+    "libretro_ppsspp/Core/Util/RecentFiles.cpp",
+    "libretro_ppsspp/Core/Util/VideoPlayer.cpp",
+    "libretro_ppsspp/GPU/Common/DepthRaster.cpp",
+    "libretro_ppsspp/GPU/Common/VertexDecoderHandwritten.cpp",
+    "libretro_ppsspp/GPU/Debugger/State.cpp",
+    "libretro_ppsspp/ext/loongarch-disasm.cpp"
 ], defines: [
-    "USE_FFMPEG=1",
+    "GLES_SILENCE_DEPRECATION",
     "GL_ETC1_RGB8_OES=0",
-    "__STDC_CONSTANT_MACROS",
-    "USING_GLES2",
+    "MINIUPNPC_SET_SOCKET_TIMEOUT",
+    "MINIUPNP_STATICLIB",
     "MOBILE_DEVICE",
     "PNG_ARM_NEON_OPT=0",
+    "RC_DISABLE_LUA",
     "SHARED_ZLIB",
-    "MINIUPNPC_SET_SOCKET_TIMEOUT",
+    "STACK_LINE_READER_BUFFER_SIZE=1024",
+    "USE_FFMPEG=1",
+    "USING_GLES2",
+    "WITH_UPNP",
     "_BSD_SOURCE",
+    "_DARWIN_C_SOURCE",
     "_DEFAULT_SOURCE",
     "_POSIX_C_SOURCE=200112L",
-    "_DARWIN_C_SOURCE",
-    "WITH_UPNP",
-    "MINIUPNP_STATICLIB",
-    "STACK_LINE_READER_BUFFER_SIZE=1024"
+    "__STDC_CONSTANT_MACROS"
 ], headers: [
     "cmake/ffmpeg/ios/universal/include",
     "libretro_ppsspp/ext/glslang",
     "libretro_ppsspp/ext/glew",
     "libretro_ppsspp",
-    "libretro_ppsspp/ext/openxr",
+    "libretro_ppsspp/ext/OpenXR-SDK/include",
+    "libretro_ppsspp/ext",
     "libretro_ppsspp/Common",
     "libretro_ppsspp/ext/libzip",
+    "libretro_ppsspp/ext/lzma-sdk",
     "libretro_ppsspp/ext/libpng17",
     "libretro_ppsspp/ext/zstd/lib",
+    "libretro_ppsspp/ext/libchdr/include",
     "cmake",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/src",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/include",
     "libretro_ppsspp/ext/snappy/.",
     "libretro_ppsspp/ext/cmake/cpu_features/../../cpu_features/include",
+    "libretro_ppsspp/ext/rcheevos-build/../rcheevos/include",
+    "libretro_ppsspp/ext/rcheevos-build/../rcheevos/src/rapi",
+    "libretro_ppsspp/ext/lua-build/../lua",
     "libretro_ppsspp/ext/glslang/glslang/..",
     "cmake/include",
     "libretro_ppsspp/ext/glslang/SPIRV/..",
     "libretro_ppsspp/ext/SPIRV-Cross-build/../SPIRV-Cross",
     "libretro_ppsspp/ext/armips",
     "libretro_ppsspp/ext/armips/ext/tinyformat",
-    "libretro_ppsspp/ext/armips/ext/filesystem/include"
+    "libretro_ppsspp/ext/armips/ext/filesystem/include",
+    "libretro_ppsspp/ext/zstd-build/../zstd/lib"
 ])
 
 let nativeGenericCodeGen = nativeTarget("PVPPSSPPGenericCodeGen", sources: [
     "libretro_ppsspp/ext/glslang/glslang/GenericCodeGen/CodeGen.cpp",
     "libretro_ppsspp/ext/glslang/glslang/GenericCodeGen/Link.cpp"
 ], defines: [
+    "ENABLE_HLSL",
+    "ENABLE_OPT=0",
+    "GLSLANG_OSINCLUDE_UNIX",
     "GL_ETC1_RGB8_OES=0",
-    "__STDC_CONSTANT_MACROS",
-    "USING_GLES2",
     "MOBILE_DEVICE",
     "PNG_ARM_NEON_OPT=0",
-    "ENABLE_HLSL",
-    "GLSLANG_OSINCLUDE_UNIX",
-    "ENABLE_OPT=0"
+    "USING_GLES2",
+    "__STDC_CONSTANT_MACROS"
 ], headers: [
     "libretro_ppsspp/ext/glslang",
     "libretro_ppsspp/ext/glew",
@@ -626,14 +694,14 @@ let nativeGenericCodeGen = nativeTarget("PVPPSSPPGenericCodeGen", sources: [
 let nativeHLSL = nativeTarget("PVPPSSPPHLSL", sources: [
     "libretro_ppsspp/ext/glslang/hlsl/stub.cpp"
 ], defines: [
+    "ENABLE_HLSL",
+    "ENABLE_OPT=0",
+    "GLSLANG_OSINCLUDE_UNIX",
     "GL_ETC1_RGB8_OES=0",
-    "__STDC_CONSTANT_MACROS",
-    "USING_GLES2",
     "MOBILE_DEVICE",
     "PNG_ARM_NEON_OPT=0",
-    "ENABLE_HLSL",
-    "GLSLANG_OSINCLUDE_UNIX",
-    "ENABLE_OPT=0"
+    "USING_GLES2",
+    "__STDC_CONSTANT_MACROS"
 ], headers: [
     "libretro_ppsspp/ext/glslang",
     "libretro_ppsspp/ext/glew",
@@ -647,16 +715,17 @@ let nativeMachineIndependent = nativeTarget("PVPPSSPPMachineIndependent", source
     "libretro_ppsspp/ext/glslang/glslang/HLSL/hlslParseHelper.cpp",
     "libretro_ppsspp/ext/glslang/glslang/HLSL/hlslParseables.cpp",
     "libretro_ppsspp/ext/glslang/glslang/HLSL/hlslScanContext.cpp",
-    "libretro_ppsspp/ext/glslang/glslang/HLSL/hlslTokenStream.cpp"
+    "libretro_ppsspp/ext/glslang/glslang/HLSL/hlslTokenStream.cpp",
+    "cmake/ext/glslang/glslang/CMakeFiles/MachineIndependent.dir/cmake_pch.hxx.cxx"
 ], defines: [
+    "ENABLE_HLSL",
+    "ENABLE_OPT=0",
+    "GLSLANG_OSINCLUDE_UNIX",
     "GL_ETC1_RGB8_OES=0",
-    "__STDC_CONSTANT_MACROS",
-    "USING_GLES2",
     "MOBILE_DEVICE",
     "PNG_ARM_NEON_OPT=0",
-    "ENABLE_HLSL",
-    "GLSLANG_OSINCLUDE_UNIX",
-    "ENABLE_OPT=0"
+    "USING_GLES2",
+    "__STDC_CONSTANT_MACROS"
 ], headers: [
     "libretro_ppsspp/ext/glslang",
     "libretro_ppsspp/ext/glew",
@@ -667,14 +736,14 @@ let nativeMachineIndependent = nativeTarget("PVPPSSPPMachineIndependent", source
 let nativeOGLCompiler = nativeTarget("PVPPSSPPOGLCompiler", sources: [
     "libretro_ppsspp/ext/glslang/OGLCompilersDLL/InitializeDll.cpp"
 ], defines: [
+    "ENABLE_HLSL",
+    "ENABLE_OPT=0",
+    "GLSLANG_OSINCLUDE_UNIX",
     "GL_ETC1_RGB8_OES=0",
-    "__STDC_CONSTANT_MACROS",
-    "USING_GLES2",
     "MOBILE_DEVICE",
     "PNG_ARM_NEON_OPT=0",
-    "ENABLE_HLSL",
-    "GLSLANG_OSINCLUDE_UNIX",
-    "ENABLE_OPT=0"
+    "USING_GLES2",
+    "__STDC_CONSTANT_MACROS"
 ], headers: [
     "libretro_ppsspp/ext/glslang",
     "libretro_ppsspp/ext/glew",
@@ -684,14 +753,14 @@ let nativeOGLCompiler = nativeTarget("PVPPSSPPOGLCompiler", sources: [
 let nativeOSDependent = nativeTarget("PVPPSSPPOSDependent", sources: [
     "libretro_ppsspp/ext/glslang/glslang/OSDependent/Unix/ossource.cpp"
 ], defines: [
+    "ENABLE_HLSL",
+    "ENABLE_OPT=0",
+    "GLSLANG_OSINCLUDE_UNIX",
     "GL_ETC1_RGB8_OES=0",
-    "__STDC_CONSTANT_MACROS",
-    "USING_GLES2",
     "MOBILE_DEVICE",
     "PNG_ARM_NEON_OPT=0",
-    "ENABLE_HLSL",
-    "GLSLANG_OSINCLUDE_UNIX",
-    "ENABLE_OPT=0"
+    "USING_GLES2",
+    "__STDC_CONSTANT_MACROS"
 ], headers: [
     "libretro_ppsspp/ext/glslang",
     "libretro_ppsspp/ext/glew",
@@ -701,14 +770,14 @@ let nativeOSDependent = nativeTarget("PVPPSSPPOSDependent", sources: [
 let nativeSPIRV = nativeTarget("PVPPSSPPSPIRV", sources: [
     "libretro_ppsspp/ext/glslang/SPIRV/CInterface/spirv_c_interface.cpp"
 ], defines: [
+    "ENABLE_HLSL",
+    "ENABLE_OPT=0",
+    "GLSLANG_OSINCLUDE_UNIX",
     "GL_ETC1_RGB8_OES=0",
-    "__STDC_CONSTANT_MACROS",
-    "USING_GLES2",
     "MOBILE_DEVICE",
     "PNG_ARM_NEON_OPT=0",
-    "ENABLE_HLSL",
-    "GLSLANG_OSINCLUDE_UNIX",
-    "ENABLE_OPT=0"
+    "USING_GLES2",
+    "__STDC_CONSTANT_MACROS"
 ], headers: [
     "libretro_ppsspp/ext/glslang",
     "libretro_ppsspp/ext/glew",
@@ -776,10 +845,10 @@ let nativeArmips = nativeTarget("PVPPSSPParmips", sources: [
     "libretro_ppsspp/ext/armips/Util/Util.cpp"
 ], defines: [
     "GL_ETC1_RGB8_OES=0",
-    "__STDC_CONSTANT_MACROS",
-    "USING_GLES2",
     "MOBILE_DEVICE",
-    "PNG_ARM_NEON_OPT=0"
+    "PNG_ARM_NEON_OPT=0",
+    "USING_GLES2",
+    "__STDC_CONSTANT_MACROS"
 ], headers: [
     "libretro_ppsspp/ext/armips",
     "libretro_ppsspp/ext/glslang",
@@ -793,98 +862,113 @@ let nativeBasisuniversal = nativeTarget("PVPPSSPPbasisuniversal", sources: [
     "libretro_ppsspp/ext/basis_universal/basisu_transcoder.cpp"
 ], defines: [
     "GL_ETC1_RGB8_OES=0",
-    "__STDC_CONSTANT_MACROS",
-    "USING_GLES2",
+    "MINIUPNPC_SET_SOCKET_TIMEOUT",
+    "MINIUPNP_STATICLIB",
     "MOBILE_DEVICE",
     "PNG_ARM_NEON_OPT=0",
     "SHARED_ZLIB",
-    "MINIUPNPC_SET_SOCKET_TIMEOUT",
+    "USING_GLES2",
+    "WITH_UPNP",
     "_BSD_SOURCE",
+    "_DARWIN_C_SOURCE",
     "_DEFAULT_SOURCE",
     "_POSIX_C_SOURCE=200112L",
-    "_DARWIN_C_SOURCE",
-    "WITH_UPNP",
-    "MINIUPNP_STATICLIB"
+    "__STDC_CONSTANT_MACROS"
 ], headers: [
     "libretro_ppsspp/ext/glslang",
     "libretro_ppsspp/ext/glew",
     "libretro_ppsspp",
-    "libretro_ppsspp/ext/openxr",
+    "libretro_ppsspp/ext/OpenXR-SDK/include",
+    "libretro_ppsspp/ext",
     "libretro_ppsspp/Common",
     "libretro_ppsspp/ext/libzip",
+    "libretro_ppsspp/ext/lzma-sdk",
     "libretro_ppsspp/ext/libpng17",
     "libretro_ppsspp/ext/zstd/lib",
-    "cmake"
+    "libretro_ppsspp/ext/libchdr/include",
+    "cmake",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/src",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/include"
 ])
 
 let nativeCityhash = nativeTarget("PVPPSSPPcityhash", sources: [
     "libretro_ppsspp/ext/cityhash/city.cpp"
 ], defines: [
     "GL_ETC1_RGB8_OES=0",
-    "__STDC_CONSTANT_MACROS",
-    "USING_GLES2",
+    "MINIUPNPC_SET_SOCKET_TIMEOUT",
+    "MINIUPNP_STATICLIB",
     "MOBILE_DEVICE",
     "PNG_ARM_NEON_OPT=0",
     "SHARED_ZLIB",
-    "MINIUPNPC_SET_SOCKET_TIMEOUT",
+    "USING_GLES2",
+    "WITH_UPNP",
     "_BSD_SOURCE",
+    "_DARWIN_C_SOURCE",
     "_DEFAULT_SOURCE",
     "_POSIX_C_SOURCE=200112L",
-    "_DARWIN_C_SOURCE",
-    "WITH_UPNP",
-    "MINIUPNP_STATICLIB"
+    "__STDC_CONSTANT_MACROS"
 ], headers: [
     "libretro_ppsspp/ext/glslang",
     "libretro_ppsspp/ext/glew",
     "libretro_ppsspp",
-    "libretro_ppsspp/ext/openxr",
+    "libretro_ppsspp/ext/OpenXR-SDK/include",
+    "libretro_ppsspp/ext",
     "libretro_ppsspp/Common",
     "libretro_ppsspp/ext/cityhash",
     "libretro_ppsspp/ext/libzip",
+    "libretro_ppsspp/ext/lzma-sdk",
     "libretro_ppsspp/ext/libpng17",
     "libretro_ppsspp/ext/zstd/lib",
-    "cmake"
+    "libretro_ppsspp/ext/libchdr/include",
+    "cmake",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/src",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/include"
 ])
 
 let nativeGason = nativeTarget("PVPPSSPPgason", sources: [
     "libretro_ppsspp/ext/gason/gason.cpp"
 ], defines: [
     "GL_ETC1_RGB8_OES=0",
-    "__STDC_CONSTANT_MACROS",
-    "USING_GLES2",
+    "MINIUPNPC_SET_SOCKET_TIMEOUT",
+    "MINIUPNP_STATICLIB",
     "MOBILE_DEVICE",
     "PNG_ARM_NEON_OPT=0",
     "SHARED_ZLIB",
-    "MINIUPNPC_SET_SOCKET_TIMEOUT",
+    "USING_GLES2",
+    "WITH_UPNP",
     "_BSD_SOURCE",
+    "_DARWIN_C_SOURCE",
     "_DEFAULT_SOURCE",
     "_POSIX_C_SOURCE=200112L",
-    "_DARWIN_C_SOURCE",
-    "WITH_UPNP",
-    "MINIUPNP_STATICLIB"
+    "__STDC_CONSTANT_MACROS"
 ], headers: [
     "libretro_ppsspp/ext/glslang",
     "libretro_ppsspp/ext/glew",
     "libretro_ppsspp",
-    "libretro_ppsspp/ext/openxr",
+    "libretro_ppsspp/ext/OpenXR-SDK/include",
+    "libretro_ppsspp/ext",
     "libretro_ppsspp/Common",
     "libretro_ppsspp/ext/libzip",
+    "libretro_ppsspp/ext/lzma-sdk",
     "libretro_ppsspp/ext/libpng17",
     "libretro_ppsspp/ext/zstd/lib",
-    "cmake"
+    "libretro_ppsspp/ext/libchdr/include",
+    "cmake",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/src",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/include"
 ])
 
 let nativeGlslang = nativeTarget("PVPPSSPPglslang", sources: [
     "libretro_ppsspp/ext/glslang/glslang/CInterface/glslang_c_interface.cpp"
 ], defines: [
+    "ENABLE_HLSL",
+    "ENABLE_OPT=0",
+    "GLSLANG_OSINCLUDE_UNIX",
     "GL_ETC1_RGB8_OES=0",
-    "__STDC_CONSTANT_MACROS",
-    "USING_GLES2",
     "MOBILE_DEVICE",
     "PNG_ARM_NEON_OPT=0",
-    "ENABLE_HLSL",
-    "GLSLANG_OSINCLUDE_UNIX",
-    "ENABLE_OPT=0"
+    "USING_GLES2",
+    "__STDC_CONSTANT_MACROS"
 ], headers: [
     "libretro_ppsspp/ext/glslang",
     "libretro_ppsspp/ext/glew",
@@ -897,14 +981,14 @@ let nativeGlslangdefaultresourcelimits = nativeTarget("PVPPSSPPglslangdefaultres
     "libretro_ppsspp/ext/glslang/glslang/ResourceLimits/ResourceLimits.cpp",
     "libretro_ppsspp/ext/glslang/glslang/ResourceLimits/resource_limits_c.cpp"
 ], defines: [
+    "ENABLE_HLSL",
+    "ENABLE_OPT=0",
+    "GLSLANG_OSINCLUDE_UNIX",
     "GL_ETC1_RGB8_OES=0",
-    "__STDC_CONSTANT_MACROS",
-    "USING_GLES2",
     "MOBILE_DEVICE",
     "PNG_ARM_NEON_OPT=0",
-    "ENABLE_HLSL",
-    "GLSLANG_OSINCLUDE_UNIX",
-    "ENABLE_OPT=0"
+    "USING_GLES2",
+    "__STDC_CONSTANT_MACROS"
 ], headers: [
     "libretro_ppsspp/ext/glslang",
     "libretro_ppsspp/ext/glew",
@@ -921,29 +1005,34 @@ let nativeKirk = nativeTarget("PVPPSSPPkirk", sources: [
     "libretro_ppsspp/ext/libkirk/kirk_engine.c"
 ], defines: [
     "GL_ETC1_RGB8_OES=0",
-    "__STDC_CONSTANT_MACROS",
-    "USING_GLES2",
+    "MINIUPNPC_SET_SOCKET_TIMEOUT",
+    "MINIUPNP_STATICLIB",
     "MOBILE_DEVICE",
     "PNG_ARM_NEON_OPT=0",
     "SHARED_ZLIB",
-    "MINIUPNPC_SET_SOCKET_TIMEOUT",
+    "USING_GLES2",
+    "WITH_UPNP",
     "_BSD_SOURCE",
+    "_DARWIN_C_SOURCE",
     "_DEFAULT_SOURCE",
     "_POSIX_C_SOURCE=200112L",
-    "_DARWIN_C_SOURCE",
-    "WITH_UPNP",
-    "MINIUPNP_STATICLIB"
+    "__STDC_CONSTANT_MACROS"
 ], headers: [
     "libretro_ppsspp/ext/glslang",
     "libretro_ppsspp/ext/glew",
     "libretro_ppsspp",
-    "libretro_ppsspp/ext/openxr",
+    "libretro_ppsspp/ext/OpenXR-SDK/include",
+    "libretro_ppsspp/ext",
     "libretro_ppsspp/Common",
     "libretro_ppsspp/ext/libzip",
+    "libretro_ppsspp/ext/lzma-sdk",
     "libretro_ppsspp/ext/libpng17",
     "libretro_ppsspp/ext/libkirk",
     "libretro_ppsspp/ext/zstd/lib",
-    "cmake"
+    "libretro_ppsspp/ext/libchdr/include",
+    "cmake",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/src",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/include"
 ])
 
 let nativeLibzip = nativeTarget("PVPPSSPPlibzip", sources: [
@@ -1061,28 +1150,34 @@ let nativeLibzip = nativeTarget("PVPPSSPPlibzip", sources: [
     "libretro_ppsspp/ext/libzip/zip_utf-8.c"
 ], defines: [
     "GL_ETC1_RGB8_OES=0",
-    "__STDC_CONSTANT_MACROS",
-    "USING_GLES2",
+    "HAVE_STDBOOL_H",
+    "MINIUPNPC_SET_SOCKET_TIMEOUT",
+    "MINIUPNP_STATICLIB",
     "MOBILE_DEVICE",
     "PNG_ARM_NEON_OPT=0",
     "SHARED_ZLIB",
-    "MINIUPNPC_SET_SOCKET_TIMEOUT",
+    "USING_GLES2",
+    "WITH_UPNP",
     "_BSD_SOURCE",
+    "_DARWIN_C_SOURCE",
     "_DEFAULT_SOURCE",
     "_POSIX_C_SOURCE=200112L",
-    "_DARWIN_C_SOURCE",
-    "WITH_UPNP",
-    "MINIUPNP_STATICLIB"
+    "__STDC_CONSTANT_MACROS"
 ], headers: [
     "libretro_ppsspp/ext/glslang",
     "libretro_ppsspp/ext/glew",
     "libretro_ppsspp",
-    "libretro_ppsspp/ext/openxr",
+    "libretro_ppsspp/ext/OpenXR-SDK/include",
+    "libretro_ppsspp/ext",
     "libretro_ppsspp/Common",
     "libretro_ppsspp/ext/libzip",
+    "libretro_ppsspp/ext/lzma-sdk",
     "libretro_ppsspp/ext/libpng17",
     "libretro_ppsspp/ext/zstd/lib",
-    "cmake"
+    "libretro_ppsspp/ext/libchdr/include",
+    "cmake",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/src",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/include"
 ])
 
 let nativeLibzstdstatic = nativeTarget("PVPPSSPPlibzstdstatic", sources: [
@@ -1108,83 +1203,85 @@ let nativeLibzstdstatic = nativeTarget("PVPPSSPPlibzstdstatic", sources: [
     "libretro_ppsspp/ext/zstd/lib/compress/zstd_opt.c",
     "libretro_ppsspp/ext/zstd/lib/compress/zstdmt_compress.c",
     "libretro_ppsspp/ext/zstd/lib/decompress/huf_decompress.c",
-    "libretro_ppsspp/ext/zstd/lib/decompress/huf_decompress_amd64.S",
     "libretro_ppsspp/ext/zstd/lib/decompress/zstd_ddict.c",
     "libretro_ppsspp/ext/zstd/lib/decompress/zstd_decompress.c",
     "libretro_ppsspp/ext/zstd/lib/decompress/zstd_decompress_block.c",
     "libretro_ppsspp/ext/zstd/lib/dictBuilder/cover.c",
     "libretro_ppsspp/ext/zstd/lib/dictBuilder/divsufsort.c",
     "libretro_ppsspp/ext/zstd/lib/dictBuilder/fastcover.c",
-    "libretro_ppsspp/ext/zstd/lib/dictBuilder/zdict.c"
+    "libretro_ppsspp/ext/zstd/lib/dictBuilder/zdict.c",
+    "libretro_ppsspp/ext/zstd/lib/compress/zstd_preSplit.c"
 ], defines: [
-    "ZSTD_MULTITHREAD",
     "GL_ETC1_RGB8_OES=0",
-    "__STDC_CONSTANT_MACROS",
-    "USING_GLES2",
     "MOBILE_DEVICE",
     "PNG_ARM_NEON_OPT=0",
     "SHARED_ZLIB",
-    "XXH_NAMESPACE=ZSTD_",
-    "ZSTD_LEGACY_SUPPORT=0"
+    "USING_GLES2",
+    "__STDC_CONSTANT_MACROS",
+    "ZSTD_DISABLE_ASM"
 ], headers: [
-    "cmake/ext/zstd/build/cmake/lib",
-    "libretro_ppsspp/ext/zstd/build/cmake/lib",
     "libretro_ppsspp/ext/glslang",
     "libretro_ppsspp/ext/glew",
     "libretro_ppsspp",
-    "libretro_ppsspp/ext/openxr",
+    "libretro_ppsspp/ext/OpenXR-SDK/include",
+    "libretro_ppsspp/ext",
     "libretro_ppsspp/Common",
     "libretro_ppsspp/ext/libzip",
+    "libretro_ppsspp/ext/lzma-sdk",
     "libretro_ppsspp/ext/libpng17",
-    "libretro_ppsspp/ext/zstd/build/cmake/../../lib",
-    "libretro_ppsspp/ext/zstd/build/cmake/../../lib/common"
+    "libretro_ppsspp/ext/zstd-build/../zstd/lib"
 ])
 
 let nativeMiniupnpc = nativeTarget("PVPPSSPPminiupnpc", sources: [
-    "libretro_ppsspp/ext/miniupnp/miniupnpc/addr_is_reserved.c",
-    "libretro_ppsspp/ext/miniupnp/miniupnpc/connecthostport.c",
-    "libretro_ppsspp/ext/miniupnp/miniupnpc/igd_desc_parse.c",
-    "libretro_ppsspp/ext/miniupnp/miniupnpc/minisoap.c",
-    "libretro_ppsspp/ext/miniupnp/miniupnpc/minissdpc.c",
-    "libretro_ppsspp/ext/miniupnp/miniupnpc/miniupnpc.c",
-    "libretro_ppsspp/ext/miniupnp/miniupnpc/miniwget.c",
-    "libretro_ppsspp/ext/miniupnp/miniupnpc/minixml.c",
-    "libretro_ppsspp/ext/miniupnp/miniupnpc/minixmlvalid.c",
-    "libretro_ppsspp/ext/miniupnp/miniupnpc/portlistingparse.c",
-    "libretro_ppsspp/ext/miniupnp/miniupnpc/receivedata.c",
-    "libretro_ppsspp/ext/miniupnp/miniupnpc/upnpcommands.c",
-    "libretro_ppsspp/ext/miniupnp/miniupnpc/upnpdev.c",
-    "libretro_ppsspp/ext/miniupnp/miniupnpc/upnperrors.c",
-    "libretro_ppsspp/ext/miniupnp/miniupnpc/upnpreplyparse.c"
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/src/addr_is_reserved.c",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/src/connecthostport.c",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/src/igd_desc_parse.c",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/src/minisoap.c",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/src/minissdpc.c",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/src/miniupnpc.c",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/src/miniwget.c",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/src/minixml.c",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/src/portlistingparse.c",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/src/receivedata.c",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/src/upnpcommands.c",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/src/upnpdev.c",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/src/upnperrors.c",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/src/upnpreplyparse.c"
 ], defines: [
     "GL_ETC1_RGB8_OES=0",
-    "__STDC_CONSTANT_MACROS",
-    "USING_GLES2",
+    "MINIUPNPC_SET_SOCKET_TIMEOUT",
+    "MINIUPNP_STATICLIB",
     "MOBILE_DEVICE",
     "PNG_ARM_NEON_OPT=0",
     "SHARED_ZLIB",
-    "MINIUPNPC_SET_SOCKET_TIMEOUT",
+    "USING_GLES2",
+    "WITH_UPNP",
     "_BSD_SOURCE",
+    "_DARWIN_C_SOURCE",
     "_DEFAULT_SOURCE",
     "_POSIX_C_SOURCE=200112L",
-    "_DARWIN_C_SOURCE",
-    "WITH_UPNP",
-    "MINIUPNP_STATICLIB"
+    "__STDC_CONSTANT_MACROS"
 ], headers: [
     "libretro_ppsspp/ext/glslang",
     "libretro_ppsspp/ext/glew",
     "libretro_ppsspp",
-    "libretro_ppsspp/ext/openxr",
+    "libretro_ppsspp/ext/OpenXR-SDK/include",
+    "libretro_ppsspp/ext",
     "libretro_ppsspp/Common",
     "libretro_ppsspp/ext/libzip",
+    "libretro_ppsspp/ext/lzma-sdk",
     "libretro_ppsspp/ext/libpng17",
     "libretro_ppsspp/ext/zstd/lib",
-    "cmake"
+    "libretro_ppsspp/ext/libchdr/include",
+    "cmake",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/src",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/include"
 ])
 
 let nativeNative = nativeTarget("PVPPSSPPnative", sources: [
     "PVPPSSPPCore/Core/AppleBatteryClient.m",
     "libretro_ppsspp/Common/Render/Text/draw_text_qt.cpp",
+    "libretro_ppsspp/Common/Render/Text/draw_text_cocoa.mm",
     "libretro_ppsspp/UI/AudioCommon.cpp",
     "libretro_ppsspp/UI/BackgroundAudio.cpp",
     "libretro_ppsspp/UI/ChatScreen.cpp",
@@ -1220,38 +1317,62 @@ let nativeNative = nativeTarget("PVPPSSPPnative", sources: [
     "libretro_ppsspp/UI/TiltAnalogSettingsScreen.cpp",
     "libretro_ppsspp/UI/TouchControlLayoutScreen.cpp",
     "libretro_ppsspp/UI/TouchControlVisibilityScreen.cpp",
-    "libretro_ppsspp/android/jni/TestRunner.cpp",
     "libretro_ppsspp/ext/jpge/jpgd.cpp",
     "libretro_ppsspp/ext/jpge/jpge.cpp",
-    "libretro_ppsspp/ios/SmartKeyboardMap.cpp"
+    "libretro_ppsspp/ios/SmartKeyboardMap.cpp",
+    "libretro_ppsspp/UI/ImDebugger/ImDebugger.cpp",
+    "libretro_ppsspp/UI/ImDebugger/ImGe.cpp",
+    "libretro_ppsspp/UI/ImDebugger/ImConsole.cpp",
+    "libretro_ppsspp/UI/ImDebugger/ImDisasmView.cpp",
+    "libretro_ppsspp/UI/ImDebugger/ImMemView.cpp",
+    "libretro_ppsspp/UI/ImDebugger/ImStructViewer.cpp",
+    "libretro_ppsspp/UI/ImDebugger/ImJitViewer.cpp",
+    "libretro_ppsspp/UI/AdhocServerScreen.cpp",
+    "libretro_ppsspp/UI/Background.cpp",
+    "libretro_ppsspp/UI/BaseScreens.cpp",
+    "libretro_ppsspp/UI/IAPScreen.cpp",
+    "libretro_ppsspp/UI/GameBrowser.cpp",
+    "libretro_ppsspp/UI/MiscViews.cpp",
+    "libretro_ppsspp/UI/SimpleDialogScreen.cpp",
+    "libretro_ppsspp/UI/DeveloperToolsScreen.cpp",
+    "libretro_ppsspp/UI/DriverManagerScreen.cpp",
+    "libretro_ppsspp/UI/SystemInfoScreen.cpp",
+    "libretro_ppsspp/UI/UploadScreen.cpp",
+    "libretro_ppsspp/UI/JitCompareScreen.cpp",
+    "libretro_ppsspp/UI/UIAtlas.cpp"
 ], defines: [
+    "GLES_SILENCE_DEPRECATION",
     "GL_ETC1_RGB8_OES=0",
-    "__STDC_CONSTANT_MACROS",
-    "USING_GLES2",
+    "MINIUPNPC_SET_SOCKET_TIMEOUT",
+    "MINIUPNP_STATICLIB",
     "MOBILE_DEVICE",
     "PNG_ARM_NEON_OPT=0",
     "SHARED_ZLIB",
-    "MINIUPNPC_SET_SOCKET_TIMEOUT",
+    "STACK_LINE_READER_BUFFER_SIZE=1024",
+    "USING_GLES2",
+    "WITH_UPNP",
     "_BSD_SOURCE",
+    "_DARWIN_C_SOURCE",
     "_DEFAULT_SOURCE",
     "_POSIX_C_SOURCE=200112L",
-    "_DARWIN_C_SOURCE",
-    "WITH_UPNP",
-    "MINIUPNP_STATICLIB",
-    "STACK_LINE_READER_BUFFER_SIZE=1024"
+    "__STDC_CONSTANT_MACROS"
 ], headers: [
     "libretro_ppsspp/ext/glslang",
     "libretro_ppsspp/ext/glew",
     "libretro_ppsspp",
-    "libretro_ppsspp/ext/openxr",
+    "libretro_ppsspp/ext/OpenXR-SDK/include",
+    "libretro_ppsspp/ext",
     "libretro_ppsspp/Common",
     "libretro_ppsspp/ext/libzip",
+    "libretro_ppsspp/ext/lzma-sdk",
     "libretro_ppsspp/ext/libpng17",
     "libretro_ppsspp/ext/zstd/lib",
+    "libretro_ppsspp/ext/libchdr/include",
     "cmake",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/src",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/include",
     "libretro_ppsspp/ext/snappy/.",
-    "libretro_ppsspp/ext/cmake/cpu_features/../../cpu_features/include",
-    "libretro_ppsspp/Common/Battery"
+    "libretro_ppsspp/ext/cmake/cpu_features/../../cpu_features/include"
 ])
 
 let nativePng17 = nativeTarget("PVPPSSPPpng17", sources: [
@@ -1274,58 +1395,68 @@ let nativePng17 = nativeTarget("PVPPSSPPpng17", sources: [
     "libretro_ppsspp/ext/libpng17/pngwutil.c"
 ], defines: [
     "GL_ETC1_RGB8_OES=0",
-    "__STDC_CONSTANT_MACROS",
-    "USING_GLES2",
+    "MINIUPNPC_SET_SOCKET_TIMEOUT",
+    "MINIUPNP_STATICLIB",
     "MOBILE_DEVICE",
     "PNG_ARM_NEON_OPT=0",
     "SHARED_ZLIB",
-    "MINIUPNPC_SET_SOCKET_TIMEOUT",
+    "USING_GLES2",
+    "WITH_UPNP",
     "_BSD_SOURCE",
+    "_DARWIN_C_SOURCE",
     "_DEFAULT_SOURCE",
     "_POSIX_C_SOURCE=200112L",
-    "_DARWIN_C_SOURCE",
-    "WITH_UPNP",
-    "MINIUPNP_STATICLIB"
+    "__STDC_CONSTANT_MACROS"
 ], headers: [
     "libretro_ppsspp/ext/glslang",
     "libretro_ppsspp/ext/glew",
     "libretro_ppsspp",
-    "libretro_ppsspp/ext/openxr",
+    "libretro_ppsspp/ext/OpenXR-SDK/include",
+    "libretro_ppsspp/ext",
     "libretro_ppsspp/Common",
     "libretro_ppsspp/ext/libzip",
+    "libretro_ppsspp/ext/lzma-sdk",
     "libretro_ppsspp/ext/libpng17",
     "libretro_ppsspp/ext/zstd/lib",
-    "cmake"
+    "libretro_ppsspp/ext/libchdr/include",
+    "cmake",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/src",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/include"
 ])
 
 let nativeSfmt19937 = nativeTarget("PVPPSSPPsfmt19937", sources: [
     "libretro_ppsspp/ext/sfmt19937/SFMT.c"
 ], defines: [
-    "SFMT_MEXP=19937",
     "GL_ETC1_RGB8_OES=0",
-    "__STDC_CONSTANT_MACROS",
-    "USING_GLES2",
+    "MINIUPNPC_SET_SOCKET_TIMEOUT",
+    "MINIUPNP_STATICLIB",
     "MOBILE_DEVICE",
     "PNG_ARM_NEON_OPT=0",
+    "SFMT_MEXP=19937",
     "SHARED_ZLIB",
-    "MINIUPNPC_SET_SOCKET_TIMEOUT",
+    "USING_GLES2",
+    "WITH_UPNP",
     "_BSD_SOURCE",
+    "_DARWIN_C_SOURCE",
     "_DEFAULT_SOURCE",
     "_POSIX_C_SOURCE=200112L",
-    "_DARWIN_C_SOURCE",
-    "WITH_UPNP",
-    "MINIUPNP_STATICLIB"
+    "__STDC_CONSTANT_MACROS"
 ], headers: [
     "libretro_ppsspp/ext/glslang",
     "libretro_ppsspp/ext/glew",
     "libretro_ppsspp",
-    "libretro_ppsspp/ext/openxr",
+    "libretro_ppsspp/ext/OpenXR-SDK/include",
+    "libretro_ppsspp/ext",
     "libretro_ppsspp/Common",
     "libretro_ppsspp/ext/libzip",
+    "libretro_ppsspp/ext/lzma-sdk",
     "libretro_ppsspp/ext/libpng17",
     "libretro_ppsspp/ext/sfmt19937",
     "libretro_ppsspp/ext/zstd/lib",
-    "cmake"
+    "libretro_ppsspp/ext/libchdr/include",
+    "cmake",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/src",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/include"
 ])
 
 let nativeSnappy = nativeTarget("PVPPSSPPsnappy", sources: [
@@ -1335,10 +1466,10 @@ let nativeSnappy = nativeTarget("PVPPSSPPsnappy", sources: [
     "libretro_ppsspp/ext/snappy/snappy.cpp"
 ], defines: [
     "GL_ETC1_RGB8_OES=0",
-    "__STDC_CONSTANT_MACROS",
-    "USING_GLES2",
     "MOBILE_DEVICE",
-    "PNG_ARM_NEON_OPT=0"
+    "PNG_ARM_NEON_OPT=0",
+    "USING_GLES2",
+    "__STDC_CONSTANT_MACROS"
 ], headers: [
     "libretro_ppsspp/ext/glslang",
     "libretro_ppsspp/ext/glew",
@@ -1353,13 +1484,13 @@ let nativeSpirvcrosscore = nativeTarget("PVPPSSPPspirvcrosscore", sources: [
     "libretro_ppsspp/ext/SPIRV-Cross/spirv_cross_util.cpp",
     "libretro_ppsspp/ext/SPIRV-Cross/spirv_parser.cpp"
 ], defines: [
-    "SPIRV_CROSS_EXCEPTIONS_TO_ASSERTIONS",
-    "__STDC_LIMIT_MACROS",
     "GL_ETC1_RGB8_OES=0",
-    "__STDC_CONSTANT_MACROS",
-    "USING_GLES2",
     "MOBILE_DEVICE",
-    "PNG_ARM_NEON_OPT=0"
+    "PNG_ARM_NEON_OPT=0",
+    "SPIRV_CROSS_EXCEPTIONS_TO_ASSERTIONS",
+    "USING_GLES2",
+    "__STDC_CONSTANT_MACROS",
+    "__STDC_LIMIT_MACROS"
 ], headers: [
     "libretro_ppsspp/ext/glslang",
     "libretro_ppsspp/ext/glew",
@@ -1370,13 +1501,13 @@ let nativeSpirvcrosscore = nativeTarget("PVPPSSPPspirvcrosscore", sources: [
 let nativeSpirvcrosscpp = nativeTarget("PVPPSSPPspirvcrosscpp", sources: [
     "libretro_ppsspp/ext/SPIRV-Cross/spirv_cpp.cpp"
 ], defines: [
-    "SPIRV_CROSS_EXCEPTIONS_TO_ASSERTIONS",
-    "__STDC_LIMIT_MACROS",
     "GL_ETC1_RGB8_OES=0",
-    "__STDC_CONSTANT_MACROS",
-    "USING_GLES2",
     "MOBILE_DEVICE",
-    "PNG_ARM_NEON_OPT=0"
+    "PNG_ARM_NEON_OPT=0",
+    "SPIRV_CROSS_EXCEPTIONS_TO_ASSERTIONS",
+    "USING_GLES2",
+    "__STDC_CONSTANT_MACROS",
+    "__STDC_LIMIT_MACROS"
 ], headers: [
     "libretro_ppsspp/ext/glslang",
     "libretro_ppsspp/ext/glew",
@@ -1387,13 +1518,13 @@ let nativeSpirvcrosscpp = nativeTarget("PVPPSSPPspirvcrosscpp", sources: [
 let nativeSpirvcrossglsl = nativeTarget("PVPPSSPPspirvcrossglsl", sources: [
     "libretro_ppsspp/ext/SPIRV-Cross/spirv_glsl.cpp"
 ], defines: [
-    "SPIRV_CROSS_EXCEPTIONS_TO_ASSERTIONS",
-    "__STDC_LIMIT_MACROS",
     "GL_ETC1_RGB8_OES=0",
-    "__STDC_CONSTANT_MACROS",
-    "USING_GLES2",
     "MOBILE_DEVICE",
-    "PNG_ARM_NEON_OPT=0"
+    "PNG_ARM_NEON_OPT=0",
+    "SPIRV_CROSS_EXCEPTIONS_TO_ASSERTIONS",
+    "USING_GLES2",
+    "__STDC_CONSTANT_MACROS",
+    "__STDC_LIMIT_MACROS"
 ], headers: [
     "libretro_ppsspp/ext/glslang",
     "libretro_ppsspp/ext/glew",
@@ -1404,13 +1535,13 @@ let nativeSpirvcrossglsl = nativeTarget("PVPPSSPPspirvcrossglsl", sources: [
 let nativeSpirvcrosshlsl = nativeTarget("PVPPSSPPspirvcrosshlsl", sources: [
     "libretro_ppsspp/ext/SPIRV-Cross/spirv_hlsl.cpp"
 ], defines: [
-    "SPIRV_CROSS_EXCEPTIONS_TO_ASSERTIONS",
-    "__STDC_LIMIT_MACROS",
     "GL_ETC1_RGB8_OES=0",
-    "__STDC_CONSTANT_MACROS",
-    "USING_GLES2",
     "MOBILE_DEVICE",
-    "PNG_ARM_NEON_OPT=0"
+    "PNG_ARM_NEON_OPT=0",
+    "SPIRV_CROSS_EXCEPTIONS_TO_ASSERTIONS",
+    "USING_GLES2",
+    "__STDC_CONSTANT_MACROS",
+    "__STDC_LIMIT_MACROS"
 ], headers: [
     "libretro_ppsspp/ext/glslang",
     "libretro_ppsspp/ext/glew",
@@ -1421,13 +1552,13 @@ let nativeSpirvcrosshlsl = nativeTarget("PVPPSSPPspirvcrosshlsl", sources: [
 let nativeSpirvcrossmsl = nativeTarget("PVPPSSPPspirvcrossmsl", sources: [
     "libretro_ppsspp/ext/SPIRV-Cross/spirv_msl.cpp"
 ], defines: [
-    "SPIRV_CROSS_EXCEPTIONS_TO_ASSERTIONS",
-    "__STDC_LIMIT_MACROS",
     "GL_ETC1_RGB8_OES=0",
-    "__STDC_CONSTANT_MACROS",
-    "USING_GLES2",
     "MOBILE_DEVICE",
-    "PNG_ARM_NEON_OPT=0"
+    "PNG_ARM_NEON_OPT=0",
+    "SPIRV_CROSS_EXCEPTIONS_TO_ASSERTIONS",
+    "USING_GLES2",
+    "__STDC_CONSTANT_MACROS",
+    "__STDC_LIMIT_MACROS"
 ], headers: [
     "libretro_ppsspp/ext/glslang",
     "libretro_ppsspp/ext/glew",
@@ -1444,10 +1575,10 @@ let nativeUdis86 = nativeTarget("PVPPSSPPudis86", sources: [
     "libretro_ppsspp/ext/udis86/udis86.c"
 ], defines: [
     "GL_ETC1_RGB8_OES=0",
-    "__STDC_CONSTANT_MACROS",
-    "USING_GLES2",
     "MOBILE_DEVICE",
-    "PNG_ARM_NEON_OPT=0"
+    "PNG_ARM_NEON_OPT=0",
+    "USING_GLES2",
+    "__STDC_CONSTANT_MACROS"
 ], headers: [
     "libretro_ppsspp/ext/glslang",
     "libretro_ppsspp/ext/glew",
@@ -1457,13 +1588,13 @@ let nativeUdis86 = nativeTarget("PVPPSSPPudis86", sources: [
 let nativeUnixbasedhardwaredetection = nativeTarget("PVPPSSPPunixbasedhardwaredetection", sources: [
     "libretro_ppsspp/ext/cpu_features/src/hwcaps.c"
 ], defines: [
-    "STACK_LINE_READER_BUFFER_SIZE=1024",
-    "HAVE_DLFCN_H",
     "GL_ETC1_RGB8_OES=0",
-    "__STDC_CONSTANT_MACROS",
-    "USING_GLES2",
+    "HAVE_DLFCN_H",
     "MOBILE_DEVICE",
-    "PNG_ARM_NEON_OPT=0"
+    "PNG_ARM_NEON_OPT=0",
+    "STACK_LINE_READER_BUFFER_SIZE=1024",
+    "USING_GLES2",
+    "__STDC_CONSTANT_MACROS"
 ], headers: [
     "libretro_ppsspp/ext/glslang",
     "libretro_ppsspp/ext/glew",
@@ -1477,12 +1608,12 @@ let nativeUtils = nativeTarget("PVPPSSPPutils", sources: [
     "libretro_ppsspp/ext/cpu_features/src/stack_line_reader.c",
     "libretro_ppsspp/ext/cpu_features/src/string_view.c"
 ], defines: [
-    "STACK_LINE_READER_BUFFER_SIZE=1024",
     "GL_ETC1_RGB8_OES=0",
-    "__STDC_CONSTANT_MACROS",
-    "USING_GLES2",
     "MOBILE_DEVICE",
-    "PNG_ARM_NEON_OPT=0"
+    "PNG_ARM_NEON_OPT=0",
+    "STACK_LINE_READER_BUFFER_SIZE=1024",
+    "USING_GLES2",
+    "__STDC_CONSTANT_MACROS"
 ], headers: [
     "libretro_ppsspp/ext/glslang",
     "libretro_ppsspp/ext/glew",
@@ -1495,85 +1626,408 @@ let nativeVma = nativeTarget("PVPPSSPPvma", sources: [
     "libretro_ppsspp/ext/vma/vk_mem_alloc.cpp"
 ], defines: [
     "GL_ETC1_RGB8_OES=0",
-    "__STDC_CONSTANT_MACROS",
-    "USING_GLES2",
+    "MINIUPNPC_SET_SOCKET_TIMEOUT",
+    "MINIUPNP_STATICLIB",
     "MOBILE_DEVICE",
     "PNG_ARM_NEON_OPT=0",
     "SHARED_ZLIB",
-    "MINIUPNPC_SET_SOCKET_TIMEOUT",
+    "USING_GLES2",
+    "WITH_UPNP",
     "_BSD_SOURCE",
+    "_DARWIN_C_SOURCE",
     "_DEFAULT_SOURCE",
     "_POSIX_C_SOURCE=200112L",
-    "_DARWIN_C_SOURCE",
-    "WITH_UPNP",
-    "MINIUPNP_STATICLIB"
+    "__STDC_CONSTANT_MACROS"
 ], headers: [
     "libretro_ppsspp/ext/glslang",
     "libretro_ppsspp/ext/glew",
     "libretro_ppsspp",
-    "libretro_ppsspp/ext/openxr",
+    "libretro_ppsspp/ext/OpenXR-SDK/include",
+    "libretro_ppsspp/ext",
     "libretro_ppsspp/Common",
     "libretro_ppsspp/ext/libzip",
+    "libretro_ppsspp/ext/lzma-sdk",
     "libretro_ppsspp/ext/libpng17",
     "libretro_ppsspp/ext/zstd/lib",
-    "cmake"
+    "libretro_ppsspp/ext/libchdr/include",
+    "cmake",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/src",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/include"
 ])
 
 let nativeXbrz = nativeTarget("PVPPSSPPxbrz", sources: [
     "libretro_ppsspp/ext/xbrz/xbrz.cpp"
 ], defines: [
     "GL_ETC1_RGB8_OES=0",
-    "__STDC_CONSTANT_MACROS",
-    "USING_GLES2",
+    "MINIUPNPC_SET_SOCKET_TIMEOUT",
+    "MINIUPNP_STATICLIB",
     "MOBILE_DEVICE",
     "PNG_ARM_NEON_OPT=0",
     "SHARED_ZLIB",
-    "MINIUPNPC_SET_SOCKET_TIMEOUT",
+    "USING_GLES2",
+    "WITH_UPNP",
     "_BSD_SOURCE",
+    "_DARWIN_C_SOURCE",
     "_DEFAULT_SOURCE",
     "_POSIX_C_SOURCE=200112L",
-    "_DARWIN_C_SOURCE",
-    "WITH_UPNP",
-    "MINIUPNP_STATICLIB"
+    "__STDC_CONSTANT_MACROS"
 ], headers: [
     "libretro_ppsspp/ext/glslang",
     "libretro_ppsspp/ext/glew",
     "libretro_ppsspp",
-    "libretro_ppsspp/ext/openxr",
+    "libretro_ppsspp/ext/OpenXR-SDK/include",
+    "libretro_ppsspp/ext",
     "libretro_ppsspp/Common",
     "libretro_ppsspp/ext/libzip",
+    "libretro_ppsspp/ext/lzma-sdk",
     "libretro_ppsspp/ext/libpng17",
     "libretro_ppsspp/ext/xbrz",
     "libretro_ppsspp/ext/zstd/lib",
-    "cmake"
+    "libretro_ppsspp/ext/libchdr/include",
+    "cmake",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/src",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/include"
 ])
 
 let nativeXxhash = nativeTarget("PVPPSSPPxxhash", sources: [
     "libretro_ppsspp/ext/xxhash.c"
 ], defines: [
     "GL_ETC1_RGB8_OES=0",
-    "__STDC_CONSTANT_MACROS",
-    "USING_GLES2",
+    "MINIUPNPC_SET_SOCKET_TIMEOUT",
+    "MINIUPNP_STATICLIB",
     "MOBILE_DEVICE",
     "PNG_ARM_NEON_OPT=0",
     "SHARED_ZLIB",
-    "MINIUPNPC_SET_SOCKET_TIMEOUT",
+    "USING_GLES2",
+    "WITH_UPNP",
     "_BSD_SOURCE",
+    "_DARWIN_C_SOURCE",
     "_DEFAULT_SOURCE",
     "_POSIX_C_SOURCE=200112L",
-    "_DARWIN_C_SOURCE",
-    "WITH_UPNP",
-    "MINIUPNP_STATICLIB"
+    "__STDC_CONSTANT_MACROS"
 ], headers: [
     "libretro_ppsspp/ext/glslang",
     "libretro_ppsspp/ext/glew",
     "libretro_ppsspp",
-    "libretro_ppsspp/ext/openxr",
+    "libretro_ppsspp/ext/OpenXR-SDK/include",
+    "libretro_ppsspp/ext",
     "libretro_ppsspp/Common",
     "libretro_ppsspp/ext/libzip",
+    "libretro_ppsspp/ext/lzma-sdk",
+    "libretro_ppsspp/ext/libpng17",
+    "libretro_ppsspp/ext/xxhash",
+    "libretro_ppsspp/ext/zstd/lib",
+    "libretro_ppsspp/ext/libchdr/include",
+    "cmake",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/src",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/include"
+])
+
+let native7zip = nativeTarget("PVPPSSPP7zip", sources: [
+    "libretro_ppsspp/ext/lzma-sdk/7zArcIn.c",
+    "libretro_ppsspp/ext/lzma-sdk/7zBuf.c",
+    "libretro_ppsspp/ext/lzma-sdk/7zCrc.c",
+    "libretro_ppsspp/ext/lzma-sdk/7zCrcOpt.c",
+    "libretro_ppsspp/ext/lzma-sdk/7zDec.c",
+    "libretro_ppsspp/ext/lzma-sdk/7zFile.c",
+    "libretro_ppsspp/ext/lzma-sdk/7zStream.c",
+    "libretro_ppsspp/ext/lzma-sdk/Bcj2.c",
+    "libretro_ppsspp/ext/lzma-sdk/Bra.c",
+    "libretro_ppsspp/ext/lzma-sdk/Bra86.c",
+    "libretro_ppsspp/ext/lzma-sdk/Delta.c",
+    "libretro_ppsspp/ext/lzma-sdk/Lzma2Dec.c",
+    "libretro_ppsspp/ext/lzma-sdk/LzmaDec.c"
+], defines: [
+    "GL_ETC1_RGB8_OES=0",
+    "MINIUPNPC_SET_SOCKET_TIMEOUT",
+    "MINIUPNP_STATICLIB",
+    "MOBILE_DEVICE",
+    "PNG_ARM_NEON_OPT=0",
+    "SHARED_ZLIB",
+    "USING_GLES2",
+    "WITH_UPNP",
+    "_BSD_SOURCE",
+    "_DARWIN_C_SOURCE",
+    "_DEFAULT_SOURCE",
+    "_POSIX_C_SOURCE=200112L",
+    "__STDC_CONSTANT_MACROS"
+], headers: [
+    "libretro_ppsspp/ext/glslang",
+    "libretro_ppsspp/ext/glew",
+    "libretro_ppsspp",
+    "libretro_ppsspp/ext/OpenXR-SDK/include",
+    "libretro_ppsspp/ext",
+    "libretro_ppsspp/Common",
+    "libretro_ppsspp/ext/libzip",
+    "libretro_ppsspp/ext/lzma-sdk",
     "libretro_ppsspp/ext/libpng17",
     "libretro_ppsspp/ext/zstd/lib",
-    "cmake"
+    "libretro_ppsspp/ext/libchdr/include",
+    "cmake",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/src",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/include"
+])
+
+let nativeAt3standalone = nativeTarget("PVPPSSPPat3standalone", sources: [
+    "libretro_ppsspp/ext/at3_standalone/atrac.cpp",
+    "libretro_ppsspp/ext/at3_standalone/atrac3.cpp",
+    "libretro_ppsspp/ext/at3_standalone/atrac3plus.cpp",
+    "libretro_ppsspp/ext/at3_standalone/atrac3plusdec.cpp",
+    "libretro_ppsspp/ext/at3_standalone/atrac3plusdsp.cpp",
+    "libretro_ppsspp/ext/at3_standalone/get_bits.cpp",
+    "libretro_ppsspp/ext/at3_standalone/compat.cpp",
+    "libretro_ppsspp/ext/at3_standalone/fft.cpp",
+    "libretro_ppsspp/ext/at3_standalone/mem.cpp"
+], defines: [
+    "GL_ETC1_RGB8_OES=0",
+    "MOBILE_DEVICE",
+    "PNG_ARM_NEON_OPT=0",
+    "USING_GLES2",
+    "__STDC_CONSTANT_MACROS"
+], headers: [
+    "libretro_ppsspp/ext/glslang",
+    "libretro_ppsspp/ext/glew",
+    "libretro_ppsspp"
+])
+
+let nativeChdr = nativeTarget("PVPPSSPPchdr", sources: [
+    "libretro_ppsspp/ext/libchdr/deps/lzma-24.05/src/Alloc.c",
+    "libretro_ppsspp/ext/libchdr/deps/lzma-24.05/src/Bra.c",
+    "libretro_ppsspp/ext/libchdr/deps/lzma-24.05/src/Bra86.c",
+    "libretro_ppsspp/ext/libchdr/deps/lzma-24.05/src/BraIA64.c",
+    "libretro_ppsspp/ext/libchdr/deps/lzma-24.05/src/CpuArch.c",
+    "libretro_ppsspp/ext/libchdr/deps/lzma-24.05/src/Delta.c",
+    "libretro_ppsspp/ext/libchdr/deps/lzma-24.05/src/LzFind.c",
+    "libretro_ppsspp/ext/libchdr/deps/lzma-24.05/src/LzmaDec.c",
+    "libretro_ppsspp/ext/libchdr/deps/lzma-24.05/src/LzmaEnc.c",
+    "libretro_ppsspp/ext/libchdr/deps/lzma-24.05/src/Lzma86Dec.c",
+    "libretro_ppsspp/ext/libchdr/deps/lzma-24.05/src/Sort.c",
+    "libretro_ppsspp/ext/libchdr/src/libchdr_bitstream.c",
+    "libretro_ppsspp/ext/libchdr/src/libchdr_cdrom.c",
+    "libretro_ppsspp/ext/libchdr/src/libchdr_chd.c",
+    "libretro_ppsspp/ext/libchdr/src/libchdr_flac.c",
+    "libretro_ppsspp/ext/libchdr/src/libchdr_huffman.c"
+], defines: [
+    "GL_ETC1_RGB8_OES=0",
+    "MOBILE_DEVICE",
+    "PNG_ARM_NEON_OPT=0",
+    "USING_GLES2",
+    "Z7_ST",
+    "__STDC_CONSTANT_MACROS",
+    "__SWITCH__"
+], headers: [
+    "libretro_ppsspp/ext/glslang",
+    "libretro_ppsspp/ext/glew",
+    "libretro_ppsspp",
+    "libretro_ppsspp/ext/libchdr-build/../libchdr/deps/lzma-24.05/include",
+    "libretro_ppsspp/ext/libchdr-build/../libchdr/include",
+    "libretro_ppsspp/ext/libchdr-build/../zlib",
+    "libretro_ppsspp/ext/libchdr-build/../zstd/lib"
+])
+
+let nativeCpufeatures = nativeTarget("PVPPSSPPcpufeatures", sources: [
+    "libretro_ppsspp/ext/cpu_features/src/impl_aarch64_linux_or_android.c",
+    "libretro_ppsspp/ext/cpu_features/src/impl_aarch64_macos_or_iphone.c",
+    "libretro_ppsspp/ext/cpu_features/src/impl_aarch64_windows.c",
+    "libretro_ppsspp/ext/cpu_features/src/impl_arm_linux_or_android.c",
+    "libretro_ppsspp/ext/cpu_features/src/impl_loongarch_linux.c",
+    "libretro_ppsspp/ext/cpu_features/src/impl_mips_linux_or_android.c",
+    "libretro_ppsspp/ext/cpu_features/src/impl_ppc_linux.c",
+    "libretro_ppsspp/ext/cpu_features/src/impl_riscv_linux.c",
+    "libretro_ppsspp/ext/cpu_features/src/impl_s390x_linux.c",
+    "libretro_ppsspp/ext/cpu_features/src/impl_x86_freebsd.c",
+    "libretro_ppsspp/ext/cpu_features/src/impl_x86_linux_or_android.c",
+    "libretro_ppsspp/ext/cpu_features/src/impl_x86_macos.c",
+    "libretro_ppsspp/ext/cpu_features/src/impl_x86_windows.c"
+], defines: [
+    "GL_ETC1_RGB8_OES=0",
+    "HAVE_SYSCTLBYNAME",
+    "MOBILE_DEVICE",
+    "PNG_ARM_NEON_OPT=0",
+    "STACK_LINE_READER_BUFFER_SIZE=1024",
+    "USING_GLES2",
+    "__STDC_CONSTANT_MACROS"
+], headers: [
+    "libretro_ppsspp/ext/glslang",
+    "libretro_ppsspp/ext/glew",
+    "libretro_ppsspp",
+    "libretro_ppsspp/ext/cmake/cpu_features/../../cpu_features/include",
+    "libretro_ppsspp/ext/cmake/cpu_features/../../cpu_features/include/internal"
+])
+
+let nativeFreetype = nativeTarget("PVPPSSPPfreetype", sources: [
+    "libretro_ppsspp/ext/freetype/src/autofit/autofit.c",
+    "libretro_ppsspp/ext/freetype/src/base/ftbase.c",
+    "libretro_ppsspp/ext/freetype/src/base/ftbbox.c",
+    "libretro_ppsspp/ext/freetype/src/base/ftbdf.c",
+    "libretro_ppsspp/ext/freetype/src/base/ftbitmap.c",
+    "libretro_ppsspp/ext/freetype/src/base/ftcid.c",
+    "libretro_ppsspp/ext/freetype/src/base/ftfstype.c",
+    "libretro_ppsspp/ext/freetype/src/base/ftgasp.c",
+    "libretro_ppsspp/ext/freetype/src/base/ftglyph.c",
+    "libretro_ppsspp/ext/freetype/src/base/ftgxval.c",
+    "libretro_ppsspp/ext/freetype/src/base/ftinit.c",
+    "libretro_ppsspp/ext/freetype/src/base/ftmm.c",
+    "libretro_ppsspp/ext/freetype/src/base/ftotval.c",
+    "libretro_ppsspp/ext/freetype/src/base/ftpatent.c",
+    "libretro_ppsspp/ext/freetype/src/base/ftpfr.c",
+    "libretro_ppsspp/ext/freetype/src/base/ftstroke.c",
+    "libretro_ppsspp/ext/freetype/src/base/ftsynth.c",
+    "libretro_ppsspp/ext/freetype/src/base/fttype1.c",
+    "libretro_ppsspp/ext/freetype/src/base/ftwinfnt.c",
+    "libretro_ppsspp/ext/freetype/src/bdf/bdf.c",
+    "libretro_ppsspp/ext/freetype/src/bzip2/ftbzip2.c",
+    "libretro_ppsspp/ext/freetype/src/cache/ftcache.c",
+    "libretro_ppsspp/ext/freetype/src/cff/cff.c",
+    "libretro_ppsspp/ext/freetype/src/cid/type1cid.c",
+    "libretro_ppsspp/ext/freetype/src/gzip/ftgzip.c",
+    "libretro_ppsspp/ext/freetype/src/lzw/ftlzw.c",
+    "libretro_ppsspp/ext/freetype/src/pcf/pcf.c",
+    "libretro_ppsspp/ext/freetype/src/pfr/pfr.c",
+    "libretro_ppsspp/ext/freetype/src/psaux/psaux.c",
+    "libretro_ppsspp/ext/freetype/src/pshinter/pshinter.c",
+    "libretro_ppsspp/ext/freetype/src/psnames/psnames.c",
+    "libretro_ppsspp/ext/freetype/src/raster/raster.c",
+    "libretro_ppsspp/ext/freetype/src/sdf/sdf.c",
+    "libretro_ppsspp/ext/freetype/src/sfnt/sfnt.c",
+    "libretro_ppsspp/ext/freetype/src/smooth/smooth.c",
+    "libretro_ppsspp/ext/freetype/src/svg/svg.c",
+    "libretro_ppsspp/ext/freetype/src/truetype/truetype.c",
+    "libretro_ppsspp/ext/freetype/src/type1/type1.c",
+    "libretro_ppsspp/ext/freetype/src/type42/type42.c",
+    "libretro_ppsspp/ext/freetype/src/winfonts/winfnt.c",
+    "libretro_ppsspp/ext/freetype/builds/unix/ftsystem.c",
+    "libretro_ppsspp/ext/freetype/src/base/ftdebug.c"
+], defines: [
+    "HAVE_UNISTD_H=1",
+    "HAVE_FCNTL_H=1",
+    "FT2_BUILD_LIBRARY",
+    "GL_ETC1_RGB8_OES=0",
+    "MOBILE_DEVICE",
+    "PNG_ARM_NEON_OPT=0",
+    "USING_GLES2",
+    "__STDC_CONSTANT_MACROS"
+], headers: [
+    "libretro_ppsspp/ext/glslang",
+    "libretro_ppsspp/ext/glew",
+    "libretro_ppsspp",
+    "libretro_ppsspp/ext/freetype/include"
+])
+
+let nativeImgui = nativeTarget("PVPPSSPPimgui", sources: [
+    "libretro_ppsspp/ext/imgui/imgui.cpp",
+    "libretro_ppsspp/ext/imgui/imgui_demo.cpp",
+    "libretro_ppsspp/ext/imgui/imgui_draw.cpp",
+    "libretro_ppsspp/ext/imgui/imgui_extras.cpp",
+    "libretro_ppsspp/ext/imgui/imgui_tables.cpp",
+    "libretro_ppsspp/ext/imgui/imgui_widgets.cpp",
+    "libretro_ppsspp/ext/imgui/imgui_impl_thin3d.cpp",
+    "libretro_ppsspp/ext/imgui/imgui_impl_platform.cpp"
+], defines: [
+    "GL_ETC1_RGB8_OES=0",
+    "MOBILE_DEVICE",
+    "PNG_ARM_NEON_OPT=0",
+    "USING_GLES2",
+    "__STDC_CONSTANT_MACROS"
+], headers: [
+    "libretro_ppsspp/ext/glslang",
+    "libretro_ppsspp/ext/glew",
+    "libretro_ppsspp",
+    "libretro_ppsspp/ext/imgui/../.."
+])
+
+let nativeLua = nativeTarget("PVPPSSPPlua", sources: [
+    "libretro_ppsspp/ext/lua/lapi.c",
+    "libretro_ppsspp/ext/lua/lauxlib.c",
+    "libretro_ppsspp/ext/lua/lbaselib.c",
+    "libretro_ppsspp/ext/lua/lcode.c",
+    "libretro_ppsspp/ext/lua/lcorolib.c",
+    "libretro_ppsspp/ext/lua/lctype.c",
+    "libretro_ppsspp/ext/lua/ldblib.c",
+    "libretro_ppsspp/ext/lua/ldebug.c",
+    "libretro_ppsspp/ext/lua/ldo.c",
+    "libretro_ppsspp/ext/lua/ldump.c",
+    "libretro_ppsspp/ext/lua/lfunc.c",
+    "libretro_ppsspp/ext/lua/lgc.c",
+    "libretro_ppsspp/ext/lua/linit.c",
+    "libretro_ppsspp/ext/lua/liolib.c",
+    "libretro_ppsspp/ext/lua/llex.c",
+    "libretro_ppsspp/ext/lua/lmathlib.c",
+    "libretro_ppsspp/ext/lua/lmem.c",
+    "libretro_ppsspp/ext/lua/loadlib.c",
+    "libretro_ppsspp/ext/lua/lobject.c",
+    "libretro_ppsspp/ext/lua/lopcodes.c",
+    "libretro_ppsspp/ext/lua/loslib.c",
+    "libretro_ppsspp/ext/lua/lparser.c",
+    "libretro_ppsspp/ext/lua/lstate.c",
+    "libretro_ppsspp/ext/lua/lstring.c",
+    "libretro_ppsspp/ext/lua/lstrlib.c",
+    "libretro_ppsspp/ext/lua/ltable.c",
+    "libretro_ppsspp/ext/lua/ltablib.c",
+    "libretro_ppsspp/ext/lua/ltm.c",
+    "libretro_ppsspp/ext/lua/lundump.c",
+    "libretro_ppsspp/ext/lua/lutf8lib.c",
+    "libretro_ppsspp/ext/lua/lvm.c",
+    "libretro_ppsspp/ext/lua/lzio.c"
+], defines: [
+    "GL_ETC1_RGB8_OES=0",
+    "LUA_USE_IOS",
+    "MOBILE_DEVICE",
+    "PNG_ARM_NEON_OPT=0",
+    "USING_GLES2",
+    "__STDC_CONSTANT_MACROS"
+], headers: [
+    "libretro_ppsspp/ext/glslang",
+    "libretro_ppsspp/ext/glew",
+    "libretro_ppsspp",
+    "libretro_ppsspp/ext/lua-build/../lua"
+])
+
+let nativeMinimp3 = nativeTarget("PVPPSSPPminimp3", sources: [
+    "libretro_ppsspp/ext/minimp3/minimp3.cpp"
+], defines: [
+    "GL_ETC1_RGB8_OES=0",
+    "MOBILE_DEVICE",
+    "PNG_ARM_NEON_OPT=0",
+    "USING_GLES2",
+    "__STDC_CONSTANT_MACROS"
+], headers: [
+    "libretro_ppsspp/ext/glslang",
+    "libretro_ppsspp/ext/glew",
+    "libretro_ppsspp"
+])
+
+let nativePugixml = nativeTarget("PVPPSSPPpugixml", sources: [
+    "libretro_ppsspp/ext/pugixml/pugixml.cpp"
+], defines: [
+    "GL_ETC1_RGB8_OES=0",
+    "MINIUPNPC_SET_SOCKET_TIMEOUT",
+    "MINIUPNP_STATICLIB",
+    "MOBILE_DEVICE",
+    "PNG_ARM_NEON_OPT=0",
+    "SHARED_ZLIB",
+    "USING_GLES2",
+    "WITH_UPNP",
+    "_BSD_SOURCE",
+    "_DARWIN_C_SOURCE",
+    "_DEFAULT_SOURCE",
+    "_POSIX_C_SOURCE=200112L",
+    "__STDC_CONSTANT_MACROS"
+], headers: [
+    "libretro_ppsspp/ext/glslang",
+    "libretro_ppsspp/ext/glew",
+    "libretro_ppsspp",
+    "libretro_ppsspp/ext/OpenXR-SDK/include",
+    "libretro_ppsspp/ext",
+    "libretro_ppsspp/Common",
+    "libretro_ppsspp/ext/libzip",
+    "libretro_ppsspp/ext/lzma-sdk",
+    "libretro_ppsspp/ext/libpng17",
+    "libretro_ppsspp/ext/zstd/lib",
+    "libretro_ppsspp/ext/libchdr/include",
+    "cmake",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/src",
+    "libretro_ppsspp/ext/miniupnp/miniupnpc/include"
 ])
 
 let nativeGlslangOverrides = nativeTarget("PVPPSSPPGlslangOverrides", sources: [
@@ -1688,6 +2142,15 @@ let nativeTargets: [Target] = [
     nativeVma,
     nativeXbrz,
     nativeXxhash,
+    native7zip,
+    nativeAt3standalone,
+    nativeChdr,
+    nativeCpufeatures,
+    nativeFreetype,
+    nativeImgui,
+    nativeLua,
+    nativeMinimp3,
+    nativePugixml,
     nativeGlslangOverrides
 ]
 let nativeDependencies: [Target.Dependency] = [
@@ -1724,6 +2187,15 @@ let nativeDependencies: [Target.Dependency] = [
     "PVPPSSPPvma",
     "PVPPSSPPxbrz",
     "PVPPSSPPxxhash",
+    "PVPPSSPP7zip",
+    "PVPPSSPPat3standalone",
+    "PVPPSSPPchdr",
+    "PVPPSSPPcpufeatures",
+    "PVPPSSPPfreetype",
+    "PVPPSSPPimgui",
+    "PVPPSSPPlua",
+    "PVPPSSPPminimp3",
+    "PVPPSSPPpugixml",
     "PVPPSSPPGlslangOverrides"
 ]
 let modules = [
@@ -1768,6 +2240,7 @@ let frameworks = [
     "AudioToolbox",
     "MetalKit",
     "CoreGraphics",
+    "CoreText",
     "SystemConfiguration",
     "Foundation",
     "Metal",

@@ -161,7 +161,6 @@
 }
 
 - (void)dealloc {
-	g_threadManager.Teardown();
 }
 
 #pragma mark - PVEmulatorCore
@@ -205,26 +204,11 @@
 	g_Config.internalDataDirectory = Path([saveDirectory UTF8String]);
 	g_Config.memStickDirectory = g_Config.internalDataDirectory;
 	g_Config.defaultCurrentDirectory = g_Config.internalDataDirectory;
-	std::string error_string;
     NSLog(@"PSP Init");
     NativeInit(argc, argv, documentsPath.UTF8String, resourcePath.UTF8String, NULL);
     [self setOptionValues];
-    while (!_isInitialized && !PSP_InitUpdate(&error_string))
-        sleep_ms(10);
-	if (!PSP_IsInited()){
-        NSLog(@"PSP Init Error %s", error_string.c_str());
-        std::string error_string;
-        PSP_Shutdown();
-    }
-    Memory::MemoryMap_Setup(0);
-    while (!_isInitialized && !PSP_InitStart(PSP_CoreParameter(), &error_string)) {
-        sleep_ms(500);
-        PSP_Shutdown();
-        Memory::MemoryMap_Shutdown(0);
-        Memory::MemoryMap_Setup(0);
-        sleep_ms(500);
-        NSLog(@"%s", error_string.c_str());
-    }
+    // NativeInit passes the ROM path to EmuScreen, which drives asynchronous boot from NativeFrame.
+
 }
 
 /* Config */
@@ -232,16 +216,15 @@
 /// Integer Scale have to be applied with its own display flags. It reads them
 /// every frame, so this also takes effect mid-game.
 - (void)applyDisplayScalingSetting {
-	g_Config.bDisplayStretch = self.stretchOption || PVSettingsWrapper.useStretchScale;
-	g_Config.bDisplayIntegerScale = PVSettingsWrapper.useIntegerScale;
+	g_Config.displayLayoutLandscape.bDisplayStretch = g_Config.displayLayoutPortrait.bDisplayStretch = self.stretchOption || PVSettingsWrapper.useStretchScale;
+	g_Config.displayLayoutLandscape.bDisplayIntegerScale = g_Config.displayLayoutPortrait.bDisplayIntegerScale = PVSettingsWrapper.useIntegerScale;
 }
 
 - (void)setVolume {
 //    [self parseOptions];
-    g_Config.iGlobalVolume = self.volume;
+    g_Config.iGameVolume = self.volume * 10;
     g_Config.bEnableSound = self.volume != 0;
     PSP_CoreParameter().enableSound = self.volume != 0;
-    ConfigSetting("GlobalVolume", &g_Config.iGlobalVolume, VOLUME_FULL, CfgFlag::PER_GAME);
 }
 - (void)setOptionValues {
     NSLog(@"Set Option Values");
@@ -261,10 +244,8 @@
 	g_Config.bHardwareTransform = self.hardwareTransform;
 	// Note: Buffered rendering is always enabled and not configurable in PPSSPP
 	g_Config.bSoftwareSkinning = self.softwareSkinning;
-	g_Config.bVertexCache = self.vertexCache;
 	g_Config.bTextureBackoffCache = self.lazyTextureCaching;
 	g_Config.bSeparateSASThread = self.separateSASThread;
-	g_Config.bPreloadFunctions = self.preloadFunctions;
 	g_Config.bCacheFullIsoInRam = self.cacheFullIsoInRam;
 
 	// User profile — set the PSP system nickname from Provenance settings
@@ -283,12 +264,11 @@
 	// Internal Options
 	g_Config.bEnableCheats = true;
 	g_Config.bEnableNetworkChat = false;
-	g_Config.bDiscordPresence = false;
 	g_Config.bHideSlowWarnings = true;
 	g_Config.bShowTouchControls = false;
 	g_Config.bIgnoreBadMemAccess = true;
 	g_Config.iScreenRotation = ROTATION_LOCKED_HORIZONTAL;
-	g_Config.iInternalScreenRotation = ROTATION_LOCKED_HORIZONTAL;
+	g_Config.displayLayoutLandscape.iInternalScreenRotation = g_Config.displayLayoutPortrait.iInternalScreenRotation = ROTATION_LOCKED_HORIZONTAL;
 	g_Config.bPauseOnLostFocus = true;
     g_Config.bEnableSound = true;
 
@@ -346,7 +326,6 @@
     self.isViewReady = false;
     self.isGFXReady = false;
     _isInitialized = false;
-	g_threadManager.Init(cpu_info.num_cores, cpu_info.logical_cpu_count);
 	[self startGame];
 	[super startEmulation];
 }
@@ -355,7 +334,8 @@
     NSLog(@"We are right now Paused: %d %d -> %d\n", isPaused, self.isEmulationPaused, flag);
     if (flag == isPaused) return;
     if (flag != isPaused || flag != self.isEmulationPaused) {
-        Core_EnableStepping(flag, "ui.lost_focus", 0);
+        if (flag) Core_Break(BreakReason::UIPause);
+        else if (Core_BreakReason() == BreakReason::UIPause) Core_Resume();
 	}
     isPaused=flag;
     [super setPauseEmulation:flag];
@@ -367,17 +347,11 @@
     self.shouldStop = true;
 	[self stopGame:true];
 	[[NSNotificationCenter defaultCenter] removeObserver:self];
-    //NativeShutdown();
-    LogManager::Shutdown();
-    net::Shutdown();
-    Memory::MemoryMap_Shutdown(0);
-    g_threadManager.Teardown();
     [super stopEmulation];
 }
 
 - (void)startGame {
     NSLog(@"Start Game");
-	g_threadManager.Init(cpu_info.num_cores, cpu_info.logical_cpu_count);
 	self.skipEmulationLoop = true;
 	[self setupView];
 }
@@ -420,11 +394,11 @@
 /* PPSSPP system messages (Required Handling) */
 std::string System_GetProperty(SystemProperty prop);
 std::vector<std::string> System_GetPropertyStringVec(SystemProperty prop);
-int System_GetPropertyInt(SystemProperty prop);
+int64_t System_GetPropertyInt(SystemProperty prop);
 float System_GetPropertyFloat(SystemProperty prop);
 bool System_GetPropertyBool(SystemProperty prop);
 void System_SendMessage(const char *command, const char *parameter);
-void System_Toast(const char *text);
+void System_Toast(std::string_view text);
 void System_AskForPermission(SystemPermission permission);
 PermissionStatus System_GetPermissionStatus(SystemPermission permission);
 //FOUNDATION_EXTERN void AudioServicesPlaySystemSoundWithVibration(unsigned long, objc_object*, NSDictionary*);
@@ -494,7 +468,7 @@ std::vector<std::string> System_GetPropertyStringVec(SystemProperty prop) {
 	}
 }
 
-int System_GetPropertyInt(SystemProperty prop) {
+int64_t System_GetPropertyInt(SystemProperty prop) {
 	switch (prop) {
 		case SYSPROP_AUDIO_SAMPLE_RATE:
 			return 44100;
@@ -560,9 +534,9 @@ void System_SendMessage(const char *command, const char *parameter) {
 	NSLog(@"Command %s Received\n",command);
 }
 
-void System_Toast(const char *text) {
-    if (text && *text) {
-        NSString *message = [NSString stringWithUTF8String:text];
+void System_Toast(std::string_view text) {
+    if (!text.empty()) {
+        NSString *message = [[NSString alloc] initWithBytes:text.data() length:text.size() encoding:NSUTF8StringEncoding];
         if (!message) {
             // Text was not valid UTF-8; avoid posting a toast with a nil message.
             return;
@@ -655,11 +629,17 @@ void System_Notify(SystemNotification notification) {
                 break;
         }
 }
-bool System_MakeRequest(SystemRequestType type, int requestId, const std::string &param1, const std::string &param2, int param3) {
+bool System_MakeRequest(SystemRequestType type, int requestId, const std::string &param1, const std::string &param2, int64_t param3, int64_t param4) {
     return false;
 }
 void System_ShowFileInFolder(const char *path) {}
-void System_LaunchUrl(LaunchUrlType urlType, char const* url) {}
+void System_LaunchUrl(LaunchUrlType urlType, std::string_view url) {}
+
+// Core Audio pulls stereo frames directly from NativeMix.
+AudioBackend *System_CreateAudioBackend() { return nullptr; }
+
+// The frontend handles game deep links. SYSPROP_HAS_DEEP_LINKS is false here.
+void copyDeepLinkForPath(std::string_view) {}
 
 std::vector<std::string> System_GetCameraDeviceList() {
     std::vector<std::string> deviceList;

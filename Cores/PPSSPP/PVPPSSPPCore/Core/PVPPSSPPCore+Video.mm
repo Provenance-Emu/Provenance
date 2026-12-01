@@ -185,7 +185,7 @@ static bool threadStopped = false;
 
 - (void)executeFrame {
 	if (_isInitialized && threadEnabled && !isPaused) {
-		graphicsContext->ThreadFrame();
+		graphicsContext->ThreadFrame(false);
 	}
 }
 
@@ -274,14 +274,15 @@ static bool threadStopped = false;
         else
             size.height = size.width * 272 / 480;
     }
+    float dpi;
     if (screen == [UIScreen mainScreen]) {
-            g_display.dpi = (IS_IPAD() ? 200.0f : 150.0f) * scale;
+            dpi = (IS_IPAD() ? 200.0f : 150.0f) * scale;
     } else {
             float diagonal = sqrt(size.height * size.height + size.width * size.width);
-            g_display.dpi = diagonal * scale * 0.1f;
+            dpi = diagonal * scale * 0.1f;
     }
-    g_display.dpi_scale_x = 240.0f / g_display.dpi;
-    g_display.dpi_scale_y = 240.0f / g_display.dpi;
+    g_display.dpi_scale_x = 240.0f / dpi;
+    g_display.dpi_scale_y = 240.0f / dpi;
     g_display.dpi_scale_real_x = g_display.dpi_scale_x;
     g_display.dpi_scale_real_y = g_display.dpi_scale_y;
     g_display.pixel_xres = size.width * scale;
@@ -899,10 +900,11 @@ static bool threadStopped = false;
             }
 		}
 		ILOG(@"runVM: Emulation thread shutting down\n");
+		PSP_Shutdown(true);
 		NativeShutdownGraphics();
+		NativeShutdown();
 		ILOG(@"runVM: Emulation thread stopping\n");
         if (self.gsPreference == 0 && graphicsContext) {
-            graphicsContext->StopThread();
             graphicsContext->ThreadEnd();
         }
 		threadStopped = true;
@@ -911,13 +913,12 @@ static bool threadStopped = false;
 
 - (void)stopVM:(bool)deinitViews  {
     ILOG(@"Stop VM");
-    PSP_Shutdown();
 	if (threadEnabled) {
 		threadEnabled = false;
         if (graphicsContext) {
             while (!threadStopped) {
                 if (self.gsPreference == 0 && graphicsContext) {
-                    graphicsContext->ThreadFrame();
+                    graphicsContext->ThreadFrame(false);
                 }
                 usleep(100 * 1000);
             }

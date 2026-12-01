@@ -33,11 +33,11 @@
 #include "Common/Profiler/Profiler.h"
 #include "Common/CPUDetect.h"
 #include "Common/Log.h"
-#include "Common/LogManager.h"
+#include "Common/Log/LogManager.h"
 #include "Common/TimeUtil.h"
 #include "Common/File/FileUtil.h"
 #include "Common/Serialize/Serializer.h"
-#include "Common/ConsoleListener.h"
+#include "Common/Log/ConsoleListener.h"
 #include "Common/Input/InputState.h"
 #include "Common/Input/KeyCodes.h"
 #include "Common/Thread/ThreadUtil.h"
@@ -62,7 +62,7 @@
 #include "Common/GraphicsContext.h"
 
 #include "GPU/GPUState.h"
-#include "GPU/GPUInterface.h"
+#include "GPU/GPUCommon.h"
 
 #include "Core/Config.h"
 #include "Core/ConfigValues.h"
@@ -110,17 +110,14 @@ public:
         renderManager_->ThreadStart(draw_);
     }
 
-    bool ThreadFrame() override {
-        return renderManager_->ThreadFrame();
+    bool ThreadFrame(bool waitIfEmpty) override {
+        return renderManager_->ThreadFrame(waitIfEmpty);
     }
 
     void ThreadEnd() override {
         renderManager_->ThreadEnd();
     }
 
-    void StopThread() override {
-        renderManager_->StopThread();
-    }
 
 private:
     Draw::DrawContext *draw_;

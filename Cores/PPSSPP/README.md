@@ -25,12 +25,11 @@ iOS Simulator and tvOS Simulator slices. Intel simulators are unsupported.
 Private header search priority keeps the app's newer FFmpeg frameworks from
 changing PPSSPP's legacy codec API/ABI.
 
-Rebuild the simulator slices and repack the device archives with
+Rebuild all four slices with
 `Scripts/cores/build_ppsspp_ffmpeg.sh` (Xcode required, `JOBS=4` by default).
 It uses the FFmpeg submodule's matching libavcodec 57 source and feature options,
 builds out of tree under `build/ppsspp-ffmpeg`, and leaves upstream source untouched.
-The original device archives under `cmake/ffmpeg` remain packaging inputs.
-No device archive is relabeled as a simulator library. `PV_PPSSPP_FFMPEG_BUILD`
+`PV_PPSSPP_FFMPEG_BUILD`
 can select another build directory. The sources and LGPL license are available
 under `libretro_ppsspp/ffmpeg`; no codecs with additional licensing options are enabled.
 

@@ -8,6 +8,7 @@ The shipping SwiftPM product is `PVPPSSPP-Dynamic`. Its engine lives at
 | --- | --- | --- |
 | Previous shipping pin 4c10f663ef | hrydgard/ppsspp 7519af8481, after v1.15.4 | 2847ecfd19 loads the shared MoltenVK framework. 4c10f663ef fixes stdint linkage with Clang modules. |
 | v1.16.6 | ba0ce34493 | Both patches carried. The stdint adjustment follows the new common Vulkan video header. ccb02b34ea adapts upstream achievement code to the frontend's rcheevos ABI and scopes the file callbacks to its client. 9125f2e1db leaves the active achievement session with the embedding frontend at boot. 3b77e44fc7 fixes nested Vulkan module imports, request ownership, and reviewed upstream engine regressions. 369e33d46b retains the standalone MoltenVK dylib fallback, enforces frontend achievement ownership on reinitialization, and fixes the ARM64 debugger and low-space compilation paths. |
+| v1.20.4 | fa50bb1976 | Preserves the shared MoltenVK loader, Apple module headers and frontend achievement ownership. Updates request and cache lifetimes for the new APIs. The upstream ISO hash implementation reads verified sectors. NativeFrame drives asynchronous game boot and the frontend continues to own Core Audio. |
 
 The older fork branches `Provenance/spm-2024` and `provenance/testflight-externs`
 each carry an earlier variant of one shipping change. The historical version strings

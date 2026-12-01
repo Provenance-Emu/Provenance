@@ -32,11 +32,11 @@
 #include "Common/Profiler/Profiler.h"
 #include "Common/CPUDetect.h"
 #include "Common/Log.h"
-#include "Common/LogManager.h"
+#include "Common/Log/LogManager.h"
 #include "Common/TimeUtil.h"
 #include "Common/File/FileUtil.h"
 #include "Common/Serialize/Serializer.h"
-#include "Common/ConsoleListener.h"
+#include "Common/Log/ConsoleListener.h"
 #include "Common/Input/InputState.h"
 #include "Common/Input/KeyCodes.h"
 #include "Common/Thread/ThreadUtil.h"
@@ -61,7 +61,7 @@
 #include "Common/GraphicsContext.h"
 
 #include "GPU/GPUState.h"
-#include "GPU/GPUInterface.h"
+#include "GPU/GPUCommon.h"
 
 #include "Core/Config.h"
 #include "Core/ConfigValues.h"
@@ -96,7 +96,7 @@ static bool processed;
 
 - (void) saveComplete:(void (^)(NSError *))block {
     while (!isComplete && processed) {
-        sleep_ms(WAIT_INTERVAL);
+        sleep_ms(WAIT_INTERVAL, "waiting for savestate");
     }
     if(!success) {
         NSDictionary *userInfo = @{
@@ -115,11 +115,10 @@ static bool processed;
 }
 
 - (BOOL)saveStateToFileAtPath:(NSString *)fileName {
-	SaveState::Save(Path([fileName fileSystemRepresentation]), 0, [] (SaveState::Status status, const std::string &message, void *userdata) mutable {
-        PVPPSSPPCoreBridge* core = (__bridge PVPPSSPPCoreBridge*)userdata;
+	SaveState::Save(Path([fileName fileSystemRepresentation]), 0, [] (SaveState::Status status, std::string_view message) mutable {
         success=status != SaveState::Status::FAILURE;
         isComplete=true;
-    }, (__bridge void *)self);
+    });
     processed=false;
     if (isPaused) {
         NSLog(@"Processing Save (Should only happen when paused)\n");
@@ -129,7 +128,7 @@ static bool processed;
         success=true;
     }
     while (!isComplete && processed) {
-        sleep_ms(WAIT_INTERVAL);
+        sleep_ms(WAIT_INTERVAL, "waiting for savestate");
     }
     return success;
 }
@@ -137,11 +136,10 @@ static bool processed;
 - (void)saveStateToFileAtPath:(NSString *)fileName completionHandler:(void (^)(NSError *))block {
     success=false;
     isComplete=false;
-    SaveState::Save(Path([fileName fileSystemRepresentation]), 0, [&block] (SaveState::Status status, const std::string &message, void *userdata) mutable {
-        PVPPSSPPCoreBridge* core = (__bridge PVPPSSPPCoreBridge*)userdata;
+    SaveState::Save(Path([fileName fileSystemRepresentation]), 0, [] (SaveState::Status status, std::string_view message) mutable {
         success=status != SaveState::Status::FAILURE;
         isComplete=true;
-    }, (__bridge void *)self);
+    });
     processed=false;
     if (isPaused) {
         NSLog(@"Processing Save (Should only happen when paused)\n");
@@ -159,7 +157,7 @@ static bool processed;
         autoLoadStatefileName = fileName;
         [NSThread detachNewThreadSelector:@selector(autoloadWaitThread) toTarget:self withObject:nil];
     } else {
-        SaveState::Load(Path([fileName fileSystemRepresentation]), 0, 0, (__bridge void*)self);
+        SaveState::Load(Path([fileName fileSystemRepresentation]), 0);
         success=true;
     }
     return true;
@@ -171,7 +169,7 @@ static bool processed;
         autoLoadStatefileName = fileName;
         [NSThread detachNewThreadSelector:@selector(autoloadWaitThread) toTarget:self withObject:nil];
     } else {
-        SaveState::Load(Path([fileName fileSystemRepresentation]), 0, 0, (__bridge void*)self);
+        SaveState::Load(Path([fileName fileSystemRepresentation]), 0);
         success=true;
     }
     
@@ -196,10 +194,10 @@ static bool processed;
     {
         //Wait here until we get the signal for full initialization
         while (!_isInitialized || GetUIState() != UISTATE_INGAME) {
-            sleep_ms(WAIT_INTERVAL);
+            sleep_ms(WAIT_INTERVAL, "waiting for savestate");
         }
         if(_isInitialized && GetUIState() == UISTATE_INGAME) {
-            SaveState::Load(Path([autoLoadStatefileName fileSystemRepresentation]), 0, 0, (__bridge void*)self);
+            SaveState::Load(Path([autoLoadStatefileName fileSystemRepresentation]), 0);
         }
     }
 }

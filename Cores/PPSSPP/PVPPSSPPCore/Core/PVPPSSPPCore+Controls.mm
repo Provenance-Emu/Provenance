@@ -246,7 +246,7 @@ extern bool _isInitialized;
 	if (_isInitialized) {
 		KeyInput key;
 		key.deviceId = DEVICE_ID_PAD_0;
-		key.flags = action == 1 ? KEY_DOWN : KEY_UP;
+		key.flags = action == 1 ? KeyInputFlags::DOWN : KeyInputFlags::UP;
 		key.keyCode = (InputKeyCode)button;
 		NativeKey(key);
 	}

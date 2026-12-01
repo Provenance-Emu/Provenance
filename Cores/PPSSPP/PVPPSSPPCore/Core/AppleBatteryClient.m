@@ -5,7 +5,7 @@
 //  Created by Serena on 24/01/2023.
 //
 
-#include "Battery.h"
+#include "ppsspp_config.h"
 #import <Foundation/Foundation.h>
 
 #if PPSSPP_PLATFORM(MAC)
