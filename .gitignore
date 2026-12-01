@@ -131,3 +131,6 @@ __pycache__
 
 # PVLookup databases fetched by Scripts/lookup/embed_lookup_databases.sh
 /LookupDatabases/
+
+# Auto Claude data directory
+.auto-claude/
