@@ -345,7 +345,8 @@ int main() {
         self.assertIn("PVPPSSPPCore/Core/iOSCoreAudio.mm", sources)
         self.assertNotIn("libretro_ppsspp/ios/iOSCoreAudio.mm", sources)
         self.assertEqual(len(targets["PVPPSSPP"]["sources"]), 8)
-        self.assertEqual(len(targets["PVPPSSPPBridge"]["sources"]), 12)
+        self.assertEqual(len(targets["PVPPSSPPBridge"]["sources"]), 13)
+        self.assertIn("libretro_ppsspp/Common/Render/Text/draw_text_cocoa.mm", targets["PVPPSSPPBridge"]["sources"])
         self.assertEqual(targets["PVPPSSPPBridge"]["resources"][0]["path"], "cmake/assets")
 
 

@@ -24,5 +24,6 @@ in the frontend reported v1.13.2 even after the engine had moved past v1.15.4.
    FFmpeg archives. Upstream now namespaces PPSSPP's incremental MD5 functions.
 3. Refresh the bundled upstream assets, preserving the app icons and shader
    overrides. Update the version reported in Core.plist and git-version.cpp.
-4. Build the engine and exercise the frontend before releasing binaries. Bump
-   the versioned artifact directory in Package.swift for every ABI or build-input change.
+4. Build the engine and exercise the frontend before releasing binaries. Set
+   the next engine tag version in `versionname.txt`. Once the tag publishes, pin
+   the public archive version and its verified SHA-256 in `Package.swift`.
