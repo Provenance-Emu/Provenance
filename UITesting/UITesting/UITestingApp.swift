@@ -512,8 +512,7 @@ struct UITestingApp: SwiftUI.App {
                 }
         }
         .onChange(of: scenePhase) { newPhase in
-            guard !showsFormat2Fixture, !showsCreatorFollowFixture else { return }
-            if newPhase == .active {
+            if newPhase == .active, !showsFormat2Fixture, !showsCreatorFollowFixture {
                 appState.startBootupSequence()
 
                 /// Swizzle sendEvent(UIEvent)

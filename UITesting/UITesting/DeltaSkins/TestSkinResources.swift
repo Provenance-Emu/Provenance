@@ -31,7 +31,7 @@ enum TestSkinResources {
         return try Data(contentsOf: source)
     }
 
-    private static func withFixtureCache(
+    static func withFixtureCache(
         _ data: Data,
         at url: URL,
         load: () async throws -> Void
