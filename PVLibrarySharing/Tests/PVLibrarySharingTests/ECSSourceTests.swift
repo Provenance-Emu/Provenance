@@ -314,6 +314,20 @@ final class ECSSourceTests: XCTestCase {
         XCTAssertEqual(tokens.token(for: server), "session-1")
     }
 
+    func testUnauthorizedReadWithoutPasswordPreservesStoredToken() async throws {
+        let fake = FakeContentServer()
+        let tokens = InMemoryECSTokenStore()
+        tokens.setToken("expired", for: server)
+        let ecs = ECSSource(server: server, username: "", password: nil, deviceName: "Provenance", tokens: tokens, transport: InProcessTransport { fake.handle($0) })
+        do {
+            try await ecs.checkBrowseAccess()
+            XCTFail("Expected the server to require a new credential")
+        } catch {
+            XCTAssertEqual(tokens.token(for: server), "expired")
+            XCTAssertEqual(fake.logins, 0)
+        }
+    }
+
     func testExpiredTokenSignsInAgainOnce() async throws {
         let fake = FakeContentServer()
         let ecs = source(fake)

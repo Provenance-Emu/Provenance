@@ -84,6 +84,12 @@ public actor ECSSource: LibrarySource {
         var nextCursor: String?
     }
 
+    /// Verify browse permission without enumerating libraries or following cursors.
+    public func checkBrowseAccess() async throws {
+        try await checkCapabilities()
+        let _: Page<EmulatorContentClient.Library> = try await readPage(path: "/api/v1/browse-libraries", query: [], limit: 1, cursor: nil)
+    }
+
     /// Libraries visible to the current token, for the app's library picker.
     public func libraries() async throws -> [EmulatorContentClient.Library] {
         try await checkCapabilities()

@@ -400,7 +400,14 @@ private struct AddContentServerView: View {
                 }
             }
             .disabled(probe != nil)
-            .overlay { if probe != nil { ProgressView() } }
+            .overlay {
+                if probe != nil {
+                    VStack {
+                        ProgressView()
+                        Button("Cancel", role: .cancel) { probe?.cancel(); dismiss() }
+                    }
+                }
+            }
         }
         .onDisappear { probe?.cancel() }
         .sheet(item: $pairing, onDismiss: { if paired { dismiss() } }) { target in
@@ -422,7 +429,7 @@ private struct AddContentServerView: View {
             }
         }
         #endif
-        .onChange(of: address) {
+        .onChange(of: url) {
             allowPairingHTTP = false
             pairingError = nil
             username = ""
@@ -467,7 +474,7 @@ private struct AddContentServerView: View {
             defer { probe = nil }
             let source = ECSSource(server: url, username: "", password: nil, deviceName: "Provenance", tokens: InMemoryECSTokenStore())
             do {
-                _ = try await source.libraries()
+                try await source.checkBrowseAccess()
                 guard !Task.isCancelled, self.url == url else { return }
                 onAdd(url, "", "", nil)
                 dismiss()
@@ -491,6 +498,7 @@ private struct AddContentServerView: View {
     }
 
     private func activate(_ item: String) {
+        if item == NearbyCursor.cancel { probe?.cancel(); dismiss(); return }
         guard probe == nil else { return }
         switch item {
         case NearbyCursor.useToken: useToken.toggle()
@@ -499,7 +507,6 @@ private struct AddContentServerView: View {
         #if os(iOS)
         case NearbyCursor.scanServerQR: showingInvitationScanner = true
         #endif
-        case NearbyCursor.cancel: dismiss()
         case NearbyCursor.add: if canAdd { add() }
         default: editingField = item
         }

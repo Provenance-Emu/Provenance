@@ -103,12 +103,15 @@ final class NearbyLibrariesModel {
     }
 
     func addContentServer(url: URL, username: String, password: String, accessToken: String? = nil) {
-        let server = ContentServer(url: url, username: username)
+        let replacingCredentials = accessToken != nil || !password.isEmpty || !username.isEmpty
+        let previous = contentServers.first { $0.url == url }
+        let server = ContentServer(url: url, username: replacingCredentials ? username : previous?.username ?? username)
         contentServers.removeAll { $0.url == url }
         contentServers.append(server)
-        pendingPasswords[url] = password.isEmpty ? nil : password
-        // A re-added server signs in again with the new password.
-        KeychainECSTokenStore().setToken(accessToken, for: url)
+        if replacingCredentials {
+            pendingPasswords[url] = password.isEmpty ? nil : password
+            KeychainECSTokenStore().setToken(accessToken, for: url)
+        }
         peerModels[contentServerPeer(server).id]?.cancel()
         peerModels[contentServerPeer(server).id] = nil
         saveContentServers()
