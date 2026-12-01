@@ -6,6 +6,8 @@
 //
 
 import SwiftUI
+import SkinKitCore
+import SkinKitUI
 import PVSwiftUI
 import PVThemes
 import PVUIBase
@@ -345,11 +347,39 @@ struct UITestingApp: SwiftUI.App {
     }
     private static var didHandleLaunchDeepLink = false
 
+    private var showsFormat2Fixture: Bool {
+        ProcessInfo.processInfo.arguments.contains("-gameCubeFormat2Fixture")
+    }
+
+    private static let gameCubeFormat2Skin = TestSkinResources.gameCubeFormat2URL.flatMap { url in
+        try? DeltaSkin(fileURL: url)
+    }
+
+    @ViewBuilder
+    private var launchContent: some View {
+        if showsFormat2Fixture {
+            if let skin = Self.gameCubeFormat2Skin {
+                #if os(tvOS)
+                let traits = DeltaSkinTraits(device: .tv, displayType: .standard, orientation: .landscape)
+                #else
+                let traits = UIDevice.current.userInterfaceIdiom == .pad
+                    ? DeltaSkinTraits(device: .ipad, displayType: .standard, orientation: .portrait)
+                    : DeltaSkinTraits(device: .iphone, displayType: .edgeToEdge, orientation: .portrait)
+                #endif
+                DeltaSkinFullscreenPagerView(skins: [skin], traits: traits)
+            } else {
+                ContentUnavailableView("GameCube fixture unavailable", systemImage: "gamecontroller")
+            }
+        } else {
+            ContentView()
+        }
+    }
+
     var body: some Scene {
         // Main window group for the UI
         WindowGroup(id: "main") {
-            ContentView()
-                .id(viewRefreshTrigger) // Force view refresh when this changes
+            launchContent
+                .id(showsFormat2Fixture ? nil : viewRefreshTrigger) // Force view refresh when this changes
                 #if !os(tvOS)
                 .handlesExternalEvents(preferring: ["main"], allowing: ["main"])
                 #endif
@@ -370,8 +400,8 @@ struct UITestingApp: SwiftUI.App {
 #endif
                 }
                 .onReceive(bootupRefreshTimer) { _ in
-                    // Only refresh during bootup process
-                    if appState.bootupStateManager.currentState != .completed {
+                    // Only refresh while the regular library is booting.
+                    if !showsFormat2Fixture, appState.bootupStateManager.currentState != .completed {
                         viewRefreshTrigger = UUID()
                     }
                 }
@@ -450,6 +480,7 @@ struct UITestingApp: SwiftUI.App {
                 }
         }
         .onChange(of: scenePhase) { newPhase in
+            guard !showsFormat2Fixture else { return }
             if newPhase == .active {
                 appState.startBootupSequence()
 
