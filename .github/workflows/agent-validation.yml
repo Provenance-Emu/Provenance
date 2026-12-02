@@ -155,7 +155,11 @@ jobs:
           import os
           import subprocess
 
+          # These packages build and test standalone. PVLibrary uses its Xcode scheme
+          # because its realm-core dependency has failed under standalone SwiftPM.
           modules = "PVLogging PVSettings PVHashing PVPlists PVFeatureFlags PVObjCUtils PVCheevos PVWebServerHost".split()
+          # PVUI and PVCoreBridge need UIKit. PVLibrary uses its simulator scheme,
+          # and PVCoreBridgeRetro's workspace signs the embedded dynamic dependencies.
           simulator_modules = {
               "pvui": "PVUI",
               "pvlibrary": "PVLibrary",
