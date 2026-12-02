@@ -144,97 +144,68 @@ jobs:
     steps:
       - name: Detect
         id: detect
+        shell: python
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number || github.event.inputs.pr_number }}
+          EVENT_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          set -uo pipefail
-          # Modules that build AND test standalone with `swift build` / `swift test`.
-          # A module only belongs here if it does not need the Xcode workspace.
-          #
-          # PVWebServerHost qualifies and is listed: it builds and tests standalone, and
-          # its tests drive a real listener on a random high port.
-          #
-          # PVLibrary is deliberately NOT listed: it cannot `swift build` standalone —
-          # its realm-core dependency fails to compile under the Xcode 26 toolchain
-          # ("'is_pod' cannot be specialized" in s2/util/math/vector3-inl.h). Adding it
-          # would fail every PR that touches it. pvlibrary-test runs it under Xcode instead.
-          ALL="PVLogging PVSettings PVHashing PVPlists PVFeatureFlags PVObjCUtils PVCheevos PVWebServerHost"
+          import json
+          import os
+          import subprocess
 
-          json_all() {
-            local out="" m
-            for m in $ALL; do out="${out}\"${m}\","; done
-            echo "[${out%,}]"
+          # These packages build and test standalone. PVLibrary uses its Xcode scheme
+          # because its realm-core dependency has failed under standalone SwiftPM.
+          modules = "PVLogging PVSettings PVHashing PVPlists PVFeatureFlags PVObjCUtils PVCheevos PVWebServerHost".split()
+          # PVUI and PVCoreBridge need UIKit. PVLibrary uses its simulator scheme,
+          # and PVCoreBridgeRetro's workspace signs the embedded dynamic dependencies.
+          simulator_modules = {
+              "pvui": "PVUI",
+              "pvlibrary": "PVLibrary",
+              "corebridgeretro": "PVCoreBridgeRetro",
+              "corebridge": "PVCoreBridge",
           }
+          pr = os.environ["PR_NUMBER"]
+          endpoint = f"repos/{os.environ['REPO']}/pulls/{pr}"
 
-          PR_NUMBER="${{ github.event.pull_request.number || github.event.inputs.pr_number }}"
+          def api(*args):
+              return json.loads(subprocess.check_output(["gh", "api", *args]))
 
-          # No PR context (manual dispatch): test everything, matching prior behaviour.
-          if [ -z "$PR_NUMBER" ] || [ "$PR_NUMBER" = "0" ]; then
-            echo "modules=$(json_all)" >> "$GITHUB_OUTPUT"
-            echo "pvui=true" >> "$GITHUB_OUTPUT"
-            echo "pvlibrary=true" >> "$GITHUB_OUTPUT"
-            echo "corebridgeretro=true" >> "$GITHUB_OUTPUT"
-            echo "corebridge=true" >> "$GITHUB_OUTPUT"
-            echo "No PR number — running all modules"
-            exit 0
-          fi
+          def snapshot():
+              info = api(endpoint)
+              return info["base"]["sha"], info["head"]["sha"], info["changed_files"]
 
-          # A failed API call must NOT silently yield an empty matrix, which would
-          # look identical to "nothing to test" and skip real coverage. Fall back to
-          # running everything.
-          if ! FILES=$(gh pr diff "$PR_NUMBER" --repo "$REPO" --name-only 2>/dev/null); then
-            echo "::warning::gh pr diff failed — running all modules"
-            echo "modules=$(json_all)" >> "$GITHUB_OUTPUT"
-            echo "pvui=true" >> "$GITHUB_OUTPUT"
-            echo "pvlibrary=true" >> "$GITHUB_OUTPUT"
-            echo "corebridgeretro=true" >> "$GITHUB_OUTPUT"
-            echo "corebridge=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
+          # None selects the full suite, including manual dispatches without a PR.
+          paths = None
+          if pr and pr != "0":
+              try:
+                  before = snapshot()
+                  expected = before[2]
+                  if expected >= 3000:
+                      raise ValueError("PR reaches the GitHub files endpoint limit")
+                  if os.environ.get("EVENT_HEAD") and before[1] != os.environ["EVENT_HEAD"]:
+                      raise ValueError("PR head changed since the event")
+                  pages = api("--paginate", "--slurp", endpoint + "/files?per_page=100")
+                  files = [item for page in pages for item in page]
+                  names = {item["filename"] for item in files}
+                  if len(files) != expected or len(names) != expected or snapshot() != before:
+                      raise ValueError("PR changed during pagination or file list is incomplete")
+                  names.update(item["previous_filename"] for item in files if item["status"] == "renamed")
+                  paths = names
+              except (subprocess.CalledProcessError, ValueError, KeyError, TypeError) as error:
+                  print(f"::warning::Cannot verify PR file list ({error}); running all modules")
 
-          SELECTED=""
-          for m in $ALL; do
-            if printf '%s\n' "$FILES" | grep -q "^${m}/"; then
-              SELECTED="${SELECTED}\"${m}\","
-            fi
-          done
-          SELECTED="[${SELECTED%,}]"
-
-          echo "modules=$SELECTED" >> "$GITHUB_OUTPUT"
-          echo "Changed modules: $SELECTED"
-
-          # PVUI can't join the matrix above (it needs UIKit and PVLibrary, so no
-          # `swift build`); pvui-test runs its tests on a simulator instead.
-          if printf '%s\n' "$FILES" | grep -q "^PVUI/"; then
-            echo "pvui=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "pvui=false" >> "$GITHUB_OUTPUT"
-          fi
-
-          # PVLibrary can't join the matrix either (realm-core doesn't build under
-          # SwiftPM with Xcode 26); pvlibrary-test runs it on a simulator.
-          if printf '%s\n' "$FILES" | grep -q "^PVLibrary/"; then
-            echo "pvlibrary=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "pvlibrary=false" >> "$GITHUB_OUTPUT"
-          fi
-
-          # PVCoreBridgeRetro uses an Xcode package workspace for simulator tests,
-          # including ad-hoc signing of its embedded dynamic dependencies.
-          if printf '%s\n' "$FILES" | grep -Eq '^(PVCoreBridgeRetro/|\.github/workflows/agent-validation\.yml$)'; then
-            echo "corebridgeretro=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "corebridgeretro=false" >> "$GITHUB_OUTPUT"
-          fi
-
-          # PVCoreBridge imports UIKit, so it can't `swift build` on macOS either;
-          # pvcorebridge-test runs its tests on a simulator.
-          if printf '%s\n' "$FILES" | grep -Eq '^(PVCoreBridge/|\.github/workflows/agent-validation\.yml$)'; then
-            echo "corebridge=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "corebridge=false" >> "$GITHUB_OUTPUT"
-          fi
+          roots = {path.split("/", 1)[0] for path in paths if "/" in path} if paths is not None else set()
+          selected = [module for module in modules if paths is None or module in roots]
+          workflow_changed = paths is not None and ".github/workflows/agent-validation.yml" in paths
+          outputs = {"modules": selected}
+          for key, module in simulator_modules.items():
+              outputs[key] = paths is None or module in roots or (workflow_changed and key in ("corebridge", "corebridgeretro"))
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              for key, value in outputs.items():
+                  print(f"{key}={json.dumps(value)}", file=output)
+          print(f"Module checks: {outputs}")
 
   # Job 2b: SPM Build/Test — only for modules that actually changed.
   spm-test:
