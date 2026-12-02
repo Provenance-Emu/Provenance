@@ -18,7 +18,9 @@
 #if __has_include(<UIKit/UIKit.h>)
 #include <UIKit/UIKit.h>
 
-#if!TARGET_OS_TV
+#if !TARGET_OS_TV
+static NSMutableDictionary<NSString *, NSURL *> *activeURLs;
+
 
 @interface DocumentPickerDelegate : NSObject <UIDocumentPickerDelegate>
 @property DarwinDirectoryPanelCallback callback;
@@ -34,10 +36,24 @@
 }
 
 - (void)documentPicker:(UIDocumentPickerViewController *)controller didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
-    if (urls.count >= 1)
-		self.callback(true, Path(urls[0].path.UTF8String));
-    else
+    NSURL *url = urls.firstObject;
+    if (!url) {
         self.callback(false, Path());
+        return;
+    }
+    NSString *key = url.path;
+    if (!activeURLs[key]) {
+        if (![url startAccessingSecurityScopedResource]) {
+            BOOL readable = [[NSFileManager defaultManager] isReadableFileAtPath:key];
+            self.callback(readable, readable ? Path(key.UTF8String) : Path());
+            return;
+        }
+        if (!activeURLs) activeURLs = [NSMutableDictionary dictionary];
+        activeURLs[key] = url;
+        NSData *bookmark = [url bookmarkDataWithOptions:NSURLBookmarkCreationMinimalBookmark includingResourceValuesForKeys:nil relativeToURL:nil error:nil];
+        if (bookmark) [[NSUserDefaults standardUserDefaults] setObject:bookmark forKey:[@"PPSSPPBookmark:" stringByAppendingString:key]];
+    }
+    self.callback(true, Path(key.UTF8String));
 }
 
 @end
@@ -46,9 +62,57 @@
 #include <AppKit/AppKit.h>
 #endif // __has_include(<UIKit/UIKit.h>)
 
+void *DarwinFileSystemServices::__pickerDelegate = nullptr;
+
+Path DarwinFileSystemServices::reauthorizeBookmarkByPath(const Path &path) {
+#if TARGET_OS_IOS
+    NSString *key = @(path.c_str());
+    if (activeURLs[key]) return path;
+    NSString *bookmarkKey = [@"PPSSPPBookmark:" stringByAppendingString:key];
+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+    NSData *data = [defaults dataForKey:bookmarkKey];
+    if (data) {
+        BOOL stale = NO;
+        NSURL *url = [NSURL URLByResolvingBookmarkData:data options:0 relativeToURL:nil bookmarkDataIsStale:&stale error:nil];
+        if (url && (activeURLs[url.path] || [url startAccessingSecurityScopedResource])) {
+            if (!activeURLs) activeURLs = [NSMutableDictionary dictionary];
+            NSURL *activeURL = activeURLs[url.path] ?: url;
+            activeURLs[url.path] = activeURL;
+            if (stale) {
+                NSData *updated = [activeURL bookmarkDataWithOptions:NSURLBookmarkCreationMinimalBookmark includingResourceValuesForKeys:nil relativeToURL:nil error:nil];
+                if (updated) {
+                    data = updated;
+                    [defaults setObject:data forKey:bookmarkKey];
+                }
+            }
+            if (![url.path isEqualToString:key]) {
+                [defaults setObject:data forKey:[@"PPSSPPBookmark:" stringByAppendingString:url.path]];
+            }
+            return Path(url.path.UTF8String);
+        }
+    }
+#endif
+    return [[NSFileManager defaultManager] isReadableFileAtPath:@(path.c_str())] ? path : Path();
+}
+
+void DarwinFileSystemServices::stopAccessingPath(const Path &path) {
+#if TARGET_OS_IOS
+    NSString *key = @(path.c_str());
+    [activeURLs[key] stopAccessingSecurityScopedResource];
+    [activeURLs removeObjectForKey:key];
+#endif
+}
+
+void DarwinFileSystemServices::terminate() {
+#if TARGET_OS_IOS
+    for (NSURL *url in activeURLs.allValues) [url stopAccessingSecurityScopedResource];
+    [activeURLs removeAllObjects];
+#endif
+}
+
 void DarwinFileSystemServices::presentDirectoryPanel(DarwinDirectoryPanelCallback callback,
 													 bool allowFiles,
-													 bool allowDirectories) {
+													 bool allowDirectories, BrowseFileType fileType) {
     dispatch_async(dispatch_get_main_queue(), ^{
 #if PPSSPP_PLATFORM(MAC)
         NSOpenPanel *panel = [[NSOpenPanel alloc] init];
@@ -88,10 +152,10 @@ Path DarwinFileSystemServices::appropriateMemoryStickDirectoryToUse() {
     if (userPreferred)
         return Path(userPreferred.UTF8String);
     
-    return __defaultMemoryStickPath();
+    return defaultMemoryStickPath();
 }
 
-Path DarwinFileSystemServices::__defaultMemoryStickPath() {
+Path DarwinFileSystemServices::defaultMemoryStickPath() {
 #if PPSSPP_PLATFORM(IOS)
     #if TARGET_OS_TV
         NSString *documentsPath = [NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES)

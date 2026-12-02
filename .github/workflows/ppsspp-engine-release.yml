@@ -48,7 +48,7 @@ jobs:
       - name: Verify the release tag matches the package archive
         if: startsWith(github.ref, 'refs/tags/ppsspp-engine-')
         run: |
-          version=$(sed -n 's/^let engineRelease = "\([^"]*\)"$/\1/p' Cores/PPSSPP/Package.swift)
+          version=$(cat Cores/PPSSPP/versionname.txt)
           if [[ -z "$version" || "$GITHUB_REF_NAME" != "ppsspp-engine-$version" ]]; then
             echo "::error::Release tag $GITHUB_REF_NAME does not match the package archive version $version."
             exit 1
@@ -56,7 +56,11 @@ jobs:
       - name: Prepare pinned engine sources
         run: |
           git submodule update --init Cores/PPSSPP/libretro_ppsspp PVRcheevos/rcheevos
-          git -C Cores/PPSSPP/libretro_ppsspp submodule update --init --recursive --depth 1 -- ext libretro/libretro-common
+          engine=Cores/PPSSPP/libretro_ppsspp
+          if ! git -C "$engine" submodule update --init --recursive --jobs 1 --depth 1 -- ext libretro/libretro-common; then
+            echo "::warning::Retrying pinned PPSSPP dependencies after the shallow checkout failed"
+            git -C "$engine" submodule update --init --recursive --jobs 1 --force -- ext libretro/libretro-common
+          fi
       - name: Check shipping and binary target membership
         run: python3 -m unittest Scripts.cores.tests.test_ppsspp_engine
       - name: Build device and simulator XCFramework

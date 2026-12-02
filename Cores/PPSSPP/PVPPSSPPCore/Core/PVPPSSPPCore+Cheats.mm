@@ -1,3 +1,4 @@
+#include <fstream>
 #import "PVPPSSPPCore.h"
 #import <Foundation/Foundation.h>
 @import PVSupport;
@@ -10,11 +11,11 @@
 #include "Common/Profiler/Profiler.h"
 #include "Common/CPUDetect.h"
 #include "Common/Log.h"
-#include "Common/LogManager.h"
+#include "Common/Log/LogManager.h"
 #include "Common/TimeUtil.h"
 #include "Common/File/FileUtil.h"
 #include "Common/Serialize/Serializer.h"
-#include "Common/ConsoleListener.h"
+#include "Common/Log/ConsoleListener.h"
 #include "Common/Input/InputState.h"
 #include "Common/Input/KeyCodes.h"
 #include "Common/Thread/ThreadUtil.h"

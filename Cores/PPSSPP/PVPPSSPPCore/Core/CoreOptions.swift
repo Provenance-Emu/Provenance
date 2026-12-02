@@ -179,14 +179,6 @@ public class PVPPSSPPCoreOptions: NSObject, CoreOptions {
               defaultValue: false)
     }()
 
-    static var vertexCacheOption: CoreOption = {
-        .bool(.init(
-            title: "Vertex Cache",
-            description: "Enable vertex cache for better performance.",
-            requiresRestart: true),
-              defaultValue: true)
-    }()
-
     static var lazyTextureCachingOption: CoreOption = {
         .bool(.init(
             title: "Lazy Texture Caching",
@@ -199,14 +191,6 @@ public class PVPPSSPPCoreOptions: NSObject, CoreOptions {
         .bool(.init(
             title: "Separate SAS Thread",
             description: "Use separate thread for audio. Improves performance.",
-            requiresRestart: true),
-              defaultValue: true)
-    }()
-
-    static var preloadFunctionsOption: CoreOption = {
-        .bool(.init(
-            title: "Preload Functions",
-            description: "Preload functions for faster startup. May cause compatibility issues.",
             requiresRestart: true),
               defaultValue: true)
     }()
@@ -227,8 +211,8 @@ public class PVPPSSPPCoreOptions: NSObject, CoreOptions {
             msaaOption, fastMemoryOption, cpuOption,
             stretchDisplayOption, volumeOption, buttonPrefOption,
             hardwareTransformOption, softwareSkinningOption,
-            vertexCacheOption, lazyTextureCachingOption, separateSASThreadOption,
-            preloadFunctionsOption, cacheFullIsoInRamOption]
+            lazyTextureCachingOption, separateSASThreadOption,
+            cacheFullIsoInRamOption]
         let coreGroup:CoreOption = .group(.init(title: "PPSSPP! Core",
                                                 description: "Global options for PPSSPP!"),
                                           subOptions: coreOptions)
@@ -277,17 +261,11 @@ public class PVPPSSPPCoreOptions: NSObject, CoreOptions {
     @objc static var softwareSkinning: Bool {
         PVPPSSPPCore.valueForOption(PVPPSSPPCoreOptions.softwareSkinningOption).asBool
     }
-    @objc static var vertexCache: Bool {
-        PVPPSSPPCore.valueForOption(PVPPSSPPCoreOptions.vertexCacheOption).asBool
-    }
     @objc static var lazyTextureCaching: Bool {
         PVPPSSPPCore.valueForOption(PVPPSSPPCoreOptions.lazyTextureCachingOption).asBool
     }
     @objc static var separateSASThread: Bool {
         PVPPSSPPCore.valueForOption(PVPPSSPPCoreOptions.separateSASThreadOption).asBool
-    }
-    @objc static var preloadFunctions: Bool {
-        PVPPSSPPCore.valueForOption(PVPPSSPPCoreOptions.preloadFunctionsOption).asBool
     }
     @objc static var cacheFullIsoInRam: Bool {
         PVPPSSPPCore.valueForOption(PVPPSSPPCoreOptions.cacheFullIsoInRamOption).asBool
@@ -328,10 +306,8 @@ extension PVPPSSPPCoreBridge {
         self.buttonPref = NSNumber(value: PVPPSSPPCore.valueForOption(PVPPSSPPCoreOptions.buttonPrefOption).asInt ?? 0).int8Value
         self.hardwareTransform = PVPPSSPPCoreOptions.hardwareTransform
         self.softwareSkinning = PVPPSSPPCoreOptions.softwareSkinning
-        self.vertexCache = PVPPSSPPCoreOptions.vertexCache
         self.lazyTextureCaching = PVPPSSPPCoreOptions.lazyTextureCaching
         self.separateSASThread = PVPPSSPPCoreOptions.separateSASThread
-        self.preloadFunctions = PVPPSSPPCoreOptions.preloadFunctions
         self.cacheFullIsoInRam = PVPPSSPPCoreOptions.cacheFullIsoInRam
     }
 }

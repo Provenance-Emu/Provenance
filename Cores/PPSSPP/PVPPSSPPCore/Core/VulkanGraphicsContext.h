@@ -75,7 +75,6 @@ public:
 		VulkanContext::CreateInfo info{};
 		info.app_name = "PPSSPP";
 		info.app_ver = gitVer.ToInteger();
-		info.flags = this->flags;
 		VkResult res = g_Vulkan->CreateInstance(info);
 		if (res != VK_SUCCESS) {
 			NSLog(@"VulkanGraphicsContext: Failed to create vulkan context: %s", g_Vulkan->InitError().c_str());
@@ -92,9 +91,8 @@ public:
 			g_Vulkan = nullptr;
 			return;
 		}
-		g_Vulkan->ChooseDevice(physicalDevice);
 		NSLog(@"VulkanGraphicsContext: Creating Vulkan device");
-		if (g_Vulkan->CreateDevice() != VK_SUCCESS) {
+		if (g_Vulkan->CreateDevice(physicalDevice) != VK_SUCCESS) {
 			NSLog(@"VulkanGraphicsContext: Failed to create vulkan device: %s", g_Vulkan->InitError().c_str());
 			g_Vulkan->DestroyInstance();
 			delete g_Vulkan;
@@ -113,7 +111,7 @@ public:
 			NSLog(@"VulkanGraphicsContext: g_Vulkan->InitSurface failed: '%s'", VulkanResultToString(res));
 			return;
 		}
-		if (g_Vulkan->InitSwapchain()) {
+		if (g_Vulkan->InitSwapchain(VK_PRESENT_MODE_MAILBOX_KHR)) {
 			const bool useRenderThread = g_Config.bRenderMultiThreading && g_Config.iInflightFrames != 1;
 			draw_ = Draw::T3DCreateVulkanContext(g_Vulkan, useRenderThread);
 			SetGPUBackend(GPUBackend::VULKAN);
@@ -167,11 +165,10 @@ public:
 		g_Vulkan->PerformPendingDeletes();
 		g_Vulkan->DestroySwapchain();
 		g_Vulkan->DestroySurface();
-		g_Vulkan->UpdateFlags(this->flags);
 		g_Vulkan->ReinitSurface();
 		// Ensure surface is fully recreated before initializing a new swapchain.
 		g_Vulkan->WaitUntilQueueIdle();
-		g_Vulkan->InitSwapchain();
+		g_Vulkan->InitSwapchain(VK_PRESENT_MODE_MAILBOX_KHR);
 		draw_->HandleEvent(Draw::Event::GOT_BACKBUFFER, g_Vulkan->GetBackbufferWidth(), g_Vulkan->GetBackbufferHeight());
 		NSLog(@"VulkanGraphicsContext: Resize end (final size: %dx%d)", g_Vulkan->GetBackbufferWidth(), g_Vulkan->GetBackbufferHeight());
 	}
@@ -209,6 +206,5 @@ public:
 private:
 	VulkanContext *g_Vulkan = nullptr;
 	Draw::DrawContext *draw_ = nullptr;
-	uint32_t flags = VULKAN_FLAG_PRESENT_MAILBOX | VULKAN_FLAG_PRESENT_FIFO_RELAXED;
 };
 #endif /* VulkanGraphicsContext_h */

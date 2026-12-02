@@ -1,3 +1,4 @@
+#include <atomic>
 //
 //  PVPPSSPP+Video.m
 //  PVPPSSPP
@@ -7,6 +8,8 @@
 //
 
 #import "OGLGraphicsContext.h"
+#import "iOSCoreAudio.h"
+#import "PVPPSSPPCore+Saves.h"
 #import "VulkanGraphicsContext.h"
 #import <PVLogging/PVLoggingObjC.h>
 
@@ -42,6 +45,8 @@
 #include "Core/Config.h"
 #include "Core/ConfigValues.h"
 #include "Core/System.h"
+#include "Core/RetroAchievements.h"
+#include "UI/Background.h"
 #if !PPSSPP_PLATFORM(WINDOWS) && !PPSSPP_PLATFORM(SWITCH)
     #include <dlfcn.h>
 #endif
@@ -105,6 +110,8 @@
 //#include "Core/HW/MemoryStick.h"
 //#include "Core/MemMap.h"
 //#include "Core/System.h"
+#include "Core/RetroAchievements.h"
+#include "UI/Background.h"
 //#include "Core/CoreTiming.h"
 //#include "Core/HW/Display.h"
 //#include "Core/CwCheat.h"
@@ -121,8 +128,8 @@ static GraphicsContext *graphicsContext;
 static float dp_xscale = 1.0f;
 static float dp_yscale = 1.0f;
 static UIView *m_view;
-static bool threadEnabled = true;
-static bool threadStopped = false;
+static std::atomic_bool threadEnabled{false};
+static std::atomic_bool threadStopped{true};
 
 @interface PVPPSSPPCoreBridge (CustomLayout)
 @property (nonatomic, assign) BOOL useCustomRenderViewLayout;
@@ -184,8 +191,8 @@ static bool threadStopped = false;
 }
 
 - (void)executeFrame {
-	if (_isInitialized && threadEnabled && !isPaused) {
-		graphicsContext->ThreadFrame();
+	if (_isInitialized && threadEnabled) {
+		graphicsContext->ThreadFrame(false);
 	}
 }
 
@@ -274,14 +281,15 @@ static bool threadStopped = false;
         else
             size.height = size.width * 272 / 480;
     }
+    float dpi;
     if (screen == [UIScreen mainScreen]) {
-            g_display.dpi = (IS_IPAD() ? 200.0f : 150.0f) * scale;
+            dpi = (IS_IPAD() ? 200.0f : 150.0f) * scale;
     } else {
             float diagonal = sqrt(size.height * size.height + size.width * size.width);
-            g_display.dpi = diagonal * scale * 0.1f;
+            dpi = diagonal * scale * 0.1f;
     }
-    g_display.dpi_scale_x = 240.0f / g_display.dpi;
-    g_display.dpi_scale_y = 240.0f / g_display.dpi;
+    g_display.dpi_scale_x = 240.0f / dpi;
+    g_display.dpi_scale_y = 240.0f / dpi;
     g_display.dpi_scale_real_x = g_display.dpi_scale_x;
     g_display.dpi_scale_real_y = g_display.dpi_scale_y;
     g_display.pixel_xres = size.width * scale;
@@ -861,30 +869,40 @@ static bool threadStopped = false;
     }
 
 - (void)runVM {
+    threadStopped = false;
+    threadEnabled = true;
     dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-        while (!self.isViewReady || !self.isGFXReady) {
+        while (threadEnabled && (!self.isViewReady || !self.isGFXReady)) {
             ILOG(@"runVM: %d %d", self.isViewReady, self.isGFXReady);
             usleep(200 * 1000);
+        }
+        if (!threadEnabled) {
+            threadStopped = true;
+            return;
         }
         ILOG(@"runVM: SetupEmulation Starting\n");
         [self setupEmulation];
         ILOG(@"runVM: SetupEmulation OK\n");
-        // A restart (reset) runs this again; clear the flag before the loop can
-        // be stopped, or the next stopVM would not wait for the emulation thread.
-        threadStopped=false;
-        threadEnabled=true;
         ILOG(@"runVM: NativeInitGraphics Starting\n");
         NativeInitGraphics(graphicsContext);
-        self->_isInitialized=true;
-        UpdateUIState(UISTATE_INGAME);
+        @synchronized (self) {
+            self->_isInitialized = threadEnabled.load();
+        }
         ILOG(@"runVM: NativeInitGraphics OK\n");
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 1 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
-            self->isPaused=false;
             [self refreshScreenSize];
         });
         ILOG(@"runVM: Emulation thread starting\n");
 		while (graphicsContext != NULL && threadEnabled) {
-            if (self->isPaused) {
+            BootState bootState = PSP_GetBootState();
+            BOOL ready = self.gameBootCompleted && bootState == BootState::Complete && !Achievements::IsBlockingExecution();
+            if (ready) {
+                [self processPendingStateLoads];
+            } else if (bootState == BootState::Failed || (bootState == BootState::Off && (boot_filename.empty() || !PSP_CoreParameter().errorString.empty()))) {
+                [self cancelPendingStateLoads];
+            }
+            // EmuScreen advances async boot from NativeFrame even when the frontend pauses for a state load.
+            if (self->isPaused && ready) {
                 usleep(700 * 1000);
             } else {
                 NativeFrame(graphicsContext);
@@ -899,32 +917,33 @@ static bool threadStopped = false;
             }
 		}
 		ILOG(@"runVM: Emulation thread shutting down\n");
-		NativeShutdownGraphics();
-		ILOG(@"runVM: Emulation thread stopping\n");
-        if (self.gsPreference == 0 && graphicsContext) {
-            graphicsContext->StopThread();
-            graphicsContext->ThreadEnd();
+        @synchronized (self) {
+            self->_isInitialized = false;
         }
+        iOSCoreAudioShutdown();
+		PSP_Shutdown(true);
+		NativeShutdownGraphics();
+		NativeShutdown();
+		ILOG(@"runVM: Emulation thread stopping\n");
 		threadStopped = true;
 	});
 }
 
 - (void)stopVM:(bool)deinitViews  {
     ILOG(@"Stop VM");
-    PSP_Shutdown();
-	if (threadEnabled) {
-		threadEnabled = false;
-        if (graphicsContext) {
-            while (!threadStopped) {
-                if (self.gsPreference == 0 && graphicsContext) {
-                    graphicsContext->ThreadFrame();
-                }
-                usleep(100 * 1000);
-            }
-            // The thread has finished; leave the flag clear for the next run.
-            threadStopped = false;
-        }
-	}
+    @synchronized (self) {
+        threadEnabled = false;
+        _isInitialized = false;
+    }
+    while (!threadStopped) {
+        if (self.gsPreference == 0 && graphicsContext)
+            graphicsContext->ThreadFrame(false);
+        usleep(5000);
+    }
+    [self cancelPendingStateLoads];
+    // Dispose GL objects on the render thread that started the context.
+    if (self.gsPreference == 0 && graphicsContext)
+        graphicsContext->ThreadEnd();
 	[[NSNotificationCenter defaultCenter] removeObserver:self];
     if (graphicsContext) {
 		graphicsContext->Shutdown();

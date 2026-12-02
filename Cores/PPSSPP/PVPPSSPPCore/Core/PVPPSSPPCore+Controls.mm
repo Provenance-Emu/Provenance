@@ -60,7 +60,7 @@
 #define DC_AXIS_X        (0X20000)
 #define DC_AXIS_Y        (0X20001)
 
-extern bool _isInitialized;
+
 
 @implementation PVPPSSPPCoreBridge (Controls)
 
@@ -243,10 +243,11 @@ extern bool _isInitialized;
 
 - (void)gamepadEventOnPad:(int)pad button:(int)button action:(int)action
 {
-	if (_isInitialized) {
+	@synchronized (self) {
+		if (!_isInitialized) return;
 		KeyInput key;
 		key.deviceId = DEVICE_ID_PAD_0;
-		key.flags = action == 1 ? KEY_DOWN : KEY_UP;
+		key.flags = action == 1 ? KeyInputFlags::DOWN : KeyInputFlags::UP;
 		key.keyCode = (InputKeyCode)button;
 		NativeKey(key);
 	}
@@ -254,7 +255,8 @@ extern bool _isInitialized;
 
 - (void)gamepadMoveEventOnPad:(int)pad axis:(int)axis value:(CGFloat)value
 {
-	if (_isInitialized) {
+	@synchronized (self) {
+		if (!_isInitialized) return;
 		AxisInput axisInput;
 		axisInput.deviceId = DEVICE_ID_PAD_0;
         axisInput.axisId = axis == 0 ? JOYSTICK_AXIS_X : JOYSTICK_AXIS_Y;

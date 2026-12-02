@@ -76,7 +76,7 @@ int s_bootPortOffset = 0;
 /// The last peer count read, returned while `peerlock` is busy.
 std::atomic<NSInteger> s_lastPeerCount {0};
 
-/// PPSSPP's ad hoc threads read `g_Config.proAdhocServer` (a std::string)
+/// PPSSPP's ad hoc threads read `g_Config.sProAdhocServer` (a std::string)
 /// without a lock while the layer is up, so it may only be written when it is not.
 bool AdhocLayerIdle() {
     return !netAdhocctlInited && !friendFinderRunning;
@@ -115,7 +115,7 @@ static const void *kAdhocStatusKey = &kAdhocStatusKey;
 
 - (nullable NSString *)adhocServerAddress {
     if (!g_Config.bEnableWlan) { return nil; }
-    const std::string &addr = g_Config.proAdhocServer;
+    const std::string &addr = g_Config.sProAdhocServer;
     if (addr.empty()) { return nil; }
     return [NSString stringWithUTF8String:addr.c_str()];
 }
@@ -176,17 +176,17 @@ static const void *kAdhocStatusKey = &kAdhocStatusKey;
     if (s_pending.active) {
         g_Config.bEnableWlan = s_pending.wlan;
         g_Config.bEnableAdhocServer = s_pending.adhocServer;
-        g_Config.proAdhocServer = s_pending.server;
+        g_Config.sProAdhocServer = s_pending.server;
     } else if (s_restoreOnBoot && s_hasSnapshot) {
         // A session ended while the ad hoc layer was up; put its settings back now.
         g_Config.bEnableWlan = s_snapshot.wlan;
         g_Config.bEnableAdhocServer = s_snapshot.adhocServer;
-        g_Config.proAdhocServer = s_snapshot.server;
+        g_Config.sProAdhocServer = s_snapshot.server;
         s_restoreOnBoot = false;
         s_hasSnapshot = false;
-    } else if (IsLoopbackServer(g_Config.proAdhocServer)) {
+    } else if (IsLoopbackServer(g_Config.sProAdhocServer)) {
         // A loopback server makes PPSSPP bind every socket to loopback.
-        g_Config.proAdhocServer = kDefaultAdhocServer;
+        g_Config.sProAdhocServer = kDefaultAdhocServer;
     }
 
     s_bootAdhocServer = g_Config.bEnableWlan && g_Config.bEnableAdhocServer;
@@ -230,7 +230,7 @@ static const void *kAdhocStatusKey = &kAdhocStatusKey;
     }
     s_snapshot.wlan = g_Config.bEnableWlan;
     s_snapshot.adhocServer = g_Config.bEnableAdhocServer;
-    s_snapshot.server = g_Config.proAdhocServer;
+    s_snapshot.server = g_Config.sProAdhocServer;
     s_hasSnapshot = true;
 }
 
@@ -263,7 +263,7 @@ static const void *kAdhocStatusKey = &kAdhocStatusKey;
         // otherwise the restart re-applies the pending session.
         const BOOL layerIdle = AdhocLayerIdle();
         if (layerIdle) {
-            g_Config.proAdhocServer = address;
+            g_Config.sProAdhocServer = address;
         }
         g_Config.bEnableWlan = true;
         g_Config.bEnableAdhocServer = true;
@@ -302,7 +302,7 @@ static const void *kAdhocStatusKey = &kAdhocStatusKey;
 
         const BOOL layerIdle = AdhocLayerIdle();
         if (layerIdle) {
-            g_Config.proAdhocServer = address;
+            g_Config.sProAdhocServer = address;
         }
         g_Config.bEnableWlan = true;
         g_Config.bEnableAdhocServer = false;
@@ -340,7 +340,7 @@ static const void *kAdhocStatusKey = &kAdhocStatusKey;
         g_Config.bEnableWlan = s_snapshot.wlan;
         g_Config.bEnableAdhocServer = s_snapshot.adhocServer;
         if (AdhocLayerIdle()) {
-            g_Config.proAdhocServer = s_snapshot.server;
+            g_Config.sProAdhocServer = s_snapshot.server;
             s_hasSnapshot = false;
         } else {
             // The ad hoc threads may be reading the string; the next boot restores it.

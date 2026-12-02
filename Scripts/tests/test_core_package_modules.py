@@ -6,6 +6,7 @@
   <Package>_<Target>.bundle, not in the framework that `Bundle(for:)` returns.
 """
 import json
+import os
 import plistlib
 import re
 import shutil
@@ -43,9 +44,9 @@ SHIPPED_AS_PACKAGES = {
 }
 
 
-def dump_package(core: str) -> dict:
+def dump_package(core: str, **environment: str) -> dict:
     out = subprocess.run(["swift", "package", "dump-package"], cwd=ROOT / "Cores" / core,
-                         check=True, capture_output=True, text=True).stdout
+                         env={**os.environ, **environment}, check=True, capture_output=True, text=True).stdout
     return json.loads(out)
 
 
@@ -98,6 +99,7 @@ class CorePackageLayoutTests(unittest.TestCase):
                     self.skipTest("Dolphin source layout requires its prepared native binary")
                 result = subprocess.run(
                     ["swift", "package", "describe", "--type", "json"], cwd=ROOT / relative,
+                    env={**os.environ, "PV_PPSSPP_USE_BINARY": "0"},
                     check=True, capture_output=True, text=True,
                 )
                 description = json.loads(result.stdout)
@@ -242,7 +244,7 @@ class PPSSPPPackageTests(unittest.TestCase):
     def test_zstd_private_api_survives_app_module_maps(self):
         core = ROOT / "Cores/PPSSPP"
         source = core / "libretro_ppsspp/ext/zstd/lib/compress/zstdmt_compress.c"
-        target = next(t for t in dump_package("PPSSPP")["targets"] if t["name"] == "PVPPSSPPlibzstdstatic")
+        target = next(t for t in dump_package("PPSSPP", PV_PPSSPP_USE_BINARY="0")["targets"] if t["name"] == "PVPPSSPPlibzstdstatic")
         flags = [flag for setting in target["settings"] if setting["tool"] == "c"
                  for flag in setting["kind"].get("unsafeFlags", {}).get("_0", [])]
         with tempfile.TemporaryDirectory(prefix="ppsspp-zstd-modules-") as temporary:
@@ -307,7 +309,7 @@ int main() {
 
     @unittest.skipUnless(shutil.which("xcrun") and shutil.which("swift"), "header validation requires Xcode")
     def test_private_ffmpeg_headers_win_over_app_frameworks(self):
-        package = dump_package("PPSSPP")
+        package = dump_package("PPSSPP", PV_PPSSPP_USE_BINARY="0")
         targets = {target["name"]: target for target in package["targets"]}
         private = ROOT / "Cores/PPSSPP/cmake/ffmpeg/ios/universal/include"
         with tempfile.TemporaryDirectory(prefix="ppsspp-ffmpeg-") as temporary:
@@ -333,7 +335,7 @@ int main() {
 
     @unittest.skipUnless(shutil.which("swift"), "swift toolchain not installed")
     def test_native_engine_is_source_built(self):
-        package = dump_package("PPSSPP")
+        package = dump_package("PPSSPP", PV_PPSSPP_USE_BINARY="0")
         self.assertEqual([target["name"] for target in package["targets"] if target["type"] == "binary"], ["PPSSPPFFmpeg"])
         targets = {target["name"]: target for target in package["targets"]}
         sources = [source for target in package["targets"] for source in target.get("sources", [])]
@@ -345,7 +347,8 @@ int main() {
         self.assertIn("PVPPSSPPCore/Core/iOSCoreAudio.mm", sources)
         self.assertNotIn("libretro_ppsspp/ios/iOSCoreAudio.mm", sources)
         self.assertEqual(len(targets["PVPPSSPP"]["sources"]), 8)
-        self.assertEqual(len(targets["PVPPSSPPBridge"]["sources"]), 12)
+        self.assertEqual(len(targets["PVPPSSPPBridge"]["sources"]), 13)
+        self.assertIn("libretro_ppsspp/Common/Render/Text/draw_text_cocoa.mm", targets["PVPPSSPPBridge"]["sources"])
         self.assertEqual(targets["PVPPSSPPBridge"]["resources"][0]["path"], "cmake/assets")
 
 

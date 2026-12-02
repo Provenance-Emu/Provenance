@@ -34,3 +34,12 @@ module PVPPSSPPvma { export * }
 module PVPPSSPPxbrz { export * }
 module PVPPSSPPxxhash { export * }
 module PVPPSSPPGlslangOverrides { export * }
+module PVPPSSPP7zip { export * }
+module PVPPSSPPat3standalone { export * }
+module PVPPSSPPchdr { export * }
+module PVPPSSPPcpufeatures { export * }
+module PVPPSSPPfreetype { export * }
+module PVPPSSPPimgui { export * }
+module PVPPSSPPlua { export * }
+module PVPPSSPPminimp3 { export * }
+module PVPPSSPPpugixml { export * }

@@ -17,7 +17,7 @@
 	<key>PVUpstreamProjectURL</key>
 	<string>https://github.com/hrydgard/ppsspp.git</string>
 	<key>PVProjectVersion</key>
-	<string>v1.16.6</string>
+	<string>v1.20.4</string>
 	<key>PVJITRequirement</key>
 	<string>optional</string>
 	<key>PVLicenseName</key>
