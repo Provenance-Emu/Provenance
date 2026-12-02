@@ -229,7 +229,7 @@
       "name": "PPSSPP",
       "identifier": "com.provenance.core.ppsspp",
       "projectURL": "https://github.com/Provenance-Emu/ppsspp",
-      "version": "v1.16.6",
+      "version": "v1.20.4",
       "license": "GPL-2.0-or-later",
       "licenseURL": "https://github.com/hrydgard/ppsspp/blob/HEAD/LICENSE.TXT",
       "copyrightHolder": [
