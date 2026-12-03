@@ -30,6 +30,15 @@
       }
     },
     {
+      "identity": "swift-log",
+      "kind": "remoteSourceControl",
+      "location": "https://github.com/apple/swift-log.git",
+      "state": {
+        "revision": "7dc6101ae4dbe95cd3bc9cebad3b7cf8e49a7a63",
+        "version": "1.13.0"
+      }
+    },
+    {
       "identity": "swift-syntax",
       "kind": "remoteSourceControl",
       "location": "https://github.com/swiftlang/swift-syntax.git",
