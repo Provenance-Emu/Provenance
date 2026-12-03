@@ -96,8 +96,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/GamepadKit.git",
       "state" : {
-        "revision" : "e4728ddbaa44eb179b993a8ba4470813ec079183",
-        "version" : "0.3.4"
+        "revision" : "c69213d802e7582f44ce077f16baee23f4fd155f",
+        "version" : "0.4.0"
       }
     },
     {
@@ -150,8 +150,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVCloudSync.git",
       "state" : {
-        "revision" : "e0925e1037443d27a9831081957673b2402c33df",
-        "version" : "1.1.4"
+        "revision" : "ee929fdb7407c649c0714266959ccde1e7c48787",
+        "version" : "1.2.0"
       }
     },
     {
@@ -177,8 +177,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVLibrarySnapshot.git",
       "state" : {
-        "revision" : "6c6fa7f97dacabcc8f55e1a3693d6d829eed7daf",
-        "version" : "1.0.4"
+        "revision" : "01a72afbed7a3d5bd82f1eb17fbd8a6fc41ac1e5",
+        "version" : "1.1.0"
       }
     },
     {
