@@ -386,6 +386,7 @@ do_archive() {
         fi
     fi
     $DRY_RUN || [[ -d "$archive" ]] || err "Archive not found: $archive (run without --no-build)"
+    run python3 "$PROJECT_DIR/Scripts/cores/check_framework_versions.py" "$archive"
     if ! $NO_BUILD; then
         run python3 "$PROJECT_DIR/Scripts/cores/prepare_azahar_release.py" "$core_slice" --verify-link "$archive" "$azahar_maps"
     fi

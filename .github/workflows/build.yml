@@ -524,6 +524,7 @@ jobs:
           fi
           python3 Scripts/cores/prepare_azahar_release.py "${{ steps.core-keys.outputs.slice }}" \
             --verify-link archive.xcarchive "$link_maps"
+          python3 Scripts/cores/check_framework_versions.py archive.xcarchive
           python3 Scripts/release/check-dolphin-core.py "${{ steps.core-keys.outputs.slice }}" \
             "$PV_DOLPHIN_RELEASE_DSYMS" --archive archive.xcarchive
           end_time=$(date +%s)
