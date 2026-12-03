@@ -319,8 +319,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/SkinKit",
       "state" : {
-        "revision" : "ba22234bda1a7fd39fecee1bf5feff868ecc2259",
-        "version" : "0.14.0"
+        "revision" : "0c79e9ed528dfc217cb08ff973322fe82638a771",
+        "version" : "0.15.0"
       }
     },
     {
