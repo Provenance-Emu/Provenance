@@ -1712,6 +1712,7 @@
 		};
 		B3A478F92C964C6A0052500A /* PVLogging */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B3A478F82C964C6A0052500A /* XCRemoteSwiftPackageReference "PVLogging" */;
 			productName = PVLogging;
 		};
 		B3A478FB2C964C720052500A /* PVLogging */ = {
@@ -1725,6 +1726,7 @@
 		};
 		B3AFCF7B2977A6F800A01010 /* PVLogging */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B3A478F82C964C6A0052500A /* XCRemoteSwiftPackageReference "PVLogging" */;
 			productName = PVLogging;
 		};
 		B3D270DC2C967013004C0A92 /* PVPlists */ = {

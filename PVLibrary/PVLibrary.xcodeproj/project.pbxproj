@@ -1719,6 +1719,7 @@
 			mainGroup = B3579D052106B11D00DDEBD6;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				C27078E01ECB835E09A36A6A /* XCRemoteSwiftPackageReference "PVLogging" */,
 				B336B90D26B39BCF00960A81 /* XCRemoteSwiftPackageReference "SQLite.swift" */,
 				B3A3203F27209B4300F338F6 /* XCRemoteSwiftPackageReference "ZipArchive" */,
 				B37B4DEE27B2292F0068F8D1 /* XCRemoteSwiftPackageReference "RxDataSources" */,
@@ -2388,6 +2389,14 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		C27078E01ECB835E09A36A6A /* XCRemoteSwiftPackageReference "PVLogging" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Provenance-Emu/PVLogging.git";
+			requirement = {
+				kind = exactVersion;
+				version = 1.0.0;
+			};
+		};
 		B326E8D22B4E22DA00340AC9 /* XCRemoteSwiftPackageReference "RxRealm" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/RxSwiftCommunity/RxRealm.git";
@@ -2458,6 +2467,7 @@
 		};
 		B3E5BDC0297788E20011CCBF /* PVLogging */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = C27078E01ECB835E09A36A6A /* XCRemoteSwiftPackageReference "PVLogging" */;
 			productName = PVLogging;
 		};
 		B3FAC8F8292B26EA005E8B11 /* KeychainAccess */ = {

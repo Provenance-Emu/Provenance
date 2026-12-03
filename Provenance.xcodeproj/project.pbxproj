@@ -11414,6 +11414,7 @@
 		};
 		A7AA149D0B0EFCD373BA5D27 /* PVLogging */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B34E4F482C11796B001559E8 /* XCRemoteSwiftPackageReference "PVLogging" */;
 			productName = PVLogging;
 		};
 		AEE88833F3661EF422619DF3 /* RealmSwift */ = {
@@ -11714,6 +11715,7 @@
 		};
 		B34E4F492C11796B001559E8 /* PVLogging */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B34E4F482C11796B001559E8 /* XCRemoteSwiftPackageReference "PVLogging" */;
 			productName = PVLogging;
 		};
 		B35573732CC4843600A4BA16 /* MoltenVK */ = {
@@ -11860,6 +11862,7 @@
 		};
 		B35EEF6E2C6C6D1A00EBD1A8 /* PVLogging */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B34E4F482C11796B001559E8 /* XCRemoteSwiftPackageReference "PVLogging" */;
 			productName = PVLogging;
 		};
 		B35EEF6F2C6C6D1A00EBD1A8 /* MBProgressHUD */ = {
@@ -12168,6 +12171,7 @@
 		};
 		B3AFCF952977A80700A01010 /* PVLogging */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B34E4F482C11796B001559E8 /* XCRemoteSwiftPackageReference "PVLogging" */;
 			productName = PVLogging;
 		};
 		B3B521E42F78DABC008244D1 /* PVArchiving */ = {
