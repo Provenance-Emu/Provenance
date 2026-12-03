@@ -2,6 +2,15 @@
   "originHash" : "ced8b41c4330a8b1ff734da0665e50063625a48084cfeae231012d76aaf352dd",
   "pins" : [
     {
+      "identity" : "pvlogging",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVLogging.git",
+      "state" : {
+        "revision" : "8a7ac860aff2ab9965d44b570b7e7dd7b0c79746",
+        "version" : "1.0.0"
+      }
+    },
+    {
       "identity" : "swift-atomics",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-atomics.git",

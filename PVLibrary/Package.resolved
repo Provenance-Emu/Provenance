@@ -65,6 +65,15 @@
       }
     },
     {
+      "identity" : "pvlogging",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVLogging.git",
+      "state" : {
+        "revision" : "8a7ac860aff2ab9965d44b570b7e7dd7b0c79746",
+        "version" : "1.0.0"
+      }
+    },
+    {
       "identity" : "pvlookup",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVLookup.git",
