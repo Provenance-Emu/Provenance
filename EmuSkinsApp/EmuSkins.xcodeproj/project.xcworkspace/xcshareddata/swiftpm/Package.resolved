@@ -1,5 +1,5 @@
 {
-  "originHash" : "fe4f96ad254523f257ede54fc809435d2d7f0b8170a68db2eb9e6e5ec22e7cf4",
+  "originHash" : "d0f1775e0c090596758393612fa3adb7c3038aadb4d142aa3bdc138c75b18737",
   "pins" : [
     {
       "identity" : "activityindicatorview",
@@ -35,15 +35,6 @@
       "state" : {
         "revision" : "5f7dc4a7f9bde8414764b8a342b091b2e987e674",
         "version" : "1.0.0"
-      }
-    },
-    {
-      "identity" : "checksum",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/JoeMatt/Checksum.git",
-      "state" : {
-        "revision" : "11bf55d6ec0e4dbfff2bcd99b6b12c5ce5d57b91",
-        "version" : "1.1.1"
       }
     },
     {
@@ -351,15 +342,6 @@
       }
     },
     {
-      "identity" : "swift-asn1",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/apple/swift-asn1.git",
-      "state" : {
-        "revision" : "3b6410f7dee09eb33cdd26260c5fd47fda19b0e2",
-        "version" : "1.7.3"
-      }
-    },
-    {
       "identity" : "swift-async-algorithms",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-async-algorithms",
@@ -393,15 +375,6 @@
       "state" : {
         "revision" : "844289ac455816e193f1dbbe014f3c4dbe429410",
         "version" : "1.7.4"
-      }
-    },
-    {
-      "identity" : "swift-crypto",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/apple/swift-crypto.git",
-      "state" : {
-        "revision" : "95ba0316a9b733e92bb6b071255ff46263bbe7dc",
-        "version" : "3.15.1"
       }
     },
     {
