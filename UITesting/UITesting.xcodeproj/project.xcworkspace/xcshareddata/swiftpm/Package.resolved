@@ -1,5 +1,5 @@
 {
-  "originHash" : "cb82e6b6635a7111e4896fe0b1f945b73fb31de5aea6f1472b9edab9aa839a9c",
+  "originHash" : "81358c64c40d76b383c1a73710a47a440ecaf23ab526d48aeb5b4e7f06f7e6bc",
   "pins" : [
     {
       "identity" : "activityindicatorview",
@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/tsolomko/BitByteData",
       "state" : {
-        "revision" : "cdcdc5177ad536cfb11b95c620f926a81014b7fe",
-        "version" : "2.0.4"
+        "revision" : "e1a5443be67daf0833cbb5f4fa3a06a265ca3105",
+        "version" : "2.1.0"
       }
     },
     {
@@ -35,15 +35,6 @@
       "state" : {
         "revision" : "5f7dc4a7f9bde8414764b8a342b091b2e987e674",
         "version" : "1.0.0"
-      }
-    },
-    {
-      "identity" : "checksum",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/JoeMatt/Checksum.git",
-      "state" : {
-        "revision" : "11bf55d6ec0e4dbfff2bcd99b6b12c5ce5d57b91",
-        "version" : "1.1.1"
       }
     },
     {
@@ -173,6 +164,15 @@
       }
     },
     {
+      "identity" : "pvhashing",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVHashing.git",
+      "state" : {
+        "revision" : "cb0810079ce8cec4a4c46743ac5e64a4a8c04d42",
+        "version" : "1.0.0"
+      }
+    },
+    {
       "identity" : "pvhelp",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVHelp.git",
@@ -186,8 +186,17 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVLibrarySnapshot.git",
       "state" : {
-        "revision" : "01a72afbed7a3d5bd82f1eb17fbd8a6fc41ac1e5",
-        "version" : "1.1.0"
+        "revision" : "4f1b5e50af688793083f18cafcffa8c8dd9bf1a3",
+        "version" : "1.2.0"
+      }
+    },
+    {
+      "identity" : "pvlogging",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVLogging.git",
+      "state" : {
+        "revision" : "88015b9ec48ee7b29b28f192b0782d7bfcb62550",
+        "version" : "1.0.1"
       }
     },
     {
@@ -195,8 +204,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVLookup.git",
       "state" : {
-        "revision" : "e0249c99d58b93aefb31309f01f05f6dca78522e",
-        "version" : "1.1.1"
+        "revision" : "89b9e6b4ee801ff9285c4d5fa651eaecce7b1a0f",
+        "version" : "1.2.1"
       }
     },
     {
@@ -342,15 +351,6 @@
       }
     },
     {
-      "identity" : "swift-asn1",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/apple/swift-asn1.git",
-      "state" : {
-        "revision" : "3b6410f7dee09eb33cdd26260c5fd47fda19b0e2",
-        "version" : "1.7.3"
-      }
-    },
-    {
       "identity" : "swift-async-algorithms",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-async-algorithms",
@@ -384,15 +384,6 @@
       "state" : {
         "revision" : "844289ac455816e193f1dbbe014f3c4dbe429410",
         "version" : "1.7.4"
-      }
-    },
-    {
-      "identity" : "swift-crypto",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/apple/swift-crypto.git",
-      "state" : {
-        "revision" : "95ba0316a9b733e92bb6b071255ff46263bbe7dc",
-        "version" : "3.15.1"
       }
     },
     {

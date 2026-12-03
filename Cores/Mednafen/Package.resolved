@@ -1,15 +1,6 @@
 {
-  "originHash" : "838647c4e2e5e13683d88e9dedaaddff995b7a394ed3655faf273123315e3b98",
+  "originHash" : "283619df91ae1563ce3776a0a9f9e80bd642a617bb4ef43dd361cb4853f6a114",
   "pins" : [
-    {
-      "identity" : "checksum",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/JoeMatt/Checksum.git",
-      "state" : {
-        "revision" : "11bf55d6ec0e4dbfff2bcd99b6b12c5ce5d57b91",
-        "version" : "1.1.1"
-      }
-    },
     {
       "identity" : "defaults",
       "kind" : "remoteSourceControl",
@@ -17,6 +8,15 @@
       "state" : {
         "revision" : "5bfac4928f000fabdbef7e4ed0251399bb0841c9",
         "version" : "9.0.8"
+      }
+    },
+    {
+      "identity" : "gamepadkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/GamepadKit.git",
+      "state" : {
+        "revision" : "c69213d802e7582f44ce077f16baee23f4fd155f",
+        "version" : "0.4.0"
       }
     },
     {
@@ -29,12 +29,30 @@
       }
     },
     {
-      "identity" : "swift-asn1",
+      "identity" : "pvhashing",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/apple/swift-asn1.git",
+      "location" : "https://github.com/Provenance-Emu/PVHashing.git",
       "state" : {
-        "revision" : "eb50cbd14606a9161cbc5d452f18797c90ef0bab",
-        "version" : "1.7.0"
+        "revision" : "cb0810079ce8cec4a4c46743ac5e64a4a8c04d42",
+        "version" : "1.0.0"
+      }
+    },
+    {
+      "identity" : "pvlogging",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVLogging.git",
+      "state" : {
+        "revision" : "88015b9ec48ee7b29b28f192b0782d7bfcb62550",
+        "version" : "1.0.1"
+      }
+    },
+    {
+      "identity" : "pvsystems",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVSystems.git",
+      "state" : {
+        "revision" : "e27d6fc23686d2d7524f3873cb863fee74229fea",
+        "version" : "1.0.4"
       }
     },
     {
@@ -44,15 +62,6 @@
       "state" : {
         "revision" : "cd142fd2f64be2100422d658e7411e39489da985",
         "version" : "1.2.0"
-      }
-    },
-    {
-      "identity" : "swift-crypto",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/apple/swift-crypto.git",
-      "state" : {
-        "revision" : "95ba0316a9b733e92bb6b071255ff46263bbe7dc",
-        "version" : "3.15.1"
       }
     },
     {

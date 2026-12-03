@@ -306,7 +306,7 @@ let package = Package(
         .package(path: "../../PVEmulatorCore"),
         .package(path: "../../PVSupport"),
         .package(path: "../../PVAudio"),
-        .package(path: "../../PVLogging"),
+        .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.1")),
         .package(path: "../../PVObjCUtils"),
         .package(name: "PVPrimitives", path: "../../PVPrimitives/"),
         .package(path: "../../PVRcheevos"),

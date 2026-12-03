@@ -740,7 +740,7 @@
 				B30E9AD62C6FB24900C1431E /* XCLocalSwiftPackageReference "../../PVCoreBridge" */,
 				B30E9AD92C6FB25400C1431E /* XCLocalSwiftPackageReference "../../PVEmulatorCore" */,
 				B3A478F52C964C590052500A /* XCLocalSwiftPackageReference "../../PVCoreObjCBridge" */,
-				B3A478F82C964C6A0052500A /* XCLocalSwiftPackageReference "../../PVLogging" */,
+				B3A478F82C964C6A0052500A /* XCRemoteSwiftPackageReference "PVLogging" */,
 				B3D270DB2C967013004C0A92 /* XCLocalSwiftPackageReference "../../PVPlists" */,
 				B3A483372F569B7C004A995B /* XCLocalSwiftPackageReference "../../PVPrimitives" */,
 				C0C0CAFE0001000000000003 /* XCLocalSwiftPackageReference "../../PVRcheevos" */,
@@ -1664,10 +1664,6 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../../PVCoreObjCBridge;
 		};
-		B3A478F82C964C6A0052500A /* XCLocalSwiftPackageReference "../../PVLogging" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../../PVLogging;
-		};
 		B3A483372F569B7C004A995B /* XCLocalSwiftPackageReference "../../PVPrimitives" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../../PVPrimitives;
@@ -1685,6 +1681,17 @@
 			relativePath = ../../PVRcheevosBridge;
 		};
 /* End XCLocalSwiftPackageReference section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		B3A478F82C964C6A0052500A /* XCRemoteSwiftPackageReference "PVLogging" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Provenance-Emu/PVLogging.git";
+			requirement = {
+				kind = upToNextMinorVersion;
+				minimumVersion = 1.0.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
 		B30E99262C6EF29B00C1431E /* PVSupport */ = {
@@ -1705,11 +1712,12 @@
 		};
 		B3A478F92C964C6A0052500A /* PVLogging */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B3A478F82C964C6A0052500A /* XCRemoteSwiftPackageReference "PVLogging" */;
 			productName = PVLogging;
 		};
 		B3A478FB2C964C720052500A /* PVLogging */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B3A478F82C964C6A0052500A /* XCLocalSwiftPackageReference "../../PVLogging" */;
+			package = B3A478F82C964C6A0052500A /* XCRemoteSwiftPackageReference "PVLogging" */;
 			productName = PVLogging;
 		};
 		B3A483382F569B7C004A995B /* PVPrimitives */ = {
@@ -1718,6 +1726,7 @@
 		};
 		B3AFCF7B2977A6F800A01010 /* PVLogging */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B3A478F82C964C6A0052500A /* XCRemoteSwiftPackageReference "PVLogging" */;
 			productName = PVLogging;
 		};
 		B3D270DC2C967013004C0A92 /* PVPlists */ = {

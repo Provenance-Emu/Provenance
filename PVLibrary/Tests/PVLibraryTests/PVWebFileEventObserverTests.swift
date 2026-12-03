@@ -101,6 +101,8 @@ final class PVWebFileEventObserverTests: XCTestCase {
         system.identifier = "com.provenance.mame"
         system.supportedExtensions.append("zip")
         let realm = try await Realm(configuration: realmConfig)
+        // Keep the in-memory database alive until the observer opens it on its own queue.
+        defer { withExtendedLifetime(realm) {} }
         try realm.write { realm.add(system) }
 
         let root = URL(fileURLWithPath: romsPrefix, isDirectory: true)

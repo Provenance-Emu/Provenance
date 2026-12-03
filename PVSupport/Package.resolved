@@ -1,5 +1,5 @@
 {
-  "originHash" : "729aa23e1357c3dff46a4d90b1e767922822547a336ee0bc6236c32e2ca57abf",
+  "originHash" : "a79749816f913ede535b6fc6fb2f261412f31f1ebe1c7619fd7f74db320e6a4d",
   "pins" : [
     {
       "identity" : "defaults",
@@ -17,6 +17,15 @@
       "state" : {
         "revision" : "c69213d802e7582f44ce077f16baee23f4fd155f",
         "version" : "0.4.0"
+      }
+    },
+    {
+      "identity" : "pvlogging",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVLogging.git",
+      "state" : {
+        "revision" : "88015b9ec48ee7b29b28f192b0782d7bfcb62550",
+        "version" : "1.0.1"
       }
     },
     {

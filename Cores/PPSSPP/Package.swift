@@ -2200,7 +2200,6 @@ let modules = [
     "PVCoreBridge",
     "PVCoreObjCBridge",
     "PVEmulatorCore",
-    "PVLogging",
     "PVPlists",
     "PVPrimitives",
     "PVSettings",
@@ -2211,9 +2210,12 @@ let modules = [
     "PVRcheevosBridge"
 ]
 let dependencies: [Package.Dependency] = modules.map { .package(path: "../../" + $0) } + [
+    .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.1")),
     .package(url: "https://github.com/sindresorhus/Defaults.git", from: "9.0.2")
 ]
-let shared: [Target.Dependency] = modules.map { .product(name: $0, package: $0) }
+let shared: [Target.Dependency] = modules.map { .product(name: $0, package: $0) } + [
+    .product(name: "PVLogging", package: "PVLogging")
+]
 // SwiftPM selects the Mach-O platform slice, including arm64 Apple simulators.
 let ffmpeg = Target.binaryTarget(name: "PPSSPPFFmpeg", path: "SwiftPM/FFmpeg/PPSSPPFFmpeg.xcframework")
 // Keep shader compiler definitions local when Azahar, Dolphin and PPSSPP share an app.

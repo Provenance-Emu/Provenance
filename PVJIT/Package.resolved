@@ -1,5 +1,5 @@
 {
-  "originHash" : "5a8c2a4cd1e600d11120093115751f14c86849e87e8bacc94e37b7b1ec1b0560",
+  "originHash" : "cc75b87693568fd9167ede7ff739b986978a8f45e95e7b27ba43397c52184e34",
   "pins" : [
     {
       "identity" : "defaults",
@@ -8,6 +8,24 @@
       "state" : {
         "revision" : "5bfac4928f000fabdbef7e4ed0251399bb0841c9",
         "version" : "9.0.8"
+      }
+    },
+    {
+      "identity" : "gamepadkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/GamepadKit.git",
+      "state" : {
+        "revision" : "c69213d802e7582f44ce077f16baee23f4fd155f",
+        "version" : "0.4.0"
+      }
+    },
+    {
+      "identity" : "pvlogging",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVLogging.git",
+      "state" : {
+        "revision" : "88015b9ec48ee7b29b28f192b0782d7bfcb62550",
+        "version" : "1.0.1"
       }
     },
     {

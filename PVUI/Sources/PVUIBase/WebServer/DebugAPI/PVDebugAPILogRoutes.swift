@@ -3,6 +3,16 @@ import PVLogging
 #if canImport(PVWebServerHost)
 import PVWebServerHost
 
+protocol DebugAPILogEntry: Sendable {
+    var id: UUID { get }
+    var message: String { get }
+    var level: LogLevel { get }
+    var category: String { get }
+    var timestamp: Date { get }
+}
+
+extension LogEntry: DebugAPILogEntry {}
+
 /// Read-only snapshots served through the existing Debug API's enablement and authentication gates.
 enum PVDebugAPILogRoutes {
     static let defaultLimit = 200
@@ -12,16 +22,16 @@ enum PVDebugAPILogRoutes {
     private static let maximumMessageBytes = 4 * 1_024
     private static let maximumCategoryBytes = 128
 
-    static func register(
+    static func register<Entry: DebugAPILogEntry>(
         in registry: PVDebugAPIRegistry,
-        snapshot: @escaping @Sendable () -> [LogEntry] = { PVLogPublisher.shared.getRecentLogs() }
+        snapshot: @escaping @Sendable () -> [Entry] = { PVLogPublisher.shared.getRecentLogs() }
     ) {
         registry.register("GET", "/api/debug/logs") { request in
             response(query: request.query, entries: snapshot())
         }
     }
 
-    static func response(query: [String: String], entries: [LogEntry]) -> PVDebugAPIResponse {
+    static func response(query: [String: String], entries: [some DebugAPILogEntry]) -> PVDebugAPIResponse {
         let limit: Int
         if let raw = query["limit"] {
             guard let requested = Int(raw), requested > 0 else {

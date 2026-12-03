@@ -19,7 +19,7 @@ let package = Package(
     ],
 
     dependencies: [
-        .package(path: "../PVLogging"),
+        .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.1")),
         .package(url: "https://github.com/sindresorhus/Defaults.git", from: "9.0.2"),
     ],
 

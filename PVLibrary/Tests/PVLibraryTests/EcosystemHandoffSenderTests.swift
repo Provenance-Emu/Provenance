@@ -341,7 +341,11 @@ final class EcosystemHandoffSenderTests: XCTestCase {
         let freshOwn = try makeHandoff(in: "dolphinios", id: "fresh-own", from: "provenance", created: now - week + 60)
         let staleOther = try makeHandoff(in: "provenance", id: "stale-other", from: "dolphinios", created: now - week - 60)
         let staleIFly = try makeHandoff(in: "dolphinios", id: "stale-ifly", from: "ifly", created: now - week - 60)
-        let deadStaging = try makeStaging(in: "dolphinios", id: "dead", modified: now - hour - 60)
+        let dead = try makeHandoff(in: "dolphinios", id: "dead", from: "provenance", created: now - hour - 60)
+        let deadStaging = iCubeInbox.appendingPathComponent(".dead.staging", isDirectory: true)
+        try fileManager.moveItem(at: dead, to: deadStaging)
+        try fileManager.setAttributes([.modificationDate: now - hour - 60], ofItemAtPath: deadStaging.path)
+        let unowned = try makeStaging(in: "dolphinios", id: "unknown-sender", modified: now - week)
         let liveStaging = try makeStaging(in: "dolphinios", id: "live", modified: now - hour + 60)
 
         let removed = EcosystemHandoffStager.collectGarbage(root: root, now: now)
@@ -349,7 +353,7 @@ final class EcosystemHandoffSenderTests: XCTestCase {
         XCTAssertEqual(removed, 2)
         XCTAssertFalse(fileManager.fileExists(atPath: staleOwn.path))
         XCTAssertFalse(fileManager.fileExists(atPath: deadStaging.path))
-        for kept in [freshOwn, staleOther, staleIFly, liveStaging] {
+        for kept in [freshOwn, staleOther, staleIFly, liveStaging, unowned] {
             XCTAssertTrue(fileManager.fileExists(atPath: kept.path), "\(kept.lastPathComponent) must stay")
         }
     }

@@ -1,5 +1,5 @@
 {
-  "originHash": "0a77dfeba7b5baedcf3d497ad6d50ceeffaca126568b31751e703c0718e135f4",
+  "originHash": "6d5aab9ed9d7763d228c9af8652729947aa26d5509aaa65eb9a93ab173e58d8e",
   "pins": [
     {
       "identity": "defaults",
@@ -12,21 +12,30 @@
       }
     },
     {
+      "identity": "pvlogging",
+      "kind": "remoteSourceControl",
+      "location": "https://github.com/Provenance-Emu/PVLogging.git",
+      "state": {
+        "revision": "88015b9ec48ee7b29b28f192b0782d7bfcb62550",
+        "version": "1.0.1"
+      }
+    },
+    {
+      "identity": "swift-log",
+      "kind": "remoteSourceControl",
+      "location": "https://github.com/apple/swift-log.git",
+      "state": {
+        "revision": "7dc6101ae4dbe95cd3bc9cebad3b7cf8e49a7a63",
+        "version": "1.13.0"
+      }
+    },
+    {
       "identity": "swift-syntax",
       "kind": "remoteSourceControl",
       "location": "https://github.com/swiftlang/swift-syntax",
       "state": {
-        "revision": "0687f71944021d616d34d922343dcef086855920",
-        "version": "600.0.1"
-      }
-    },
-    {
-      "identity": "xctest-dynamic-overlay",
-      "kind": "remoteSourceControl",
-      "location": "https://github.com/pointfreeco/xctest-dynamic-overlay",
-      "state": {
-        "revision": "dfd70507def84cb5fb821278448a262c6ff2bbad",
-        "version": "1.9.0"
+        "revision": "9de99a78f099e59caf2b2beec65a4c45d54b2081",
+        "version": "603.0.1"
       }
     }
   ],

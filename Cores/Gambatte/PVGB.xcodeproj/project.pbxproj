@@ -675,6 +675,7 @@
 			);
 			mainGroup = 1AABDFD31ABE366000FF6AEF;
 			packageReferences = (
+				C985785BCD7606264491860D /* XCRemoteSwiftPackageReference "PVLogging" */,
 				B37C00892C01A6B300FEC6AC /* XCLocalSwiftPackageReference "../../PVEmulatorCore" */,
 				B30E9AFD2C6FBA5300C1431E /* XCLocalSwiftPackageReference "../../PVCoreBridge" */,
 				B30E9B022C6FBA7300C1431E /* XCLocalSwiftPackageReference "../../PVSupport" */,
@@ -1361,6 +1362,17 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		C985785BCD7606264491860D /* XCRemoteSwiftPackageReference "PVLogging" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Provenance-Emu/PVLogging.git";
+			requirement = {
+				kind = upToNextMinorVersion;
+				minimumVersion = 1.0.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
 		B30E9AFE2C6FBA5300C1431E /* PVCoreBridge */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -1384,6 +1396,7 @@
 		};
 		B3AFCF9B2977A84500A01010 /* PVLogging */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = C985785BCD7606264491860D /* XCRemoteSwiftPackageReference "PVLogging" */;
 			productName = PVLogging;
 		};
 /* End XCSwiftPackageProductDependency section */

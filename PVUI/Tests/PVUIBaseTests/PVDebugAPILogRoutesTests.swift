@@ -1,13 +1,21 @@
 import Foundation
 import XCTest
-@testable import PVLogging
+import PVLogging
 @testable import PVUIBase
 #if canImport(PVWebServerHost)
 import PVWebServerHost
 
 final class PVDebugAPILogRoutesTests: XCTestCase {
-    private func entry(_ message: String, level: LogLevel = .info, category: String = "general", second: TimeInterval = 0) -> LogEntry {
-        LogEntry(message: message, level: level, category: category, timestamp: Date(timeIntervalSince1970: second), file: "Test.swift", function: "test", line: 1)
+    private struct Entry: DebugAPILogEntry {
+        let id = UUID()
+        let message: String
+        let level: LogLevel
+        let category: String
+        let timestamp: Date
+    }
+
+    private func entry(_ message: String, level: LogLevel = .info, category: String = "general", second: TimeInterval = 0) -> Entry {
+        Entry(message: message, level: level, category: category, timestamp: Date(timeIntervalSince1970: second))
     }
 
     private func payload(_ response: PVDebugAPIResponse) throws -> [String: Any] {
@@ -43,12 +51,12 @@ final class PVDebugAPILogRoutesTests: XCTestCase {
 
     func testRejectsInvalidQueries() {
         for query in [["limit": "0"], ["limit": "-1"], ["limit": "invalid"], ["level": "invalid"], ["category": String(repeating: "x", count: 129)]] {
-            XCTAssertEqual(PVDebugAPILogRoutes.response(query: query, entries: []).status, 400)
+            XCTAssertEqual(PVDebugAPILogRoutes.response(query: query, entries: [Entry]()).status, 400)
         }
     }
 
     func testClampsLimitAndExplainsRetentionForEmptySnapshot() throws {
-        let response = PVDebugAPILogRoutes.response(query: ["limit": "999999"], entries: [])
+        let response = PVDebugAPILogRoutes.response(query: ["limit": "999999"], entries: [Entry]())
         let data = try payload(response)
         XCTAssertEqual(data["limit"] as? Int, PVDebugAPILogRoutes.maximumLimit)
         XCTAssertEqual(data["retainedCount"] as? Int, 0)

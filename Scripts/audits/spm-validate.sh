@@ -11,9 +11,7 @@ set -euo pipefail
 # Leaf modules that support standalone SPM build. Mostly tier 0-2; the operative
 # criterion is `swift build && swift test` on macOS without the Xcode workspace.
 LEAF_MODULES=(
-    "PVLogging"
     "PVPlists"
-    "PVHashing"
     "PVSettings"
     "PVFeatureFlags"
     # Pulls third-party compression backends and ../Dependencies/{SWCompression,LzhArchive},

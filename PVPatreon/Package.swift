@@ -26,9 +26,7 @@ let package = Package(
             targets: ["PVPatreon"])
     ],
     dependencies: [
-        .package(
-            name: "PVLogging",
-            path: "../PVLogging"),
+        .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.1")),
         .package(
             url: "https://github.com/kishikawakatsumi/KeychainAccess.git",
             from: "4.2.2")

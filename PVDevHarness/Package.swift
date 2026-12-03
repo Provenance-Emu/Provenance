@@ -15,7 +15,7 @@ let package = Package(
     dependencies: [
         .package(path: "../PVUI"),
         .package(path: "../PVLibrary"),
-        .package(path: "../PVLogging"),
+        .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.1")),
     ],
     targets: [
         .target(name: "PVDevHarnessKit"),
