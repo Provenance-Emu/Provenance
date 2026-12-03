@@ -521,7 +521,8 @@ struct EmulatorWithSkinView: View {
                 coreInstance.viewportLayoutDelegate?.viewportFrameDidUpdate(frame)
             },
             isEditMode: $isEditMode,
-            layoutEdits: layoutEdits
+            layoutEdits: layoutEdits,
+            capabilities: DeltaSkinInputHandler.skinCapabilities(for: systemId)
         )
         .environmentObject(inputHandler)
         .deltaSkinInputHandler(inputHandler)

@@ -2690,3 +2690,38 @@ extension DeltaSkinInputHandler: @preconcurrency DeltaSkinInputHandling {
         }
     }
 }
+
+// MARK: - Format 2 semantic inputs
+
+/// The arcade cabinet buttons a format 2 skin may draw (`std.arcadeService` in SkinKit 0.15.0: Coin, Service,
+/// Test). A skin shows each one only while the capabilities given to `DeltaSkinView` list `input.<name>`, and
+/// its presses arrive through `DeltaSkinSemanticInputHandling` rather than `buttonPressed`.
+extension DeltaSkinInputHandler {
+    /// Arcade systems whose core takes a coin from the skin's `coin` token: the libretro MAME family puts it on
+    /// JOYPAD_SELECT, and NAOMI / NAOMI 2 / Atomiswave use `PVDreamcastButton.coin`.
+    static let arcadeCoinSystems: Set<SystemIdentifier> = [.MAME, .CPS1, .CPS2, .CPS3, .NAOMI, .NAOMI2, .Atomiswave]
+
+    /// The capabilities to give a skin view for `system`. Only Coin is wired: the MAME cores bind Service and
+    /// Test to hotkeys (L3/R3) that Provenance suppresses, so a skin's Service and Test buttons stay hidden
+    /// rather than doing nothing. One coin slot, so `arcade.coin2` is never offered.
+    public static func skinCapabilities(for system: SystemIdentifier?) -> Set<String> {
+        guard let system, arcadeCoinSystems.contains(system) else { return [] }
+        return ["input.arcade.coin1"]
+    }
+
+    /// The classic skin token a semantic input presses, or nil for one Provenance does not wire.
+    static func classicToken(forSemanticInput name: String) -> String? {
+        name == "arcade.coin1" ? "coin" : nil
+    }
+}
+
+extension DeltaSkinInputHandler: @preconcurrency DeltaSkinSemanticInputHandling {
+    /// A skin's Coin goes through the same per-system path as a classic skin's `coin` button.
+    public func semanticInput(_ name: String, pressed: Bool) {
+        guard let token = Self.classicToken(forSemanticInput: name) else {
+            DLOG("skins: no wiring for semantic input \(name)")
+            return
+        }
+        pressed ? buttonPressed(token) : buttonReleased(token)
+    }
+}
