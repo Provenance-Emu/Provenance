@@ -2716,8 +2716,9 @@ extension DeltaSkinInputHandler {
 }
 
 extension DeltaSkinInputHandler: @preconcurrency DeltaSkinSemanticInputHandling {
-    /// A skin's Coin goes through the same per-system path as a classic skin's `coin` button.
-    public func semanticInput(_ name: String, pressed: Bool) {
+    /// A skin's Coin goes through the same per-system path as a classic skin's `coin` button. SkinKit calls
+    /// it on the main thread, like `buttonPressed`.
+    @MainActor public func semanticInput(_ name: String, pressed: Bool) {
         guard let token = Self.classicToken(forSemanticInput: name) else {
             DLOG("skins: no wiring for semantic input \(name)")
             return
