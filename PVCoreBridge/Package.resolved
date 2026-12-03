@@ -33,8 +33,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVLogging.git",
       "state" : {
-        "revision" : "8a7ac860aff2ab9965d44b570b7e7dd7b0c79746",
-        "version" : "1.0.0"
+        "revision" : "88015b9ec48ee7b29b28f192b0782d7bfcb62550",
+        "version" : "1.0.1"
       }
     },
     {
