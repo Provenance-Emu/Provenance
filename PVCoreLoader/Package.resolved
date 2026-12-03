@@ -2,6 +2,15 @@
   "originHash": "f0814f5ee85a8bfbbcabc532328ea4387a46cc0f6328f0c15c46bd61dbca88a3",
   "pins": [
     {
+      "identity": "pvhashing",
+      "kind": "remoteSourceControl",
+      "location": "https://github.com/Provenance-Emu/PVHashing.git",
+      "state": {
+        "revision": "cb0810079ce8cec4a4c46743ac5e64a4a8c04d42",
+        "version": "1.0.0"
+      }
+    },
+    {
       "identity": "pvlogging",
       "kind": "remoteSourceControl",
       "location": "https://github.com/Provenance-Emu/PVLogging.git",
