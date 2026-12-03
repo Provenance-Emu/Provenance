@@ -9,7 +9,6 @@ import argparse
 import html
 import json
 import subprocess
-import tempfile
 from pathlib import Path
 from urllib.parse import quote
 
@@ -47,33 +46,22 @@ def source_size(preset):
 
 
 def render(library, output, presets):
-    with tempfile.TemporaryDirectory(prefix="pv-bezel-audit-") as scratch:
-        package = Path(scratch)
-        (package / "Sources").mkdir()
-        (package / "Sources/PVSlangRuntime").symlink_to(ROOT / "PVShaders/Sources/PVSlangRuntime")
-        (package / "Sources/Audit").symlink_to(ROOT / "Scripts/shaders/bezel-audit")
-        (package / "Package.swift").write_text("""// swift-tools-version: 6.0
-import PackageDescription
-let package = Package(name: "Audit", platforms: [.macOS(.v14)], targets: [
-    .target(name: "PVSlangRuntime", resources: [.process("Resources")]),
-    .executableTarget(name: "Audit", dependencies: ["PVSlangRuntime"])
-], swiftLanguageModes: [.v5])
-""")
-        build = ["xcrun", "swift", "build", "-c", "release"]
-        subprocess.run(build, cwd=package, check=True)
-        products = subprocess.check_output([*build, "--show-bin-path"], cwd=package, text=True).strip()
-        with (output / "results.tsv").open("w") as results:
-            for preset in presets:
-                for width in SIZES:
-                    (output / preview_path(preset, width)).unlink(missing_ok=True)
-                try:
-                    run = subprocess.run([str(Path(products) / "Audit"), str(library), str(output / "previews"), preset,
-                                          *map(str, source_size(preset))],
-                                         capture_output=True, text=True, timeout=45)
-                    results.write(run.stdout if run.returncode == 0 else f"{preset}\tfailed ({run.returncode})\n")
-                except subprocess.TimeoutExpired:
-                    results.write(f"{preset}\ttimed out\n")
-                results.flush()
+    package = ROOT / "PVShaders"
+    build = ["xcrun", "swift", "build", "-c", "release", "--product", "pvshader-bezel-audit"]
+    subprocess.run(build, cwd=package, check=True)
+    products = subprocess.check_output([*build, "--show-bin-path"], cwd=package, text=True).strip()
+    with (output / "results.tsv").open("w") as results:
+        for preset in presets:
+            for width in SIZES:
+                (output / preview_path(preset, width)).unlink(missing_ok=True)
+            try:
+                run = subprocess.run([str(Path(products) / "pvshader-bezel-audit"), str(library), str(output / "previews"), preset,
+                                      *map(str, source_size(preset))],
+                                     capture_output=True, text=True, timeout=45)
+                results.write(run.stdout if run.returncode == 0 else f"{preset}\tfailed ({run.returncode})\n")
+            except subprocess.TimeoutExpired:
+                results.write(f"{preset}\ttimed out\n")
+            results.flush()
 
 
 def sheet(output, presets):

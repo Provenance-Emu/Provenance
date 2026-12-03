@@ -36,7 +36,7 @@ struct ShaderPostProcessorTests {
 
         let entry = ShaderCatalogEntry(id: .slang("test/nearest"), name: "nearest", category: "test", passes: 1,
                                        historyFrames: 0, usesFeedback: false, lutCount: 0, parameters: [],
-                                       directory: Bundle.module.bundleURL.appendingPathComponent("Fixtures/nearest"))
+                                       directory: try #require(Bundle.module.resourceURL).appendingPathComponent("Fixtures/nearest"))
         processor.update(ResolvedShader(entry: entry, values: [:], revision: 1), smoothing: false)
         #expect(processor.hasFilter)
         var drew = false
@@ -58,7 +58,7 @@ struct ShaderPostProcessorTests {
 
         let missing = ShaderCatalogEntry(id: .slang("test/missing"), name: "missing", category: "test", passes: 1,
                                          historyFrames: 0, usesFeedback: false, lutCount: 0, parameters: [],
-                                         directory: Bundle.module.bundleURL.appendingPathComponent("Fixtures/no-such-preset"))
+                                         directory: try #require(Bundle.module.resourceURL).appendingPathComponent("Fixtures/no-such-preset"))
         processor.update(ResolvedShader(entry: missing, values: [:], revision: 1), smoothing: false)
         for _ in 0 ..< 100 where !processor.hasFailed {
             try await Task.sleep(nanoseconds: 50_000_000)
