@@ -16,6 +16,7 @@
 //         pvshader-validate --worker <library-dir> <start-index>   (internal)
 //
 
+#if os(macOS)
 import Foundation
 import Metal
 import PVSlangRuntime
@@ -194,3 +195,4 @@ if arguments.count == 4, arguments[1] == "--worker", let start = Int(arguments[3
 } else {
     fail("usage: pvshader-validate <library-dir>", status: 2)
 }
+#endif
