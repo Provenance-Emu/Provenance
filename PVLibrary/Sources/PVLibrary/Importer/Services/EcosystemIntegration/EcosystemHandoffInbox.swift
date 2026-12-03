@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import PVLibrarySnapshot
 
 /// The receiving half of the shared drop box (see `EcosystemHandoff`): finds the
 /// hand-offs a sibling app left for Provenance and puts their files in the import
@@ -31,10 +32,7 @@ import Foundation
 /// starts over.
 public enum EcosystemHandoffInbox {
     /// One complete hand-off waiting in the inbox.
-    public struct Pending: Equatable, Sendable {
-        public let directory: URL
-        public let manifest: EcosystemHandoffManifest
-    }
+    public typealias Pending = PVLibrarySnapshot.EcosystemHandoffInbox.Pending
 
     /// Why a hand-off was refused. A refused hand-off stays in the inbox for its
     /// sender to clean up.
@@ -68,23 +66,7 @@ public enum EcosystemHandoffInbox {
         own: String = EcosystemHandoff.ownScheme,
         fileManager: FileManager = .default
     ) -> [Pending] {
-        let inbox = EcosystemHandoff.inbox(for: own, root: root)
-        guard let items = try? fileManager.contentsOfDirectory(
-            at: inbox, includingPropertiesForKeys: [.isDirectoryKey]
-        ) else { return [] }
-
-        var result: [Pending] = []
-        for item in items where !item.lastPathComponent.hasPrefix(".") {
-            guard (try? item.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true,
-                  let data = try? Data(contentsOf: item.appendingPathComponent(EcosystemHandoff.manifestName)),
-                  let manifest = try? EcosystemHandoff.decoder().decode(EcosystemHandoffManifest.self, from: data),
-                  manifest.version >= 1, manifest.version <= EcosystemHandoff.protocolVersion,
-                  manifest.kind == EcosystemHandoff.gameKind,
-                  manifest.to.lowercased() == own.lowercased()
-            else { continue }
-            result.append(Pending(directory: item, manifest: manifest))
-        }
-        return result.sorted { $0.manifest.created < $1.manifest.created }
+        PVLibrarySnapshot.EcosystemHandoffInbox.pending(root: root, own: own, fileManager: fileManager)
     }
 
     /// Checks every manifest path before anything is copied: all or nothing.
@@ -163,12 +145,7 @@ public enum EcosystemHandoffInbox {
     /// A manifest path may only name something below `files/`: relative, forward
     /// slashes, no empty, `.`, `..` or hidden components.
     public static func isSafeRelativePath(_ path: String) -> Bool {
-        guard !path.isEmpty, !path.hasPrefix("/"), !path.contains("\\"), !path.contains("\0") else {
-            return false
-        }
-        return path.split(separator: "/", omittingEmptySubsequences: false).allSatisfy { component in
-            !component.isEmpty && !component.hasPrefix(".")
-        }
+        PVLibrarySnapshot.EcosystemHandoffInbox.isSafeRelativePath(path)
     }
 
     /// `iFly EMU-1a2b3c4d`: the sender's name and the first 8 hex digits of the md5,

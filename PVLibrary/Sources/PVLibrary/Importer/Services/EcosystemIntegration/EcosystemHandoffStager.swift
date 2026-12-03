@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import PVLibrarySnapshot
 
 /// The sending half of the shared drop box (see `EcosystemHandoff`): puts one
 /// game's files where a sibling app will find them. Ported from iFly's
@@ -27,17 +28,7 @@ public enum EcosystemHandoffStager {
     }
 
     /// One file of the hand-off with the path it gets below `files/`.
-    public struct Entry: Equatable, Sendable {
-        public let source: URL
-        public let relativePath: String
-        public let role: String
-
-        public init(source: URL, relativePath: String, role: String) {
-            self.source = source
-            self.relativePath = relativePath
-            self.role = role
-        }
-    }
+    public typealias Entry = PVLibrarySnapshot.EcosystemHandoffStager.Entry
 
     /// Writes the hand-off for `peer` and returns its manifest. The directory
     /// appears under its final name only once every file and the manifest are
@@ -55,52 +46,14 @@ public enum EcosystemHandoffStager {
         now: Date = Date(),
         fileManager: FileManager = .default
     ) throws -> EcosystemHandoffManifest {
-        try validate(entries, fileManager: fileManager)
-
-        let inbox = EcosystemHandoff.inbox(for: peer, root: root)
-        let staging = inbox.appendingPathComponent(".\(id)\(EcosystemHandoff.stagingSuffix)", isDirectory: true)
-        let filesDirectory = staging.appendingPathComponent(EcosystemHandoff.filesDirectoryName, isDirectory: true)
-        try fileManager.createDirectory(at: filesDirectory, withIntermediateDirectories: true)
-
-        do {
-            var manifestFiles: [EcosystemHandoffManifest.File] = []
-            for entry in entries {
-                let destination = filesDirectory.appendingPathComponent(entry.relativePath)
-                try fileManager.createDirectory(
-                    at: destination.deletingLastPathComponent(), withIntermediateDirectories: true
-                )
-                try fileManager.copyItem(at: entry.source, to: destination)
-                let size = (try fileManager.attributesOfItem(atPath: destination.path)[.size] as? NSNumber)?
-                    .int64Value ?? 0
-                manifestFiles.append(.init(path: entry.relativePath, role: entry.role, size: size))
-            }
-            let manifest = EcosystemHandoffManifest(
-                version: EcosystemHandoff.protocolVersion,
-                id: id,
-                from: sender.lowercased(),
-                to: peer.lowercased(),
-                created: wholeSeconds(now),
-                kind: EcosystemHandoff.gameKind,
-                title: title,
-                system: system,
-                md5: md5?.lowercased(),
-                files: manifestFiles
-            )
-            try EcosystemHandoff.encoder().encode(manifest)
-                .write(to: staging.appendingPathComponent(EcosystemHandoff.manifestName), options: .atomic)
-            try fileManager.moveItem(at: staging, to: inbox.appendingPathComponent(id, isDirectory: true))
-            return manifest
-        } catch {
-            try? fileManager.removeItem(at: staging)
-            throw error
-        }
+        try validate(entries)
+        return try PVLibrarySnapshot.EcosystemHandoffStager.stage(
+            entries: entries, to: peer, from: sender.lowercased(), title: title, system: system,
+            md5: md5, root: root, id: id, now: wholeSeconds(now), fileManager: fileManager
+        )
     }
 
-    /// Removes what Provenance left behind in every inbox: its own hand-offs
-    /// nobody picked up within `EcosystemHandoff.staleAfter`, and staging
-    /// directories of sends that died (`EcosystemHandoff.stagingStaleAfter`).
-    /// Other apps' hand-offs are never touched; a staging directory carries no
-    /// sender, so only one old enough to be dead is removed. Returns the count.
+    /// Removes expired hand-offs and abandoned staging directories owned by this sender.
     @discardableResult
     public static func collectGarbage(
         root: URL,
@@ -108,53 +61,21 @@ public enum EcosystemHandoffStager {
         now: Date = Date(),
         fileManager: FileManager = .default
     ) -> Int {
-        let handoffRoot = root.appendingPathComponent(EcosystemHandoff.handoffDirectoryName, isDirectory: true)
-        guard let inboxes = try? fileManager.contentsOfDirectory(at: handoffRoot, includingPropertiesForKeys: nil)
-        else { return 0 }
-
-        var removed = 0
-        for inbox in inboxes {
-            guard let items = try? fileManager.contentsOfDirectory(
-                at: inbox, includingPropertiesForKeys: [.contentModificationDateKey]
-            ) else { continue }
-            for item in items where isGarbage(item, sender: sender.lowercased(), now: now) {
-                if (try? fileManager.removeItem(at: item)) != nil {
-                    removed += 1
-                }
-            }
-        }
-        return removed
-    }
-
-    // MARK: - Private
-
-    private static func isGarbage(_ item: URL, sender: String, now: Date) -> Bool {
-        let name = item.lastPathComponent
-        if name.hasPrefix(".") {
-            guard name.hasSuffix(EcosystemHandoff.stagingSuffix) else { return false }
-            let modified = (try? item.resourceValues(forKeys: [.contentModificationDateKey]))?
-                .contentModificationDate ?? now
-            return now.timeIntervalSince(modified) > EcosystemHandoff.stagingStaleAfter
-        }
-        guard let data = try? Data(contentsOf: item.appendingPathComponent(EcosystemHandoff.manifestName)),
-              let manifest = try? EcosystemHandoff.decoder().decode(EcosystemHandoffManifest.self, from: data)
-        else { return false }
-        return manifest.from.lowercased() == sender
-            && now.timeIntervalSince(manifest.created) > EcosystemHandoff.staleAfter
+        PVLibrarySnapshot.EcosystemHandoffStager.collectGarbage(
+            root: root, sender: sender.lowercased(), now: now, fileManager: fileManager
+        )
     }
 
     /// The receivers refuse what this rejects, so a bad set fails here, before
     /// anything is written.
-    private static func validate(_ entries: [Entry], fileManager: FileManager) throws {
+    private static func validate(_ entries: [Entry]) throws {
         guard entries.contains(where: { $0.role == EcosystemHandoffManifest.primaryRole }) else {
             throw StageError.noPrimaryFile
         }
         var seen = Set<String>()
         for entry in entries {
             let path = entry.relativePath
-            let components = path.split(separator: "/", omittingEmptySubsequences: false)
-            guard !path.hasPrefix("/"), !path.contains("\\"),
-                  components.allSatisfy({ !$0.isEmpty && !$0.hasPrefix(".") }),
+            guard EcosystemHandoffInbox.isSafeRelativePath(path),
                   seen.insert(path.lowercased()).inserted
             else { throw StageError.unsafePath(path) }
 

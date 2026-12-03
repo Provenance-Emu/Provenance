@@ -23,20 +23,20 @@ import PVLibrarySnapshot
 ///     Handoff/<recipient scheme>/<id>/            one hand-off, complete
 ///         manifest.json                           EcosystemHandoffManifest
 ///         files/<relative path>                   the files, layout preserved
-///     Handoff/<recipient scheme>/.<id>.staging/   a hand-off still being written
+///     Handoff/<recipient scheme>/.<id>.<attempt>.staging/   a hand-off still being written
 ///
 /// - **Presence.** On launch and on every return to the foreground an app
 ///   rewrites `Apps/<its scheme>.json`. `handoff` is the highest hand-off
 ///   version it receives (0: none).
 /// - **Send.** Only to a peer whose presence says `handoff >= 1` and lists the
-///   kind in `accepts`: write `.<id>.staging`, rename it to `<id>`, then open
+///   kind in `accepts`: write `.<id>.<attempt>.staging`, rename it to `<id>`, then open
 ///   `<recipient>://handoff?id=<id>&from=<own scheme>`.
 /// - **Receive.** On launch, on foreground and on the `handoff` URL, take every
 ///   non-hidden directory in `Handoff/<own scheme>/` whose manifest it
 ///   understands, move the files into its own library, delete the directory.
 ///   A newer `version`, an unknown `kind` or another recipient is left alone.
 /// - **Clean up.** A sender removes its own hand-offs nobody picked up after
-///   `staleAfter`, and staging directories older than `stagingStaleAfter`.
+///   `staleAfter`, and its abandoned staging directories older than `stagingStaleAfter`.
 ///
 /// Scheme names are the directory names, lowercased: `provenance`, `ifly`,
 /// `dolphinios` (iCube).
@@ -60,7 +60,7 @@ public enum EcosystemHandoff {
     static let handoffDirectoryName = "Handoff"
     static let manifestName = "manifest.json"
     static let filesDirectoryName = "files"
-    /// Suffix of a hand-off still being written: `.<id>.staging`.
+    /// Suffix of a hand-off still being written: `.<id>.<attempt>.staging`.
     static let stagingSuffix = ".staging"
 
     /// A hand-off nobody picked up is removed by its sender after this long.
