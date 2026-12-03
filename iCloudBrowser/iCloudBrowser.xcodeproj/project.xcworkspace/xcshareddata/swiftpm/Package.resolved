@@ -39,6 +39,15 @@
       }
     },
     {
+      "identity" : "pvlibrarysnapshot",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVLibrarySnapshot.git",
+      "state" : {
+        "revision" : "4f1b5e50af688793083f18cafcffa8c8dd9bf1a3",
+        "version" : "1.2.0"
+      }
+    },
+    {
       "identity" : "realm-core",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/realm/realm-core.git",
