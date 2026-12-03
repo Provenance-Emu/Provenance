@@ -1,5 +1,5 @@
 {
-  "originHash" : "57196cf57086fab2f20a8983be182db41c46f5c8b5ce80e256c0145a38ea7d36",
+  "originHash" : "fea2a86695403cd565d70a5171fd1861d121617e9e9015f1ef5ee76aaf7f748e",
   "pins" : [
     {
       "identity" : "checksum",
@@ -29,12 +29,21 @@
       }
     },
     {
+      "identity" : "pvslangruntime",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVSlangRuntime.git",
+      "state" : {
+        "revision" : "f2d6a8f0e8f31e2ce88576d76bbd59592b667681",
+        "version" : "1.0.0"
+      }
+    },
+    {
       "identity" : "swift-asn1",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-asn1.git",
       "state" : {
-        "revision" : "9f542610331815e29cc3821d3b6f488db8715517",
-        "version" : "1.6.0"
+        "revision" : "811e7af3a1829600a9bc34e03ff70d2e849c28c7",
+        "version" : "1.7.6"
       }
     },
     {
@@ -51,8 +60,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-log.git",
       "state" : {
-        "revision" : "bbd81b6725ae874c69e9b8c8804d462356b55523",
-        "version" : "1.10.1"
+        "revision" : "c7413d967b97aae67c46452bf7645bdb7b200e8e",
+        "version" : "1.17.2"
       }
     },
     {

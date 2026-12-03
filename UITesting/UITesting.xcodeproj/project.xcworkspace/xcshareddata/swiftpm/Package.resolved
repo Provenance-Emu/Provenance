@@ -218,6 +218,15 @@
       }
     },
     {
+      "identity" : "pvslangruntime",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVSlangRuntime.git",
+      "state" : {
+        "revision" : "f2d6a8f0e8f31e2ce88576d76bbd59592b667681",
+        "version" : "1.0.0"
+      }
+    },
+    {
       "identity" : "pvsyncrules",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVSyncRules.git",
