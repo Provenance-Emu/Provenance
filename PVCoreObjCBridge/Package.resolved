@@ -1,15 +1,6 @@
 {
-  "originHash" : "ce77d29fbb7abb5fe45c58f1803b7900d18d6d6ead58ef050c3e59fc2bda315b",
+  "originHash" : "38a868c49721842b6bd6ede22d0af48579f45b0b27aef5afa9e12c3ad9bad331",
   "pins" : [
-    {
-      "identity" : "checksum",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/JoeMatt/Checksum.git",
-      "state" : {
-        "revision" : "11bf55d6ec0e4dbfff2bcd99b6b12c5ce5d57b91",
-        "version" : "1.1.1"
-      }
-    },
     {
       "identity" : "defaults",
       "kind" : "remoteSourceControl",
@@ -17,6 +8,15 @@
       "state" : {
         "revision" : "5bfac4928f000fabdbef7e4ed0251399bb0841c9",
         "version" : "9.0.8"
+      }
+    },
+    {
+      "identity" : "gamepadkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/GamepadKit.git",
+      "state" : {
+        "revision" : "c69213d802e7582f44ce077f16baee23f4fd155f",
+        "version" : "0.4.0"
       }
     },
     {
@@ -38,12 +38,12 @@
       }
     },
     {
-      "identity" : "swift-asn1",
+      "identity" : "pvsystems",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/apple/swift-asn1.git",
+      "location" : "https://github.com/Provenance-Emu/PVSystems.git",
       "state" : {
-        "revision" : "9f542610331815e29cc3821d3b6f488db8715517",
-        "version" : "1.6.0"
+        "revision" : "e27d6fc23686d2d7524f3873cb863fee74229fea",
+        "version" : "1.0.4"
       }
     },
     {
@@ -53,15 +53,6 @@
       "state" : {
         "revision" : "b601256eab081c0f92f059e12818ac1d4f178ff7",
         "version" : "1.3.0"
-      }
-    },
-    {
-      "identity" : "swift-crypto",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/apple/swift-crypto.git",
-      "state" : {
-        "revision" : "95ba0316a9b733e92bb6b071255ff46263bbe7dc",
-        "version" : "3.15.1"
       }
     },
     {
