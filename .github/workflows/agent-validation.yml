@@ -647,14 +647,31 @@ jobs:
       - name: Fetch PVLookup databases
         run: bash Scripts/lookup/fetch-lookup-databases.sh Scripts/lookup/databases.lock.json LookupDatabases
 
+      # Keep compiled consumers with the package graph and Xcode that produced them.
+      # A source-to-XCFramework transition can change the Swift ABI without changing
+      # the module name, including in the Studio runner's persistent DerivedData.
+      - name: Select Coreless DerivedData
+        id: coreless-cache
+        env:
+          PACKAGE_GRAPH: ${{ hashFiles('**/*.xcodeproj/project.pbxproj', '**/Package.swift', '**/Package.resolved', 'Workspace.swift', 'Tuist.swift', 'Dev/Project.swift', 'Tuist/ProjectDescriptionHelpers/**/*.swift') }}
+        run: |
+          set -euo pipefail
+          xcode_build=$(xcodebuild -version | awk '/^Build version / { print $3 }')
+          if [[ -z "$PACKAGE_GRAPH" || -z "$xcode_build" ]]; then
+            echo "::error::Cannot identify the Coreless package graph and Xcode build"
+            exit 1
+          fi
+          key="$xcode_build-$PACKAGE_GRAPH"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+          echo "path=$HOME/Library/Developer/Xcode/DerivedData/PVCorelessCI-$key" >> "$GITHUB_OUTPUT"
+          echo "Coreless DerivedData key: $key"
+
       - name: Cache DerivedData
         if: runner.environment == 'github-hosted'
         uses: actions/cache@v4
         with:
-          # Restoring standalone Swift modules from a different graph can shadow
-          # their XCFramework replacements at compile time.
-          path: ~/Library/Developer/Xcode/DerivedData/PVCorelessCI
-          key: ${{ runner.os }}-coreless-products-${{ hashFiles('**/*.xcodeproj/project.pbxproj', '**/Package.swift', '**/Package.resolved') }}
+          path: ${{ steps.coreless-cache.outputs.path }}
+          key: ${{ runner.os }}-${{ runner.arch }}-coreless-products-${{ steps.coreless-cache.outputs.key }}
 
       - name: Install Tuist (mise)
         env:
@@ -683,6 +700,8 @@ jobs:
         run: mise exec -- tuist generate --no-open
 
       - name: Build Provenance-Dev-Coreless (iOS Simulator)
+        env:
+          CORELESS_DERIVED_DATA: ${{ steps.coreless-cache.outputs.path }}
         run: |
           set -eo pipefail
           start_time=$(date +%s)
@@ -690,7 +709,7 @@ jobs:
           # for a dev build.
           xcodebuild build \
             -workspace Provenance-Dev.xcworkspace \
-            -derivedDataPath "$HOME/Library/Developer/Xcode/DerivedData/PVCorelessCI" \
+            -derivedDataPath "$CORELESS_DERIVED_DATA" \
             -scheme "Provenance-Dev-Coreless" \
             -destination "generic/platform=iOS Simulator" \
             -skipPackagePluginValidation \
@@ -703,9 +722,9 @@ jobs:
           duration=$((end_time - start_time))
           minutes=$((duration / 60))
           seconds=$((duration % 60))
-          echo "### CI Build Time" >> $GITHUB_STEP_SUMMARY
-          echo "Duration: ${minutes}m ${seconds}s" >> $GITHUB_STEP_SUMMARY
-          exit $build_exit
+          echo "### CI Build Time" >> "$GITHUB_STEP_SUMMARY"
+          echo "Duration: ${minutes}m ${seconds}s" >> "$GITHUB_STEP_SUMMARY"
+          exit "$build_exit"
 
   # Job 4: Check PR dependency ordering (lightweight, ubuntu)
   dependency-check:
