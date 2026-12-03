@@ -20,7 +20,7 @@ let package = Package(
             targets: ["PVPlists"]),
     ],
     dependencies: [
-        .package(path: "../PVLogging"),
+        .package(url: "https://github.com/Provenance-Emu/PVLogging.git", exact: "1.0.0"),
         .package(path: "../PVPrimitives")
     ],
     targets: [

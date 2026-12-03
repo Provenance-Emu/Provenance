@@ -31,7 +31,7 @@ let package = Package(
         )
     ],
     dependencies: [
-        .package(path: "../PVLogging"),
+        .package(url: "https://github.com/Provenance-Emu/PVLogging.git", exact: "1.0.0"),
         .package(url: "https://github.com/apple/swift-crypto.git", from: "3.0.0"),
     ] + checksumDep,
     targets: [

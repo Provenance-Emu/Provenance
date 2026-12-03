@@ -42,7 +42,7 @@ let package = Package(
     dependencies: [
         .package(name: "PVRcheevos", path: "../PVRcheevos/"),
         .package(name: "PVCoreBridge", path: "../PVCoreBridge/"),
-        .package(name: "PVLogging", path: "../PVLogging/"),
+        .package(url: "https://github.com/Provenance-Emu/PVLogging.git", exact: "1.0.0"),
     ],
     targets: [
         .target(

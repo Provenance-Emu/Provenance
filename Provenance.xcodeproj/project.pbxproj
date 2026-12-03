@@ -4405,7 +4405,7 @@
 				B3E0CFA62C05508500F45074 /* XCLocalSwiftPackageReference "PVCoreAudio" */,
 				B30585672C0C14ED00B91D7A /* XCLocalSwiftPackageReference "PVWebServerHost" */,
 				B305856A2C0C150100B91D7A /* XCLocalSwiftPackageReference "PVJIT" */,
-				B34E4F482C11796B001559E8 /* XCLocalSwiftPackageReference "PVLogging" */,
+				B34E4F482C11796B001559E8 /* XCRemoteSwiftPackageReference "PVLogging" */,
 				B33B4F3E2C198F32007371C5 /* XCRemoteSwiftPackageReference "MBProgressHUD" */,
 				B3F904A52C2002F9002283B3 /* XCLocalSwiftPackageReference "PVCoreBridge" */,
 				B3B6C1BA2C492F9D002F464D /* XCLocalSwiftPackageReference "Cores/Atari800" */,
@@ -10968,10 +10968,6 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = PVPlists;
 		};
-		B34E4F482C11796B001559E8 /* XCLocalSwiftPackageReference "PVLogging" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = PVLogging;
-		};
 		B35B177D2CCCDFC7007059CA /* XCLocalSwiftPackageReference "PVAudio" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = PVAudio;
@@ -11333,6 +11329,14 @@
 			requirement = {
 				kind = exactVersion;
 				version = 0.1.3;
+			};
+		};
+		B34E4F482C11796B001559E8 /* XCRemoteSwiftPackageReference "PVLogging" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Provenance-Emu/PVLogging.git";
+			requirement = {
+				kind = exactVersion;
+				version = 1.0.0;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
@@ -11799,7 +11803,7 @@
 		};
 		B35AB43E2CB6E795003273D4 /* PVLogging */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B34E4F482C11796B001559E8 /* XCLocalSwiftPackageReference "PVLogging" */;
+			package = B34E4F482C11796B001559E8 /* XCRemoteSwiftPackageReference "PVLogging" */;
 			productName = PVLogging;
 		};
 		B35AB4402CB6E8C0003273D4 /* PVSupport */ = {
@@ -12037,7 +12041,7 @@
 		};
 		B39620932C66E1C70094F6F0 /* PVLogging */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B34E4F482C11796B001559E8 /* XCLocalSwiftPackageReference "PVLogging" */;
+			package = B34E4F482C11796B001559E8 /* XCRemoteSwiftPackageReference "PVLogging" */;
 			productName = PVLogging;
 		};
 		B39620972C66E1D70094F6F0 /* PVSupport */ = {
@@ -12057,7 +12061,7 @@
 		};
 		B396209D2C66E1FC0094F6F0 /* PVLogging */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B34E4F482C11796B001559E8 /* XCLocalSwiftPackageReference "PVLogging" */;
+			package = B34E4F482C11796B001559E8 /* XCRemoteSwiftPackageReference "PVLogging" */;
 			productName = PVLogging;
 		};
 		B396209F2C66E20B0094F6F0 /* PVCoreBridge */ = {
@@ -12389,7 +12393,7 @@
 		};
 		C0C0CAFE00000000000001D0 /* PVLogging */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B34E4F482C11796B001559E8 /* XCLocalSwiftPackageReference "PVLogging" */;
+			package = B34E4F482C11796B001559E8 /* XCRemoteSwiftPackageReference "PVLogging" */;
 			productName = PVLogging;
 		};
 		C0C0CAFE00000000000001E0 /* PVFeatureFlags */ = {

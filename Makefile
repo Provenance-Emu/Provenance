@@ -496,7 +496,7 @@ test-spm:
 	$(info Running SPM module validation…)
 	Scripts/audits/spm-validate.sh
 
-## Build and test a single SPM module (usage: make test-module MODULE=PVLogging)
+## Build and test a single SPM module (usage: make test-module MODULE=PVPlists)
 test-module: | _var_MODULE
 	$(info Testing $(MODULE)…)
 	Scripts/audits/spm-validate.sh $(MODULE)

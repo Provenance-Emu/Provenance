@@ -46,7 +46,7 @@ let package = Package(
     ],
 
     dependencies: [
-        .package(path: "../PVLogging/"),
+        .package(url: "https://github.com/Provenance-Emu/PVLogging.git", exact: "1.0.0"),
     ] + platformDeps,
 
     // MARK: - Targets

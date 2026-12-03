@@ -25,10 +25,7 @@ let package = Package(
             name: "PVSupport",
             path: "../PVSupport"
         ),
-        .package(
-            name: "PVLogging",
-            path: "../PVLogging"
-        ),
+        .package(url: "https://github.com/Provenance-Emu/PVLogging.git", exact: "1.0.0"),
         .package(
             name: "PVHashing",
             path: "../PVHashing"

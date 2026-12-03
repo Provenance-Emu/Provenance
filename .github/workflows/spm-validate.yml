@@ -4,7 +4,6 @@ on:
   push:
     branches: [develop, master]
     paths:
-      - 'PVLogging/**'
       - 'PVPlists/**'
       - 'PVHashing/**'
       - 'PVSettings/**'
@@ -16,7 +15,6 @@ on:
   pull_request:
     branches: [develop, master]
     paths:
-      - 'PVLogging/**'
       - 'PVPlists/**'
       - 'PVHashing/**'
       - 'PVSettings/**'

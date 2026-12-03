@@ -4447,7 +4447,7 @@
 				B3EED1F92C7179BB00443F64 /* XCLocalSwiftPackageReference "../../PVSupport" */,
 				B3C078562C74DDA2006F109B /* XCLocalSwiftPackageReference "../../PVSettings" */,
 				B3B6E8002CA5217400002BFD /* XCLocalSwiftPackageReference "../../PVCoreObjCBridge" */,
-				B3C65E3F2CA52EA7000E37B0 /* XCLocalSwiftPackageReference "../../PVLogging" */,
+				B3C65E3F2CA52EA7000E37B0 /* XCRemoteSwiftPackageReference "PVLogging" */,
 				B3E264D52CA54426002BB0FE /* XCLocalSwiftPackageReference "../../PVPlists" */,
 				B3A483312F569B14004A995B /* XCLocalSwiftPackageReference "../../PVPrimitives" */,
 				B391B43B2F73A3D800A03B02 /* XCLocalSwiftPackageReference "../../PVNetplay" */,
@@ -7106,10 +7106,6 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../../PVSettings;
 		};
-		B3C65E3F2CA52EA7000E37B0 /* XCLocalSwiftPackageReference "../../PVLogging" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../../PVLogging;
-		};
 		B3E264D52CA54426002BB0FE /* XCLocalSwiftPackageReference "../../PVPlists" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../../PVPlists;
@@ -7119,6 +7115,17 @@
 			relativePath = ../../PVSupport;
 		};
 /* End XCLocalSwiftPackageReference section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		B3C65E3F2CA52EA7000E37B0 /* XCRemoteSwiftPackageReference "PVLogging" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Provenance-Emu/PVLogging.git";
+			requirement = {
+				kind = exactVersion;
+				version = 1.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
 		C0C0CAFE0004000000000007 /* PVRcheevos */ = {

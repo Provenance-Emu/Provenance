@@ -13,7 +13,7 @@ let package = Package(
         .package(path: "../../PVCoreBridge"),
         .package(path: "../../PVCoreObjCBridge"),
         .package(path: "../../PVEmulatorCore"),
-        .package(path: "../../PVLogging"),
+        .package(url: "https://github.com/Provenance-Emu/PVLogging.git", exact: "1.0.0"),
         .package(path: "../../PVPlists")
     ],
     targets: [

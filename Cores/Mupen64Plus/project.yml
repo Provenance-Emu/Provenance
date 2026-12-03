@@ -180,7 +180,8 @@ packages:
   PVEmulatorCore:
     path: ../../PVEmulatorCore
   PVLogging:
-    path: ../../PVLogging
+    url: https://github.com/Provenance-Emu/PVLogging.git
+    exactVersion: 1.0.0
   PVNetplay:
     path: ../../PVNetplay
   PVObjCUtils:

@@ -29,7 +29,7 @@ let package = Package(
     dependencies: [
         .package(name: "PVAudio", path: "../PVAudio/"),
         .package(name: "PVCoreAudio", path: "../PVCoreAudio/"),
-        .package(name: "PVLogging", path: "../PVLogging/"),
+        .package(url: "https://github.com/Provenance-Emu/PVLogging.git", exact: "1.0.0"),
         .package(name: "PVPlists", path: "../PVPlists/"),
         .package(name: "PVObjCUtils", path: "../PVObjCUtils/"),
         .package(name: "PVCoreBridge", path: "../PVCoreBridge/"),

@@ -60,7 +60,6 @@ included:
   - PVHashing
   - PVJIT
   - PVLibrary
-  - PVLogging
   - PVMacros
   - PVObjCUtils
   - PVPatching

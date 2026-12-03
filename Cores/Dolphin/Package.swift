@@ -263,7 +263,7 @@ let package = Package(
         .package(path: "../../PVEmulatorCore"),
         .package(path: "../../PVSupport"),
         .package(path: "../../PVAudio"),
-        .package(path: "../../PVLogging"),
+        .package(url: "https://github.com/Provenance-Emu/PVLogging.git", exact: "1.0.0"),
         .package(path: "../../PVSettings"),
         .package(path: "../../PVShaders"),
         .package(name: "PVNetplay", path: "../../PVNetplay"),
