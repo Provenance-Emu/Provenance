@@ -16,6 +16,7 @@
 //         pvshader-validate --worker <library-dir> <start-index>   (internal)
 //
 
+#if os(macOS)
 import Foundation
 import Metal
 import PVSlangRuntime
@@ -94,12 +95,19 @@ func runWorker(library: URL, start: Int) -> Never {
                                     aspect: CGSize(width: 4, height: 3))
                 // Two frames, so history and feedback paths run once with populated state.
                 for _ in 0 ..< 2 {
-                    guard let commandBuffer = queue.makeCommandBuffer() else { break }
+                    guard let commandBuffer = queue.makeCommandBuffer() else {
+                        failure = "command buffer unavailable"
+                        break
+                    }
                     let pass = MTLRenderPassDescriptor()
                     pass.colorAttachments[0].texture = target
                     pass.colorAttachments[0].loadAction = .clear
                     pass.colorAttachments[0].storeAction = .store
-                    chain.render(sourceTexture: source, commandBuffer: commandBuffer, renderPassDescriptor: pass)
+                    guard chain.render(sourceTexture: source, commandBuffer: commandBuffer,
+                                       renderPassDescriptor: pass, requireCompleteFrame: true) else {
+                        failure = "frame was not fully encoded"
+                        break
+                    }
                     commandBuffer.commit()
                     commandBuffer.waitUntilCompleted()
                     if let error = commandBuffer.error {
@@ -187,3 +195,4 @@ if arguments.count == 4, arguments[1] == "--worker", let start = Int(arguments[3
 } else {
     fail("usage: pvshader-validate <library-dir>", status: 2)
 }
+#endif

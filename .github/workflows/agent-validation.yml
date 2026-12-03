@@ -651,12 +651,10 @@ jobs:
         if: runner.environment == 'github-hosted'
         uses: actions/cache@v4
         with:
-          path: ~/Library/Developer/Xcode/DerivedData
-          # Hash project/package files for cache key — avoid broad source globs that
-          # exceed hashFiles limits.
-          key: ${{ runner.os }}-ci-deriveddata-${{ hashFiles('**/*.xcodeproj/project.pbxproj', '**/Package.swift', '**/Package.resolved') }}
-          restore-keys: |
-            ${{ runner.os }}-ci-deriveddata-
+          # Restoring standalone Swift modules from a different graph can shadow
+          # their XCFramework replacements at compile time.
+          path: ~/Library/Developer/Xcode/DerivedData/PVCorelessCI
+          key: ${{ runner.os }}-coreless-products-${{ hashFiles('**/*.xcodeproj/project.pbxproj', '**/Package.swift', '**/Package.resolved') }}
 
       - name: Install Tuist (mise)
         env:
@@ -692,6 +690,7 @@ jobs:
           # for a dev build.
           xcodebuild build \
             -workspace Provenance-Dev.xcworkspace \
+            -derivedDataPath "$HOME/Library/Developer/Xcode/DerivedData/PVCorelessCI" \
             -scheme "Provenance-Dev-Coreless" \
             -destination "generic/platform=iOS Simulator" \
             -skipPackagePluginValidation \

@@ -1,5 +1,5 @@
 {
-  "originHash" : "57196cf57086fab2f20a8983be182db41c46f5c8b5ce80e256c0145a38ea7d36",
+  "originHash" : "fea2a86695403cd565d70a5171fd1861d121617e9e9015f1ef5ee76aaf7f748e",
   "pins" : [
     {
       "identity" : "checksum",
@@ -24,8 +24,17 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/GamepadKit.git",
       "state" : {
-        "revision" : "e4728ddbaa44eb179b993a8ba4470813ec079183",
-        "version" : "0.3.4"
+        "revision" : "c69213d802e7582f44ce077f16baee23f4fd155f",
+        "version" : "0.4.0"
+      }
+    },
+    {
+      "identity" : "pvslangruntime",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVSlangRuntime.git",
+      "state" : {
+        "revision" : "f2d6a8f0e8f31e2ce88576d76bbd59592b667681",
+        "version" : "1.0.0"
       }
     },
     {

@@ -20,6 +20,7 @@ Joseph Mattiello, distributed under Provenance's license.
 
 ## Runtime
 
-The multi-pass runtime in `PVShaders/Sources/PVSlangRuntime` is derived from
-OpenEmu-Shaders (Copyright (c) 2019-2022, OpenEmu Team), BSD 3-Clause; the
-license text is kept in each source file's header.
+The [PVSlangRuntime package](https://github.com/Provenance-Emu/PVSlangRuntime)
+provides the multi-pass Metal renderer. It includes code from OpenEmu-Shaders
+(Copyright (c) 2019–2022, OpenEmu Team) under the BSD 3-Clause license. The
+framework ships the license text in its resource bundle.

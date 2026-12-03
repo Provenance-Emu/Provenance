@@ -182,7 +182,7 @@ public final class SlangFilterRenderer: @unchecked Sendable {
     }
 
     /// Encodes the chain: offscreen passes, then the final pass into `contentRect` of
-    /// `target` (cleared to black around it). Returns `false` when no chain is loaded.
+    /// `target` (cleared to black around it). Returns `false` if the chain could not encode the frame.
     ///
     /// - Parameters:
     ///   - flipVertically: the source is bottom-up (OpenGL origin).
@@ -205,9 +205,8 @@ public final class SlangFilterRenderer: @unchecked Sendable {
             pass.colorAttachments[0].loadAction = .clear
             pass.colorAttachments[0].storeAction = .store
             pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
-            chain.render(sourceTexture: source, commandBuffer: commandBuffer, renderPassDescriptor: pass,
-                         flipVertically: flipVertically)
-            return true
+            return chain.render(sourceTexture: source, commandBuffer: commandBuffer, renderPassDescriptor: pass,
+                                flipVertically: flipVertically)
         }
     }
 }

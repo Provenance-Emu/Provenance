@@ -63,10 +63,11 @@ let package = Package(
          "Archiving"]
         .map { .package(path: "../PV\($0)") }
         + [
+        .package(url: "https://github.com/Provenance-Emu/PVLibrarySnapshot.git", exact: "1.1.0"),
         .package(url: "https://github.com/Provenance-Emu/PVSystems.git", from: "1.0.4"),
         .package(url: "https://github.com/Provenance-Emu/PVLookup.git", from: "1.1.1"),
         // Only CloudSyncSafetyNet.swift imports it: its SyncProvider and SyncStatus share names with PVLibrary's.
-        .package(url: "https://github.com/Provenance-Emu/PVCloudSync.git", from: "1.1.4"),
+        .package(url: "https://github.com/Provenance-Emu/PVCloudSync.git", from: "1.2.0"),
         .package(url: "https://github.com/ReactiveX/RxSwift.git",
                  .upToNextMajor(from: "6.7.1")),
         .package(url: "https://github.com/RxSwiftCommunity/RxRealm.git",
@@ -106,6 +107,7 @@ let package = Package(
         .target(
             name: "PVLibrary",
             dependencies: [
+                .product(name: "PVLibrarySnapshot", package: "PVLibrarySnapshot"),
                 .product(name: "PVSystems", package: "PVSystems"),
                 .product(name: "PVCloudSync", package: "PVCloudSync"),
                 "PVSupport",

@@ -57,7 +57,7 @@ private func nativeEntry(_ option: MetalFilterSelectionOption) throws -> ShaderC
 }
 
 private func fixtureEntry(_ name: String) throws -> ShaderCatalogEntry {
-    let directory = FilterChainTests.fixture(name)
+    let directory = try #require(Bundle.module.resourceURL).appendingPathComponent("Fixtures").appendingPathComponent(name)
     let manifest = try JSONSerialization.jsonObject(with: Data(contentsOf: directory.appendingPathComponent("shader.json")))
     let declared = ((manifest as? [String: Any])?["parameters"] as? [[String: Any]]) ?? []
     let parameters = declared.compactMap { item -> ShaderParameterDescriptor? in

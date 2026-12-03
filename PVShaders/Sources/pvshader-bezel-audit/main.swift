@@ -45,7 +45,8 @@ for (w, h) in sizes {
         pass.colorAttachments[0].texture = target
         pass.colorAttachments[0].loadAction = .clear
         pass.colorAttachments[0].storeAction = .store
-        chain.render(sourceTexture: source, commandBuffer: cb, renderPassDescriptor: pass)
+        guard chain.render(sourceTexture: source, commandBuffer: cb, renderPassDescriptor: pass,
+                           requireCompleteFrame: true) else { exit(1) }
         cb.commit()
         cb.waitUntilCompleted()
         if let error = cb.error { throw error }

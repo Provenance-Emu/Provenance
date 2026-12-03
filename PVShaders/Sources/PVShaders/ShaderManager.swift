@@ -42,8 +42,9 @@ public final class MetalShaderManager: NSObject, ShaderProvider, @unchecked Send
     @objc(sharedInstance)
     public static let shared: MetalShaderManager = MetalShaderManager()
 
-    @objc
-    public var shaders: [Shader] = {
+    private let registryLock = NSLock()
+    private var categories: [ShaderType: [Shader]] = [:]
+    private var registeredShaders: [Shader] = {
         let shaders: [Shader] = [
             .init(type: .vertex, name: "Fullscreen", function: "fullscreen_vs"),
             .init(type: .blitter, name: "Blitter", function: "blit_ps"),
@@ -64,20 +65,25 @@ public final class MetalShaderManager: NSObject, ShaderProvider, @unchecked Send
         return Bundle.module
     }
 
-    @objc public
-    lazy var vertexShaders: [Shader] = {
-        return shaders(forType: .vertex)
-    }()
+    @objc public var shaders: [Shader] {
+        get { registryLock.withLock { registeredShaders } }
+        set { registryLock.withLock { registeredShaders = newValue } }
+    }
 
-    @objc public
-    lazy var filterShaders: [Shader] = {
-        return shaders(forType: .filter)
-    }()
+    @objc public var vertexShaders: [Shader] {
+        get { shaders(forType: .vertex) }
+        set { registryLock.withLock { categories[.vertex] = newValue } }
+    }
 
-    @objc public
-    lazy var blitterShaders: [Shader] = {
-        return shaders(forType: .blitter)
-    }()
+    @objc public var filterShaders: [Shader] {
+        get { shaders(forType: .filter) }
+        set { registryLock.withLock { categories[.filter] = newValue } }
+    }
+
+    @objc public var blitterShaders: [Shader] {
+        get { shaders(forType: .blitter) }
+        set { registryLock.withLock { categories[.blitter] = newValue } }
+    }
 
     @objc
     public func filterShader(forName name: String) -> Shader? {
@@ -110,8 +116,12 @@ public final class MetalShaderManager: NSObject, ShaderProvider, @unchecked Send
         return filterShader(forOption: mode, screenType: screenType)
     }
 
-    private
-    func shaders(forType type: ShaderType) -> [Shader] {
-        return shaders.filter { $0.type == type }
+    private func shaders(forType type: ShaderType) -> [Shader] {
+        registryLock.withLock {
+            if let cached = categories[type] { return cached }
+            let filtered = registeredShaders.filter { $0.type == type }
+            categories[type] = filtered
+            return filtered
+        }
     }
 }

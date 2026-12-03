@@ -7,6 +7,7 @@
 
 import Foundation
 import PVFileSystem
+import PVLibrarySnapshot
 
 /// The drop box Provenance, iFly and iCube share on one device.
 ///
@@ -111,113 +112,19 @@ public enum EcosystemHandoff {
     /// JSON as every app in the drop box writes it: ISO 8601 dates without
     /// fractional seconds, which is what `.iso8601` decodes.
     static func encoder() -> JSONEncoder {
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        return encoder
+        EcosystemHandoffManifest.encoder()
     }
 
     static func decoder() -> JSONDecoder {
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        return decoder
+        EcosystemHandoffManifest.decoder()
     }
 }
 
-// MARK: - Manifest
+/// The v1 App Group wire models, re-exported under PVLibrary's existing names.
+public typealias EcosystemHandoffManifest = PVLibrarySnapshot.EcosystemHandoffManifest
+public typealias EcosystemPresence = PVLibrarySnapshot.EcosystemPresence
 
-/// `manifest.json` of one hand-off (see `EcosystemHandoff`). Field names are the
-/// wire format shared with iFly and iCube. `kind` and each file's `role` are
-/// plain strings so a manifest from a newer app still decodes; the receiver
-/// checks `version` and `kind` before acting.
-public struct EcosystemHandoffManifest: Codable, Equatable, Sendable {
-    public struct File: Codable, Equatable, Sendable {
-        /// Path below `files/`, forward slashes, never absolute, no `..`.
-        public var path: String
-        /// `primaryRole` for a file the receiver adds to its library (a disc image,
-        /// an index, an arcade set); `companionRole` for a file one of those needs
-        /// beside it (a track, a NAOMI GD-ROM CHD).
-        public var role: String
-        public var size: Int64
-
-        public init(path: String, role: String, size: Int64) {
-            self.path = path
-            self.role = role
-            self.size = size
-        }
-    }
-
-    public static let primaryRole = "primary"
-    public static let companionRole = "companion"
-
-    public var version: Int
-    /// Also the hand-off's directory name.
-    public var id: String
-    /// Sender's scheme.
-    public var from: String
-    /// Recipient's scheme.
-    public var to: String
-    public var created: Date
-    public var kind: String
-    /// Display title, for the receiver's messages.
-    public var title: String
-    /// System id as the sender knows it (`dreamcast`, `naomi`, …), a hint only.
-    public var system: String?
-    /// Lowercase MD5 of the primary file as the sender's library has it.
-    public var md5: String?
-    public var files: [File]
-
-    public init(
-        version: Int, id: String, from: String, to: String, created: Date, kind: String,
-        title: String, system: String? = nil, md5: String? = nil, files: [File]
-    ) {
-        self.version = version
-        self.id = id
-        self.from = from
-        self.to = to
-        self.created = created
-        self.kind = kind
-        self.title = title
-        self.system = system
-        self.md5 = md5
-        self.files = files
-    }
-}
-
-// MARK: - Presence
-
-/// `Apps/<scheme>.json`: what one app tells its siblings about itself. A sender
-/// reads the recipient's entry to choose between a direct hand-off and the share
-/// sheet, so iFly and iCube send Provenance games directly only once this exists.
-public struct EcosystemPresence: Codable, Equatable, Sendable {
-    public var version: Int
-    public var scheme: String
-    public var bundleID: String
-    public var appVersion: String
-    public var build: String
-    /// Highest hand-off version this app receives. 0: it does not receive.
-    public var handoff: Int
-    /// Hand-off kinds it receives.
-    public var accepts: [String]
-    /// System ids it takes games for. Empty: any system.
-    public var systems: [String]
-    public var updated: Date
-
-    public init(
-        version: Int, scheme: String, bundleID: String, appVersion: String, build: String,
-        handoff: Int, accepts: [String], systems: [String], updated: Date
-    ) {
-        self.version = version
-        self.scheme = scheme
-        self.bundleID = bundleID
-        self.appVersion = appVersion
-        self.build = build
-        self.handoff = handoff
-        self.accepts = accepts
-        self.systems = systems
-        self.updated = updated
-    }
-
+extension EcosystemPresence {
     /// Can this app take a hand-off of `kind` for `system`? It must receive
     /// version 1 or later, list the kind, and either take any system (`systems`
     /// empty) or list this one.

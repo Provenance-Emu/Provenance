@@ -171,7 +171,7 @@ struct ShaderCatalogTests {
     static func libraryURL() throws -> URL {
         // A temporary library holding one fixture preset and a manifest for it.
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        let fixtures = Bundle.module.bundleURL.appendingPathComponent("Fixtures")
+        let fixtures = try #require(Bundle.module.resourceURL).appendingPathComponent("Fixtures")
         try FileManager.default.createDirectory(at: root.appendingPathComponent("crt"), withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: fixtures.appendingPathComponent("crt-geom-mini"),
                                          to: root.appendingPathComponent("crt/crt-geom-mini"))

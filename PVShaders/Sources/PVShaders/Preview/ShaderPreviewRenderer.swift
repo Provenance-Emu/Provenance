@@ -102,7 +102,7 @@ public actor ShaderPreviewRenderer {
             for parameter in entry.parameters where !parameter.isHeading {
                 box.chain.setValue(CGFloat(parameterValue(parameter)), forParameterName: parameter.name)
             }
-            encode(box.chain, source: sourceTexture, output: output, contentRect: contentRect,
+            try encode(box.chain, source: sourceTexture, output: output, contentRect: contentRect,
                    commandBuffer: commandBuffer)
         case nil:
             throw ShaderPreviewError.unsupportedFilter
@@ -156,14 +156,16 @@ public actor ShaderPreviewRenderer {
     }
 
     private func encode(_ chain: FilterChain, source: MTLTexture, output: MTLTexture, contentRect: CGRect,
-                        commandBuffer: MTLCommandBuffer) {
+                        commandBuffer: MTLCommandBuffer) throws {
         chain.finalBlitLinear = true
         chain.drawableSize = contentRect.size
         chain.outputOffset = contentRect.origin
         chain.setSourceRect(CGRect(x: 0, y: 0, width: source.width, height: source.height),
                             aspect: contentRect.size)
-        chain.render(sourceTexture: source, commandBuffer: commandBuffer,
-                     renderPassDescriptor: passDescriptor(for: output), flipVertically: false)
+        guard chain.render(sourceTexture: source, commandBuffer: commandBuffer,
+                           renderPassDescriptor: passDescriptor(for: output), requireCompleteFrame: true) else {
+            throw ShaderPreviewError.gpuFailure
+        }
     }
 
     /// Commits and suspends until the GPU is done, without blocking a thread.
