@@ -12,7 +12,6 @@ set -euo pipefail
 # criterion is `swift build && swift test` on macOS without the Xcode workspace.
 LEAF_MODULES=(
     "PVPlists"
-    "PVHashing"
     "PVSettings"
     "PVFeatureFlags"
     # Pulls third-party compression backends and ../Dependencies/{SWCompression,LzhArchive},

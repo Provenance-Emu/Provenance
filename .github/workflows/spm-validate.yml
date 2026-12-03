@@ -5,7 +5,6 @@ on:
     branches: [develop, master]
     paths:
       - 'PVPlists/**'
-      - 'PVHashing/**'
       - 'PVSettings/**'
       - 'PVFeatureFlags/**'
       - 'PVArchiving/**'
@@ -16,7 +15,6 @@ on:
     branches: [develop, master]
     paths:
       - 'PVPlists/**'
-      - 'PVHashing/**'
       - 'PVSettings/**'
       - 'PVFeatureFlags/**'
       - 'PVArchiving/**'
