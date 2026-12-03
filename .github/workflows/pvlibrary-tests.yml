@@ -58,16 +58,44 @@ jobs:
             git clone --depth 1 https://github.com/ZipArchive/ZipArchive.git Dependencies/ZipArchive
           fi
 
+      # Swift modules and binaries in DerivedData depend on the resolved package
+      # graph and compiler. Restore only products built from the same inputs.
+      - name: Select PVLibrary DerivedData
+        id: pvlibrary-cache
+        env:
+          PACKAGE_GRAPH: ${{ hashFiles('**/Package.swift', '**/Package@swift-*.swift', '**/Package.resolved') }}
+        run: |
+          set -euo pipefail
+          xcode_build=$(xcodebuild -version | awk '/^Build version / { print $3 }')
+          if [[ -z "$PACKAGE_GRAPH" || -z "$xcode_build" ]]; then
+            echo "::error::Cannot identify the PVLibrary package graph and Xcode build"
+            exit 1
+          fi
+          # Use the actual checked-out revisions, including the ZipArchive fallback.
+          graph=$(
+            printf '%s\n' "$PACKAGE_GRAPH"
+            for path in Dependencies/HexColors Dependencies/SWCompression Dependencies/ZipArchive \
+              Cores/Mednafen/ThirdParty/libchdr PVRcheevos/rcheevos; do
+              revision=$(git -C "$path" rev-parse --verify HEAD) || exit 1
+              printf '%s %s\n' "$path" "$revision"
+            done
+          )
+          graph_hash=$(printf '%s\n' "$graph" | shasum -a 256 | awk '{ print $1 }')
+          key="$RUNNER_ARCH-$xcode_build-$graph_hash"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+          echo "path=$HOME/Library/Developer/Xcode/DerivedData/PVLibraryCI-$key" >> "$GITHUB_OUTPUT"
+          echo "PVLibrary DerivedData key: $key"
+
       - name: Cache DerivedData
         uses: actions/cache@v4
         with:
-          path: ~/Library/Developer/Xcode/DerivedData
-          key: ${{ runner.os }}-pvlibrary-deriveddata-${{ hashFiles('**/Package.swift', '**/Package.resolved') }}
-          restore-keys: |
-            ${{ runner.os }}-pvlibrary-deriveddata-
+          path: ${{ steps.pvlibrary-cache.outputs.path }}
+          key: ${{ runner.os }}-pvlibrary-ci-products-${{ steps.pvlibrary-cache.outputs.key }}
 
       - name: Test PVLibrary
         working-directory: PVLibrary
+        env:
+          DERIVED_DATA_PATH: ${{ steps.pvlibrary-cache.outputs.path }}
         run: |
           set -eo pipefail
           # Xcode writes this package workspace when it opens the package; it is
@@ -94,6 +122,7 @@ jobs:
           xcodebuild test \
             -workspace "$ws" \
             -scheme PVLibrary-UnitTests \
+            -derivedDataPath "$DERIVED_DATA_PATH" \
             -destination "id=$udid" \
             -collect-test-diagnostics never \
             -skipPackagePluginValidation \
