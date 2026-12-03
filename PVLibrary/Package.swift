@@ -63,7 +63,7 @@ let package = Package(
          "Archiving"]
         .map { .package(path: "../PV\($0)") }
         + [
-        .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.0")),
+        .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.1")),
         .package(url: "https://github.com/Provenance-Emu/PVHashing.git", exact: "1.0.0"),
         .package(url: "https://github.com/Provenance-Emu/PVLibrarySnapshot.git", exact: "1.2.0"),
         .package(url: "https://github.com/Provenance-Emu/PVSystems.git", from: "1.0.4"),

@@ -99,7 +99,7 @@ let package = Package(
         .package(path: "../../PVPlists"),
         .package(path: "../../PVEmulatorCore"),
         .package(path: "../../PVAudio"),
-        .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.0")),
+        .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.1")),
         .package(path: "../../PVObjCUtils"),
         .package(path: "../../PVPrimitives"),
         .package(path: "../../PVRcheevos"),

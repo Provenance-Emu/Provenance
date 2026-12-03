@@ -30,7 +30,7 @@ let package = Package(
         // Dependencies declare other packages that this package depends on.
         .package(name: "PVCoreBridge", path: "../PVCoreBridge/"),
         .package(name: "PVSettings", path: "../PVSettings/"),
-        .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.0")),
+        .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.1")),
         .package(name: "PVAudio", path: "../PVAudio/"),
         .package(url: "https://github.com/sindresorhus/Defaults.git", from: "9.0.2"),
     ],

@@ -23,7 +23,7 @@ let package = Package(
         .package(path: "../PVCoreBridge/"),
         .package(path: "../PVPlists/"),
         .package(path: "../PVEmulatorCore/"),
-        .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.0")),
+        .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.1")),
         .package(path: "../PVSupport/"),
         .package(path: "../PVPrimitives/"),
         .package(path: "../PVFeatureFlags/"),

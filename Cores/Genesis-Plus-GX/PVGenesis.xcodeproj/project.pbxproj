@@ -1466,7 +1466,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVLogging.git";
 			requirement = {
 				kind = upToNextMinorVersion;
-				minimumVersion = 1.0.0;
+				minimumVersion = 1.0.1;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
