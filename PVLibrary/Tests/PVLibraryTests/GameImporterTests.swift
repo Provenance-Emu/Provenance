@@ -152,16 +152,30 @@ class GameImporterTests: XCTestCase {
         XCTAssertFalse(gameImporter.importQueueContainsDuplicate([queued], ofItem: otherSet))
     }
 
-    func testAddImportsThreadSafety() async {
-        // Define paths to test
-        let paths = [
-            URL(string: "file:///path/to/file1.bin")!,
-            URL(string: "file:///path/to/file2.bin")!,
-            URL(string: "file:///path/to/file3.bin")!
-        ]
+    func testAddImportsThreadSafety() async throws {
+        let fileManager = FileManager.default
+        let fixtureRoot = fileManager.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let imports = fixtureRoot.appendingPathComponent("Imports", isDirectory: true)
+        try fileManager.createDirectory(at: imports, withIntermediateDirectories: true)
+        defer { try? fileManager.removeItem(at: fixtureRoot) }
 
-        // Add the same paths from three concurrent tasks
-        let importer: GameImporting = gameImporter
+        let paths = try (1...3).map { index in
+            let url = imports.appendingPathComponent("file\(index).bin")
+            try Data([UInt8(index)]).write(to: url)
+            return url
+        }
+        let importer = GameImporter(fileManager,
+                                    GameImporterFileService(),
+                                    GameImporterDatabaseService(),
+                                    GameImporterSystemsService(),
+                                    ArtworkImporter(),
+                                    DefaultCDFileHandler())
+        // Keep all entries pending while the concurrent submissions are tested.
+        await MainActor.run {
+            importer.pause(reason: .emulation)
+            importer.processingState = .paused
+        }
+
         await withTaskGroup(of: Void.self) { group in
             for _ in 0..<3 {
                 group.addTask { await importer.addImports(forPaths: paths) }
@@ -169,7 +183,25 @@ class GameImporterTests: XCTestCase {
         }
 
         let queue = await importer.importQueue
-        XCTAssertEqual(queue.count, 3, "Expected successful import of all 3 items")
+        XCTAssertEqual(queue.count, paths.count)
+        XCTAssertEqual(Set(queue.map(\.url)), Set(paths))
+        XCTAssertTrue(queue.allSatisfy { $0.status == .queued })
+    }
+
+    func testImportQueueAllowsRetryAfterFailure() async {
+        let queue = ImportQueueActor(autoStartCallback: {})
+        let url = URL(fileURLWithPath: "/Imports/game.bin")
+        let failed = ImportQueueItem(url: url)
+        await queue.addImport(failed)
+        failed.status = .failure(error: CocoaError(.fileNoSuchFile))
+
+        let retry = ImportQueueItem(url: url)
+        await queue.addImport(retry)
+
+        let items = await queue.getQueue()
+        XCTAssertEqual(items.map(\.id), [failed.id, retry.id])
+        XCTAssertTrue(items.first?.status.isFailure == true)
+        XCTAssertTrue(items.last?.status == .queued)
     }
     
     // Sample URLs with different extensions for testing
