@@ -18,7 +18,7 @@ let package = Package(
         )
     ],
     dependencies: [
-        .package(url: "https://github.com/Provenance-Emu/PVLogging.git", exact: "1.0.0"),
+        .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.0")),
         // Streaming IPS/BPS/UPS/PPF/xdelta3 engine shared with iCube and iFly. Change it in that
         // repo, tag a release, then bump the version here; there is no local copy to edit.
         .package(url: "https://github.com/Provenance-Emu/PVPatchEngine.git", exact: "1.0.5")

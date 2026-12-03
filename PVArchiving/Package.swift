@@ -15,7 +15,7 @@ let package = Package(
         .library(name: "PVArchivingFormats", targets: ["PVArchivingFormats"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/Provenance-Emu/PVLogging.git", exact: "1.0.0"),
+        .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.0")),
         .package(url: "https://github.com/ZipArchive/ZipArchive.git", exact: "2.4.3"),
         .package(url: "https://github.com/OlehKulykov/PLzmaSDK.git", revision: "1.2.5"),
         .package(name: "SWCompression", path: "../Dependencies/SWCompression"),

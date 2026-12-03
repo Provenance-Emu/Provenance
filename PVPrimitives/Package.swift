@@ -25,7 +25,7 @@ let package = Package(
             name: "PVSupport",
             path: "../PVSupport"
         ),
-        .package(url: "https://github.com/Provenance-Emu/PVLogging.git", exact: "1.0.0"),
+        .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.0")),
         .package(url: "https://github.com/Provenance-Emu/PVHashing.git", exact: "1.0.0"),
         // System identifiers and metadata, shared with iCube and iFly.
         .package(url: "https://github.com/Provenance-Emu/PVSystems.git", from: "1.0.4")

@@ -690,7 +690,7 @@ let package = Package(
     .package(path: "../../PVCoreBridge"),
     .package(path: "../../PVCoreObjCBridge"),
     .package(path: "../../PVEmulatorCore"),
-    .package(url: "https://github.com/Provenance-Emu/PVLogging.git", exact: "1.0.0"),
+    .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.0")),
     .package(name: "PVNetplay", path: "../../PVNetplay"),
     .package(path: "../../PVPlists"),
     .package(path: "../../PVSettings"),

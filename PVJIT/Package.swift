@@ -40,7 +40,7 @@ let package = Package(
 //        .package(url: "https://github.com/SideStore/SideKit.git", .upToNextMajor(from: "0.0.1")),
         .package(url: "https://github.com/apple/swift-log.git", from: "1.6.0"),
         .package(name: "PVSupport", path: "../PVSupport/"),
-        .package(url: "https://github.com/Provenance-Emu/PVLogging.git", exact: "1.0.0"),
+        .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.0")),
     ],
 
     // MARK: - Targets

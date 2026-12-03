@@ -21,7 +21,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/Provenance-Emu/PVSlangRuntime.git", exact: "1.0.0"),
         .package(path: "../PVPrimitives"),
-        .package(url: "https://github.com/Provenance-Emu/PVLogging.git", exact: "1.0.0"),
+        .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.0")),
         .package(path: "../PVSettings"),
         .package(url: "https://github.com/sindresorhus/Defaults.git", from: "9.0.2")
     ],

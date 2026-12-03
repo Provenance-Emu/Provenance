@@ -2393,8 +2393,8 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/Provenance-Emu/PVLogging.git";
 			requirement = {
-				kind = exactVersion;
-				version = 1.0.0;
+				kind = upToNextMinorVersion;
+				minimumVersion = 1.0.0;
 			};
 		};
 		B326E8D22B4E22DA00340AC9 /* XCRemoteSwiftPackageReference "RxRealm" */ = {
