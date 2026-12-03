@@ -41,7 +41,7 @@ let package = Package(
         /// Direct dependency so `PVUIBase` can `import PVSystems` (`SystemIdentifier` cheat lookup helpers).
         .package(path: "../PVPrimitives"),
         .package(url: "https://github.com/Provenance-Emu/PVSystems.git", from: "1.0.4"),
-        .package(url: "https://github.com/Provenance-Emu/PVLookup.git", from: "1.1.1"),
+        .package(url: "https://github.com/Provenance-Emu/PVLookup.git", from: "1.2.1"),
         /// Skin model, manager, catalog and skin views, shared with iFly and iCube.
         /// Keep both direct dependencies and all consumer resolver files on the tested SkinKit revision.
         .package(url: "https://github.com/Provenance-Emu/SkinKit", .exact("0.15.0")),
