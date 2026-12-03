@@ -194,8 +194,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVCloudSync.git",
       "state" : {
-        "revision" : "e0925e1037443d27a9831081957673b2402c33df",
-        "version" : "1.1.4"
+        "revision" : "ee929fdb7407c649c0714266959ccde1e7c48787",
+        "version" : "1.2.0"
       }
     },
     {
