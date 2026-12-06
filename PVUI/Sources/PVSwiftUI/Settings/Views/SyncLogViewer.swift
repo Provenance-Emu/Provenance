@@ -919,7 +919,7 @@ public struct SyncLogViewer: View {
             }) {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 12, weight: .bold))
-                    .foregroundColor(currentPage > 0 ? .retroCyan : .retroSecondaryText)
+                    .foregroundColor(currentPage > 0 ? .retroCyan : .retroText.opacity(0.3))
             }
             .disabled(currentPage <= 0)
             .buttonStyle(PlainButtonStyle())
@@ -973,7 +973,7 @@ public struct SyncLogViewer: View {
             }) {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 12, weight: .bold))
-                    .foregroundColor(currentPage < (viewModel.filteredEntries.count - 1) / itemsPerPage ? .retroCyan : .retroSecondaryText)
+                    .foregroundColor(currentPage < (viewModel.filteredEntries.count - 1) / itemsPerPage ? .retroCyan : .retroText.opacity(0.3))
             }
             .disabled(currentPage >= (viewModel.filteredEntries.count - 1) / itemsPerPage)
             .buttonStyle(PlainButtonStyle())
