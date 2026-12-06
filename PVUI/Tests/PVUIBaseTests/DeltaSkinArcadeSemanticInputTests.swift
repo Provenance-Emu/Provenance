@@ -32,7 +32,7 @@ struct DeltaSkinArcadeSemanticInputTests {
     @Test("Coin presses the classic coin token; Service, Test and player 2's coin are not wired")
     func semanticTokens() {
         #expect(DeltaSkinInputHandler.classicToken(forSemanticInput: "arcade.coin1") == "coin")
-        for name in ["arcade.coin2", "arcade.service", "arcade.test", "console.reset"] {
+        for name in ["arcade.coin2", "arcade.service", "arcade.test", "vmu.a"] {
             #expect(DeltaSkinInputHandler.classicToken(forSemanticInput: name) == nil, "\(name)")
         }
     }

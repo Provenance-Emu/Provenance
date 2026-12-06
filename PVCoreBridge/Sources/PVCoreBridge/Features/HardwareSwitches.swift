@@ -101,6 +101,13 @@ public protocol HardwareSwitchProvider {
     static var hardwareMomentaryButtons: [HardwareMomentaryDescriptor]? { get }
 }
 
+/// A core that keeps console switch state of its own (set from core options or a core action) and can say
+/// where each switch is, so a skin draws the core's position rather than the descriptor's default.
+public protocol HardwareSwitchStateReporting: AnyObject {
+    /// Position index per `HardwareSwitchDescriptor.id`, in the descriptor's `positionList`.
+    var reportedHardwareSwitchPositionIndexes: [String: Int] { get }
+}
+
 // MARK: - Default implementation for EmulatorCoreButton
 
 public extension EmulatorCoreButton {

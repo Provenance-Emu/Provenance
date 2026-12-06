@@ -140,6 +140,19 @@ open class DeltaSkinInputHandler: ObservableObject {
     /// Dreamcast skin tokens already logged as reaching the responder this session (one line each).
     private var loggedDreamcastTokens: Set<String> = []
 
+    /// The switch positions a skin draws: the core's own where it reports them (the 7800 keeps its difficulty
+    /// state from core options), else the latch's.
+    public var skinSwitchPositionIndexes: [String: Int] {
+        let reported = (emulatorCore as? HardwareSwitchStateReporting)?.reportedHardwareSwitchPositionIndexes ?? [:]
+        return hardwareSwitchPositionIndexes.merging(reported) { _, core in core }
+    }
+
+    /// A core action changed switch state the core keeps itself (the 7800's difficulty), so skins that draw
+    /// `skinSwitchPositionIndexes` redraw.
+    public func coreSwitchStateDidChange() {
+        objectWillChange.send()
+    }
+
     /// Turns a position-less switch id (Manic `tvType`, `leftDifficulty`...) into the
     /// position-specific id for the core; any other id comes back unchanged.
     /// `nil` means "drop this event" (a release whose press was never seen).
@@ -2693,30 +2706,88 @@ extension DeltaSkinInputHandler: @preconcurrency DeltaSkinInputHandling {
 
 // MARK: - Format 2 semantic inputs
 
-/// The arcade cabinet buttons a format 2 skin may draw (`std.arcadeService` in SkinKit 0.15.0: Coin, Service,
-/// Test). A skin shows each one only while the capabilities given to `DeltaSkinView` list `input.<name>`, and
-/// its presses arrive through `DeltaSkinSemanticInputHandling` rather than `buttonPressed`.
+/// The arcade cabinet buttons (`std.arcadeService`: Coin, Service, Test) and Atari console panels
+/// (`std.consoleSwitches`) a format 2 skin may draw. A skin shows each one only while the capabilities
+/// given to `DeltaSkinView` list `input.<name>`, and its presses arrive through
+/// `DeltaSkinSemanticInputHandling` rather than `buttonPressed`.
 extension DeltaSkinInputHandler {
+    /// The SkinKit semantic input names Provenance wires (`Skin2SemanticInputs`).
+    enum SemanticInput {
+        static let coin1 = "arcade.coin1"
+        static let reset = "console.reset"
+        static let select = "console.select"
+        static let pause = "console.pause"
+        static let start = "console.start"
+        static let difficultyLeft = "console.difficulty.left"
+        static let difficultyRight = "console.difficulty.right"
+        static let tvType = "console.tvType"
+    }
+
     /// Arcade systems whose core takes a coin from the skin's `coin` token: the libretro MAME family puts it on
     /// JOYPAD_SELECT, and NAOMI / NAOMI 2 / Atomiswave use `PVDreamcastButton.coin`.
     static let arcadeCoinSystems: Set<SystemIdentifier> = [.MAME, .CPS1, .CPS2, .CPS3, .NAOMI, .NAOMI2, .Atomiswave]
 
-    /// The capabilities to give a skin view for `system`. Only Coin is wired: the MAME cores bind Service and
-    /// Test to hotkeys (L3/R3) that Provenance suppresses, so a skin's Service and Test buttons stay hidden
+    /// The capabilities to give a skin view for `system`. On arcade systems only Coin is wired: the MAME
+    /// cores bind Service and Test to hotkeys (L3/R3) that Provenance suppresses, so a skin's Service and Test buttons stay hidden
     /// rather than doing nothing. One coin slot, so `arcade.coin2` is never offered.
     public static func skinCapabilities(for system: SystemIdentifier?) -> Set<String> {
-        guard let system, arcadeCoinSystems.contains(system) else { return [] }
-        return ["input.arcade.coin1"]
+        guard let system else { return [] }
+        if arcadeCoinSystems.contains(system) { return ["input." + SemanticInput.coin1] }
+        return Set((atariConsoleInputs[system] ?? []).map { "input." + $0 })
     }
 
-    /// The classic skin token a semantic input presses, or nil for one Provenance does not wire.
+    /// The console panel each Atari machine gets (`std.consoleSwitches` in SkinKit 0.16.0), matching the part's
+    /// own rows: the 2600's difficulty and TV type switches with Select and Reset; the 7800's difficulty switches
+    /// with Pause, Select and Reset; the 5200's Start, Pause and Reset keys.
+    static let atariConsoleInputs: [SystemIdentifier: [String]] = [
+        .Atari2600: [SemanticInput.difficultyLeft, SemanticInput.difficultyRight, SemanticInput.tvType,
+                     SemanticInput.select, SemanticInput.reset],
+        .Atari7800: [SemanticInput.difficultyLeft, SemanticInput.difficultyRight, SemanticInput.pause,
+                     SemanticInput.select, SemanticInput.reset],
+        .Atari5200: [SemanticInput.start, SemanticInput.pause, SemanticInput.reset],
+    ]
+
+    /// The classic skin token a semantic input presses, or nil for one Provenance does not wire. Switch tokens are
+    /// the position-less ones `HardwareSwitchLatch` turns into the next position (the 2600) or forwards as the
+    /// core's own toggle (the 7800), so a tap flips the switch the same way a Manic skin's switch button does.
     static func classicToken(forSemanticInput name: String) -> String? {
-        name == "arcade.coin1" ? "coin" : nil
+        switch name {
+        case SemanticInput.coin1: return "coin"
+        case SemanticInput.reset: return "reset"
+        case SemanticInput.select: return "select"
+        case SemanticInput.pause: return "pause"
+        case SemanticInput.start: return "start"
+        case SemanticInput.difficultyLeft: return "leftdiff"
+        case SemanticInput.difficultyRight: return "rightdiff"
+        case SemanticInput.tvType: return "tvtype"
+        default: return nil
+        }
+    }
+
+    /// The semantic input of each console switch, by `HardwareSwitchDescriptor.id`.
+    private static let switchInputs: [String: String] = [
+        "left_diff": SemanticInput.difficultyLeft,
+        "right_diff": SemanticInput.difficultyRight,
+        "color_bw": SemanticInput.tvType,
+    ]
+
+    /// The switch positions to give a skin view for `system`: `true` is the registry's `on` position (A, Color),
+    /// which is a descriptor's `onPosition`. Only switches the skin is offered are reported, and each one is
+    /// always reported (the latched position, else the descriptor's default) so the switch is drawn.
+    public static func skinSwitches(for system: SystemIdentifier?, positionIndexes: [String: Int]) -> [String: Bool] {
+        guard let system, let offered = atariConsoleInputs[system], let descriptors = system.hardwareSwitches else { return [:] }
+        var out: [String: Bool] = [:]
+        for descriptor in descriptors {
+            guard let name = switchInputs[descriptor.id], offered.contains(name) else { continue }
+            out[name] = (positionIndexes[descriptor.id] ?? descriptor.initialPositionIndex) == 1
+        }
+        return out
     }
 }
 
 extension DeltaSkinInputHandler: @preconcurrency DeltaSkinSemanticInputHandling {
-    /// A skin's Coin goes through the same per-system path as a classic skin's `coin` button. SkinKit calls
+    /// A skin's Coin and console keys and switches go through the same per-system path as a classic skin's
+    /// buttons. A switch's new position comes back to the skin through `skinSwitches`. SkinKit calls
     /// it on the main thread, like `buttonPressed`.
     @MainActor public func semanticInput(_ name: String, pressed: Bool) {
         guard let token = Self.classicToken(forSemanticInput: name) else {

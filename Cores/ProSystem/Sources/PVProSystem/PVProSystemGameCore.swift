@@ -76,6 +76,18 @@ extension PVProSystemCore: CoreActions {
     }
 }
 
+// MARK: - HardwareSwitchStateReporting
+
+/// The difficulty switches start from the core options (right defaults to A), not the descriptor's B, and
+/// a core action can flip them, so the skin asks the bridge. Index 1 is a descriptor's `onPosition` (A).
+extension PVProSystemCore: HardwareSwitchStateReporting {
+    /// The difficulty switches' current positions by descriptor id; 1 is A (Advanced), 0 is B.
+    public var reportedHardwareSwitchPositionIndexes: [String: Int] {
+        ["left_diff": _bridge.leftDifficultyIsAdvanced ? 1 : 0,
+         "right_diff": _bridge.rightDifficultyIsAdvanced ? 1 : 0]
+    }
+}
+
 // MARK: - PV7800SystemResponderClient
 
 extension PVProSystemCore: PV7800SystemResponderClient {

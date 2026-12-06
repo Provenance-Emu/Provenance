@@ -54,11 +54,13 @@ extension PVEmulatorViewController {
     /// ensures `dismissNav`'s completion handler runs `setPauseEmulation(false)`,
     /// which is the single source of truth for the post-action emulation state.
     ///
-    /// This method only forwards the action to the core and, when `requiresReset`
-    /// is true, triggers a reset.
+    /// This method forwards the action to the core, tells the skin to redraw any
+    /// console switch the core keeps itself, and, when `requiresReset` is true,
+    /// triggers a reset.
     public func handleCoreAction(_ action: CoreAction) {
         guard let coreWithActions = core as? CoreActions else { return }
         coreWithActions.selected(action: action)
+        sharedInputHandler?.coreSwitchStateDidChange()
         if action.requiresReset {
             core.resetEmulation()
         }
