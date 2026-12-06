@@ -2409,7 +2409,7 @@ bool retro_load_game(const struct retro_game_info *info)
       {
          int len;
          char linebuf[512];
-         while ((fgets(fd, linebuf, 512) != NULL) && (disk_count < MAX_DISKS))
+         while ((fgets(linebuf, 512, fd) != NULL) && (disk_count < MAX_DISKS))
          {
             /* skip commented lines */
             if (linebuf[0] != '#')
@@ -2431,6 +2431,10 @@ bool retro_load_game(const struct retro_game_info *info)
                      len--;
                   }
 
+                  /* skip blank lines */
+                  if (!len)
+                     continue;
+
                   /* append file path to disk image file name */
                   disk_info[disk_count] = malloc(strlen(g_rom_dir) + len + 2);
                   if (disk_info[disk_count] != NULL)
@@ -2444,6 +2448,7 @@ bool retro_load_game(const struct retro_game_info *info)
                }
             }
          }
+         fclose(fd);
       }
 
       /* automatically try to load first disk if at least one file was added to disk interface from M3U file list */
