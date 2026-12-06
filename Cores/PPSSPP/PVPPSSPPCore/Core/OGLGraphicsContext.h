@@ -90,9 +90,9 @@ public:
         SetGPUBackend(GPUBackend::OPENGL);
         bool success = draw_->CreatePresets();
         if (success) {
-            NSLog(@"Shader preset ok\n");
+            ILOG(@"Shader preset ok\n");
         } else {
-            NSLog(@"Shader preset failed\n");
+            ELOG(@"Shader preset failed\n");
         }
         _assert_msg_(success, "Failed to compile preset shaders");
     }

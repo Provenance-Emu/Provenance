@@ -1,6 +1,7 @@
 #import <Foundation/Foundation.h>
 #include <dlfcn.h>
 #include "AzaharGraphicsContext.h"
+#import <PVLogging/PVLoggingObjC.h>
 
 std::shared_ptr<Common::DynamicLibrary> AzaharMoltenVKLibrary() {
     static std::shared_ptr<Common::DynamicLibrary> library = [] {
@@ -13,10 +14,10 @@ std::shared_ptr<Common::DynamicLibrary> AzaharMoltenVKLibrary() {
             handle = dlopen(path.fileSystemRepresentation, RTLD_NOW | RTLD_GLOBAL);
         }
         if (!handle) {
-            NSLog(@"[PVAzahar] dlopen MoltenVK failed: %s", dlerror());
+            ELOG(@"[PVAzahar] dlopen MoltenVK failed: %s", dlerror());
             return std::shared_ptr<Common::DynamicLibrary>{};
         }
-        NSLog(@"[PVAzahar] MoltenVK loaded");
+        ILOG(@"[PVAzahar] MoltenVK loaded");
         return std::make_shared<Common::DynamicLibrary>(handle);
     }();
     return library;

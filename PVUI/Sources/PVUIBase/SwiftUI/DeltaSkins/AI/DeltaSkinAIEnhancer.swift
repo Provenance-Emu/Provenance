@@ -3,6 +3,7 @@ import Vision
 import CoreML
 import PVPrimitives
 import SkinKitCore
+import PVLogging
 
 /// AI-powered enhancements for Delta skins
 public final class DeltaSkinAIEnhancer: ObservableObject {
@@ -103,7 +104,7 @@ public final class DeltaSkinAIEnhancer: ObservableObject {
                 events.append(.objectDetected("Game object detected"))
             }
         } catch {
-            print("Error detecting game context: \(error)")
+            ELOG("Error detecting game context: \(error)")
         }
 
         return (frame, events)

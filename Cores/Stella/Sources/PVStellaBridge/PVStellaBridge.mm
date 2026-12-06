@@ -708,15 +708,15 @@ static bool environment_callback(unsigned cmd, void *data) {
             switch (pix_fmt)
             {
                 case RETRO_PIXEL_FORMAT_0RGB1555:
-                    NSLog(@"Environ SET_PIXEL_FORMAT: 0RGB1555");
+                    DLOG(@"Environ SET_PIXEL_FORMAT: 0RGB1555");
                     break;
 
                 case RETRO_PIXEL_FORMAT_RGB565:
-                    NSLog(@"Environ SET_PIXEL_FORMAT: RGB565");
+                    DLOG(@"Environ SET_PIXEL_FORMAT: RGB565");
                     break;
 
                 case RETRO_PIXEL_FORMAT_XRGB8888:
-                    NSLog(@"Environ SET_PIXEL_FORMAT: XRGB8888");
+                    DLOG(@"Environ SET_PIXEL_FORMAT: XRGB8888");
                     break;
 
                 default:

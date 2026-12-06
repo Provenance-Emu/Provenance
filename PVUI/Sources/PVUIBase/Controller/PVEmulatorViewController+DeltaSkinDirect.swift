@@ -2,6 +2,7 @@ import UIKit
 import SwiftUI
 import PVEmulatorCore
 import PVLibrary
+import PVLogging
 
 // MARK: - Direct Delta Skin Integration
 extension PVEmulatorViewController {
@@ -12,7 +13,7 @@ extension PVEmulatorViewController {
             do {
                 try await setupDeltaSkinView()
             } catch {
-                print("Error setting up Delta Skin: \(error)")
+                ELOG("Error setting up Delta Skin: \(error)")
             }
         }
     }

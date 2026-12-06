@@ -83,6 +83,7 @@ let package = Package(
                 "PVEmulatorCore",
                 "PVCoreBridge",
                 "PVCoreObjCBridge",
+                "PVLogging",
                 "PVSupport",
                 "PVObjCUtils",
                 "libprosystem",

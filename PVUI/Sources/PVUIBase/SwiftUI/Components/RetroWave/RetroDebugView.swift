@@ -176,7 +176,7 @@ public struct RetroDebugView: View {
         .sheet(isPresented: $showArtworkSearch) {
             NavigationStack {
                 ArtworkSearchView { selection in
-                    print("Selected artwork: \(selection.metadata.url)")
+                    DLOG("Selected artwork: \(selection.metadata.url)")
                     showArtworkSearch = false
                 }
                 .navigationTitle("Artwork Search")
@@ -190,7 +190,7 @@ public struct RetroDebugView: View {
         }
         .sheet(isPresented: $showFreeROMs) {
             FreeROMsView { rom, url in
-                print("Downloaded ROM: \(rom.file) to: \(url)")
+                ILOG("Downloaded ROM: \(rom.file) to: \(url)")
                 showFreeROMs = false
             }
         }
@@ -1498,7 +1498,7 @@ struct DeltaSkinPreviewWrapper: View {
                     self.isLoading = false
                 }
             } catch {
-                print("Error loading skins: \(error)")
+                ELOG("Error loading skins: \(error)")
                 await MainActor.run {
                     self.isLoading = false
                 }

@@ -211,14 +211,14 @@ static void handleBootLifecycle(CoreLifecycle stage) {
     NSString *documentsPath = [NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES) objectAtIndex:0];
 #endif
 	NSString *resourcePath = [[SWIFTPM_MODULE_BUNDLE  resourcePath] stringByAppendingString:@"/assets/"];
-	NSLog(@"Bundle Path is at %s\n", [resourcePath UTF8String]);
+	DLOG(@"Bundle Path is at %s\n", [resourcePath UTF8String]);
 	// Copy over font files if needed
 	NSString *fontSourceDirectory = [resourcePath stringByAppendingPathComponent:@"flash0"];
 	g_Config.flash0Directory = Path([fontSourceDirectory UTF8String]);
 	g_Config.internalDataDirectory = Path([saveDirectory UTF8String]);
 	g_Config.memStickDirectory = g_Config.internalDataDirectory;
 	g_Config.defaultCurrentDirectory = g_Config.internalDataDirectory;
-    NSLog(@"PSP Init");
+    ILOG(@"PSP Init");
     NativeInit(argc, argv, documentsPath.UTF8String, resourcePath.UTF8String, NULL);
     [self setOptionValues];
     // NativeInit passes the ROM path to EmuScreen, which drives asynchronous boot from NativeFrame.
@@ -241,7 +241,7 @@ static void handleBootLifecycle(CoreLifecycle stage) {
     PSP_CoreParameter().enableSound = self.volume != 0;
 }
 - (void)setOptionValues {
-    NSLog(@"Set Option Values");
+    ILOG(@"Set Option Values");
 //	[self parseOptions];
 	// Option Interface
 	g_Config.iMultiSampleLevel = self.msaa;
@@ -314,10 +314,10 @@ static void handleBootLifecycle(CoreLifecycle stage) {
 }
 
 - (void)startVM:(UIView *)view {
-	NSLog(@"Start VM (Initialization State %d)\n", _isInitialized);
+	ILOG(@"Start VM (Initialization State %d)\n", _isInitialized);
 	[self runVM];
 	[self setupControllers];
-	NSLog(@"VM Started\n");
+	ILOG(@"VM Started\n");
 }
 
 -(void) prepareAudio {
@@ -335,7 +335,7 @@ static void handleBootLifecycle(CoreLifecycle stage) {
 }
 
 - (void)startEmulation {
-    NSLog(@"Start Emulation");
+    ILOG(@"Start Emulation");
     [self prepareAudio];
     isPaused = false;
     self.isViewReady = false;
@@ -346,7 +346,7 @@ static void handleBootLifecycle(CoreLifecycle stage) {
 }
 
 - (void)setPauseEmulation:(BOOL)flag {
-    NSLog(@"We are right now Paused: %d %d -> %d\n", isPaused, self.isEmulationPaused, flag);
+    DLOG(@"We are right now Paused: %d %d -> %d\n", isPaused, self.isEmulationPaused, flag);
     if (flag == isPaused) return;
     if (flag != isPaused || flag != self.isEmulationPaused) {
         if (flag) Core_Break(BreakReason::UIPause);
@@ -365,7 +365,7 @@ static void handleBootLifecycle(CoreLifecycle stage) {
 }
 
 - (void)startGame {
-    NSLog(@"Start Game");
+    ILOG(@"Start Game");
 	self.skipEmulationLoop = true;
 	[self setupView];
 }
@@ -381,12 +381,12 @@ static void handleBootLifecycle(CoreLifecycle stage) {
 }
 
 -(void)optionUpdated:(NSNotification *)notification {
-    NSLog(@"Option Updated\n");
+    DLOG(@"Option Updated\n");
     NSDictionary *info = notification.userInfo;
     for (NSString* key in info.allKeys) {
         NSString *value=[info valueForKey:key];
         [self processOption:key value:value];
-        NSLog(@"Received Option key:%s value:%s\n",key.UTF8String, value.UTF8String);
+        DLOG(@"Received Option key:%s value:%s\n",key.UTF8String, value.UTF8String);
     }
 }
 
@@ -545,7 +545,7 @@ void System_SendMessage(const char *command, const char *parameter) {
 			g_safeInsetBottom = bottom;
 		}
 	}
-	NSLog(@"Command %s Received\n",command);
+	DLOG(@"Command %s Received\n",command);
 }
 
 void System_Toast(std::string_view text) {

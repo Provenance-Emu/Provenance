@@ -725,7 +725,7 @@
                 }
                 return [[gamepad rightShoulder] isPressed]?:[[gamepad rightTrigger] isPressed];
             default:
-                NSLog(@"Unknown button %i", buttonID);
+                ELOG(@"Unknown button %i", buttonID);
                 break;
         }
 

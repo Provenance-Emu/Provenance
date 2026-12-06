@@ -8,6 +8,7 @@
 
 import SwiftUI
 import Foundation
+import PVLogging
 
 public struct FirstResponderViewControllerWrapper: UIViewControllerRepresentable {
     public init() {
@@ -67,7 +68,7 @@ open class FirstResponderViewController: UIViewController {
 
     private func handleAndForwardTouches(_ touches: Set<UITouch>, with event: UIEvent?) {
         // Handle the event here (e.g., send to emulator core)
-        print("Handling touch event: \(event?.type.rawValue ?? -1)")
+        VLOG("Handling touch event: \(event?.type.rawValue ?? -1)")
         if let core = AppState.shared.emulationUIState.core {
             core.sendEvent(event)
         }
@@ -94,7 +95,7 @@ open class FirstResponderViewController: UIViewController {
 
     private func handleAndForwardMotion(_ motion: UIEvent.EventSubtype, with event: UIEvent?) {
         // Handle the motion event here (e.g., send to emulator core)
-        print("Handling motion event: \(motion.rawValue)")
+        VLOG("Handling motion event: \(motion.rawValue)")
         if let core = AppState.shared.emulationUIState.core {
             core.sendEvent(event)
         }
@@ -103,7 +104,7 @@ open class FirstResponderViewController: UIViewController {
     // Optionally, handle remote control events
     public override func remoteControlReceived(with event: UIEvent?) {
         // Handle remote control event (e.g., send to emulator core)
-        print("Handling remote control event: \(event?.subtype.rawValue ?? -1)")
+        VLOG("Handling remote control event: \(event?.subtype.rawValue ?? -1)")
 
         // Forward the event to the next responder in the responder chain
         super.remoteControlReceived(with: event)

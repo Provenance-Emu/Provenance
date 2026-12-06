@@ -92,7 +92,7 @@ import PVPrimitives
 	}
 
 	@objc public override func viewDidLoad() {
-		NSLog("View Did Load\n")
+		DLOG("View Did Load")
 		self.view = metalView
         super.viewDidLoad()
 
@@ -100,12 +100,12 @@ import PVPrimitives
         reloadFilterPreferences()
         startFilterPreferenceObservation()
 
-		NSLog("Starting VM\n")
+		ILOG("Starting VM")
         core.startVM(metalView)
 	}
 
 	@objc public override func viewDidLayoutSubviews() {
-		NSLog("View Size Changed\n")
+		DLOG("View Size Changed")
         if let metalLayer = metalView.layer as? CAMetalLayer {
             let scale = UIScreen.main.scale
             metalLayer.contentsScale = scale

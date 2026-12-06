@@ -15,6 +15,7 @@
 #import <UIKit/UIKit.h>
 
 #include "core/hle/service/cam/cam.h"
+@import PVLoggingObjC;
 
 namespace YuvTable {
 
@@ -740,35 +741,35 @@ namespace Camera {
 iOSRearCameraInterface::~iOSRearCameraInterface() {}
 
 void iOSRearCameraInterface::StartCapture() {
-    NSLog(@"%s", __FUNCTION__);
+    VLOG(@"%s", __FUNCTION__);
     [[ObjCRearCamera sharedInstance] start];
 };
 
 void iOSRearCameraInterface::StopCapture() {
-    NSLog(@"%s", __FUNCTION__);
+    VLOG(@"%s", __FUNCTION__);
     [[ObjCRearCamera sharedInstance] stop];
 };
 
 void iOSRearCameraInterface::SetResolution(const Service::CAM::Resolution& resolution) {
-    NSLog(@"%s, %hu, %hu", __FUNCTION__, resolution.width, resolution.height);
+    VLOG(@"%s, %hu, %hu", __FUNCTION__, resolution.width, resolution.height);
     [[ObjCRearCamera sharedInstance] resolution:resolution];
 };
 
 void iOSRearCameraInterface::SetFlip(Service::CAM::Flip flip) {
-    NSLog(@"%s", __FUNCTION__);
+    VLOG(@"%s", __FUNCTION__);
 };
 
 void iOSRearCameraInterface::SetEffect(Service::CAM::Effect effect) {
-    NSLog(@"%s", __FUNCTION__);
+    VLOG(@"%s", __FUNCTION__);
 };
 
 void iOSRearCameraInterface::SetFormat(Service::CAM::OutputFormat format) {
-    NSLog(@"%s, %hhu", __FUNCTION__, format);
+    VLOG(@"%s, %hhu", __FUNCTION__, format);
     [[ObjCRearCamera sharedInstance] format:format];
 };
 
 void iOSRearCameraInterface::SetFrameRate(Service::CAM::FrameRate frame_rate) {
-    NSLog(@"%s", __FUNCTION__);
+    VLOG(@"%s", __FUNCTION__);
     [[ObjCRearCamera sharedInstance] framesPerSecond:frame_rate];
 };
 
@@ -778,43 +779,43 @@ std::vector<u16> iOSRearCameraInterface::ReceiveFrame() {
 };
 
 bool iOSRearCameraInterface::IsPreviewAvailable() {
-    NSLog(@"%s", __FUNCTION__);
+    VLOG(@"%s", __FUNCTION__);
     return true;
 };
 
 iOSRearAltCameraInterface::~iOSRearAltCameraInterface() {}
 
 void iOSRearAltCameraInterface::StartCapture() {
-    NSLog(@"%s", __FUNCTION__);
+    VLOG(@"%s", __FUNCTION__);
     [[ObjCRearCamera sharedInstance] start];
     [[ObjCRearCamera sharedInstance] setCameraWide:false];
 };
 
 void iOSRearAltCameraInterface::StopCapture() {
-    NSLog(@"%s", __FUNCTION__);
+    VLOG(@"%s", __FUNCTION__);
     [[ObjCRearCamera sharedInstance] stop];
 };
 
 void iOSRearAltCameraInterface::SetResolution(const Service::CAM::Resolution& resolution) {
-    NSLog(@"%s, %hu, %hu", __FUNCTION__, resolution.width, resolution.height);
+    VLOG(@"%s, %hu, %hu", __FUNCTION__, resolution.width, resolution.height);
     [[ObjCRearCamera sharedInstance] resolution:resolution];
 };
 
 void iOSRearAltCameraInterface::SetFlip(Service::CAM::Flip flip) {
-    NSLog(@"%s", __FUNCTION__);
+    VLOG(@"%s", __FUNCTION__);
 };
 
 void iOSRearAltCameraInterface::SetEffect(Service::CAM::Effect effect) {
-    NSLog(@"%s", __FUNCTION__);
+    VLOG(@"%s", __FUNCTION__);
 };
 
 void iOSRearAltCameraInterface::SetFormat(Service::CAM::OutputFormat format) {
-    NSLog(@"%s, %hhu", __FUNCTION__, format);
+    VLOG(@"%s, %hhu", __FUNCTION__, format);
     [[ObjCRearCamera sharedInstance] format:format];
 };
 
 void iOSRearAltCameraInterface::SetFrameRate(Service::CAM::FrameRate frame_rate) {
-    NSLog(@"%s", __FUNCTION__);
+    VLOG(@"%s", __FUNCTION__);
     [[ObjCRearCamera sharedInstance] framesPerSecond:frame_rate];
 };
 
@@ -824,7 +825,7 @@ std::vector<u16> iOSRearAltCameraInterface::ReceiveFrame() {
 };
 
 bool iOSRearAltCameraInterface::IsPreviewAvailable() {
-    NSLog(@"%s", __FUNCTION__);
+    VLOG(@"%s", __FUNCTION__);
     return true;
 };
 
@@ -832,35 +833,35 @@ bool iOSRearAltCameraInterface::IsPreviewAvailable() {
 iOSFrontCameraInterface::~iOSFrontCameraInterface() {}
 
 void iOSFrontCameraInterface::StartCapture() {
-    NSLog(@"%s", __FUNCTION__);
+    VLOG(@"%s", __FUNCTION__);
     [[ObjCFrontCamera sharedInstance] start];
 };
 
 void iOSFrontCameraInterface::StopCapture() {
-    NSLog(@"%s", __FUNCTION__);
+    VLOG(@"%s", __FUNCTION__);
     [[ObjCFrontCamera sharedInstance] stop];
 };
 
 void iOSFrontCameraInterface::SetResolution(const Service::CAM::Resolution& resolution) {
-    NSLog(@"%s, %hu, %hu", __FUNCTION__, resolution.width, resolution.height);
+    VLOG(@"%s, %hu, %hu", __FUNCTION__, resolution.width, resolution.height);
     [[ObjCFrontCamera sharedInstance] resolution:resolution];
 };
 
 void iOSFrontCameraInterface::SetFlip(Service::CAM::Flip flip) {
-    NSLog(@"%s", __FUNCTION__);
+    VLOG(@"%s", __FUNCTION__);
 };
 
 void iOSFrontCameraInterface::SetEffect(Service::CAM::Effect effect) {
-    NSLog(@"%s", __FUNCTION__);
+    VLOG(@"%s", __FUNCTION__);
 };
 
 void iOSFrontCameraInterface::SetFormat(Service::CAM::OutputFormat format) {
-    NSLog(@"%s, %hhu", __FUNCTION__, format);
+    VLOG(@"%s, %hhu", __FUNCTION__, format);
     [[ObjCFrontCamera sharedInstance] format:format];
 };
 
 void iOSFrontCameraInterface::SetFrameRate(Service::CAM::FrameRate frame_rate) {
-    NSLog(@"%s", __FUNCTION__);
+    VLOG(@"%s", __FUNCTION__);
     [[ObjCFrontCamera sharedInstance] framesPerSecond:frame_rate];
 };
 
@@ -870,7 +871,7 @@ std::vector<u16> iOSFrontCameraInterface::ReceiveFrame() {
 };
 
 bool iOSFrontCameraInterface::IsPreviewAvailable() {
-    NSLog(@"%s", __FUNCTION__);
+    VLOG(@"%s", __FUNCTION__);
     return true;
 };
 }

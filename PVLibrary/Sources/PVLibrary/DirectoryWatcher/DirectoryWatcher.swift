@@ -1397,23 +1397,23 @@ public extension DirectoryWatcher {
                 for await status in self.extractionStatusSequence {
                     switch status {
                     case .completed(let paths):
-                        print("Extraction completed, yielding paths: \(paths)")
+                        DLOG("Extraction completed, yielding paths: \(paths)")
                         continuation.yield(paths)
                     case .updated(let path):
-                        print("Extraction updated, yielding path: \(path)")
+                        DLOG("Extraction updated, yielding path: \(path)")
                         continuation.yield([path])
                     case .failed(let error):
                         ELOG("Extraction failed with error: \(error)")
                         // Don't yield anything for failed extractions
                     case .started, .idle:
-                        print("Extraction status changed to \(status)")
+                        DLOG("Extraction status changed to \(status)")
                         break
                     case .startedArchive(path: _):
-                        print("Extraction status changed to \(status)")
+                        DLOG("Extraction status changed to \(status)")
                     case .updatedArchive(path: let path):
-                        print("Extraction updated, yielding path: \(path)")
+                        DLOG("Extraction updated, yielding path: \(path)")
                     case .completedArchive(paths: let paths):
-                        print("Extraction completed, yielding paths: \(paths)")
+                        DLOG("Extraction completed, yielding paths: \(paths)")
                     }
                 }
                 ILOG("Extraction status sequence finished")

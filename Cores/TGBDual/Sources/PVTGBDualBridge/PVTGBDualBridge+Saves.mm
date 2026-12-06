@@ -7,6 +7,7 @@
 //
 
 #import "PVTGBDualBridge+Saves.h"
+@import PVLoggingObjC;
 
 @implementation PVTGBDualBridge (Saves)
 
@@ -108,7 +109,7 @@
     NSData *data = [NSData dataWithContentsOfFile:path];
     if (!data || ![data length])
     {
-        NSLog(@"Couldn't load save file.");
+        ELOG(@"Couldn't load save file.");
     }
     
     [data getBytes:ramData length:size];
@@ -131,11 +132,11 @@
         BOOL success = [data writeToFile:path atomically:YES];
         if (!success)
         {
-            NSLog(@"Error writing save file");
+            ELOG(@"Error writing save file");
         }
         return success;
     } else {
-        NSLog(@"TGBDual ramdata is invalid");
+        ELOG(@"TGBDual ramdata is invalid");
         return NO;
     }
      */
@@ -164,10 +165,10 @@ static void loadSaveFile(const char* path, int type) {
     int rc = fread(data, sizeof(uint8_t), size, file);
     if ( rc != size )
     {
-        NSLog(@"Couldn't load save file.");
+        ELOG(@"Couldn't load save file.");
     }
     
-    NSLog(@"Loaded save file: %s", path);
+    ILOG(@"Loaded save file: %s", path);
     
     fclose(file);
 }
@@ -184,10 +185,10 @@ static void writeSaveFile(const char* path, int type) {
         FILE *file = fopen(path, "wb");
         if ( file != NULL )
         {
-            NSLog(@"Saving state %s. Size: %d bytes.", path, (int)size);
+            ILOG(@"Saving state %s. Size: %d bytes.", path, (int)size);
             retro_serialize(data, size);
             if ( fwrite(data, sizeof(uint8_t), size, file) != size )
-                NSLog(@"Did not save state properly.");
+                ELOG(@"Did not save state properly.");
             fclose(file);
         }
     }

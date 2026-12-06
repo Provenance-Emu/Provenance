@@ -7,6 +7,7 @@
 import Foundation
 import GLKit
 import os
+import PVLogging
 #if canImport(PVDolphinBridge)
 import PVDolphinBridge
 #endif
@@ -29,7 +30,7 @@ import PVDolphinBridge
 	}
 	@objc public override func viewDidLoad() {
 		super.viewDidLoad()
-		NSLog("Starting VM\n");
+		ILOG("Starting VM")
 		core.startVM(self.view);
 	}
 }

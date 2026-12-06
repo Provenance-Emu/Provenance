@@ -5,6 +5,7 @@ import Foundation
 import PVEmuThreeBridge
 import GLKit
 import os
+import PVLogging
 
 @objc public class EmuThreeOGLViewController: GLKViewController {
 	private var core: PVEmuThreeCoreBridge!
@@ -24,7 +25,7 @@ import os
 	}
 	@objc public override func viewDidLoad() {
 		super.viewDidLoad()
-		NSLog("Starting VM\n");
+		ILOG("Starting VM")
         core.startVM(self.view);
 
         // Keyboard

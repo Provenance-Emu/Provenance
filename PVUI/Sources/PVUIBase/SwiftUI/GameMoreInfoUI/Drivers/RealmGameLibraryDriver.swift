@@ -128,7 +128,7 @@ public final class RealmGameLibraryDriver: GameLibraryDriver, PagedGameLibraryDa
                 update(game)
             }
         } catch {
-            print("Error updating game: \(error)")
+            ELOG("Error updating game: \(error)")
         }
     }
 }

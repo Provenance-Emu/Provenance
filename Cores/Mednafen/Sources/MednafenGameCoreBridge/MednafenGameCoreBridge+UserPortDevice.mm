@@ -16,6 +16,7 @@
 #import "MednafenGameCoreBridge.h"
 #import <MednafenGameCoreC/MednafenControllerMappings.h>
 #import <Foundation/Foundation.h>
+@import PVLoggingObjC;
 
 @implementation MednafenGameCoreBridge (UserPortDevice)
 
@@ -86,7 +87,7 @@
     }
 
     if (mapped != nil) {
-        NSLog(@"[Mednafen.PortDevices] port %ld override -> %@", (long)port, mapped);
+        ILOG(@"[Mednafen.PortDevices] port %ld override -> %@", (long)port, mapped);
         return mapped;
     }
     return defaultName;

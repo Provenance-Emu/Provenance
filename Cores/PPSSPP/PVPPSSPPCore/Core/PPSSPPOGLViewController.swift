@@ -8,6 +8,7 @@ import Foundation
 import PVPPSSPPBridge
 import GLKit
 import os
+import PVLogging
 
 @objc public class PPSSPPOGLViewController: GLKViewController {
 	private var core: PVPPSSPPCoreBridge!
@@ -29,7 +30,7 @@ import os
 	@objc public override func viewDidLoad() {
 		super.viewDidLoad()
 		if core != nil {
-			NSLog("Starting VM\n");
+			ILOG("Starting VM")
             core.startVM(self.view);
 		}
 	}
@@ -42,7 +43,7 @@ import os
 
 	@objc public override func viewDidLayoutSubviews() {
 		if core != nil {
-			NSLog("View Size Changed\n");
+			DLOG("View Size Changed")
             core.refreshScreenSize();
         }
 	}

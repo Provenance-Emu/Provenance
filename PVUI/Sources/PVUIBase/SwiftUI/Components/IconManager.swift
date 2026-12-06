@@ -1,4 +1,5 @@
 import SwiftUI
+import PVLogging
 
 /// Observable object to track app icon changes
 public class IconManager: ObservableObject {
@@ -47,7 +48,7 @@ public class IconManager: ObservableObject {
                 
                 if let error = error {
                     self?.lastError = error.localizedDescription
-                    print("Error changing app icon: \(error.localizedDescription)")
+                    ELOG("Error changing app icon: \(error.localizedDescription)")
                 } else {
                     self?.currentIconName = iconName
                 }

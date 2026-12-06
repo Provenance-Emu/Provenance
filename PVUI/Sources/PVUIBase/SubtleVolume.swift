@@ -9,6 +9,7 @@
 
 import AVFoundation
 import MediaPlayer
+import PVLogging
 
 
 /**
@@ -193,7 +194,7 @@ public enum SubtleVolumeError: Error {
         do {
             try AVAudioSession.sharedInstance().setActive(true)
         } catch {
-            print("Unable to initialize AVAudioSession")
+            ELOG("Unable to initialize AVAudioSession")
             return
         }
     }

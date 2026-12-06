@@ -1,4 +1,5 @@
 import Foundation
+import PVLogging
 #if canImport(os)
 import os
 #endif
@@ -20,7 +21,7 @@ final public class Watchdog {
             if strictMode {
                 fatalError(message)
             } else {
-                NSLog("%@", message)
+                WLOG(message)
             }
         }
     }

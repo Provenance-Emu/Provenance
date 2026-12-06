@@ -42,6 +42,7 @@
 #import <OpenGL/OpenGL.h>
 #import <GLUT/GLUT.h>
 #endif
+@import PVLoggingObjC;
 
 //#include "Database.h"
 //#include "Sound.h"
@@ -126,14 +127,14 @@
 		    bios_enabled = true;
         }
 
-        NSLog(@"Headerless MD5 hash: %s", cartridge_digest.c_str());
-        NSLog(@"Header info (often wrong):\ntitle: %s\ntype: %d\nregion: %s\npokey: %s", cartridge_title.c_str(), cartridge_type, cartridge_region == REGION_NTSC ? "NTSC" : "PAL", cartridge_pokey ? "true" : "false");
+        ILOG(@"Headerless MD5 hash: %s", cartridge_digest.c_str());
+        ILOG(@"Header info (often wrong):\ntitle: %s\ntype: %d\nregion: %s\npokey: %s", cartridge_title.c_str(), cartridge_type, cartridge_region == REGION_NTSC ? "NTSC" : "PAL", cartridge_pokey ? "true" : "false");
 
 	    database_Load(cartridge_digest);
 	    prosystem_Reset();
 
         std::string title = common_Trim(cartridge_title);
-        NSLog(@"Database info:\ntitle: %@\ntype: %d\nregion: %s\npokey: %s", [NSString stringWithUTF8String:title.c_str()], cartridge_type, cartridge_region == REGION_NTSC ? "NTSC" : "PAL", cartridge_pokey ? "true" : "false");
+        ILOG(@"Database info:\ntitle: %@\ntype: %d\nregion: %s\npokey: %s", [NSString stringWithUTF8String:title.c_str()], cartridge_type, cartridge_region == REGION_NTSC ? "NTSC" : "PAL", cartridge_pokey ? "true" : "false");
 
         sound_SetSampleRate([self audioSampleRate]);
         [self setPalette32];

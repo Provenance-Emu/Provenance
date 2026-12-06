@@ -47,7 +47,7 @@
 
 typedef void *VulkanLibraryHandle;
 static VulkanLibraryHandle vulkanLibrary;
-#define LOAD_GLOBAL_FUNC(x) x = (PFN_ ## x)dlsym(vulkanLibrary, #x); if (!x) { NSLog(@"Missing (global): %s", #x);}
+#define LOAD_GLOBAL_FUNC(x) x = (PFN_ ## x)dlsym(vulkanLibrary, #x); if (!x) { ELOG(@"Missing (global): %s", #x);}
 
 class VulkanGraphicsContext : public GraphicsContext {
 public:
@@ -61,12 +61,12 @@ public:
 
 	VulkanGraphicsContext(CAMetalLayer* layer, const char* vulkan_path) {
 		bool success = false;
-		NSLog(@"VulkanGraphicsContext: Init");
+		ILOG(@"VulkanGraphicsContext: Init");
 		init_glslang();
-		NSLog(@"VulkanGraphicsContext: Creating Vulkan context");
+		ILOG(@"VulkanGraphicsContext: Creating Vulkan context");
 		Version gitVer(PPSSPP_GIT_VERSION);
 		if (!this->VulkanLoad(vulkan_path)) {
-			NSLog(@"VulkanGraphicsContext: Failed to load Vulkan driver library");
+			ELOG(@"VulkanGraphicsContext: Failed to load Vulkan driver library");
 			return;
 		}
 		if (!g_Vulkan) {
@@ -77,7 +77,7 @@ public:
 		info.app_ver = gitVer.ToInteger();
 		VkResult res = g_Vulkan->CreateInstance(info);
 		if (res != VK_SUCCESS) {
-			NSLog(@"VulkanGraphicsContext: Failed to create vulkan context: %s", g_Vulkan->InitError().c_str());
+			ELOG(@"VulkanGraphicsContext: Failed to create vulkan context: %s", g_Vulkan->InitError().c_str());
 			VulkanSetAvailable(false);
 			delete g_Vulkan;
 			g_Vulkan = nullptr;
@@ -85,30 +85,30 @@ public:
 		}
 		int physicalDevice = g_Vulkan->GetBestPhysicalDevice();
 		if (physicalDevice < 0) {
-			NSLog(@"VulkanGraphicsContext: No usable Vulkan device found.");
+			ELOG(@"VulkanGraphicsContext: No usable Vulkan device found.");
 			g_Vulkan->DestroyInstance();
 			delete g_Vulkan;
 			g_Vulkan = nullptr;
 			return;
 		}
-		NSLog(@"VulkanGraphicsContext: Creating Vulkan device");
+		ILOG(@"VulkanGraphicsContext: Creating Vulkan device");
 		if (g_Vulkan->CreateDevice(physicalDevice) != VK_SUCCESS) {
-			NSLog(@"VulkanGraphicsContext: Failed to create vulkan device: %s", g_Vulkan->InitError().c_str());
+			ELOG(@"VulkanGraphicsContext: Failed to create vulkan device: %s", g_Vulkan->InitError().c_str());
 			g_Vulkan->DestroyInstance();
 			delete g_Vulkan;
 			g_Vulkan = nullptr;
 			return;
 		}
-		NSLog(@"VulkanGraphicsContext: Vulkan device created!");
+		ILOG(@"VulkanGraphicsContext: Vulkan device created!");
 		g_Config.iGPUBackend = (int)GPUBackend::VULKAN;
 		SetGPUBackend(GPUBackend::VULKAN);
 		if (!g_Vulkan) {
-			NSLog(@"VulkanGraphicsContext: InitFromRenderThread: No Vulkan context");
+			ILOG(@"VulkanGraphicsContext: InitFromRenderThread: No Vulkan context");
 			return;
 		}
 		res = g_Vulkan->InitSurface(WINDOWSYSTEM_METAL_EXT, (__bridge void *)layer, nullptr);
 		if (res != VK_SUCCESS) {
-			NSLog(@"VulkanGraphicsContext: g_Vulkan->InitSurface failed: '%s'", VulkanResultToString(res));
+			ELOG(@"VulkanGraphicsContext: g_Vulkan->InitSurface failed: '%s'", VulkanResultToString(res));
 			return;
 		}
 		if (g_Vulkan->InitSwapchain(VK_PRESENT_MODE_MAILBOX_KHR)) {
@@ -124,7 +124,7 @@ public:
 		} else {
 			success = false;
 		}
-		NSLog(@"VulkanGraphicsContext: Vulkan Init completed, %s", success ? "successfully" : "but failed");
+		ELOG(@"VulkanGraphicsContext: Vulkan Init completed, %s", success ? "successfully" : "but failed");
 		if (!success) {
 			g_Vulkan->DestroySwapchain();
 			g_Vulkan->DestroySurface();
@@ -138,7 +138,7 @@ public:
 	}
 
 	void Shutdown() override {
-        NSLog(@"VulkanGraphicsContext: Shutdown");
+        ILOG(@"VulkanGraphicsContext: Shutdown");
         draw_->HandleEvent(Draw::Event::LOST_BACKBUFFER, g_Vulkan->GetBackbufferWidth(), g_Vulkan->GetBackbufferHeight());
         delete draw_;
         draw_ = nullptr;
@@ -146,17 +146,17 @@ public:
         g_Vulkan->PerformPendingDeletes();
         g_Vulkan->DestroySwapchain();
         g_Vulkan->DestroySurface();
-        NSLog(@"VulkanGraphicsContext: Done with ShutdownFromRenderThread");
-		NSLog(@"VulkanGraphicsContext: Calling NativeShutdownGraphics");
+        ILOG(@"VulkanGraphicsContext: Done with ShutdownFromRenderThread");
+		ILOG(@"VulkanGraphicsContext: Calling NativeShutdownGraphics");
 		g_Vulkan->DestroyDevice();
 		g_Vulkan->DestroyInstance();
 		// We keep the g_Vulkan context around to avoid invalidating a ton of pointers around the app.
 		finalize_glslang();
-		NSLog(@"VulkanGraphicsContext: Shutdown completed");
+		ILOG(@"VulkanGraphicsContext: Shutdown completed");
 	}
 
 	void Resize() override {
-		NSLog(@"VulkanGraphicsContext: Resize begin (oldsize: %dx%d)", g_Vulkan->GetBackbufferWidth(), g_Vulkan->GetBackbufferHeight());
+		ILOG(@"VulkanGraphicsContext: Resize begin (oldsize: %dx%d)", g_Vulkan->GetBackbufferWidth(), g_Vulkan->GetBackbufferHeight());
 		draw_->HandleEvent(Draw::Event::LOST_BACKBUFFER, g_Vulkan->GetBackbufferWidth(), g_Vulkan->GetBackbufferHeight());
 		// Ensure no in-flight work is referencing old framebuffers before tearing down the swapchain.
 		// This prevents Metal validation errors due to mismatched render target vs attachment sizes.
@@ -170,7 +170,7 @@ public:
 		g_Vulkan->WaitUntilQueueIdle();
 		g_Vulkan->InitSwapchain(VK_PRESENT_MODE_MAILBOX_KHR);
 		draw_->HandleEvent(Draw::Event::GOT_BACKBUFFER, g_Vulkan->GetBackbufferWidth(), g_Vulkan->GetBackbufferHeight());
-		NSLog(@"VulkanGraphicsContext: Resize end (final size: %dx%d)", g_Vulkan->GetBackbufferWidth(), g_Vulkan->GetBackbufferHeight());
+		ILOG(@"VulkanGraphicsContext: Resize end (final size: %dx%d)", g_Vulkan->GetBackbufferWidth(), g_Vulkan->GetBackbufferHeight());
 	}
 
 	void *GetAPIContext() override {
@@ -184,9 +184,9 @@ public:
     bool VulkanLoad(const char* path) {
         void *lib = dlopen(path, RTLD_NOW | RTLD_LOCAL);
         if (lib) {
-            NSLog(@"VulkanGraphicsContext: %s: Library loaded\n", path);
+            ILOG(@"VulkanGraphicsContext: %s: Library loaded\n", path);
         } else {
-            NSLog(@"VulkanGraphicsContext: Failed path %s: Library not loaded\n", path);
+            ELOG(@"VulkanGraphicsContext: Failed path %s: Library not loaded\n", path);
         }
         vulkanLibrary = lib;
         LOAD_GLOBAL_FUNC(vkCreateInstance);
@@ -196,10 +196,10 @@ public:
         LOAD_GLOBAL_FUNC(vkEnumerateInstanceExtensionProperties);
         LOAD_GLOBAL_FUNC(vkEnumerateInstanceLayerProperties);
         if (vkCreateInstance && vkGetInstanceProcAddr && vkGetDeviceProcAddr && vkEnumerateInstanceExtensionProperties && vkEnumerateInstanceLayerProperties) {
-            NSLog(@"VulkanGraphicsContext: VulkanLoad: Base functions loaded.");
+            ILOG(@"VulkanGraphicsContext: VulkanLoad: Base functions loaded.");
             return true;
         } else {
-            NSLog(@"VulkanGraphicsContext: VulkanLoad: Failed to load Vulkan base functions.");
+            ELOG(@"VulkanGraphicsContext: VulkanLoad: Failed to load Vulkan base functions.");
             return false;
         }
     }

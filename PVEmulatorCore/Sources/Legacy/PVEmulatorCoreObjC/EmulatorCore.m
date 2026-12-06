@@ -351,7 +351,7 @@ NSString *const PVEmulatorCoreErrorDomain = @"org.provenance-emu.EmulatorCore.Er
 - (void)setFramerateMultiplier:(CGFloat)framerateMultiplier {
     if ( _framerateMultiplier != framerateMultiplier ) {
         _framerateMultiplier = framerateMultiplier;
-        NSLog(@"multiplier: %.1f", framerateMultiplier);
+        DLOG(@"multiplier: %.1f", framerateMultiplier);
     }
     gameInterval = 1.0 / ([self frameInterval] * framerateMultiplier);
 }

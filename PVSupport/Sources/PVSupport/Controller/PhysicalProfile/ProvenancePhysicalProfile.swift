@@ -30,7 +30,12 @@ public extension PhysicalProfileConfiguration {
         wrapPolicy: .usablePadNotRemoteLike,
         pausePolicy: .homeOrSelectStart,
         legacyPausedHandler: .anyTrigger,
-        log: { _, message in ILOG(message) }
+        log: { level, message in
+            switch level {
+            case .info: ILOG(message)
+            case .debug: DLOG(message)
+            }
+        }
     )
 }
 

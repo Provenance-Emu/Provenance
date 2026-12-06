@@ -685,7 +685,7 @@ s8 joyx[4], joyy[4];
 {
 	// 4-8 are Wii Controllers
 	for (int i = 4; i < 8; i++) {
-	  NSLog(@"Received IR %d \n", action);
+	  DLOG(@"Received IR %d \n", action);
 	  bool pressed = (action == 1);
 //	  ciface::iOS::StateManager::GetInstance()->SetButtonPressed(i, ciface::iOS::ButtonType::WIIMOTE_IR_RECENTER, pressed);
 	}
@@ -1065,7 +1065,7 @@ s8 joyx[4], joyy[4];
 		[self gamepadEventOnPad:0 button:BUTTON_Y action:(pressed?1:0)];
 		break;
 	case(PVGCButtonA):
-		NSLog(@"🎮 Hit PVGCButtonA case - calling BUTTON_A");
+		DLOG(@"🎮 Hit PVGCButtonA case - calling BUTTON_A");
 		[self gamepadEventOnPad:0 button:BUTTON_A action:(pressed?1:0)];
 		break;
 	case(PVGCButtonB):
@@ -1640,7 +1640,7 @@ static void PVSetGCSIDeviceIfConfigReady(int port) {
         ILOG(@"🎮 Haptic feedback enabled - device supports CoreHaptics");
         Config::SetBase(Config::SYSCONF_WIIMOTE_MOTOR, true);
     } else {
-        NSLog(@"🎮 Device does not support haptics - rumble disabled");
+        ILOG(@"🎮 Device does not support haptics - rumble disabled");
         Config::SetBase(Config::SYSCONF_WIIMOTE_MOTOR, false);
     }
 }
@@ -1740,7 +1740,7 @@ static CMMotionManager *g_motionManager = nil;
 /// Stop CoreMotion updates to save battery
 -(void)stopMotionUpdates {
 //    [[TCDeviceMotion shared] setMotionEnabled:NO];
-    NSLog(@"🎮 Motion controls stopped via TCDeviceMotion");
+    ILOG(@"🎮 Motion controls stopped via TCDeviceMotion");
 
     // Remove notification observer when stopping motion updates
     [[NSNotificationCenter defaultCenter] removeObserver:self
@@ -2064,7 +2064,7 @@ static CMMotionManager *g_motionManager = nil;
             [self triggerWiimoteShakeEvent];
             lastShakeTime = currentTime;
 
-            NSLog(@"🎮 Shake detected! Accel: %.3f StdDev: %.3f", userAccelMagnitude, standardDeviation);
+            DLOG(@"🎮 Shake detected! Accel: %.3f StdDev: %.3f", userAccelMagnitude, standardDeviation);
         }
     }
 }
@@ -2091,7 +2091,7 @@ static CMMotionManager *g_motionManager = nil;
 
 /// Handle notification that motion settings have changed during gameplay
 -(void)handleMotionSettingsChanged:(NSNotification*)notification {
-    NSLog(@"🎮 Motion settings changed - restarting motion system");
+    ILOG(@"🎮 Motion settings changed - restarting motion system");
 
     // Reset IR cursor to center when motion system restarts
     [self resetIRCursorForPlayer:0];
@@ -2102,7 +2102,7 @@ static CMMotionManager *g_motionManager = nil;
     // Restart after a brief delay to ensure clean restart
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.1 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         [self startMotionUpdates];
-        NSLog(@"🎮 Motion system restarted with new settings - cursor reset to center");
+        ILOG(@"🎮 Motion system restarted with new settings - cursor reset to center");
     });
 }
 
@@ -2131,7 +2131,7 @@ static CMMotionManager *g_motionManager = nil;
     // Enable gyro IR cursor by default for touchscreen
     self.enableGyroIRCursor = YES;
 
-    NSLog(@"🎮 Enhanced motion controls enabled for touchscreen controller profile");
+    ILOG(@"🎮 Enhanced motion controls enabled for touchscreen controller profile");
 }
 
 @end

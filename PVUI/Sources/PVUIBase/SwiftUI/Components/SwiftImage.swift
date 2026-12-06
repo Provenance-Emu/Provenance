@@ -11,6 +11,7 @@ import PVSettings
 import PVMediaCache
 import Defaults
 import Foundation
+import PVLogging
 
 #if os(macOS)
 public typealias SwiftImage = NSImage
@@ -181,7 +182,7 @@ public class MissingArtworkCacheManager {
                 try FileManager.default.removeItem(at: fileURL)
             }
         } catch {
-            print("Error clearing disk cache: \(error)")
+            ELOG("Error clearing disk cache: \(error)")
         }
     }
 
