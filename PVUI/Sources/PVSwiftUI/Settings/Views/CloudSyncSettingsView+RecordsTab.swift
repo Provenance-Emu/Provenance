@@ -22,6 +22,7 @@ extension CloudSyncSettingsView {
 }
 
 /// Main view for CloudKit Records Management
+// Over the length limit before the theming pass; exempt until the view is split into subviews.
 // swiftlint:disable:next type_body_length
 struct CloudKitRecordsManagementView: View {
     @StateObject private var viewModel = CloudKitRecordsViewModel()

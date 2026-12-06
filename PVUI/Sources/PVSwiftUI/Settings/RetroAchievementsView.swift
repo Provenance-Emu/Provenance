@@ -6,6 +6,7 @@ import Defaults
 import Combine
 
 /// RetroAchievements login and profile view with RetroWave styling
+// Over the length limit before the theming pass; exempt until the view is split into subviews.
 // swiftlint:disable:next type_body_length
 public struct RetroAchievementsView: View {
     // MARK: - Configuration
