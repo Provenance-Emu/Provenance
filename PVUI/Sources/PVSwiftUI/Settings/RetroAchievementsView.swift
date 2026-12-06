@@ -219,7 +219,7 @@ public struct RetroAchievementsView: View {
                         .padding(.vertical, 12)
                         .frame(maxWidth: .infinity)
                         .background(authMethod == method ?
-                                    Color.retroBlack.opacity(0.6) :
+                                    Color.retroPink.opacity(0.25) :
                                     Color.retroBlack.opacity(0.3))
                     }
                 }

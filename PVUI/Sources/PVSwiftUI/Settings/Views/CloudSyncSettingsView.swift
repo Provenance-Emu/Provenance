@@ -1756,7 +1756,7 @@ private struct CloudSyncFocusableTabButton: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
-            .foregroundColor(isSelected || isFocused ? .white : .retroSecondaryText)
+            .foregroundColor(isSelected || isFocused ? .retroText : .retroSecondaryText)
         }
         .focused($isFocused)
         .buttonStyle(TVMediaPlainButtonStyle())
