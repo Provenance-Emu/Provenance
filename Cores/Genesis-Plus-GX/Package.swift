@@ -1,6 +1,7 @@
 // swift-tools-version:6.0
 // The swift-tools-version declares the minimum version of Swift required to build this package.
 
+import Foundation
 import PackageDescription
 
 // Targets and their settings are built up as typed constants: one giant `Package(...)`
@@ -64,6 +65,33 @@ let bridgeTarget: Target = .target(
     cSettings: bridgeSettings
 )
 
+// MARK: ------- Prebuilt engine --------
+
+// The emulator engine (libgenesisplus) can link from a prebuilt static XCFramework instead of
+// compiling. Scripts/cores/core_engine.py builds it (PV_GPGX_BUILD_ENGINE=1 makes this manifest
+// an engine-only package) and the Core Engine Release workflow publishes it as a release of
+// Provenance-Emu/core-slices (kept off this repo's release list, which the sideload feed reads),
+// tagged core-engine-genesisplus-<key>, where the key hashes the engine sources.
+// `core_engine.py check` (CI) fails when the sources no longer match the pinned key.
+// PV_GPGX_USE_BINARY: "release" (default when pinned), "1" (local build/engine), "0" (source).
+let environment = ProcessInfo.processInfo.environment
+let engineOnly = environment["PV_GPGX_BUILD_ENGINE"] == "1"
+let engineRelease: (tag: String, checksum: String)? = nil
+let engineMode = environment["PV_GPGX_USE_BINARY"] ?? (engineRelease == nil ? "0" : "release")
+let binaryEngine: Target?
+switch (engineOnly ? "0" : engineMode, engineRelease) {
+case ("release", let release?):
+    binaryEngine = .binaryTarget(
+        name: "GenesisPlusEngine",
+        url: "https://github.com/Provenance-Emu/core-slices/releases/download/\(release.tag)/GenesisPlusEngine.xcframework.zip",
+        checksum: release.checksum)
+case ("1", _):
+    binaryEngine = .binaryTarget(name: "GenesisPlusEngine", path: "build/engine/GenesisPlusEngine.xcframework")
+default:
+    binaryEngine = nil
+}
+let engineBinaryDependency: [Target.Dependency] = binaryEngine.map { [.target(name: $0.name)] } ?? []
+
 // MARK: ------- libgenesisplus --------
 
 let libgenesisExtraSettings: [CSetting] = [
@@ -80,10 +108,13 @@ let libgenesisSettings: [CSetting] = GenesisSettings.defines
 
 let libgenesisTarget: Target = .target(
     name: "libgenesisplus",
+    dependencies: engineBinaryDependency,
     exclude: [
         "other"
     ],
-    sources: Sources.libgenesis,
+    // With a prebuilt engine only the stub compiles; the target still supplies the headers
+    // and the `libgenesisplus` module the bridge imports.
+    sources: binaryEngine == nil ? Sources.libgenesis : ["engine_link.c"],
     packageAccess: true,
     cSettings: libgenesisSettings,
     linkerSettings: [
@@ -91,7 +122,7 @@ let libgenesisTarget: Target = .target(
     ]
 )
 
-let package = Package(
+@MainActor func appPackage() -> Package { Package(
     name: "PVCoreGenesisPlus",
     platforms: [
         .iOS(.v17),
@@ -128,11 +159,22 @@ let package = Package(
         .package(url: "https://github.com/Provenance-Emu/SwiftGenPlugin.git", from: "1.1.3"),
 
     ],
-    targets: [coreTarget, bridgeTarget, libgenesisTarget],
+    targets: (binaryEngine.map { [$0] } ?? []) + [coreTarget, bridgeTarget, libgenesisTarget],
     swiftLanguageVersions: [.v5], // v6 strict concurrency rejects the options table (nonisolated static state)
     cLanguageStandard: .gnu11,
     cxxLanguageStandard: .gnucxx14
-)
+) }
+
+@MainActor func enginePackage() -> Package { Package(
+    name: "GenesisPlusEngine",
+    platforms: [.iOS(.v17), .tvOS(.v17)],
+    products: [.library(name: "GenesisPlusEngine", type: .static, targets: [libgenesisTarget.name])],
+    targets: [libgenesisTarget],
+    cLanguageStandard: .gnu11,
+    cxxLanguageStandard: .gnucxx14
+) }
+
+let package = engineOnly ? enginePackage() : appPackage()
 
 /// Preprocessor defines copied from Config.xcconfig and PVGenesis.xcodeproj OTHER_CFLAGS.
 enum GenesisSettings {

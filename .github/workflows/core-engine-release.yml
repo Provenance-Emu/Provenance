@@ -1,0 +1,116 @@
+name: Core Engine Release
+# Prebuilt engine XCFrameworks for in-repo SwiftPM cores (Scripts/cores/core_engine.py).
+# Pull requests check the pins and build the engines of cores they touch. A manual run builds
+# the chosen core at the selected ref and publishes release core-engine-<core>-<key> on
+# Provenance-Emu/core-slices if it is missing (needs CORE_SLICES_TOKEN); pin its checksum with
+# `core_engine.py pin <core> <checksum>`. Releases stay off this repo, whose release list the
+# sideload feed reads.
+on:
+  workflow_dispatch:
+    inputs:
+      core:
+        description: Core to build and publish (see `core_engine.py list`)
+        required: true
+  pull_request:
+    paths:
+      - 'Cores/**'
+      - 'Scripts/cores/core_engine.py'
+      - 'Scripts/cores/tests/test_core_engine.py'
+      - '.github/workflows/core-engine-release.yml'
+concurrency:
+  group: core-engine-${{ github.ref }}-${{ inputs.core }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      cores: ${{ steps.plan.outputs.cores }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Tests and pins match engine sources
+        run: |
+          python3 Scripts/cores/tests/test_core_engine.py
+          python3 Scripts/cores/core_engine.py check
+      - id: plan
+        env:
+          CORE: ${{ inputs.core }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [[ -n "$CORE" ]]; then
+            python3 Scripts/cores/core_engine.py list | grep -qx "$CORE" || { echo "::error::Unknown core $CORE"; exit 1; }
+            echo "cores=[\"$CORE\"]" >> "$GITHUB_OUTPUT"
+          else
+            echo "cores=$(python3 Scripts/cores/core_engine.py changed "$BASE")" >> "$GITHUB_OUTPUT"
+          fi
+  build:
+    needs: plan
+    if: needs.plan.outputs.cores != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        core: ${{ fromJSON(needs.plan.outputs.cores) }}
+    # Fork pull requests never reach the persistent Studio runner.
+    runs-on: >-
+      ${{ ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.MACOS_RUNNER_LABELS != '' && fromJSON(vars.MACOS_RUNNER_LABELS))
+          || 'xcode-27' }}
+    steps:
+      - name: Select Studio Xcode
+        if: runner.environment == 'self-hosted'
+        env:
+          XCODE_PATH: ${{ vars.XCODE_PATH || '/Applications/Xcode.app' }}
+        run: |
+          export DEVELOPER_DIR="$XCODE_PATH/Contents/Developer"
+          xcodebuild -version | grep -E '^Xcode 27([.]|$)'
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          echo "/opt/homebrew/bin" >> "$GITHUB_PATH"
+      - uses: actions/checkout@v4
+      - name: Check out the engine sources
+        env:
+          CORE: ${{ matrix.core }}
+        run: |
+          package=$(python3 -c "import sys; sys.path.insert(0, 'Scripts/cores'); import core_engine; print(core_engine.CORES['$CORE']['package'])")
+          git submodule update --init --recursive -- "$package"
+          {
+            echo "### $CORE engine $(python3 Scripts/cores/core_engine.py tag "$CORE")"
+            xcodebuild -version
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Build device and simulator XCFramework
+        run: Scripts/cores/core_engine.py build "${{ matrix.core }}" build/core-engines
+      - name: Build the core against the prebuilt engine
+        run: Scripts/cores/core_engine.py verify "${{ matrix.core }}" build/core-engines
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine-${{ matrix.core }}
+          path: build/core-engines/*.xcframework.zip*
+          if-no-files-found: error
+  publish:
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: engine-${{ inputs.core }}
+          path: engine
+      - name: Publish the archive and SwiftPM checksum
+        env:
+          GH_TOKEN: ${{ secrets.CORE_SLICES_TOKEN }}
+          GH_REPO: Provenance-Emu/core-slices
+          CORE: ${{ inputs.core }}
+        run: |
+          [[ -n "$GH_TOKEN" ]] || { echo "::error::CORE_SLICES_TOKEN is not set"; exit 1; }
+          tag=$(python3 Scripts/cores/core_engine.py tag "$CORE")
+          checksum=$(cat engine/*.sha256)
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "::notice::$tag already exists; pin it with its published checksum."
+          else
+            printf 'Engine of `%s` at Provenance %s.\n\nPin: `Scripts/cores/core_engine.py pin %s %s`\n\nPlatforms: iOS 17+ and tvOS 17+, arm64 device and simulator.\n' \
+              "$CORE" "$GITHUB_SHA" "$CORE" "$checksum" > release.md
+            gh release create "$tag" engine/* --latest=false --title "$tag" --notes-file release.md
+          fi
+          echo "Pin: \`Scripts/cores/core_engine.py pin $CORE $(gh release download "$tag" -p '*.sha256' -O - | tr -d '\n')\`" >> "$GITHUB_STEP_SUMMARY"

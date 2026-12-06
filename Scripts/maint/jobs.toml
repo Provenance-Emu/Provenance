@@ -523,3 +523,11 @@ run = ["python3", "Scripts/cores/build_emuthree_vendors.py"]
 files = ["Scripts/cores/emuthree-vendors/**", "Scripts/cores/tests/test_emuthree_vendors.py"]
 needs = ["macos", "cmake", "ninja", "network"]
 cli_only = true
+
+[jobs.core-engines]
+title = "Build an in-repo core's prebuilt engine XCFramework"
+category = "Dev workspace"
+run = ["Scripts/cores/core_engine.py", "build"]
+files = ["Scripts/cores/tests/test_core_engine.py"]
+needs = ["macos"]
+cli_only = true
