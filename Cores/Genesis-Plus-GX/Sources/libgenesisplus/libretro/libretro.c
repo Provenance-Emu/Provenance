@@ -2409,7 +2409,7 @@ bool retro_load_game(const struct retro_game_info *info)
       {
          int len;
          char linebuf[512];
-         while ((fgets(fd, linebuf, 512) != NULL) && (disk_count < MAX_DISKS))
+         while ((fgets(linebuf, 512, fd) != NULL) && (disk_count < MAX_DISKS))
          {
             /* skip commented lines */
             if (linebuf[0] != '#')
