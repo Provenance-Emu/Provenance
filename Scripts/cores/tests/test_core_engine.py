@@ -3,7 +3,7 @@ import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
-from unittest import mock
+import unittest.mock as mock
 
 SCRIPT = Path(__file__).resolve().parents[1] / "core_engine.py"
 spec = importlib.util.spec_from_file_location("core_engine", SCRIPT)
