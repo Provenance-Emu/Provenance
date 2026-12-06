@@ -7,11 +7,16 @@
 //  and draws each switch in the position Provenance reports.
 //
 
-import Foundation
 import Testing
 import PVCoreBridge
+import PVEmulatorCore
 import PVSystems
 @testable import PVUIBase
+
+/// A 7800 core whose difficulty switches start where its core options put them (left B, right A).
+private final class Reporting7800Core: PVEmulatorCore, HardwareSwitchStateReporting {
+    var reportedHardwareSwitchPositionIndexes: [String: Int] { ["left_diff": 0, "right_diff": 1] }
+}
 
 @Suite("Atari console semantic inputs") @MainActor
 struct DeltaSkinConsoleSwitchInputTests {
@@ -61,6 +66,14 @@ struct DeltaSkinConsoleSwitchInputTests {
         let right = try #require(DeltaSkinInputHandler.classicToken(forSemanticInput: "console.difficulty.right"))
         #expect(latch.resolve(right, isPressed: true) == "rightdiff")
         let switches = DeltaSkinInputHandler.skinSwitches(for: .Atari7800, positionIndexes: latch.positionIndexes)
+        #expect(switches == ["console.difficulty.left": false, "console.difficulty.right": true])
+    }
+
+    @Test("A core's reported positions win over the latch")
+    func coreReportedPositions() {
+        let core = Reporting7800Core()  // the handler holds its core weakly
+        let handler = DeltaSkinInputHandler(emulatorCore: core)
+        let switches = DeltaSkinInputHandler.skinSwitches(for: .Atari7800, positionIndexes: handler.skinSwitchPositionIndexes)
         #expect(switches == ["console.difficulty.left": false, "console.difficulty.right": true])
     }
 

@@ -524,7 +524,7 @@ struct EmulatorWithSkinView: View {
             layoutEdits: layoutEdits,
             capabilities: DeltaSkinInputHandler.skinCapabilities(for: systemId),
             switches: DeltaSkinInputHandler.skinSwitches(for: systemId,
-                                                         positionIndexes: inputHandler.hardwareSwitchPositionIndexes)
+                                                         positionIndexes: inputHandler.skinSwitchPositionIndexes)
         )
         .environmentObject(inputHandler)
         .deltaSkinInputHandler(inputHandler)

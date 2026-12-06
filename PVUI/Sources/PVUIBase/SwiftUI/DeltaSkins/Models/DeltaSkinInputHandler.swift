@@ -140,6 +140,13 @@ open class DeltaSkinInputHandler: ObservableObject {
     /// Dreamcast skin tokens already logged as reaching the responder this session (one line each).
     private var loggedDreamcastTokens: Set<String> = []
 
+    /// The switch positions a skin draws: the core's own where it reports them (the 7800 keeps its difficulty
+    /// state from core options), else the latch's.
+    public var skinSwitchPositionIndexes: [String: Int] {
+        let reported = (emulatorCore as? HardwareSwitchStateReporting)?.reportedHardwareSwitchPositionIndexes ?? [:]
+        return hardwareSwitchPositionIndexes.merging(reported) { _, core in core }
+    }
+
     /// Turns a position-less switch id (Manic `tvType`, `leftDifficulty`...) into the
     /// position-specific id for the core; any other id comes back unchanged.
     /// `nil` means "drop this event" (a release whose press was never seen).
