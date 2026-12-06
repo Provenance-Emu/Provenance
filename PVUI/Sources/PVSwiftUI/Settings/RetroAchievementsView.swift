@@ -153,7 +153,7 @@ public struct RetroAchievementsView: View {
 
             Text(userProfile != nil ? "Welcome back, \(userProfile?.user ?? "User")!" : "Connect your account")
                 .font(.subheadline)
-                .foregroundColor(.white.opacity(0.7))
+                .foregroundColor(.retroText.opacity(0.7))
         }
     }
 
@@ -168,7 +168,7 @@ public struct RetroAchievementsView: View {
 
                 Text(getAuthDescription())
                     .font(.caption)
-                    .foregroundColor(.white.opacity(0.6))
+                    .foregroundColor(.retroText.opacity(0.6))
                     .multilineTextAlignment(.center)
                     .padding(.horizontal)
             }
@@ -214,7 +214,7 @@ public struct RetroAchievementsView: View {
                                 .font(.system(size: 10, weight: .bold, design: .rounded))
                                 .tracking(0.5)
                         }
-                        .foregroundColor(authMethod == method ? .white : .white.opacity(0.6))
+                        .foregroundColor(authMethod == method ? .retroText : .retroText.opacity(0.6))
                         .padding(.vertical, 12)
                         .frame(maxWidth: .infinity)
                         .background(authMethod == method ?
@@ -232,7 +232,7 @@ public struct RetroAchievementsView: View {
 
             Text(authMethod.description)
                 .font(.caption)
-                .foregroundColor(.white.opacity(0.6))
+                .foregroundColor(.retroText.opacity(0.6))
                 .multilineTextAlignment(.center)
         }
     }
@@ -501,7 +501,7 @@ public struct RetroAchievementsView: View {
 
             Text(title)
                 .font(.system(size: 10, weight: .medium, design: .rounded))
-                .foregroundColor(.white.opacity(0.7))
+                .foregroundColor(.retroText.opacity(0.7))
                 .tracking(0.5)
                 .multilineTextAlignment(.center)
         }
@@ -765,7 +765,7 @@ public struct RetroAchievementsView: View {
 
                         Text("Sync achievements with RetroArch cores")
                             .font(.caption)
-                            .foregroundColor(.white.opacity(0.7))
+                            .foregroundColor(.retroText.opacity(0.7))
                     }
 
                     Spacer()
@@ -790,7 +790,7 @@ public struct RetroAchievementsView: View {
 
                         Text("Disables savestates and cheating features. Achievements earned in hardcore mode are uniquely marked.")
                             .font(.caption)
-                            .foregroundColor(.white.opacity(0.7))
+                            .foregroundColor(.retroText.opacity(0.7))
                             .fixedSize(horizontal: false, vertical: true)
                     }
 
@@ -862,7 +862,7 @@ private struct RetroSettingsToggleRow: View {
 
                 Text(subtitle)
                     .font(.caption)
-                    .foregroundColor(.white.opacity(0.7))
+                    .foregroundColor(.retroText.opacity(0.7))
                     .fixedSize(horizontal: false, vertical: true)
             }
 

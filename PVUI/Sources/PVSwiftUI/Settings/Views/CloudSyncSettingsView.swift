@@ -233,7 +233,7 @@ public struct CloudSyncSettingsView: View {
                 )) : AnyView(Color.clear)
             )
             .cornerRadius(8)
-            .foregroundColor(selectedTab == tag ? .white : .gray)
+            .foregroundColor(selectedTab == tag ? .white : .retroSecondaryText)
         }
         .buttonStyle(PlainButtonStyle())
         #endif
@@ -316,16 +316,16 @@ public struct CloudSyncSettingsView: View {
             if !viewModel.syncStatus.isEmpty {
                 Text(viewModel.syncStatus)
                     .font(.system(size: 13))
-                    .foregroundColor(.white.opacity(0.7))
+                    .foregroundColor(.retroText.opacity(0.7))
             } else {
                 Text("cloud_sync.account.issue_description", bundle: .module)
                     .font(.system(size: 13))
-                    .foregroundColor(.white.opacity(0.7))
+                    .foregroundColor(.retroText.opacity(0.7))
             }
 
             Text("Check that iCloud is enabled in Settings → Apple Account → iCloud, and that Provenance is allowed under \"Apps Using iCloud\".")
                 .font(.system(size: 11))
-                .foregroundColor(.white.opacity(0.5))
+                .foregroundColor(.retroText.opacity(0.5))
         }
         .padding(14)
         .background(
@@ -1050,7 +1050,7 @@ public struct CloudSyncSettingsView: View {
 #endif
                     }) {
                         Image(systemName: "chevron.left")
-                            .foregroundColor(viewModel.currentPage > 0 ? .white : .gray)
+                            .foregroundColor(viewModel.currentPage > 0 ? .retroText : .retroSecondaryText)
                     }
                     #if os(tvOS)
                     .buttonStyle(TVMediaPlainButtonStyle())
@@ -1197,7 +1197,7 @@ public struct CloudSyncSettingsView: View {
                     .padding(.vertical, 2)
                     .background(Color.retroBlue.opacity(0.7))
                     .cornerRadius(4)
-                    .foregroundColor(.retroText)
+                    .foregroundColor(.white)
             case .iCloudOnly:
                 Text("cloud_sync.diff.icloud_only", bundle: .module)
                     .font(.caption)
@@ -1205,7 +1205,7 @@ public struct CloudSyncSettingsView: View {
                     .padding(.vertical, 2)
                     .background(Color.retroPink.opacity(0.7))
                     .cornerRadius(4)
-                    .foregroundColor(.retroText)
+                    .foregroundColor(.white)
             case .different:
                 Text("cloud_sync.diff.different", bundle: .module)
                     .font(.caption)
@@ -1213,7 +1213,7 @@ public struct CloudSyncSettingsView: View {
                     .padding(.vertical, 2)
                     .background(Color.orange.opacity(0.7))
                     .cornerRadius(4)
-                    .foregroundColor(.retroText)
+                    .foregroundColor(.white)
             case .synced:
                 Text("cloud_sync.diff.synced", bundle: .module)
                     .font(.caption)
@@ -1758,7 +1758,7 @@ private struct CloudSyncFocusableTabButton: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
-            .foregroundColor(isSelected || isFocused ? .white : .gray)
+            .foregroundColor(isSelected || isFocused ? .white : .retroSecondaryText)
         }
         .focused($isFocused)
         .buttonStyle(TVMediaPlainButtonStyle())

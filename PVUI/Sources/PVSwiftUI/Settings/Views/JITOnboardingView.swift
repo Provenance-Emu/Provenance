@@ -261,7 +261,7 @@ public struct JITOnboardingView: View {
                     Text("Enable Performance Mode")
                         .font(.system(size: 17, weight: .bold))
                 }
-                .foregroundColor(.retroText)
+                .foregroundColor(.white)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 16)
                 .background(

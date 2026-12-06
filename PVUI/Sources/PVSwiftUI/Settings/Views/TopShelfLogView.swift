@@ -140,7 +140,7 @@ struct TopShelfLogView: View {
                             Text("Refresh")
                         }
                         .font(.system(size: 16, weight: .bold))
-                        .foregroundColor(.retroText)
+                        .foregroundColor(.white)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 8)
                         .background(
@@ -180,7 +180,7 @@ struct TopShelfLogView: View {
                             Text("Clear Log")
                         }
                         .font(.system(size: 16, weight: .bold))
-                        .foregroundColor(.retroText)
+                        .foregroundColor(.white)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 8)
                         .background(

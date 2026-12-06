@@ -410,7 +410,7 @@ private struct NearbySwitchIndicator: View {
             .frame(width: size.width, height: size.height)
             .overlay(alignment: isOn ? .trailing : .leading) {
                 Circle()
-                    .fill(Color.retroText)
+                    .fill(Color.white)
                     .padding(3)
             }
             .animation(.easeOut(duration: TVMediaCursorMetrics.scrollDuration), value: isOn)

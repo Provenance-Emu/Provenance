@@ -140,7 +140,7 @@ public struct PVLogSessionBrowserView: View {
 
             Text(viewModel.isLoggingEnabled ? "Logging active" : "Logging inactive")
                 .font(.system(size: 12, design: .monospaced))
-                .foregroundColor(.white.opacity(0.7))
+                .foregroundColor(.retroText.opacity(0.7))
 
             Spacer()
 
@@ -215,7 +215,7 @@ public struct PVLogSessionBrowserView: View {
                     }
                     Text(entry.name)
                         .font(.system(size: 13, weight: .medium, design: .monospaced))
-                        .foregroundColor(entry.isCurrentSession ? Color.green : .white)
+                        .foregroundColor(entry.isCurrentSession ? Color.green : .retroText)
                         .lineLimit(1)
                 }
                 HStack(spacing: 8) {
@@ -327,7 +327,7 @@ private struct LogFileViewerSheet: View {
                     ScrollView {
                         Text(content)
                             .font(.system(size: 11, design: .monospaced))
-                            .foregroundColor(.white.opacity(0.9))
+                            .foregroundColor(.retroText.opacity(0.9))
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding()
                             #if !os(tvOS)

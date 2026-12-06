@@ -503,7 +503,7 @@ public struct SyncLogViewer: View {
                         viewModel.searchText = ""
                     }) {
                         Image(systemName: "xmark.circle.fill")
-                            .foregroundColor(.white.opacity(0.5))
+                            .foregroundColor(.retroText.opacity(0.5))
                     }
                     .buttonStyle(PlainButtonStyle())
                 }
@@ -530,7 +530,7 @@ public struct SyncLogViewer: View {
             }) {
                 Image(systemName: "line.3.horizontal.decrease.circle\(isFilterExpanded ? ".fill" : "")")
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(isFilterExpanded ? .retroPink : .white.opacity(0.7))
+                    .foregroundColor(isFilterExpanded ? .retroPink : .retroText.opacity(0.7))
                     .frame(width: 36, height: 36)
                     .background(
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
@@ -691,7 +691,7 @@ public struct SyncLogViewer: View {
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
-                    .foregroundColor(.white.opacity(0.8))
+                    .foregroundColor(.retroText.opacity(0.8))
                     .background(
                         RoundedRectangle(cornerRadius: 6, style: .continuous)
                             .fill(Color.retroText.opacity(0.06))
@@ -808,7 +808,7 @@ public struct SyncLogViewer: View {
                             .foregroundColor(.retroPurple.opacity(0.5))
                         Text("No logs match the current filters")
                             .font(.system(size: 13, weight: .medium))
-                            .foregroundColor(.white.opacity(0.4))
+                            .foregroundColor(.retroText.opacity(0.4))
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 40)
@@ -845,7 +845,7 @@ public struct SyncLogViewer: View {
                 // Timestamp
                 Text(timeFormatter.string(from: entry.timestamp))
                     .font(.system(size: 11, weight: .medium, design: .monospaced))
-                    .foregroundColor(.white.opacity(0.5))
+                    .foregroundColor(.retroText.opacity(0.5))
 
                 Spacer()
 
@@ -870,7 +870,7 @@ public struct SyncLogViewer: View {
             // Message
             Text(entry.message)
                 .font(.system(size: 13, weight: .regular))
-                .foregroundColor(.white.opacity(0.9))
+                .foregroundColor(.retroText.opacity(0.9))
                 .lineLimit(3)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -919,7 +919,7 @@ public struct SyncLogViewer: View {
             }) {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 12, weight: .bold))
-                    .foregroundColor(currentPage > 0 ? .retroCyan : .white.opacity(0.2))
+                    .foregroundColor(currentPage > 0 ? .retroCyan : .retroText.opacity(0.2))
             }
             .disabled(currentPage <= 0)
             .buttonStyle(PlainButtonStyle())
@@ -929,7 +929,7 @@ public struct SyncLogViewer: View {
             // Page info
             Text("\(currentPage + 1) / \(max(1, (viewModel.filteredEntries.count + itemsPerPage - 1) / itemsPerPage))")
                 .font(.system(size: 11, weight: .bold, design: .monospaced))
-                .foregroundColor(.white.opacity(0.6))
+                .foregroundColor(.retroText.opacity(0.6))
 
             // Items per page selector
             if #available(tvOS 17.0, *) {
@@ -973,7 +973,7 @@ public struct SyncLogViewer: View {
             }) {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 12, weight: .bold))
-                    .foregroundColor(currentPage < (viewModel.filteredEntries.count - 1) / itemsPerPage ? .retroCyan : .white.opacity(0.2))
+                    .foregroundColor(currentPage < (viewModel.filteredEntries.count - 1) / itemsPerPage ? .retroCyan : .retroText.opacity(0.2))
             }
             .disabled(currentPage >= (viewModel.filteredEntries.count - 1) / itemsPerPage)
             .buttonStyle(PlainButtonStyle())

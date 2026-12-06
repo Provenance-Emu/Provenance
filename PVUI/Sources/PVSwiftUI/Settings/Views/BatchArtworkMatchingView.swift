@@ -222,7 +222,7 @@ public struct BatchArtworkMatchingView: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
-                .foregroundColor(.retroText)
+                .foregroundColor(.white)
                 .background(
                     LinearGradient(
                         gradient: Gradient(colors: [.retroBlue.opacity(0.6), .retroPurple.opacity(0.6)]),
@@ -258,7 +258,7 @@ public struct BatchArtworkMatchingView: View {
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
-                    .foregroundColor(.retroText)
+                    .foregroundColor(.white)
                     .background(
                         LinearGradient(
                             gradient: Gradient(colors: [.retroPink.opacity(0.6), .retroPurple.opacity(0.6)]),
@@ -292,7 +292,7 @@ public struct BatchArtworkMatchingView: View {
                     Text("REFRESH")
                         .font(.system(size: 14, weight: .bold))
                 }
-                .foregroundColor(.retroText)
+                .foregroundColor(.white)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
                 .background(
@@ -417,7 +417,7 @@ public struct BatchArtworkMatchingView: View {
                 selectedArtworks.removeAll()
             }) {
                 Text("Clear")
-                    .foregroundColor(.retroText)
+                    .foregroundColor(.white)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
                     .background(
@@ -438,7 +438,7 @@ public struct BatchArtworkMatchingView: View {
                 }
             }) {
                 Text("Apply Selected")
-                    .foregroundColor(.retroText)
+                    .foregroundColor(.white)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
                     .background(
@@ -676,7 +676,7 @@ struct GameArtworkRow: View {
             if artworkResult != nil {
                 Button(action: onToggleSelection) {
                     Image(systemName: isSelected ? "checkmark.square.fill" : "square")
-                        .foregroundColor(isSelected ? .retroPink : .gray)
+                        .foregroundColor(isSelected ? .retroPink : .retroSecondaryText)
                         .font(.system(size: 20))
                 }
                 #if os(tvOS)

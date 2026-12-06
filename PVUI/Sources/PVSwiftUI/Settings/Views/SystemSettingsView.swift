@@ -283,13 +283,13 @@ struct SystemSection: View {
 
                     Text("\(system.games.count) Games")
                         .font(.system(size: 14))
-                        .foregroundColor(.white.opacity(0.8))
+                        .foregroundColor(.retroText.opacity(0.8))
                 }
 
                 if supportLevel != .fullySupported {
                     Text(supportLevel.explanation)
                         .font(.system(size: 11))
-                        .foregroundColor(.white.opacity(0.6))
+                        .foregroundColor(.retroText.opacity(0.6))
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -346,12 +346,12 @@ struct SystemSection: View {
 
                             if core.isLibretroCore {
                                 LibretroCoreBadge(size: 14)
-                                    .foregroundColor(.white.opacity(0.7))
+                                    .foregroundColor(.retroText.opacity(0.7))
                             }
 
                             Text(core.displayName)
                                 .font(.system(size: 14))
-                                .foregroundColor(.white.opacity(0.9))
+                                .foregroundColor(.retroText.opacity(0.9))
                         }
                         .padding(.leading, 12)
                         .padding(.vertical, 4)

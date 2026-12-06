@@ -158,7 +158,7 @@ struct BackupRestoreView: View {
 
             Text("Manually back up and restore your game library,\nsave states, and custom artwork.")
                 .font(.caption)
-                .foregroundColor(.white.opacity(0.6))
+                .foregroundColor(.retroText.opacity(0.6))
                 .multilineTextAlignment(.center)
         }
         .padding(.bottom, 8)
@@ -205,11 +205,11 @@ struct BackupRestoreView: View {
                 #if os(tvOS)
                 Text("Creates a .pvbackup archive in the Documents folder.")
                     .font(.caption)
-                    .foregroundColor(.white.opacity(0.6))
+                    .foregroundColor(.retroText.opacity(0.6))
                 #else
                 Text("Creates a .pvbackup archive of the selected data and lets you save or share it.")
                     .font(.caption)
-                    .foregroundColor(.white.opacity(0.6))
+                    .foregroundColor(.retroText.opacity(0.6))
                 #endif
 
                 switch coordinator.backupState {
@@ -255,7 +255,7 @@ struct BackupRestoreView: View {
             if phase == .compressing {
                 Text("You can close this screen — the backup will continue in the background.")
                     .font(.caption2)
-                    .foregroundColor(.white.opacity(0.5))
+                    .foregroundColor(.retroText.opacity(0.5))
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -269,11 +269,11 @@ struct BackupRestoreView: View {
                 #if os(tvOS)
                 Text("On Apple TV, use Web Server or iTunes File Sharing to transfer a .pvbackup file, then tap Restore.")
                     .font(.caption)
-                    .foregroundColor(.white.opacity(0.6))
+                    .foregroundColor(.retroText.opacity(0.6))
                 #else
                 Text("Select a .pvbackup file to restore from. The app must restart after restoring the database.")
                     .font(.caption)
-                    .foregroundColor(.white.opacity(0.6))
+                    .foregroundColor(.retroText.opacity(0.6))
                 #endif
 
                 switch coordinator.restoreState {
@@ -339,13 +339,13 @@ struct BackupRestoreView: View {
                 retroSectionLabel("Notes")
                 Label("ROMs are not included in backups.", systemImage: "info.circle")
                     .font(.caption)
-                    .foregroundColor(.white.opacity(0.7))
+                    .foregroundColor(.retroText.opacity(0.7))
                 Label("After restoring the database, restart the app.", systemImage: "arrow.clockwise")
                     .font(.caption)
-                    .foregroundColor(.white.opacity(0.7))
+                    .foregroundColor(.retroText.opacity(0.7))
                 Label("Backups do not replace iCloud sync.", systemImage: "icloud.slash")
                     .font(.caption)
-                    .foregroundColor(.white.opacity(0.7))
+                    .foregroundColor(.retroText.opacity(0.7))
             }
         }
     }
@@ -468,7 +468,7 @@ private struct BackupContentsToggle: View {
                         .foregroundColor(.retroText)
                     Text(subtitle)
                         .font(.caption2)
-                        .foregroundColor(.white.opacity(0.5))
+                        .foregroundColor(.retroText.opacity(0.5))
                 }
             }
         }
@@ -491,7 +491,7 @@ private struct ProgressRow: View {
                 .tint(.retroPink)
             Text(message)
                 .font(.caption)
-                .foregroundColor(.white.opacity(0.7))
+                .foregroundColor(.retroText.opacity(0.7))
         }
     }
 }

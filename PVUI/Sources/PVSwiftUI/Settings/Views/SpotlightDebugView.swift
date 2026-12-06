@@ -231,7 +231,7 @@ private struct SpotlightControlsSection: View {
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
-                    .foregroundColor(.retroText)
+                    .foregroundColor(.white)
                     .background(
                         LinearGradient(
                             gradient: Gradient(colors: [.retroBlue.opacity(0.6), .retroPurple.opacity(0.6)]),
@@ -262,7 +262,7 @@ private struct SpotlightControlsSection: View {
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
-                    .foregroundColor(.retroText)
+                    .foregroundColor(.white)
                     .background(
                         LinearGradient(
                             gradient: Gradient(colors: [.retroPink.opacity(0.6), .retroPurple.opacity(0.6)]),

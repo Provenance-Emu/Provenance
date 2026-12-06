@@ -506,7 +506,7 @@ struct CloudKitRecordsManagementView: View {
                     Image(systemName: viewModel.selectedRecordIDs.contains(record.id) ?
                           "checkmark.circle.fill" : "circle")
                         .foregroundColor(viewModel.selectedRecordIDs.contains(record.id) ?
-                                         .retroPink : .gray)
+                                         .retroPink : .retroSecondaryText)
                 }
             }
 
@@ -569,7 +569,7 @@ struct CloudKitRecordsManagementView: View {
                 viewModel.previousPage()
             }) {
                 Image(systemName: "chevron.left")
-                    .foregroundColor(viewModel.currentPage > 0 ? .white : .gray)
+                    .foregroundColor(viewModel.currentPage > 0 ? .retroText : .retroSecondaryText)
             }
             .disabled(viewModel.currentPage <= 0)
 
@@ -585,7 +585,7 @@ struct CloudKitRecordsManagementView: View {
                 viewModel.nextPage()
             }) {
                 Image(systemName: "chevron.right")
-                    .foregroundColor(viewModel.currentPage < viewModel.totalPages - 1 ? .white : .gray)
+                    .foregroundColor(viewModel.currentPage < viewModel.totalPages - 1 ? .retroText : .retroSecondaryText)
             }
             .disabled(viewModel.currentPage >= viewModel.totalPages - 1)
         }
@@ -740,7 +740,7 @@ struct CloudKitRecordsManagementView: View {
                     Text(error)
                         .font(.caption)
                 }
-                .foregroundColor(.retroText)
+                .foregroundColor(.white)
                 .padding()
                 .frame(maxWidth: .infinity)
                 .background(Color.red.opacity(0.8))
@@ -753,7 +753,7 @@ struct CloudKitRecordsManagementView: View {
                     Text(success)
                         .font(.caption)
                 }
-                .foregroundColor(.retroText)
+                .foregroundColor(.white)
                 .padding()
                 .frame(maxWidth: .infinity)
                 .background(Color.green.opacity(0.8))
@@ -773,7 +773,7 @@ struct CloudKitRecordsManagementView: View {
                         .font(.caption2)
                         .opacity(0.7)
                 }
-                .foregroundColor(.retroText)
+                .foregroundColor(.white)
                 .padding()
                 .frame(maxWidth: .infinity)
                 .background(Color.orange.opacity(0.8))

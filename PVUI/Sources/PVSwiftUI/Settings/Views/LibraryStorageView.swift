@@ -71,7 +71,7 @@ struct LibraryStorageView: View {
 
             Text("Where your ROMs, BIOS and System files live.")
                 .font(.caption)
-                .foregroundColor(.white.opacity(0.6))
+                .foregroundColor(.retroText.opacity(0.6))
                 .multilineTextAlignment(.center)
         }
         .padding(.bottom, 8)
@@ -101,7 +101,7 @@ struct LibraryStorageView: View {
                 RetroSettingsActionButton(title: "Use App Storage", icon: "iphone", color: .retroPink) { model.abandon() }
                 Text("Your games stay in the library and show as missing until the folder is back or you rescan.")
                     .font(.footnote)
-                    .foregroundColor(.white.opacity(0.6))
+                    .foregroundColor(.retroText.opacity(0.6))
             }
         }
     }
@@ -128,7 +128,7 @@ struct LibraryStorageView: View {
                 .buttonStyle(.plain)
                 Text("Core settings files always stay in On My iPhone › Provenance.")
                     .font(.footnote)
-                    .foregroundColor(.white.opacity(0.6))
+                    .foregroundColor(.retroText.opacity(0.6))
             }
         }
     }

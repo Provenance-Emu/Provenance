@@ -121,7 +121,7 @@ public struct PaginatedSyncDifferencesView: View {
                             #endif
                         }) {
                             Image(systemName: "chevron.left")
-                                .foregroundColor(viewModel.currentPage > 0 ? .white : .gray)
+                                .foregroundColor(viewModel.currentPage > 0 ? .retroText : .retroSecondaryText)
                                 .padding(8)
                         }
                         #if os(tvOS)
@@ -181,7 +181,7 @@ public struct PaginatedSyncDifferencesView: View {
                             #endif
                         }) {
                             Image(systemName: "chevron.right")
-                                .foregroundColor(viewModel.currentPage < viewModel.totalPages - 1 ? .white : .gray)
+                                .foregroundColor(viewModel.currentPage < viewModel.totalPages - 1 ? .retroText : .retroSecondaryText)
                                 .padding(8)
                         }
                         #if os(tvOS)

@@ -402,7 +402,7 @@ private struct ConfigRow: View {
 
             Text(label + ":")
                 .font(.system(size: 12, weight: .bold))
-                .foregroundColor(.white.opacity(0.8))
+                .foregroundColor(.retroText.opacity(0.8))
 
             Text(value)
                 .font(.system(size: 12, weight: .bold))

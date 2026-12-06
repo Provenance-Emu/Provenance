@@ -222,7 +222,7 @@ extension CloudSyncSettingsView {
                 Spacer()
 
                 Image(systemName: currentiCloudSyncMode == mode ? "checkmark.circle.fill" : "circle")
-                    .foregroundColor(currentiCloudSyncMode == mode ? .retroPink : .gray)
+                    .foregroundColor(currentiCloudSyncMode == mode ? .retroPink : .retroSecondaryText)
                     .font(.title2)
             }
             .padding(12)
@@ -315,7 +315,7 @@ extension CloudSyncSettingsView {
                 } else {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 11, weight: .bold))
-                        .foregroundColor(.white.opacity(0.3))
+                        .foregroundColor(.retroText.opacity(0.3))
                 }
             }
             .padding(.horizontal, 14)

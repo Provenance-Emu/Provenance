@@ -632,7 +632,7 @@ final class CloudKitOnDemandViewModel: ObservableObject {
                                 .foregroundColor(.retroPink)
                             Text("No records were found in CloudKit for the \(viewModel.selectedScope == .private ? "Private" : "Shared") database. Ensure sync is enabled and has completed at least once.")
                                 .font(.system(size: 12, weight: .medium))
-                                .foregroundColor(.white.opacity(0.7))
+                                .foregroundColor(.retroText.opacity(0.7))
                                 .multilineTextAlignment(.center)
                                 .padding(.horizontal, 24)
                             Button {
@@ -641,7 +641,7 @@ final class CloudKitOnDemandViewModel: ObservableObject {
                                 Text("REFRESH")
                                     .font(.system(size: 12, weight: .heavy))
                                     .tracking(1.2)
-                                    .foregroundColor(.retroText)
+                                    .foregroundColor(.white)
                                     .padding(.horizontal, 22)
                                     .padding(.vertical, 10)
                                     .background(
@@ -751,7 +751,7 @@ private struct CloudKitRecordRow: View {
                         .lineLimit(1)
                     Text(record.subtitle)
                         .font(.system(size: 11, weight: .medium, design: .monospaced))
-                        .foregroundColor(.white.opacity(0.55))
+                        .foregroundColor(.retroText.opacity(0.55))
                         .lineLimit(1)
                 }
 
@@ -895,7 +895,7 @@ private struct CloudKitErrorView: View {
 
                 Text(error)
                     .font(.system(size: 12, design: .monospaced))
-                    .foregroundColor(.white.opacity(0.75))
+                    .foregroundColor(.retroText.opacity(0.75))
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 24)
                     .lineLimit(6)
@@ -906,7 +906,7 @@ private struct CloudKitErrorView: View {
                     Text("RETRY")
                         .font(.system(size: 12, weight: .heavy))
                         .tracking(1.2)
-                        .foregroundColor(.retroText)
+                        .foregroundColor(.white)
                         .padding(.horizontal, 22)
                         .padding(.vertical, 10)
                         .background(
