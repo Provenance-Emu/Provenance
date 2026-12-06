@@ -147,6 +147,12 @@ open class DeltaSkinInputHandler: ObservableObject {
         return hardwareSwitchPositionIndexes.merging(reported) { _, core in core }
     }
 
+    /// A core action changed switch state the core keeps itself (the 7800's difficulty), so skins that draw
+    /// `skinSwitchPositionIndexes` redraw.
+    public func coreSwitchStateDidChange() {
+        objectWillChange.send()
+    }
+
     /// Turns a position-less switch id (Manic `tvType`, `leftDifficulty`...) into the
     /// position-specific id for the core; any other id comes back unchanged.
     /// `nil` means "drop this event" (a release whose press was never seen).
