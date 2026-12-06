@@ -73,7 +73,7 @@ jobs:
           CORE: ${{ matrix.core }}
         run: |
           package=$(python3 -c "import sys; sys.path.insert(0, 'Scripts/cores'); import core_engine; print(core_engine.CORES['$CORE']['package'])")
-          git submodule update --init --recursive -- "$package"
+          git submodule update --init --recursive -- "$package" PVRcheevos/rcheevos
           {
             echo "### $CORE engine $(python3 Scripts/cores/core_engine.py tag "$CORE")"
             xcodebuild -version
