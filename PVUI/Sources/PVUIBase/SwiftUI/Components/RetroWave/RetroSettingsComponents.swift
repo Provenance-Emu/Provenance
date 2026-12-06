@@ -182,7 +182,7 @@ public struct RetroSettingsPickerRow: View {
                         .strokeBorder(
                             isSelected
                                 ? Color.retroBlue.opacity(0.5)
-                                : Color.white.opacity(0.08),
+                                : Color.retroText.opacity(0.08),
                             lineWidth: 1
                         )
                 )
@@ -214,7 +214,7 @@ public struct RetroSettingsActionButton: View {
                 Text(title)
                     .font(.system(size: 15, weight: .semibold))
             }
-            .foregroundColor(.white)
+            .foregroundColor(.retroText)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 14)
             .background(

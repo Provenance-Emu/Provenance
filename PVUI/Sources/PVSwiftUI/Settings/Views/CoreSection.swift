@@ -236,7 +236,7 @@ struct CoreSection: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Supported Systems")
                             .font(.system(size: 15, weight: .medium))
-                            .foregroundColor(.white)
+                            .foregroundColor(.retroText)
                             .padding(.bottom, 4)
 
                         ForEach(systems.sorted(by: { $0.name < $1.name }), id: \.self) { system in
