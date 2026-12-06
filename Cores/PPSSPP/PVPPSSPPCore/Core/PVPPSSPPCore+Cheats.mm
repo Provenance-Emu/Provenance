@@ -47,11 +47,12 @@
 #include "Core/CwCheat.h"
 #include "Core/ELF/ParamSFO.h"
 #include "Core/SaveState.h"
+@import PVLoggingObjC;
 
 @implementation PVPPSSPPCoreBridge (Cheats)
 #pragma mark - Cheats
 - (void)resetCheatCodes {
-    NSLog(@"Reset Cheat Codes\n");
+    ILOG(@"Reset Cheat Codes\n");
     // Init Cheat Engine
     CWCheatEngine *cheatEngine = new CWCheatEngine(g_paramSFO.GetDiscID());
     Path file=cheatEngine->CheatFilename();

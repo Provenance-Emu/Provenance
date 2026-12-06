@@ -26,7 +26,7 @@ public extension CoreOptional { // where Self:PVEmulatorCore {
 //            VLOG("need to find options for key `\(option)`")
             let currentOptions: [CoreOption] = options
             guard let foundOption = findOption(forKey: option, options: currentOptions) else {
-                print("Error: No option for key: `\(option)`")
+                ELOG("No option for key: `\(option)`")
                 return nil
             }
 //            VLOG("Found option `\(foundOption)`")

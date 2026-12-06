@@ -67,15 +67,15 @@ public extension UIImage {
     func applyBlur(withRadius blurRadius: CGFloat, tintColor: UIColor? = nil, saturationDeltaFactor: CGFloat = -1, maskImage: UIImage? = nil) -> UIImage? {
         // Check pre-conditions.
         if (size.width < 1 || size.height < 1) {
-            print("*** error: invalid size: \(size.width) x \(size.height). Both dimensions must be >= 1: \(self)")
+            ELOG("invalid size: \(size.width) x \(size.height). Both dimensions must be >= 1: \(self)")
             return nil
         }
         if self.cgImage == nil {
-            print("*** error: image must be backed by a CGImage: \(self)")
+            ELOG("image must be backed by a CGImage: \(self)")
             return nil
         }
         if maskImage != nil && maskImage!.cgImage == nil {
-            print("*** error: maskImage must be backed by a CGImage: \(String(describing: maskImage))")
+            ELOG("maskImage must be backed by a CGImage: \(String(describing: maskImage))")
             return nil
         }
 

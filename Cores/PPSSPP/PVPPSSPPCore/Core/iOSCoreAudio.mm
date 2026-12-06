@@ -31,6 +31,7 @@
 AudioComponentInstance audioInstance = nil;
 
 #include "Common/System/NativeApp.h"
+@import PVLoggingObjC;
 
 OSStatus iOSCoreAudioCallback(void *inRefCon,
 							  AudioUnitRenderActionFlags *ioActionFlags,
@@ -63,10 +64,10 @@ void iOSCoreAudioInit()
 	if (![session setActive:YES error:&error]) {
 		ERROR_LOG(Log::System, "Failed to activate AVFoundation audio session");
 		if (error.localizedDescription) {
-			NSLog(@"%@", error.localizedDescription);
+			ELOG(@"%@", error.localizedDescription);
 		}
 		if (error.localizedFailureReason) {
-			NSLog(@"%@", error.localizedFailureReason);
+			ELOG(@"%@", error.localizedFailureReason);
 		}
 	}
 	

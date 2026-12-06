@@ -38,9 +38,9 @@ import PVEmulatorCore
 		super.init(coder:coder)
 	}
 	@objc public override func viewDidLoad() {
-		NSLog("VulkanViewController: View Did Load\n")
+		DLOG("VulkanViewController: View Did Load")
 		self.view=metalView;
-        NSLog("VulkanViewController: Starting VM\n")
+        ILOG("VulkanViewController: Starting VM")
         core.startVM(self.view)
 
         // Keyboard
@@ -209,15 +209,15 @@ import PVEmulatorCore
 			/// Apply frames directly (frame-based layout)
 			view.frame = customFrame
 			metalView?.frame = view.bounds
-			NSLog("EmuThree Vulkan: Using custom positioning frame: \(customFrame)")
+			DLOG("EmuThree Vulkan: Using custom positioning frame: \(customFrame)")
 
 			/// CRITICAL: Still call refreshScreenSize so emuThree knows the view size
-			NSLog("View Size Changed (custom positioning)\n")
+			DLOG("View Size Changed (custom positioning)")
 			core.refreshScreenSize()
 			return
 		}
 
-		NSLog("View Size Changed\n")
+		DLOG("View Size Changed")
 		core.refreshScreenSize()
 	}
 }

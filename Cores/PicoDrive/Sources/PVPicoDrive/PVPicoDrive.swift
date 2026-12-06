@@ -49,9 +49,9 @@ extension PVPicoDrive {
         if !fileManager.fileExists(atPath: destinationPath) {
             do {
                 try fileManager.copyItem(atPath: cartPath, toPath: destinationPath)
-                print("Copied default carthw.cfg file into system directory. \(self.BIOSPath)")
+                ILOG("Copied default carthw.cfg file into system directory. \(self.BIOSPath)")
             } catch {
-                print("Error copying carthw.cfg:\n \(error.localizedDescription)\nsource: \(cartPath)\ndestination: \(destinationPath)")
+                ELOG("Error copying carthw.cfg:\n \(error.localizedDescription)\nsource: \(cartPath)\ndestination: \(destinationPath)")
             }
         }
     }

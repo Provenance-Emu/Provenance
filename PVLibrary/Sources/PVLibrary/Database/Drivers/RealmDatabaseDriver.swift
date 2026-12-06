@@ -250,7 +250,7 @@ extension RealmDatabaseDriver {
                 try self.database.deleteAll()
                 observer(.completed)
             } catch {
-                NSLog("Failed to delete all objects. \(error.localizedDescription)")
+                ELOG("Failed to delete all objects. \(error.localizedDescription)")
                 observer(.error(error))
             }
             return Disposables.create()

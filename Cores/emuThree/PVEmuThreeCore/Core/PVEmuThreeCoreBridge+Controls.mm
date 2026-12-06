@@ -8,6 +8,7 @@
 #import "CitraWrapper.h"
 
 @import PVCoreBridge;
+@import PVLoggingObjC;
 
 extern bool _isInitialized;
 
@@ -155,7 +156,7 @@ extern bool _isInitialized;
         } else if (self.portraitType == 4) {
             self.portraitType = 5;
         }
-        NSLog(@"Portrait %d", self.portraitType);
+        DLOG(@"Portrait %d", self.portraitType);
         [CitraWrapper.sharedInstance layout:self.portraitType];
     }
 }

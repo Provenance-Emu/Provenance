@@ -18,6 +18,7 @@
 #include "network.h"
 #include "network/network_settings.h"
 #include "network/room.h"
+@import PVLoggingObjC;
 
 std::shared_ptr<Network::AnnounceMultiplayerSession> session;
 std::weak_ptr<Network::AnnounceMultiplayerSession> w_session;
@@ -216,7 +217,7 @@ static void OnStatusMessageReceived(const Network::StatusMessageEntry& msg) {
 }
 
 -(void) updateWebAPIURL {
-    NSLog(@"updated web api url");
+    ILOG(@"updated web api url");
     Network::Shutdown();
     NetSettings::values.web_api_url = [[[NSUserDefaults standardUserDefaults] stringForKey:@"citra.webAPIURL"] UTF8String];
     Network::Init();

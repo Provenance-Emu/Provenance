@@ -37,8 +37,27 @@ public final class PVHostedWebServer: @unchecked Sendable {
         self.init(uploadDirectory: uploadDirectory, browseRoot: browseRoot, ports: ports, debugAPI: .fromPreferences())
     }
 
+    /// PVWebServer logs to NSLog until a handler is set, which keeps its lines out of the
+    /// in-app log and log export. Lines arrive on the server's queues (per request at
+    /// `.debug`), so they are handed to PVLogging on a serial queue of their own.
+    private static let logQueue = DispatchQueue(label: "org.provenance-emu.WebServerLog", qos: .utility)
+    private static let routesPackageLog: Void = {
+        let queue = logQueue
+        WebServerLog.setHandler { level, message in
+            queue.async {
+                switch level {
+                case .debug: DLOG(message)
+                case .info: ILOG(message)
+                case .warning: WLOG(message)
+                case .error: ELOG(message)
+                }
+            }
+        }
+    }()
+
     /// - Parameter debugAPI: `nil` leaves `/api/debug` unmounted.
     init(uploadDirectory: URL?, browseRoot: URL?, ports: [Int]?, debugAPI: DebugAPIAccess?) {
+        _ = Self.routesPackageLog
         let root = browseRoot ?? Self.defaultBrowseRoot()
         let uploads = uploadDirectory ?? root.appendingPathComponent("Imports")
         self.browseRoot = root

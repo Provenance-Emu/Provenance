@@ -3,6 +3,7 @@ import PVLookup
 import PVLookupTypes
 import PVSystems
 import PVMediaCache
+import PVLogging
 
 struct ArtworkDetailView: View {
     let artworks: [ArtworkMetadata]
@@ -321,7 +322,7 @@ struct ArtworkDetailView: View {
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
                 await loadImage(for: artwork, retryCount: retryCount - 1)
             } else {
-                print("Error loading image after retries: \(error)")
+                ELOG("Error loading image after retries: \(error)")
             }
         }
     }

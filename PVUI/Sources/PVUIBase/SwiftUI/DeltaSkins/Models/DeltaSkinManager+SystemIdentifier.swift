@@ -3,6 +3,7 @@ import PVPrimitives
 import PVSystems
 import SkinKitCore
 import SkinKitManager
+import PVLogging
 
 extension SystemIdentifier {
     /// The id SkinKit stores per-system skin picks under (the raw value, as before).
@@ -60,7 +61,7 @@ public extension DeltaSkinManager {
         // Convert SystemIdentifier to a string identifier that DeltaSkinManager understands
         let skinIdentifier = skinIdentifier(for: systemIdentifier)
 
-        print("Looking for skin with identifier: \(skinIdentifier) for system: \(systemIdentifier)")
+        DLOG("Looking for skin with identifier: \(skinIdentifier) for system: \(systemIdentifier)")
 
         // Get all available skins synchronously
         guard let allSkins = try? await availableSkins() else { return nil }
@@ -81,16 +82,16 @@ public extension DeltaSkinManager {
         }
 
         if let skin = matchingSkin {
-            print("Found skin: \(skin.name) for \(skinIdentifier)")
+            DLOG("Found skin: \(skin.name) for \(skinIdentifier)")
             // Make sure it's a DeltaSkin
             if let deltaSkin = skin as? DeltaSkin {
                 return deltaSkin
             } else {
-                print("Found skin is not a DeltaSkin: \(skin.identifier)")
+                WLOG("Found skin is not a DeltaSkin: \(skin.identifier)")
                 return nil
             }
         } else {
-            print("No skin found for \(skinIdentifier)")
+            DLOG("No skin found for \(skinIdentifier)")
             return nil
         }
     }

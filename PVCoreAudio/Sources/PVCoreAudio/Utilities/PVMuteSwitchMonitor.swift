@@ -34,7 +34,7 @@ public final class PVMuteSwitchMonitor {
                 muteHandler(self.isMuted)
             } else {
                 #if canImport(os)
-                os_log("Failed to get mute state. Error: %d", log: .default, type: .error, result)
+                ELOG("Failed to get mute state. Error: \(result)")
                 #else
                 ELOG("Failed to get mute state. Error: \(result)")
                 #endif
@@ -60,7 +60,7 @@ public final class PVMuteSwitchMonitor {
             updateMutedState()
         } else {
             #if canImport(os)
-            os_log("Failed to register for mute switch notifications. Error: %d", log: .default, type: .error, status)
+            ELOG("Failed to register for mute switch notifications. Error: \(status)")
             #else
             ELOG("Failed to register for mute switch notifications. Error: \(status)")
             #endif

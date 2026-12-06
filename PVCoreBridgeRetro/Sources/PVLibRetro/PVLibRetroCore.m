@@ -2818,9 +2818,9 @@ static int16_t RETRO_CALLCONV input_state_callback(unsigned port, unsigned devic
     current->core->retro_set_audio_sample_batch(audio_batch_callback);
 
     // DEBUG: Confirm video callback registration
-    NSLog(@"🎬 REGISTERING video_callback function: %p", video_callback);
+    DLOG(@"🎬 REGISTERING video_callback function: %p", video_callback);
     current->core->retro_set_video_refresh(video_callback);
-    NSLog(@"🎬 VIDEO CALLBACK REGISTERED SUCCESSFULLY");
+    DLOG(@"🎬 VIDEO CALLBACK REGISTERED SUCCESSFULLY");
 
     current->core->retro_set_input_poll(input_poll_callback);
     current->core->retro_set_input_state(input_state_callback);

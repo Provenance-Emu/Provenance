@@ -194,7 +194,7 @@ static constexpr float kPVDolphinAspectChangeEpsilon = 0.005f;
 
 // Function to reset all static/global state for iOS dynamic library reloading
 static void ResetDolphinStaticState() {
-    NSLog(@"🐬 [RESET] Resetting Dolphin static/global state for iOS dynamic library reload");
+    ILOG(@"🐬 [RESET] Resetting Dolphin static/global state for iOS dynamic library reload");
 
     // CRITICAL: Ensure the host identity lock is unlocked before reset
     // This prevents deadlock on second core load
@@ -202,12 +202,12 @@ static void ResetDolphinStaticState() {
         // Try to unlock if it's currently locked (non-blocking check)
         if (s_host_identity_lock.try_lock()) {
             s_host_identity_lock.unlock();
-            NSLog(@"🐬 [RESET] Host identity lock was unlocked");
+            ILOG(@"🐬 [RESET] Host identity lock was unlocked");
         } else {
-            NSLog(@"🐬 [RESET] Host identity lock was already unlocked or in use");
+            ILOG(@"🐬 [RESET] Host identity lock was already unlocked or in use");
         }
     } catch (...) {
-        NSLog(@"🐬 [RESET] Exception while checking host identity lock state");
+        ELOG(@"🐬 [RESET] Exception while checking host identity lock state");
     }
 
     // Reset static flags and events
@@ -256,9 +256,9 @@ static void ResetDolphinStaticState() {
         // CRITICAL: Shutdown UICommon to reset its static state
         try {
             UICommon::Shutdown();
-            NSLog(@"🐬 [RESET] UICommon shutdown completed in reset");
+            ILOG(@"🐬 [RESET] UICommon shutdown completed in reset");
         } catch (...) {
-            NSLog(@"🐬 [RESET] UICommon shutdown failed in reset - continuing");
+            ELOG(@"🐬 [RESET] UICommon shutdown failed in reset - continuing");
         }
 
         // Reset configuration to defaults (if method exists)
@@ -268,11 +268,11 @@ static void ResetDolphinStaticState() {
             // Method may not exist in all Dolphin versions, ignore
         }
 
-        NSLog(@"🐬 [RESET] Static state reset complete");
+        ILOG(@"🐬 [RESET] Static state reset complete");
     } catch (const std::exception& e) {
-        NSLog(@"🐬 [ERROR] Exception during state reset: %s", e.what());
+        ELOG(@"🐬 [ERROR] Exception during state reset: %s", e.what());
     } catch (...) {
-        NSLog(@"🐬 [ERROR] Unknown exception during state reset");
+        ELOG(@"🐬 [ERROR] Unknown exception during state reset");
     }
 }
 
@@ -635,10 +635,10 @@ static void ResetDolphinStaticState() {
     bool jitAvailable = [self checkJITAvailable];
     if (self.cpuType == 2) {
         if (!jitAvailable) {
-            NSLog(@"⚠️ JIT requested but not available. Falling back to Cached Interpreter for better performance than Interpreter.");
+            WLOG(@"⚠️ JIT requested but not available. Falling back to Cached Interpreter for better performance than Interpreter.");
             effectiveCpuType = 1; // Fall back to CachedInterpreter
         } else {
-            NSLog(@"✅ JIT is available and will be used for maximum performance.");
+            ILOG(@"✅ JIT is available and will be used for maximum performance.");
         }
     }
 
@@ -646,29 +646,29 @@ static void ResetDolphinStaticState() {
     // also uses JIT code generation and will crash on jitless devices
     if (!jitAvailable) {
         Config::SetBase(Config::GFX_VERTEX_LOADER_TYPE, VertexLoaderType::Software);
-        NSLog(@"⚠️ Vertex Loader: Using software fallback (no JIT)");
+        WLOG(@"⚠️ Vertex Loader: Using software fallback (no JIT)");
     }
 
     if (effectiveCpuType == 0) {
         Config::SetBase(Config::MAIN_CPU_CORE, PowerPC::CPUCore::Interpreter);
-        NSLog(@"🐌 CPU Core: Interpreter (Slowest, Most Compatible)");
+        ILOG(@"🐌 CPU Core: Interpreter (Slowest, Most Compatible)");
     } else if (effectiveCpuType == 1) {
         Config::SetBase(Config::MAIN_CPU_CORE, PowerPC::CPUCore::CachedInterpreter);
-        NSLog(@"⚡ CPU Core: Cached Interpreter (Balanced Performance)");
+        ILOG(@"⚡ CPU Core: Cached Interpreter (Balanced Performance)");
     } else if (effectiveCpuType == 2) {
 #if defined(__x86_64__)
         Config::SetBase(Config::MAIN_CPU_CORE, PowerPC::CPUCore::JIT64);
-        NSLog(@"🚀 CPU Core: JIT64 (Maximum Performance)");
+        ILOG(@"🚀 CPU Core: JIT64 (Maximum Performance)");
 #else
         Config::SetBase(Config::MAIN_CPU_CORE, PowerPC::CPUCore::JITARM64);
-        NSLog(@"🚀 CPU Core: JITARM64 (Maximum Performance)");
+        ILOG(@"🚀 CPU Core: JITARM64 (Maximum Performance)");
 #endif
     } else if (effectiveCpuType == 3) {
         // CachedInterpreterIR (enum value 6 on the re-baseline core). static_cast because the
         // current submodule's PowerPC::CPUCore enum predates it; on such cores Dolphin's engine
         // selection falls back to CachedInterpreter for unknown values — safe both ways.
         Config::SetBase(Config::MAIN_CPU_CORE, static_cast<PowerPC::CPUCore>(6));
-        NSLog(@"⚡ CPU Core: Cached Interpreter (IR)");
+        ILOG(@"⚡ CPU Core: Cached Interpreter (IR)");
     }
 
     self.jitActive = (effectiveCpuType == 2);
@@ -846,7 +846,7 @@ static void ResetDolphinStaticState() {
     NSString *sysPath = PVDolphinResourcePath(@"Sys");
     if (![fm fileExistsAtPath: saveDirectory]) {
         if(![fm copyItemAtPath:sysPath toPath:saveDirectory error:&error]) {
-            NSLog(@"Error copying the sys files: %@", [error description]);
+            ELOG(@"Error copying the sys files: %@", [error description]);
         }
     }
 
@@ -860,7 +860,7 @@ static void ResetDolphinStaticState() {
     NSString *codeHandler = [saveDirectory stringByAppendingPathComponent:@"codehandler.bin"];
     if (![fm fileExistsAtPath: codeHandler]) {
         if(![fm copyItemAtPath:filePath toPath:codeHandler error:&error]) {
-            NSLog(@"Error copying the gecko handler: %@", [error description]);
+            ELOG(@"Error copying the gecko handler: %@", [error description]);
         }
     }
     user_dir = std::string([saveDirectory UTF8String]);
@@ -872,13 +872,13 @@ static void ResetDolphinStaticState() {
     // UICommon::Init() has static state that must be cleaned up between sessions
     try {
         UICommon::Shutdown();
-        NSLog(@"🐬 [SETUP] UICommon shutdown completed");
+        ILOG(@"🐬 [SETUP] UICommon shutdown completed");
     } catch (...) {
-        NSLog(@"🐬 [SETUP] UICommon shutdown failed or was not initialized - continuing");
+        ELOG(@"🐬 [SETUP] UICommon shutdown failed or was not initialized - continuing");
     }
 
     UICommon::Init();
-    NSLog(@"🐬 [SETUP] UICommon initialized, User Directory set to '%s'", user_dir.c_str());
+    ILOG(@"🐬 [SETUP] UICommon initialized, User Directory set to '%s'", user_dir.c_str());
 
     // Initialize logging system EARLY - before any other configuration
     Common::Log::LogManager::Init();
@@ -890,7 +890,7 @@ static void ResetDolphinStaticState() {
 
     // Configure logging to output to iOS console AFTER parsing options
     if (self.enableLogging) {
-        NSLog(@"🐬 Dolphin Debug Logging ENABLED (user setting: %s)", self.enableLogging ? "true" : "false");
+        ILOG(@"🐬 Dolphin Debug Logging ENABLED (user setting: %s)", self.enableLogging ? "true" : "false");
         Common::Log::LogManager::GetInstance()->SetConfigLogLevel(Common::Log::LogLevel::LINFO);
         Common::Log::LogManager::GetInstance()->SetEnable(Common::Log::LogType::OSREPORT, true);
         Common::Log::LogManager::GetInstance()->SetEnable(Common::Log::LogType::CORE, true);
@@ -900,14 +900,14 @@ static void ResetDolphinStaticState() {
         // Enable console listener for iOS output
         Common::Log::LogManager::GetInstance()->EnableListener(Common::Log::LogListener::CONSOLE_LISTENER, true);
     } else {
-        NSLog(@"🐬 Dolphin Debug Logging DISABLED (user setting: %s)", self.enableLogging ? "true" : "false");
+        ILOG(@"🐬 Dolphin Debug Logging DISABLED (user setting: %s)", self.enableLogging ? "true" : "false");
         Common::Log::LogManager::GetInstance()->SetConfigLogLevel(Common::Log::LogLevel::LERROR);
         Common::Log::LogManager::GetInstance()->EnableListener(Common::Log::LogListener::CONSOLE_LISTENER, false);
     }
 
     // CRITICAL: Skip GameCube BIOS - must be set early to prevent BIOS loading errors
     Config::SetBase(Config::MAIN_SKIP_IPL, self.skipIPL);
-    NSLog(@"GameCube BIOS skip set to: %s", self.skipIPL ? "true" : "false");
+    ILOG(@"GameCube BIOS skip set to: %s", self.skipIPL ? "true" : "false");
     NSString *configPath = PVDolphinResourcePath(@"Config");
     NSString *configDirectory = [self.batterySavesPath stringByAppendingPathComponent:@"../DolphinData/Config" ];
     [self syncResources:configPath to:configDirectory overWrite:true];
@@ -915,7 +915,7 @@ static void ResetDolphinStaticState() {
 - (void)syncResource:(NSString*)from to:(NSString*)to {
     if (!from)
         return;
-    NSLog(@"Syncing %@ to %@", from, to);
+    DLOG(@"Syncing %@ to %@", from, to);
     NSError *error;
     NSFileManager *fm = [[NSFileManager alloc] init];
     NSData *fileData = [NSData dataWithContentsOfFile:from];
@@ -924,7 +924,7 @@ static void ResetDolphinStaticState() {
 - (void)syncResources:(NSString*)from to:(NSString*)to overWrite:(bool)overwrite{
     if (!from)
         return;
-    NSLog(@"Syncing %@ to %@", from, to);
+    DLOG(@"Syncing %@ to %@", from, to);
     NSError *error;
     NSFileManager *fm = [[NSFileManager alloc] init];
     NSArray* files = [fm contentsOfDirectoryAtPath:from error:&error];
@@ -934,7 +934,7 @@ static void ResetDolphinStaticState() {
     for (NSString *file in files) {
         NSString *src=  [NSString stringWithFormat:@"%@/%@", from, file];
         NSString *dst = [NSString stringWithFormat:@"%@/%@", to, file];
-        NSLog(@"Syncing %@ %@", src, dst);
+        DLOG(@"Syncing %@ %@", src, dst);
         if (overwrite) {
             [self syncResource:src to:dst];
         } else if (![fm fileExistsAtPath: dst]) {
@@ -944,12 +944,12 @@ static void ResetDolphinStaticState() {
 }
 - (void)setRenderLayer:(CAMetalLayer *)layer {
     m_external_render_layer = layer;
-    NSLog(@"🐬 [DEBUG] External render layer set: %@, drawableSize: %.0fx%.0f",
+    DLOG(@"🐬 [DEBUG] External render layer set: %@, drawableSize: %.0fx%.0f",
           layer, layer.drawableSize.width, layer.drawableSize.height);
 }
 
 - (void)startVM:(UIView *)view {
-    NSLog(@"Starting VM\n");
+    ILOG(@"Starting VM\n");
     m_view=view;
     // Ensure core is stopped (otherwise game lags)
     Core::Stop(Core::System::GetInstance());
@@ -960,7 +960,7 @@ static void ResetDolphinStaticState() {
 }
 
 - (void)startDolphin {
-    NSLog(@"🐬 [DEBUG] startDolphin: Beginning Dolphin initialization");
+    DLOG(@"🐬 [DEBUG] startDolphin: Beginning Dolphin initialization");
     std::unique_lock<std::mutex> guard(s_host_identity_lock);
     __block WindowSystemInfo wsi;
     wsi.type = WindowSystemType::iOS;
@@ -970,56 +970,56 @@ static void ResetDolphinStaticState() {
         // The external layer gives us full control over dimensions for proper orientation support
         if (m_external_render_layer) {
             wsi.render_surface = (__bridge void*)m_external_render_layer;
-            NSLog(@"🐬 [DEBUG] Using external render layer for rendering, drawableSize: %.0fx%.0f",
+            DLOG(@"🐬 [DEBUG] Using external render layer for rendering, drawableSize: %.0fx%.0f",
                   m_external_render_layer.drawableSize.width, m_external_render_layer.drawableSize.height);
         } else {
             wsi.render_surface = (__bridge void*)m_view.layer;
-            NSLog(@"🐬 [DEBUG] Using view.layer for rendering");
+            DLOG(@"🐬 [DEBUG] Using view.layer for rendering");
         }
     });
     wsi.render_surface_scale = [UIScreen mainScreen].scale;
     _bootWSI = wsi;
     _hasBootWSI.store(true);
-    NSLog(@"🐬 [DEBUG] WindowSystemInfo configured for iOS");
+    DLOG(@"🐬 [DEBUG] WindowSystemInfo configured for iOS");
 
     VideoBackendBase::ActivateBackend(Config::Get(Config::MAIN_GFX_BACKEND));
-    NSLog(@"🐬 [DEBUG] Using GFX backend: %s", Config::Get(Config::MAIN_GFX_BACKEND).c_str());
+    DLOG(@"🐬 [DEBUG] Using GFX backend: %s", Config::Get(Config::MAIN_GFX_BACKEND).c_str());
 
     // Initialize ControllerInterface for iOS input backend
     g_controller_interface.Initialize(wsi);
-    NSLog(@"🐬 [DEBUG] ControllerInterface initialized for iOS input backend");
+    DLOG(@"🐬 [DEBUG] ControllerInterface initialized for iOS input backend");
 
     std::string gamePath=std::string([_romPath UTF8String]);
     std::vector<std::string> normalized_game_paths;
     normalized_game_paths.push_back(gamePath);
-    NSLog(@"🐬 [DEBUG] Game path: %s", gamePath.c_str());
+    DLOG(@"🐬 [DEBUG] Game path: %s", gamePath.c_str());
 
     [self setupControllers];
-    NSLog(@"🐬 [DEBUG] Controllers setup complete");
+    DLOG(@"🐬 [DEBUG] Controllers setup complete");
 
-    NSLog(@"🐬 [DEBUG] Attempting to boot game...");
+    DLOG(@"🐬 [DEBUG] Attempting to boot game...");
     if (!BootManager::BootCore(Core::System::GetInstance(), BootParameters::GenerateFromFile(normalized_game_paths), wsi))
     {
-        NSLog(@"🐬 [ERROR] Could not boot %s", [_romPath UTF8String]);
+        ELOG(@"🐬 [ERROR] Could not boot %s", [_romPath UTF8String]);
         return;
     }
-    NSLog(@"🐬 [DEBUG] BootCore succeeded, setting up audio...");
+    DLOG(@"🐬 [DEBUG] BootCore succeeded, setting up audio...");
 
     AudioCommon::SetSoundStreamRunning(Core::System::GetInstance(), true);
-    NSLog(@"🐬 [DEBUG] Audio stream started, waiting for core to start...");
+    DLOG(@"🐬 [DEBUG] Audio stream started, waiting for core to start...");
 
     while (Core::GetState(Core::System::GetInstance()) == Core::State::Starting && !Core::IsRunning(Core::System::GetInstance()))
     {
-        NSLog(@"🐬 [DEBUG] Core state: Starting, waiting...");
+        DLOG(@"🐬 [DEBUG] Core state: Starting, waiting...");
         Common::SleepCurrentThread(100);
     }
     _isInitialized = true;
     _isOff = false;
-    NSLog(@"🐬 [SUCCESS] VM Started! Core state: %d, IsRunning: %s",
+    ILOG(@"🐬 [SUCCESS] VM Started! Core state: %d, IsRunning: %s",
           (int)Core::GetState(Core::System::GetInstance()),
           Core::IsRunning(Core::System::GetInstance()) ? "YES" : "NO");
 
-    NSLog(@"🐬 [DEBUG] Entering main emulation loop...");
+    DLOG(@"🐬 [DEBUG] Entering main emulation loop...");
     int loopCount = 0;
     bool guardLocked = true; // Track guard state
 
@@ -1033,7 +1033,7 @@ static void ResetDolphinStaticState() {
         // Log every 60 iterations (roughly once per second at 60 FPS)
         #ifdef DEBUG
         if (loopCount % 60 == 0) {
-            NSLog(@"🐬 [DEBUG] Emulation loop iteration %d, Core state: %d, IsRunning: %s",
+            DLOG(@"🐬 [DEBUG] Emulation loop iteration %d, Core state: %d, IsRunning: %s",
                   loopCount,
                   (int)Core::GetState(Core::System::GetInstance()),
                   Core::IsRunning(Core::System::GetInstance()) ? "YES" : "NO");
@@ -1069,7 +1069,7 @@ static void ResetDolphinStaticState() {
     if (guardLocked) {
         guard.unlock();
         guardLocked = false;
-        NSLog(@"🐬 [DEBUG] Guard unlocked before startDolphin method exit");
+        DLOG(@"🐬 [DEBUG] Guard unlocked before startDolphin method exit");
     }
 
     _isOff=true;
@@ -1116,7 +1116,7 @@ static void ResetDolphinStaticState() {
             break;
     }
     Config::SetCurrent(Config::MAIN_EMULATION_SPEED, speed);
-    NSLog(@"🎮 Game speed -> %ld (MAIN_EMULATION_SPEED=%.2f)", (long)gameSpeed, speed);
+    ILOG(@"🎮 Game speed -> %ld (MAIN_EMULATION_SPEED=%.2f)", (long)gameSpeed, speed);
 }
 
 /// Runs `frameCompletedHandler` on the CPU thread at the end of each emulated
@@ -1173,9 +1173,9 @@ static void ResetDolphinStaticState() {
     // CRITICAL: Ensure host identity lock is unlocked before cleanup
     try {
         s_host_identity_lock.unlock();
-        NSLog(@"🐬 [STOP] Host identity lock unlocked during stopEmulation");
+        ILOG(@"🐬 [STOP] Host identity lock unlocked during stopEmulation");
     } catch (...) {
-        NSLog(@"🐬 [STOP] Host identity lock was already unlocked or exception occurred");
+        ELOG(@"🐬 [STOP] Host identity lock was already unlocked or exception occurred");
     }
 
     [m_view removeFromSuperview];
@@ -1189,9 +1189,9 @@ static void ResetDolphinStaticState() {
     // CRITICAL: Shutdown UICommon before resetting state
     try {
         UICommon::Shutdown();
-        NSLog(@"🐬 [STOP] UICommon shutdown completed in stopEmulation");
+        ILOG(@"🐬 [STOP] UICommon shutdown completed in stopEmulation");
     } catch (...) {
-        NSLog(@"🐬 [STOP] UICommon shutdown failed in stopEmulation - continuing");
+        ELOG(@"🐬 [STOP] UICommon shutdown failed in stopEmulation - continuing");
     }
 
     // Reset all static/global state for next load
@@ -1219,7 +1219,7 @@ static void ResetDolphinStaticState() {
     void *testPage = mmap(nullptr, PAGE_SIZE, PROT_READ | PROT_WRITE,
                           MAP_PRIVATE | MAP_ANONYMOUS | MAP_JIT, -1, 0);
     if (testPage == MAP_FAILED) {
-        NSLog(@"⚠️ JIT: MAP_JIT allocation failed — no JIT support");
+        WLOG(@"⚠️ JIT: MAP_JIT allocation failed — no JIT support");
         return NO;
     }
 
@@ -1237,7 +1237,7 @@ static void ResetDolphinStaticState() {
 
     // Make the page executable
     if (mprotect(testPage, PAGE_SIZE, PROT_READ | PROT_EXEC) != 0) {
-        NSLog(@"⚠️ JIT: mprotect to RX failed — no JIT execution support");
+        WLOG(@"⚠️ JIT: mprotect to RX failed — no JIT execution support");
         munmap(testPage, PAGE_SIZE);
         return NO;
     }
@@ -1277,12 +1277,12 @@ static void ResetDolphinStaticState() {
         int result = testFunc();
         jitWorks = (result == 1);
         if (jitWorks) {
-            NSLog(@"✅ JIT: Verified — test code execution succeeded");
+            ILOG(@"✅ JIT: Verified — test code execution succeeded");
         } else {
-            NSLog(@"⚠️ JIT: Test code returned unexpected result %d", result);
+            WLOG(@"⚠️ JIT: Test code returned unexpected result %d", result);
         }
     } else {
-        NSLog(@"⚠️ JIT: Test code execution crashed with signal %d — JIT not usable", (int)s_jit_signal_caught);
+        WLOG(@"⚠️ JIT: Test code execution crashed with signal %d — JIT not usable", (int)s_jit_signal_caught);
         jitWorks = NO;
     }
 
@@ -1851,7 +1851,7 @@ bool Host_UIBlocksControllerState()
 
 void Host_Message(HostMessageID id)
 {
-    NSLog(@"message id: %i\n", (int)id);
+    DLOG(@"message id: %i\n", (int)id);
     if (id == HostMessageID::WMUserJobDispatch) {
         // Use async dispatch like original Dolphin iOS
         dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_HIGH, 0), ^{
@@ -1867,19 +1867,19 @@ void Host_Message(HostMessageID id)
 }
 
 void Host_UpdateTitle(const std::string &title) {
-  NSLog(@"Update Title called: %s\n", title.c_str());
+  DLOG(@"Update Title called: %s\n", title.c_str());
 }
 
 void Host_UpdateDisasmDialog() {
-  NSLog(@"Update Disasm Dialog called\n");
+  DLOG(@"Update Disasm Dialog called\n");
 }
 
 void Host_UpdateMainFrame() {
-  NSLog(@"UpdateMainFrame called\n");
+  DLOG(@"UpdateMainFrame called\n");
 }
 
 void Host_RequestRenderWindowSize(int width, int height) {
-    NSLog(@"Requested Render Window Size %d %d\n",width,height);
+    DLOG(@"Requested Render Window Size %d %d\n",width,height);
 	UpdateWiiPointer();
 }
 
@@ -1942,7 +1942,7 @@ bool Host_RendererHasFullFocus()
 
 bool MsgAlert(const char* caption, const char* text, bool yes_no, Common::MsgType style)
 {
-    NSLog(@"Message %s %s\n", caption, text);
+    ILOG(@"Message %s %s\n", caption, text);
     if (text && *text) {
         NSString *message = nil;
         if (caption && *caption) {
@@ -1966,7 +1966,7 @@ bool MsgAlert(const char* caption, const char* text, bool yes_no, Common::MsgTyp
 
 void UpdateWiiPointer()
 {
-    NSLog(@"Update Wii Pointer\n");
+    DLOG(@"Update Wii Pointer\n");
     if (Core::IsRunningOrStarting(Core::System::GetInstance()) && g_presenter) {
         g_presenter->ResizeSurface();
 //        ciface::iOS::StateManager::GetInstance()->SetButtonPressed(4, ciface::iOS::ButtonType::WIIMOTE_IR_RECENTER, true);

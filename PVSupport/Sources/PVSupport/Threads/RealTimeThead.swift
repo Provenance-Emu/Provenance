@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import PVLogging
 #if canImport(MachO)
 import MachO
 #endif
@@ -38,7 +39,7 @@ public func movePthreadToRealtimeSchedulingClass(_ pthread: pthread_t) {
     }
 
     if kr != KERN_SUCCESS {
-        print("thread_policy_set error:", String(cString: mach_error_string(kr)))
+        ELOG("thread_policy_set error: \(String(cString: mach_error_string(kr)))")
         // exit(1); // Consider how to handle errors in a Swift context
     }
 }

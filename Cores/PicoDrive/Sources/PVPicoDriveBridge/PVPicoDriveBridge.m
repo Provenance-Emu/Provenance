@@ -306,15 +306,15 @@ static bool environment_callback(unsigned cmd, void *data)
             switch (pix_fmt)
             {
                 case RETRO_PIXEL_FORMAT_0RGB1555:
-                    NSLog(@"Environ SET_PIXEL_FORMAT: 0RGB1555");
+                    DLOG(@"Environ SET_PIXEL_FORMAT: 0RGB1555");
                     break;
 
                 case RETRO_PIXEL_FORMAT_RGB565:
-                    NSLog(@"Environ SET_PIXEL_FORMAT: RGB565");
+                    DLOG(@"Environ SET_PIXEL_FORMAT: RGB565");
                     break;
 
                 case RETRO_PIXEL_FORMAT_XRGB8888:
-                    NSLog(@"Environ SET_PIXEL_FORMAT: XRGB8888");
+                    DLOG(@"Environ SET_PIXEL_FORMAT: XRGB8888");
                     break;
 
                 default:
@@ -328,7 +328,7 @@ static bool environment_callback(unsigned cmd, void *data)
             NSString *appSupportPath = [strongCurrent BIOSPath];
 
             *(const char **)data = [appSupportPath UTF8String];
-            NSLog(@"Environ SYSTEM_DIRECTORY: \"%@\".\n", appSupportPath);
+            DLOG(@"Environ SYSTEM_DIRECTORY: \"%@\".\n", appSupportPath);
             break;
         }
         case RETRO_ENVIRONMENT_SET_VARIABLES:
@@ -339,7 +339,7 @@ static bool environment_callback(unsigned cmd, void *data)
             const struct retro_variable *currentEnv;
             do {
                 currentEnv = &envs[i];
-                NSLog(@"Environ SET_VARIABLES: {\"%s\",\"%s\"}.\n", currentEnv->key, currentEnv->value);
+                DLOG(@"Environ SET_VARIABLES: {\"%s\",\"%s\"}.\n", currentEnv->key, currentEnv->value);
                 i++;
             } while(currentEnv->key != NULL && currentEnv->value != NULL);
 
@@ -347,7 +347,7 @@ static bool environment_callback(unsigned cmd, void *data)
 
         }
         default :
-            NSLog(@"Environ UNSUPPORTED (#%u).\n", cmd);
+            DLOG(@"Environ UNSUPPORTED (#%u).\n", cmd);
             return false;
     }
 
@@ -393,9 +393,9 @@ static void writeSaveFile(const char* path, int type)
         FILE *file = fopen(path, "wb");
         if ( file != NULL )
         {
-            NSLog(@"Saving state %s. Size: %d bytes.", path, (int)size);
+            ILOG(@"Saving state %s. Size: %d bytes.", path, (int)size);
             if ( fwrite(data, sizeof(uint8_t), size, file) != size )
-                NSLog(@"Did not save state properly.");
+                ELOG(@"Did not save state properly.");
             fclose(file);
         }
     }
@@ -553,7 +553,7 @@ static void writeSaveFile(const char* path, int type)
     NSData *data = [NSData dataWithContentsOfFile:path];
     if (!data || ![data length])
     {
-        NSLog(@"Couldn't load save file.");
+        ELOG(@"Couldn't load save file.");
     }
 
     [data getBytes:ramData length:size];
@@ -643,7 +643,7 @@ static void writeSaveFile(const char* path, int type)
         BOOL success = [data writeToFile:path atomically:YES];
         if (!success)
         {
-            NSLog(@"Error writing save file");
+            ELOG(@"Error writing save file");
         }
 		return success;
 	} else {

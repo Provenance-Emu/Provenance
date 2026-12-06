@@ -121,7 +121,7 @@ static bool processed;
     });
     processed=false;
     if (isPaused) {
-        NSLog(@"Processing Save (Should only happen when paused)\n");
+        DLOG(@"Processing Save (Should only happen when paused)\n");
         SaveState::Process();
         processed=true;
     } else {
@@ -142,7 +142,7 @@ static bool processed;
     });
     processed=false;
     if (isPaused) {
-        NSLog(@"Processing Save (Should only happen when paused)\n");
+        DLOG(@"Processing Save (Should only happen when paused)\n");
         SaveState::Process();
         processed=true;
     } else {

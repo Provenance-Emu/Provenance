@@ -201,7 +201,7 @@ static bool _isOff = false;
 }
 
 - (void)refreshScreenSize {
-    NSLog(@"refreshScreenSize: Window Size %f %f\n", self.touchViewController.view.frame.size.width, self.touchViewController.view.frame.size.height);
+    DLOG(@"refreshScreenSize: Window Size %f %f\n", self.touchViewController.view.frame.size.width, self.touchViewController.view.frame.size.height);
 #if !TARGET_OS_TV
     if ([[UIDevice currentDevice] orientation] == UIDeviceOrientationPortrait ||
         [[UIDevice currentDevice] orientation] == UIDeviceOrientationPortraitUpsideDown) {

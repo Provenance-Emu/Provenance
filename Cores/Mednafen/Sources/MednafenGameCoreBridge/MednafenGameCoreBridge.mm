@@ -820,7 +820,7 @@ static void emulation_run(BOOL skipFrame) {
     }
     else
     {
-        NSLog(@"MednafenGameCore loadFileAtPath: Incorrect systemIdentifier");
+        ELOG(@"MednafenGameCore loadFileAtPath: Incorrect systemIdentifier");
         assert(false);
     }
 

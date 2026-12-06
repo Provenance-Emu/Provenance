@@ -8,6 +8,7 @@
 
 import Foundation
 import CoreData
+import PVLogging
 
 private extension URL
 {
@@ -65,7 +66,7 @@ actor UpdatePatronsActor {
                 
                 UserDefaults.shared.patronsRefreshID = decodedResponse.refreshID
                 
-                print("Updated Friend Zone Patrons!")
+                ILOG("Updated Friend Zone Patrons!")
             }
         } catch {
             throw error

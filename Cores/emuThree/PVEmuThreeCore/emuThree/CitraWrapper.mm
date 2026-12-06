@@ -56,6 +56,7 @@
 #include "video_core/video_core.h"
 
 #import "InputBridge.h"
+@import PVLoggingObjC;
 
 #define IS_IPHONE() ([UIDevice currentDevice].userInterfaceIdiom == UIUserInterfaceIdiomPhone)
 
@@ -434,12 +435,12 @@ static void InitializeLogging() {
 /// bail out unless the system is up. Safe to call at any time.
 -(void) applySystemConfiguration {
     if (!core.IsPoweredOn()) {
-        NSLog(@"EmuThree: system not booted yet, deferring CFG language/username until after Load");
+        ILOG(@"EmuThree: system not booted yet, deferring CFG language/username until after Load");
         return;
     }
     auto cfg = Service::CFG::GetModule(core);
     if (!cfg) {
-        NSLog(@"EmuThree: CFG module unavailable, skipping language/username");
+        ELOG(@"EmuThree: CFG module unavailable, skipping language/username");
         return;
     }
     int languageValue = [[NSNumber numberWithInteger:[[NSUserDefaults standardUserDefaults] integerForKey:@"PVEmuThreeCore.System Language"]] intValue];
@@ -481,7 +482,7 @@ static void InitializeLogging() {
             Settings::values.color_attachment.SetValue(true);
         }
     }
-    NSLog(@"Device Model %@ %@", modelName, version);
+    ILOG(@"Device Model %@ %@", modelName, version);
 }
 
 -(void) load:(NSString *)path {
@@ -588,7 +589,7 @@ static void InitializeLogging() {
         auto resultStatus = core.Load(*emu_window, std::string([_path UTF8String]));
         if (resultStatus != Core::System::ResultStatus::Success) {
             // A failed Load leaves the system torn down; RunLoop() would dereference it.
-            NSLog(@"EmuThree: core.Load failed (status %d), not starting the run loop", (int)resultStatus);
+            ELOG(@"EmuThree: core.Load failed (status %d), not starting the run loop", (int)resultStatus);
             return;
         }
         // The CFG service only exists now that the system has booted.
@@ -634,7 +635,7 @@ static void InitializeLogging() {
     CitraWrapper.sharedInstance.isRunning = false;
     Core::CleanState();
     finishedShutdown=true;
-    NSLog(@"Shutdown Finished");
+    ILOG(@"Shutdown Finished");
 }
 
 -(void) start {
@@ -651,7 +652,7 @@ static void InitializeLogging() {
                 case Core::System::ResultStatus::ShutdownRequested:
                     CitraWrapper.sharedInstance.isRunning=false;
                     [CitraWrapper.sharedInstance shutdown];
-                    NSLog(@"Shutting Down (Signal)");
+                    ILOG(@"Shutting Down (Signal)");
                     return;
                 default:
                     break;
@@ -671,7 +672,7 @@ static void InitializeLogging() {
         }
         if (shouldShutdown) {
             CitraWrapper.sharedInstance.isRunning=false;
-            NSLog(@"Shutting Down");
+            ILOG(@"Shutting Down");
             [CitraWrapper.sharedInstance shutdown];
             shouldShutdown = false;
             return;
@@ -685,7 +686,7 @@ static void InitializeLogging() {
             consecutive_fast_calls = 0;
         }
     }
-    NSLog(@"Finished Run Loop");
+    ILOG(@"Finished Run Loop");
 }
 
 -(void) handleTouchEvent:(NSArray*)touches {

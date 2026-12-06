@@ -7,6 +7,7 @@
 
 import Foundation
 import SwiftCloudDrive
+import PVLogging
 
 public protocol CommonSyncer {
     var relativeRootPath: RootRelativePath { get }
@@ -25,7 +26,7 @@ public func isICloudFile(_ url: URL) -> Bool {
         let resourceValues = try url.resourceValues(forKeys: [.isUbiquitousItemKey])
         return resourceValues.isUbiquitousItem ?? false
     } catch {
-        print("Error checking if file is in iCloud: \(error)")
+        ELOG("Error checking if file is in iCloud: \(error)")
         return false
     }
 }
@@ -52,7 +53,7 @@ public func needsDownload(_ url: URL) -> Bool {
     } catch {
         // If we can't determine the status of an iCloud file, assume it's available
         // rather than triggering a spurious download attempt.
-        print("Error checking if iCloud file needs download: \(error)")
+        ELOG("Error checking if iCloud file needs download: \(error)")
         return false
     }
 }

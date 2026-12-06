@@ -255,12 +255,12 @@ static const NSInteger kMaxPlayers = 4;
         || !PIA_Initialise(argc, argv)
         || !POKEY_Initialise(argc, argv)
         ) {
-        NSLog(@"Failed to initialize part of atari800");
+        ELOG(@"Failed to initialize part of atari800");
         return NO;
     }
 
     if(!Atari800_InitialiseMachine()) {
-        NSLog(@"** Failed to initialize machine");
+        ELOG(@"** Failed to initialize machine");
         return NO;
     }
 

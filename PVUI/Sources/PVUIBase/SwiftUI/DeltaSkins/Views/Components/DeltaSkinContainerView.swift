@@ -3,6 +3,7 @@ import SwiftUI
 import PVEmulatorCore
 import PVLibrary
 import SkinKitManager
+import PVLogging
 
 /// A simple container view for Delta skins
 class DeltaSkinContainerView: UIView {
@@ -54,7 +55,7 @@ class DeltaSkinContainerView: UIView {
         containerView.skinIdentifier = preselectedSkinIdentifier
 
         // Log successful creation
-        print("Created DeltaSkinContainerView with transparent background")
+        VLOG("Created DeltaSkinContainerView with transparent background")
 
         return containerView
     }

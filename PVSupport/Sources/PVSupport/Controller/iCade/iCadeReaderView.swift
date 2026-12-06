@@ -168,12 +168,12 @@ public final class iCadeReaderView: UIView, Sendable {
         }
 
         @objc func keyPressed(_ keyCommand: UIKeyCommand?) {
-            print("Keypressed \(keyCommand?.input ?? "nil")")
+            VLOG("Keypressed \(keyCommand?.input ?? "nil")")
 
             guard
                 let keyCommand = keyCommand,
                 let input = keyCommand.input else {
-                print("No key input")
+                VLOG("No key input")
                 return
             }
 
@@ -203,7 +203,7 @@ public final class iCadeReaderView: UIView, Sendable {
             if let index = self.onStates.firstIndex(of: $0) {
                 let buttonOn = iCadeControllerState(rawValue: 1 << index)
                 if !states[i].contains(buttonOn) {
-                    print("new on: \(buttonOn)")
+                    VLOG("new on: \(buttonOn)")
                     states[i].insert(buttonOn)
                     delegate?.buttonDown(button: buttonOn)
                     stateChanged = true
@@ -213,7 +213,7 @@ public final class iCadeReaderView: UIView, Sendable {
             } else if let index = self.offStates.firstIndex(of: $0) {
                 let buttonOff = iCadeControllerState(rawValue: 1 << index)
                 if states[i].contains(buttonOff) {
-                    print("new off: \(buttonOff)")
+                    VLOG("new off: \(buttonOff)")
                     states[i].remove(buttonOff)
                     delegate?.buttonUp(button: buttonOff)
                     stateChanged = true

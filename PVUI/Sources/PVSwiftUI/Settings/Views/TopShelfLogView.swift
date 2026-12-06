@@ -11,6 +11,7 @@ import PVSupport
 import Combine
 import PVThemes
 import PVUIBase
+import PVLogging
 
 /// A view that displays the TopShelf extension log file
 struct TopShelfLogView: View {
@@ -297,7 +298,7 @@ struct TopShelfLogView: View {
             do {
                 try "Log cleared at \(Date().description)\n".write(to: logFileURL, atomically: true, encoding: .utf8)
             } catch {
-                print("Error clearing log file: \(error.localizedDescription)")
+                ELOG("Error clearing log file: \(error.localizedDescription)")
             }
         }
     }

@@ -4,6 +4,7 @@ import MetalKit
 import Accelerate
 import SwiftUI
 import PVCoreAudio
+import PVLogging
 
 /// A Metal-based renderer for audio waveform visualization with retrowave aesthetics
 @available(iOS 14.0, *)
@@ -146,7 +147,7 @@ public class MetalWaveformRenderer {
         do {
             library = try device.makeLibrary(source: shaderSource, options: nil)
         } catch {
-            print("Error creating Metal library: \(error)")
+            ELOG("Error creating Metal library: \(error)")
             fatalError("Failed to create Metal library")
         }
         
