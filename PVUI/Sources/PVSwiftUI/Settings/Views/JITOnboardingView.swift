@@ -360,7 +360,7 @@ public struct JITOnboardingView: View {
     private var activationOverlay: some View {
         if isActivatingJIT {
             ZStack {
-                Color.retroBlack.opacity(0.7)
+                Color.black.opacity(0.7) // a scrim dims in every theme
                     .edgesIgnoringSafeArea(.all)
 
                 VStack(spacing: 20) {
