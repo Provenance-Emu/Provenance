@@ -194,7 +194,7 @@ public struct ControllerGuideView: View {
                     Text(title)
                         .font(.headline)
                         #if os(tvOS)
-                        .foregroundColor(.white)
+                        .foregroundColor(.retroText)
                         #endif
                     Text(subtitle)
                         .font(.subheadline)
@@ -279,7 +279,7 @@ public struct ControllerGuideView: View {
                         Text(controller.name)
                             .font(.headline)
                             #if os(tvOS)
-                            .foregroundColor(.white)
+                            .foregroundColor(.retroText)
                             #endif
                         Text(controller.controllerType.displayName)
                             .font(.subheadline)
@@ -499,7 +499,7 @@ public struct ControllerGuideView: View {
                 Text(platform)
                     .font(.headline)
                     #if os(tvOS)
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
                     #endif
             }
             Text(note)

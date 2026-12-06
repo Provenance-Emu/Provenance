@@ -33,7 +33,7 @@ struct AppearanceView: View {
     var body: some View {
         ZStack {
             // Retrowave background
-            Color.black.edgesIgnoringSafeArea(.all)
+            Color.retroBlack.edgesIgnoringSafeArea(.all)
 
             // Grid background
             RetroGrid()
@@ -266,7 +266,7 @@ private struct MissingArtworkStyleView: View {
                     .scaleEffect(selectedPreviewScale)
                     .overlay(
                         RoundedRectangle(cornerRadius: Self.previewCornerRadius)
-                            .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
+                            .strokeBorder(Color.retroText.opacity(0.08), lineWidth: 1)
                     )
                     .shadow(color: Color.retroPink.opacity(0.4), radius: 10, x: 0, y: 5)
 
@@ -393,7 +393,7 @@ private struct StyleOptionRow: View {
                     .overlay(
                         RoundedRectangle(cornerRadius: Self.rowCornerRadius)
                             .strokeBorder(
-                                isSelected ? Color.retroBlue.opacity(0.5) : Color.white.opacity(0.08),
+                                isSelected ? Color.retroBlue.opacity(0.5) : Color.retroText.opacity(0.08),
                                 lineWidth: 1
                             )
                     )
@@ -435,7 +435,7 @@ private struct FullScreenPreview: View {
 
     private var previewContent: some View {
         ZStack {
-            Color.black.edgesIgnoringSafeArea(.all)
+            Color.retroBlack.edgesIgnoringSafeArea(.all)
 
             VStack(spacing: 40) {
                 Image(uiImage: UIImage.missingArtworkImage(

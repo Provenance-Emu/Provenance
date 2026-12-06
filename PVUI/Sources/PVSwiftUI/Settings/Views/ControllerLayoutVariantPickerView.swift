@@ -44,7 +44,7 @@ struct ControllerLayoutVariantPicker: View {
             .padding(.horizontal, 12)
             .background(
                 RoundedRectangle(cornerRadius: 6)
-                    .fill(Color.black.opacity(0.4))
+                    .fill(Color.retroBlack.opacity(0.4))
             )
 
             // Variant options
@@ -60,7 +60,7 @@ struct ControllerLayoutVariantPicker: View {
             }
             .padding(.vertical, 6)
             .padding(.horizontal, 4)
-            .background(Color.black.opacity(0.2))
+            .background(Color.retroBlack.opacity(0.2))
             .cornerRadius(6)
         }
     }
@@ -78,18 +78,18 @@ private struct VariantRow: View {
             HStack(spacing: 10) {
                 Image(systemName: variant.sfSymbol)
                     .font(.system(size: 16))
-                    .foregroundColor(isSelected ? .retroPink : .white.opacity(0.6))
+                    .foregroundColor(isSelected ? .retroPink : .retroText.opacity(0.6))
                     .frame(width: 24)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(variant.displayName)
                         .font(.system(size: 14, weight: isSelected ? .semibold : .regular))
-                        .foregroundColor(isSelected ? .white : .white.opacity(0.75))
+                        .foregroundColor(isSelected ? .retroText : .retroText.opacity(0.75))
 
                     if let desc = variant.description {
                         Text(desc)
                             .font(.system(size: 11))
-                            .foregroundColor(.white.opacity(0.45))
+                            .foregroundColor(.retroSecondaryText)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }

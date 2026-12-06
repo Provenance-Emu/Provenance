@@ -32,7 +32,7 @@ struct ControllerProfileLightBarEditorView: View {
 
     @State private var useCustomColor = false
     @State private var selectedHex: String = "#FFFFFF"
-    @State private var pickerColor = Color.white
+    @State private var pickerColor = Color.retroText
 
     private var accentColor: Color {
         themeManager.currentPalette.defaultTintColor.swiftUIColor ?? .accentColor

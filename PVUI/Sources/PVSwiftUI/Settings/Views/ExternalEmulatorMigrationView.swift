@@ -197,7 +197,7 @@ public struct ExternalEmulatorMigrationView: View {
             #endif
 
             RoundedRectangle(cornerRadius: 12)
-                .fill(Color.white.opacity(0.05))
+                .fill(Color.retroText.opacity(0.05))
                 .overlay(
                     VStack(spacing: 8) {
                         Image(systemName: "app.badge.questionmark")
@@ -257,7 +257,7 @@ public struct ExternalEmulatorMigrationView: View {
                         }
                         .padding(.horizontal, 12)
                         .padding(.vertical, 10)
-                        .background(Color.white.opacity(0.05))
+                        .background(Color.retroText.opacity(0.05))
                         .cornerRadius(8)
                     }
                 }
@@ -314,7 +314,7 @@ public struct ExternalEmulatorMigrationView: View {
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
-                .background(Color.white.opacity(0.06))
+                .background(Color.retroText.opacity(0.06))
                 .cornerRadius(12)
                 .overlay(
                     RoundedRectangle(cornerRadius: 12)
@@ -358,7 +358,7 @@ public struct ExternalEmulatorMigrationView: View {
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
-                .background(Color.white.opacity(0.06))
+                .background(Color.retroText.opacity(0.06))
                 .cornerRadius(12)
                 .overlay(
                     RoundedRectangle(cornerRadius: 12)
@@ -428,7 +428,7 @@ private struct EmulatorRowView: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
-            .background(Color.white.opacity(0.06))
+            .background(Color.retroText.opacity(0.06))
             .cornerRadius(12)
             .overlay(
                 RoundedRectangle(cornerRadius: 12)

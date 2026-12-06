@@ -125,7 +125,7 @@ public struct LazyDiagnosticsView: View {
             ScrollView {
                 Text(content)
                     .font(.system(.caption, design: .monospaced))
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
                     .padding(8)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -144,5 +144,5 @@ public struct LazyDiagnosticsView: View {
     LazyDiagnosticsView(viewModel: UnifiedCloudSyncViewModel())
         .preferredColorScheme(.dark)
         .padding()
-        .background(Color.black)
+        .background(Color.retroBlack)
 }

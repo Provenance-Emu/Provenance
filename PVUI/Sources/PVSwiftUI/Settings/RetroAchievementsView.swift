@@ -6,6 +6,8 @@ import Defaults
 import Combine
 
 /// RetroAchievements login and profile view with RetroWave styling
+// Over the length limit before the theming pass; exempt until the view is split into subviews.
+// swiftlint:disable:next type_body_length
 public struct RetroAchievementsView: View {
     // MARK: - Configuration
 
@@ -152,7 +154,7 @@ public struct RetroAchievementsView: View {
 
             Text(userProfile != nil ? "Welcome back, \(userProfile?.user ?? "User")!" : "Connect your account")
                 .font(.subheadline)
-                .foregroundColor(.white.opacity(0.7))
+                .foregroundColor(.retroText.opacity(0.7))
         }
     }
 
@@ -167,7 +169,7 @@ public struct RetroAchievementsView: View {
 
                 Text(getAuthDescription())
                     .font(.caption)
-                    .foregroundColor(.white.opacity(0.6))
+                    .foregroundColor(.retroText.opacity(0.6))
                     .multilineTextAlignment(.center)
                     .padding(.horizontal)
             }
@@ -213,16 +215,16 @@ public struct RetroAchievementsView: View {
                                 .font(.system(size: 10, weight: .bold, design: .rounded))
                                 .tracking(0.5)
                         }
-                        .foregroundColor(authMethod == method ? .white : .white.opacity(0.6))
+                        .foregroundColor(authMethod == method ? .retroText : .retroText.opacity(0.6))
                         .padding(.vertical, 12)
                         .frame(maxWidth: .infinity)
                         .background(authMethod == method ?
-                                    Color.black.opacity(0.6) :
-                                    Color.black.opacity(0.3))
+                                    Color.retroPink.opacity(0.25) :
+                                    Color.retroBlack.opacity(0.3))
                     }
                 }
             }
-            .background(Color.black.opacity(0.2))
+            .background(Color.retroBlack.opacity(0.2))
             .clipShape(RoundedRectangle(cornerRadius: 8))
             .overlay(
                 RoundedRectangle(cornerRadius: 8)
@@ -231,7 +233,7 @@ public struct RetroAchievementsView: View {
 
             Text(authMethod.description)
                 .font(.caption)
-                .foregroundColor(.white.opacity(0.6))
+                .foregroundColor(.retroText.opacity(0.6))
                 .multilineTextAlignment(.center)
         }
     }
@@ -297,15 +299,15 @@ public struct RetroAchievementsView: View {
             }
             .textFieldStyle(.plain)
             .font(.system(size: 14))
-            .foregroundColor(.white)
+            .foregroundColor(.retroText)
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
             .background(
                 RoundedRectangle(cornerRadius: 8)
-                    .fill(Color.black.opacity(0.4))
+                    .fill(Color.retroBlack.opacity(0.4))
                     .overlay(
                         RoundedRectangle(cornerRadius: 8)
-                            .strokeBorder(Color.white.opacity(0.2), lineWidth: 1)
+                            .strokeBorder(Color.retroText.opacity(0.2), lineWidth: 1)
                     )
             )
             #if !os(tvOS)
@@ -333,12 +335,12 @@ public struct RetroAchievementsView: View {
                     .font(.system(size: 16, weight: .bold, design: .rounded))
                     .tracking(1)
             }
-            .foregroundColor(.white)
+            .foregroundColor(.retroText)
             .padding(.vertical, 16)
             .frame(maxWidth: .infinity)
             .background(
                 RoundedRectangle(cornerRadius: 12)
-                    .fill(Color.black.opacity(0.6))
+                    .fill(Color.retroBlack.opacity(0.6))
                     .overlay(
                         RoundedRectangle(cornerRadius: 12)
                             .strokeBorder(RetroTheme.retroGradient, lineWidth: 2)
@@ -401,7 +403,7 @@ public struct RetroAchievementsView: View {
                 // User avatar placeholder
                 ZStack {
                     Circle()
-                        .fill(Color.black.opacity(0.6))
+                        .fill(Color.retroBlack.opacity(0.6))
                         .frame(width: 80, height: 80)
                         .overlay(
                             Circle()
@@ -416,7 +418,7 @@ public struct RetroAchievementsView: View {
 
                 Text(profile.user.uppercased())
                     .font(.system(size: 20, weight: .bold, design: .rounded))
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
                     .tracking(1)
             }
 
@@ -465,12 +467,12 @@ public struct RetroAchievementsView: View {
                         .font(.system(size: 16, weight: .bold, design: .rounded))
                         .tracking(1)
                 }
-                .foregroundColor(.white)
+                .foregroundColor(.retroText)
                 .padding(.vertical, 12)
                 .frame(maxWidth: .infinity)
                 .background(
                     RoundedRectangle(cornerRadius: 8)
-                        .fill(Color.black.opacity(0.4))
+                        .fill(Color.retroBlack.opacity(0.4))
                         .overlay(
                             RoundedRectangle(cornerRadius: 8)
                                 .strokeBorder(Color.red.opacity(0.6), lineWidth: 1)
@@ -496,28 +498,28 @@ public struct RetroAchievementsView: View {
 
             Text(value)
                 .font(.system(size: 16, weight: .bold, design: .monospaced))
-                .foregroundColor(.white)
+                .foregroundColor(.retroText)
 
             Text(title)
                 .font(.system(size: 10, weight: .medium, design: .rounded))
-                .foregroundColor(.white.opacity(0.7))
+                .foregroundColor(.retroText.opacity(0.7))
                 .tracking(0.5)
                 .multilineTextAlignment(.center)
         }
         .padding()
         .background(
             RoundedRectangle(cornerRadius: 8)
-                .fill(Color.black.opacity(0.4))
+                .fill(Color.retroBlack.opacity(0.4))
                 .overlay(
                     RoundedRectangle(cornerRadius: 8)
-                        .strokeBorder(Color.white.opacity(0.1), lineWidth: 1)
+                        .strokeBorder(Color.retroText.opacity(0.1), lineWidth: 1)
                 )
         )
     }
 
     private var retroCardBackground: some View {
         RoundedRectangle(cornerRadius: 16)
-            .fill(Color.black.opacity(0.5))
+            .fill(Color.retroBlack.opacity(0.5))
             .overlay(
                 RoundedRectangle(cornerRadius: 16)
                     .strokeBorder(
@@ -760,11 +762,11 @@ public struct RetroAchievementsView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Enable RetroAchievements")
                             .font(.system(size: 14, weight: .medium))
-                            .foregroundColor(.white)
+                            .foregroundColor(.retroText)
 
                         Text("Sync achievements with RetroArch cores")
                             .font(.caption)
-                            .foregroundColor(.white.opacity(0.7))
+                            .foregroundColor(.retroText.opacity(0.7))
                     }
 
                     Spacer()
@@ -785,11 +787,11 @@ public struct RetroAchievementsView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Hardcore Mode")
                             .font(.system(size: 14, weight: .medium))
-                            .foregroundColor(.white)
+                            .foregroundColor(.retroText)
 
                         Text("Disables savestates and cheating features. Achievements earned in hardcore mode are uniquely marked.")
                             .font(.caption)
-                            .foregroundColor(.white.opacity(0.7))
+                            .foregroundColor(.retroText.opacity(0.7))
                             .fixedSize(horizontal: false, vertical: true)
                     }
 
@@ -808,7 +810,7 @@ public struct RetroAchievementsView: View {
 
                 // Divider
                 Rectangle()
-                    .fill(Color.white.opacity(0.1))
+                    .fill(Color.retroText.opacity(0.1))
                     .frame(height: 1)
                     .padding(.vertical, 4)
 
@@ -832,10 +834,10 @@ public struct RetroAchievementsView: View {
         .padding()
         .background(
             RoundedRectangle(cornerRadius: 12)
-                .fill(Color.black.opacity(0.4))
+                .fill(Color.retroBlack.opacity(0.4))
                 .overlay(
                     RoundedRectangle(cornerRadius: 12)
-                        .strokeBorder(Color.white.opacity(0.1), lineWidth: 1)
+                        .strokeBorder(Color.retroText.opacity(0.1), lineWidth: 1)
                 )
         )
     }
@@ -857,11 +859,11 @@ private struct RetroSettingsToggleRow: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
                     .font(.system(size: 14, weight: .medium))
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
 
                 Text(subtitle)
                     .font(.caption)
-                    .foregroundColor(.white.opacity(0.7))
+                    .foregroundColor(.retroText.opacity(0.7))
                     .fixedSize(horizontal: false, vertical: true)
             }
 

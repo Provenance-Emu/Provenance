@@ -188,7 +188,7 @@ struct ControllerSettingsView: View {
                                     Text(controller.vendorName ?? "Unknown Controller")
                                         .font(.headline)
                                         #if os(tvOS)
-                                        .foregroundColor(.white)
+                                        .foregroundColor(.retroText)
                                         #endif
                                     Text("Remap buttons")
                                         .font(.subheadline)
@@ -266,7 +266,7 @@ struct ControllerSettingsView: View {
                                 Text("Player \(player)")
                                     .font(.headline)
                                     #if os(tvOS)
-                                    .foregroundColor(.white)
+                                    .foregroundColor(.retroText)
                                     #endif
                                 Text(controllerName(controller(for: player)))
                                     .font(.subheadline)
@@ -296,7 +296,7 @@ struct ControllerSettingsView: View {
                         .padding(.horizontal, 12)
                         .background(
                             RoundedRectangle(cornerRadius: 12)
-                                .fill(Color.black.opacity(0.3))
+                                .fill(Color.retroBlack.opacity(0.3))
                         )
                         #endif
                     }
@@ -1235,11 +1235,11 @@ private struct KeyboardControlsGuideView: View {
                     .padding()
                     .background(
                         RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .fill(Color.gray.opacity(0.15))
+                            .fill(Color.retroSecondaryText.opacity(0.15))
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .stroke(Color.gray.opacity(0.3), lineWidth: 1)
+                            .stroke(Color.retroSecondaryText.opacity(0.3), lineWidth: 1)
                     )
                     // Focusable so the Siri Remote can scroll the page; the retro border shows it has focus.
                     .focusable()
