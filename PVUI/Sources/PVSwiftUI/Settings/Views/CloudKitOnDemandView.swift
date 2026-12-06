@@ -666,7 +666,6 @@ final class CloudKitOnDemandViewModel: ObservableObject {
                     }
                 }
             }
-            .preferredColorScheme(.dark)
             .navigationTitle("On-Demand Downloads")
             .searchable(text: $searchText, prompt: "Search Records")
             .toolbar {

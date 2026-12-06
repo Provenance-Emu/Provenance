@@ -88,6 +88,7 @@ public extension Color {
     static var retroBlack: Color { Color(RetroThemeColors.color(.background)) }
     /// Text that reads on `retroBlack` in every theme, light ones included.
     static var retroText: Color { Color(RetroThemeColors.color(.text)) }
+    /// Secondary detail text: `retroText` at `RetroThemeColors.secondaryTextAlpha`.
     static var retroSecondaryText: Color { Color(RetroThemeColors.color(.secondaryText)) }
     static let retroCyan = Color(red: 0.19, green: 0.86, blue: 0.85)
     static let retroBlackClear = Color.black.opacity(0.001)

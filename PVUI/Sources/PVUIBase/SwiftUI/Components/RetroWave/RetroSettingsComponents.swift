@@ -21,7 +21,7 @@ public struct RetroSettingsBackground: View {
 
     public var body: some View {
         ZStack {
-            Color.black
+            Color.retroBlack
                 .ignoresSafeArea(.all)
             RetroGrid()
                 .ignoresSafeArea(.all)

@@ -61,7 +61,7 @@ public struct CloudSyncSettingsView: View {
 
     public var body: some View {
         ZStack {
-            Color(red: 0.04, green: 0.04, blue: 0.12)
+            Color.retroBlack
                 .edgesIgnoringSafeArea(.all)
             RetroGrid(lineSpacing: 30, lineColor: Color.retroPink.opacity(0.04))
                 .edgesIgnoringSafeArea(.all)
@@ -1717,14 +1717,12 @@ extension View {
         self
             .padding(14)
             .retroChromeSurface()
-            .environment(\.colorScheme, .dark)
     }
 
     /// Small stat tile (a count or a label over a value): the card look at tile size, no padding of its own.
     func cloudSyncTile() -> some View {
         self
             .retroChromeSurface()
-            .environment(\.colorScheme, .dark)
     }
 
     /// Stepper button styling for +/- controls on tvOS
