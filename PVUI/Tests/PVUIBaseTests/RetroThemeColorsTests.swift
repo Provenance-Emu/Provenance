@@ -37,6 +37,17 @@ struct RetroThemeColorsTests {
         #expect(brightness(dark) < 0.1)
     }
 
+    @Test("Body text contrasts with the canvas", arguments: [ProvenanceThemes.dark, .light, .retrowave])
+    func textContrast(theme: ProvenanceThemes) {
+        let palette = theme.palette
+        let traits = UITraitCollection(userInterfaceStyle: palette.dark ? .dark : .light)
+        let canvas = brightness(RetroThemeColors.resolvedColor(.background, palette: palette, traits: traits))
+        let text = brightness(RetroThemeColors.resolvedColor(.text, palette: palette, traits: traits))
+        #expect(abs(canvas - text) > 0.5)
+        let secondary = RetroThemeColors.resolvedColor(.secondaryText, palette: palette, traits: traits)
+        #expect(abs(secondary.cgColor.alpha - RetroThemeColors.secondaryTextAlpha) < 0.01)
+    }
+
     #if !os(tvOS)
     @Test("Dark status-bar color survives palette protocol dispatch")
     func darkStatusBar() {

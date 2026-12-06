@@ -391,34 +391,34 @@ private struct SpotlightItemRow: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Domain: \(item.domainIdentifier ?? "Unknown")")
                         .font(.system(size: 12))
-                        .foregroundColor(.gray)
+                        .foregroundColor(.retroSecondaryText)
 
                     // The attributeSet might be nil, so we need to check if it exists
                     if let attributeSet = item.attributeSet as? CSSearchableItemAttributeSet {
                         if let title = attributeSet.displayName {
                             Text("Title: \(title)")
                                 .font(.system(size: 12))
-                                .foregroundColor(.gray)
+                                .foregroundColor(.retroSecondaryText)
                         }
 
                         if let description = attributeSet.contentDescription {
                             Text("Description: \(description)")
                                 .font(.system(size: 12))
-                                .foregroundColor(.gray)
+                                .foregroundColor(.retroSecondaryText)
                                 .lineLimit(2)
                         }
 
                         if let keywords = attributeSet.keywords, !keywords.isEmpty {
                             Text("Keywords: \(keywords.joined(separator: ", "))")
                                 .font(.system(size: 12))
-                                .foregroundColor(.gray)
+                                .foregroundColor(.retroSecondaryText)
                                 .lineLimit(1)
                         }
 
                         if let date = attributeSet.contentModificationDate {
                             Text("Modified: \(formattedDate(date))")
                                 .font(.system(size: 12))
-                                .foregroundColor(.gray)
+                                .foregroundColor(.retroSecondaryText)
                         }
                     }
                 }

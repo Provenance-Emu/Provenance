@@ -632,7 +632,7 @@ final class CloudKitOnDemandViewModel: ObservableObject {
                                 .foregroundColor(.retroPink)
                             Text("No records were found in CloudKit for the \(viewModel.selectedScope == .private ? "Private" : "Shared") database. Ensure sync is enabled and has completed at least once.")
                                 .font(.system(size: 12, weight: .medium))
-                                .foregroundColor(.white.opacity(0.7))
+                                .foregroundColor(.retroText.opacity(0.7))
                                 .multilineTextAlignment(.center)
                                 .padding(.horizontal, 24)
                             Button {
@@ -666,7 +666,6 @@ final class CloudKitOnDemandViewModel: ObservableObject {
                     }
                 }
             }
-            .preferredColorScheme(.dark)
             .navigationTitle("On-Demand Downloads")
             .searchable(text: $searchText, prompt: "Search Records")
             .toolbar {
@@ -747,11 +746,11 @@ private struct CloudKitRecordRow: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(record.title)
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(.white)
+                        .foregroundColor(.retroText)
                         .lineLimit(1)
                     Text(record.subtitle)
                         .font(.system(size: 11, weight: .medium, design: .monospaced))
-                        .foregroundColor(.white.opacity(0.55))
+                        .foregroundColor(.retroText.opacity(0.55))
                         .lineLimit(1)
                 }
 
@@ -895,7 +894,7 @@ private struct CloudKitErrorView: View {
 
                 Text(error)
                     .font(.system(size: 12, design: .monospaced))
-                    .foregroundColor(.white.opacity(0.75))
+                    .foregroundColor(.retroText.opacity(0.75))
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 24)
                     .lineLimit(6)
@@ -921,7 +920,7 @@ private struct CloudKitErrorView: View {
             .padding(24)
             .background(
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(Color.black.opacity(0.7))
+                    .fill(Color.retroBlack.opacity(0.7))
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 14, style: .continuous)

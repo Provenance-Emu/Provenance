@@ -61,7 +61,7 @@ public struct CloudSyncSettingsView: View {
 
     public var body: some View {
         ZStack {
-            Color(red: 0.04, green: 0.04, blue: 0.12)
+            Color.retroBlack
                 .edgesIgnoringSafeArea(.all)
             RetroGrid(lineSpacing: 30, lineColor: Color.retroPink.opacity(0.04))
                 .edgesIgnoringSafeArea(.all)
@@ -81,7 +81,7 @@ public struct CloudSyncSettingsView: View {
                     recordsManagementTab.tag(4)
                 }
                 .tabViewStyle(.page(indexDisplayMode: .never))
-                .background(Color.white.opacity(0.02))
+                .background(Color.retroText.opacity(0.02))
                 .cornerRadius(10)
                 .padding(.horizontal)
                 .padding(.bottom)
@@ -161,12 +161,12 @@ public struct CloudSyncSettingsView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(viewModel.syncStatus)
                         .font(.subheadline)
-                        .foregroundColor(.white)
+                        .foregroundColor(.retroText)
 
                     if iCloudSyncEnabled && viewModel.iCloudAvailable {
                         Text("cloud_sync.status.mode \(currentiCloudSyncMode.description)", bundle: .module)
                             .font(.caption)
-                            .foregroundColor(.gray)
+                            .foregroundColor(.retroSecondaryText)
                     }
                 }
 
@@ -233,7 +233,7 @@ public struct CloudSyncSettingsView: View {
                 )) : AnyView(Color.clear)
             )
             .cornerRadius(8)
-            .foregroundColor(selectedTab == tag ? .white : .gray)
+            .foregroundColor(selectedTab == tag ? .white : .retroSecondaryText)
         }
         .buttonStyle(PlainButtonStyle())
         #endif
@@ -310,22 +310,22 @@ public struct CloudSyncSettingsView: View {
 
                 Text("cloud_sync.account.issue_title", bundle: .module)
                     .font(.system(size: 15, weight: .bold))
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
             }
 
             if !viewModel.syncStatus.isEmpty {
                 Text(viewModel.syncStatus)
                     .font(.system(size: 13))
-                    .foregroundColor(.white.opacity(0.7))
+                    .foregroundColor(.retroText.opacity(0.7))
             } else {
                 Text("cloud_sync.account.issue_description", bundle: .module)
                     .font(.system(size: 13))
-                    .foregroundColor(.white.opacity(0.7))
+                    .foregroundColor(.retroText.opacity(0.7))
             }
 
             Text("Check that iCloud is enabled in Settings → Apple Account → iCloud, and that Provenance is allowed under \"Apps Using iCloud\".")
                 .font(.system(size: 11))
-                .foregroundColor(.white.opacity(0.5))
+                .foregroundColor(.retroSecondaryText)
         }
         .padding(14)
         .background(
@@ -385,7 +385,7 @@ public struct CloudSyncSettingsView: View {
         .padding(14)
         .background(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color.black.opacity(0.88))
+                .fill(Color.retroBlack.opacity(0.88))
         )
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -440,7 +440,7 @@ public struct CloudSyncSettingsView: View {
             // This uses mock data - in a real implementation, this would use historical sync data
             if dailyUploadDataPoints.isEmpty {
                 Text("cloud_sync.activity.no_recent", bundle: .module)
-                    .foregroundColor(.gray)
+                    .foregroundColor(.retroSecondaryText)
                     .padding()
                     .frame(maxWidth: .infinity, alignment: .center)
             } else {
@@ -622,7 +622,7 @@ public struct CloudSyncSettingsView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         Text("cloud_sync.records.total", bundle: .module)
-                            .foregroundColor(.white)
+                            .foregroundColor(.retroText)
                             .fontWeight(.bold)
                         Spacer()
                         Text(verbatim: "\(viewModel.cloudKitRecords.total)")
@@ -667,11 +667,11 @@ public struct CloudSyncSettingsView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("cloud_sync.progress.current_file", bundle: .module)
                             .font(.caption)
-                            .foregroundColor(.gray)
+                            .foregroundColor(.retroSecondaryText)
 
                         Text(currentFile)
                             .font(.subheadline)
-                            .foregroundColor(.white)
+                            .foregroundColor(.retroText)
                             .lineLimit(1)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(8)
@@ -685,7 +685,7 @@ public struct CloudSyncSettingsView: View {
                         HStack {
                             Text("cloud_sync.progress.progress_label", bundle: .module)
                                 .font(.caption)
-                                .foregroundColor(.gray)
+                                .foregroundColor(.retroSecondaryText)
 
                             Spacer()
 
@@ -750,7 +750,7 @@ public struct CloudSyncSettingsView: View {
 
                             Text("cloud_sync.progress.completed", bundle: .module)
                                 .font(.caption)
-                                .foregroundColor(.gray)
+                                .foregroundColor(.retroSecondaryText)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
@@ -764,7 +764,7 @@ public struct CloudSyncSettingsView: View {
 
                             Text("cloud_sync.progress.total", bundle: .module)
                                 .font(.caption)
-                                .foregroundColor(.gray)
+                                .foregroundColor(.retroSecondaryText)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
@@ -783,7 +783,7 @@ public struct CloudSyncSettingsView: View {
 
                                 Text("cloud_sync.progress.remaining", bundle: .module)
                                     .font(.caption)
-                                    .foregroundColor(.gray)
+                                    .foregroundColor(.retroSecondaryText)
                             } else {
                                 Text(verbatim: "--")
                                     .font(.title3)
@@ -792,7 +792,7 @@ public struct CloudSyncSettingsView: View {
 
                                 Text("cloud_sync.progress.remaining", bundle: .module)
                                     .font(.caption)
-                                    .foregroundColor(.gray)
+                                    .foregroundColor(.retroSecondaryText)
                             }
                         }
                         .frame(maxWidth: .infinity)
@@ -822,7 +822,7 @@ public struct CloudSyncSettingsView: View {
                         .foregroundColor(.retroBlue)
                     Text(item.label)
                         .font(.caption)
-                        .foregroundColor(.gray)
+                        .foregroundColor(.retroSecondaryText)
                         .lineLimit(1)
                 }
                 .frame(maxWidth: .infinity)
@@ -867,7 +867,7 @@ public struct CloudSyncSettingsView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         Text("cloud_sync.records.roms", bundle: .module)
-                            .foregroundColor(.gray)
+                            .foregroundColor(.retroSecondaryText)
                         Spacer()
                         Text(verbatim: "\(viewModel.cloudKitRecords.roms)")
                             .foregroundColor(.retroBlue)
@@ -875,7 +875,7 @@ public struct CloudSyncSettingsView: View {
 
                     HStack {
                         Text("cloud_sync.records.save_states", bundle: .module)
-                            .foregroundColor(.gray)
+                            .foregroundColor(.retroSecondaryText)
                         Spacer()
                         Text(verbatim: "\(viewModel.cloudKitRecords.saveStates)")
                             .foregroundColor(.retroPurple)
@@ -883,7 +883,7 @@ public struct CloudSyncSettingsView: View {
 
                     HStack {
                         Text("cloud_sync.records.bios", bundle: .module)
-                            .foregroundColor(.gray)
+                            .foregroundColor(.retroSecondaryText)
                         Spacer()
                         Text(verbatim: "\(viewModel.cloudKitRecords.bios)")
                             .foregroundColor(.retroPink)
@@ -894,7 +894,7 @@ public struct CloudSyncSettingsView: View {
 
                     HStack {
                         Text("cloud_sync.records.battery_states", bundle: .module)
-                            .foregroundColor(.gray)
+                            .foregroundColor(.retroSecondaryText)
                         Spacer()
                         Text(verbatim: "\(viewModel.cloudKitRecords.batteryStates)")
                             .foregroundColor(.retroBlue)
@@ -902,7 +902,7 @@ public struct CloudSyncSettingsView: View {
 
                     HStack {
                         Text("cloud_sync.records.screenshots", bundle: .module)
-                            .foregroundColor(.gray)
+                            .foregroundColor(.retroSecondaryText)
                         Spacer()
                         Text(verbatim: "\(viewModel.cloudKitRecords.screenshots)")
                             .foregroundColor(.retroPurple)
@@ -910,7 +910,7 @@ public struct CloudSyncSettingsView: View {
 
                     HStack {
                         Text("cloud_sync.records.delta_skins", bundle: .module)
-                            .foregroundColor(.gray)
+                            .foregroundColor(.retroSecondaryText)
                         Spacer()
                         Text(verbatim: "\(viewModel.cloudKitRecords.deltaSkins)")
                             .foregroundColor(.retroPink)
@@ -921,7 +921,7 @@ public struct CloudSyncSettingsView: View {
 
                     HStack {
                         Text("cloud_sync.records.total", bundle: .module)
-                            .foregroundColor(.white)
+                            .foregroundColor(.retroText)
                             .fontWeight(.bold)
                         Spacer()
                         Text(verbatim: "\(viewModel.cloudKitRecords.total)")
@@ -945,7 +945,7 @@ public struct CloudSyncSettingsView: View {
                 if let currentFile = viewModel.currentSyncFile {
                     Text("cloud_sync.progress.current_file_format \(currentFile)", bundle: .module)
                         .font(.caption)
-                        .foregroundColor(.white)
+                        .foregroundColor(.retroText)
                         .lineLimit(1)
                 }
 
@@ -955,7 +955,7 @@ public struct CloudSyncSettingsView: View {
                 HStack {
                     Text(verbatim: String.localizedStringWithFormat(NSLocalizedString("cloud_sync.progress.files_progress", bundle: .module, comment: ""), viewModel.syncingFiles, viewModel.totalFiles ?? 0))
                         .font(.caption)
-                        .foregroundColor(.gray)
+                        .foregroundColor(.retroSecondaryText)
 
                     Spacer()
 
@@ -1050,7 +1050,7 @@ public struct CloudSyncSettingsView: View {
 #endif
                     }) {
                         Image(systemName: "chevron.left")
-                            .foregroundColor(viewModel.currentPage > 0 ? .white : .gray)
+                            .foregroundColor(viewModel.currentPage > 0 ? .retroText : .retroSecondaryText)
                     }
                     #if os(tvOS)
                     .buttonStyle(TVMediaPlainButtonStyle())
@@ -1087,9 +1087,9 @@ public struct CloudSyncSettingsView: View {
                             HStack {
                                 Text(verbatim: "\(viewModel.itemsPerPage) per page")
                                     .font(.caption)
-                                    .foregroundColor(.gray)
+                                    .foregroundColor(.retroSecondaryText)
                                 Text("cloud_sync.pagination.directory", bundle: .module)
-                                    .foregroundColor(.white)
+                                    .foregroundColor(.retroText)
 
                                 Spacer()
 
@@ -1111,7 +1111,7 @@ public struct CloudSyncSettingsView: View {
                     HStack {
                         Text("cloud_sync.pagination.total_files", bundle: .module)
                             .fontWeight(.bold)
-                            .foregroundColor(.white)
+                            .foregroundColor(.retroText)
 
                         Spacer()
 
@@ -1146,7 +1146,7 @@ public struct CloudSyncSettingsView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     if viewModel.syncDifferences.isEmpty {
                         Text("cloud_sync.diff.no_differences", bundle: .module)
-                            .foregroundColor(Color.gray)
+                            .foregroundColor(Color.retroSecondaryText)
                             .padding()
                     } else {
                         ForEach(0..<viewModel.syncDifferences.count, id: \.self) { index in
@@ -1156,7 +1156,7 @@ public struct CloudSyncSettingsView: View {
                                     Text(verbatim: difference)
                                         .font(.subheadline)
                                         .fontWeight(.medium)
-                                        .foregroundColor(.white)
+                                        .foregroundColor(.retroText)
 
                                     Spacer()
 
@@ -1172,7 +1172,7 @@ public struct CloudSyncSettingsView: View {
 
                                 Text("cloud_sync.diff.directory_unknown", bundle: .module)
                                     .font(.caption)
-                                    .foregroundColor(.gray)
+                                    .foregroundColor(.retroSecondaryText)
                             }
                             .padding()
                             .cloudSyncTile()
@@ -1278,7 +1278,7 @@ public struct CloudSyncSettingsView: View {
             #if os(tvOS)
             Text("cloud_sync.network.sync_mode", bundle: .module)
                 .font(.system(size: 18, weight: .medium))
-                .foregroundColor(.white)
+                .foregroundColor(.retroText)
 
             VStack(spacing: 4) {
                 ForEach(CloudKitSyncNetworkMode.allCases, id: \.self) { mode in
@@ -1310,16 +1310,16 @@ public struct CloudSyncSettingsView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("cloud_sync.network.sync_mode", bundle: .module)
                     .font(.subheadline)
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
 
                 Picker("Network Mode", selection: $currentCloudKitSyncNetworkMode) {
                     ForEach(CloudKitSyncNetworkMode.allCases, id: \.self) { mode in
                         VStack(alignment: .leading) {
                             Text(mode.description)
-                                .foregroundColor(.white)
+                                .foregroundColor(.retroText)
                             Text(mode.subtitle)
                                 .font(.caption)
-                                .foregroundColor(.gray)
+                                .foregroundColor(.retroSecondaryText)
                         }
                         .tag(mode)
                     }
@@ -1330,7 +1330,7 @@ public struct CloudSyncSettingsView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("cloud_sync.network.max_cellular_size", bundle: .module)
                         .font(.subheadline)
-                        .foregroundColor(.white)
+                        .foregroundColor(.retroText)
 
                     HStack {
                         Text(verbatim: "\(Int(cloudKitMaxCellularFileSizeBytes / (1024 * 1024))) MB")
@@ -1364,7 +1364,7 @@ public struct CloudSyncSettingsView: View {
             #if os(tvOS)
             Text("cloud_sync.frequency.check_for_changes", bundle: .module)
                 .font(.system(size: 18, weight: .medium))
-                .foregroundColor(.white)
+                .foregroundColor(.retroText)
 
             VStack(spacing: 4) {
                 // Apple TV is always on mains power, so Automatic would always mean Immediate.
@@ -1383,16 +1383,16 @@ public struct CloudSyncSettingsView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("cloud_sync.frequency.check_for_changes", bundle: .module)
                     .font(.subheadline)
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
 
                 Picker("Sync Frequency", selection: $currentCloudKitSyncFrequency) {
                     ForEach(CloudKitSyncFrequency.allCases, id: \.self) { frequency in
                         VStack(alignment: .leading) {
                             Text(frequency.description)
-                                .foregroundColor(.white)
+                                .foregroundColor(.retroText)
                             Text(frequency.subtitle)
                                 .font(.caption)
-                                .foregroundColor(.gray)
+                                .foregroundColor(.retroSecondaryText)
                         }
                         .tag(frequency)
                     }
@@ -1437,7 +1437,7 @@ public struct CloudSyncSettingsView: View {
             #if os(tvOS)
             Text("cloud_sync.content.what_to_sync", bundle: .module)
                 .font(.system(size: 18, weight: .medium))
-                .foregroundColor(.white)
+                .foregroundColor(.retroText)
 
             VStack(spacing: 4) {
                 ForEach(CloudKitSyncContentType.allCases, id: \.self) { contentType in
@@ -1454,16 +1454,16 @@ public struct CloudSyncSettingsView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("cloud_sync.content.what_to_sync", bundle: .module)
                     .font(.subheadline)
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
 
                 Picker("Content Type", selection: $currentiCloudSyncContentType) {
                     ForEach(CloudKitSyncContentType.allCases, id: \.self) { contentType in
                         VStack(alignment: .leading) {
                             Text(contentType.description)
-                                .foregroundColor(.white)
+                                .foregroundColor(.retroText)
                             Text(contentType.subtitle)
                                 .font(.caption)
-                                .foregroundColor(.gray)
+                                .foregroundColor(.retroSecondaryText)
                         }
                         .tag(contentType)
                     }
@@ -1663,7 +1663,7 @@ public struct CloudSyncSettingsView: View {
             ScrollView {
                 Text(content)
                     .font(.system(.caption, design: .monospaced))
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
                     .padding(8)
             }
             .frame(maxHeight: 150)
@@ -1717,14 +1717,12 @@ extension View {
         self
             .padding(14)
             .retroChromeSurface()
-            .environment(\.colorScheme, .dark)
     }
 
     /// Small stat tile (a count or a label over a value): the card look at tile size, no padding of its own.
     func cloudSyncTile() -> some View {
         self
             .retroChromeSurface()
-            .environment(\.colorScheme, .dark)
     }
 
     /// Stepper button styling for +/- controls on tvOS
@@ -1758,7 +1756,7 @@ private struct CloudSyncFocusableTabButton: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
-            .foregroundColor(isSelected || isFocused ? .white : .gray)
+            .foregroundColor(isSelected || isFocused ? .retroText : .retroSecondaryText)
         }
         .focused($isFocused)
         .buttonStyle(TVMediaPlainButtonStyle())
@@ -1804,10 +1802,10 @@ struct CloudSyncSelectionRow: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title)
                         .font(.system(size: 20, weight: .medium))
-                        .foregroundColor(.white)
+                        .foregroundColor(.retroText)
                     Text(subtitle)
                         .font(.system(size: 14))
-                        .foregroundColor(.gray)
+                        .foregroundColor(.retroSecondaryText)
                 }
 
                 Spacer()
@@ -1828,8 +1826,8 @@ struct CloudSyncSelectionRow: View {
                         isSelected
                             ? Color.retroPink.opacity(0.12)
                             : isFocused
-                                ? Color.white.opacity(0.06)
-                                : Color.white.opacity(0.03)
+                                ? Color.retroText.opacity(0.06)
+                                : Color.retroText.opacity(0.03)
                     )
             )
             .overlay(
@@ -1839,7 +1837,7 @@ struct CloudSyncSelectionRow: View {
                             ? LinearGradient(colors: [Color.retroPink.opacity(0.7), Color.retroBlue.opacity(0.5)], startPoint: .topLeading, endPoint: .bottomTrailing)
                             : isSelected
                                 ? LinearGradient(colors: [Color.retroPink.opacity(0.3), Color.retroBlue.opacity(0.2)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                                : LinearGradient(colors: [Color.white.opacity(0.06), Color.white.opacity(0.03)], startPoint: .topLeading, endPoint: .bottomTrailing),
+                                : LinearGradient(colors: [Color.retroText.opacity(0.06), Color.retroText.opacity(0.03)], startPoint: .topLeading, endPoint: .bottomTrailing),
                         lineWidth: isFocused ? 2 : 1
                     )
             )
@@ -1876,7 +1874,7 @@ struct CloudSyncStepperRow: View {
                 #else
                 .font(.subheadline)
                 #endif
-                .foregroundColor(.white)
+                .foregroundColor(.retroText)
 
             HStack(spacing: 16) {
                 Button(action: onDecrement) {
@@ -1937,7 +1935,7 @@ struct CloudSyncStepperRow: View {
         .padding(.vertical, 14)
         .background(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Color.white.opacity(0.03))
+                .fill(Color.retroText.opacity(0.03))
         )
         .overlay(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -1972,7 +1970,7 @@ struct CloudSyncToggleRow: View {
                 .padding(.vertical, 14)
                 .background(
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(isFocused ? Color.white.opacity(0.06) : Color.white.opacity(0.03))
+                        .fill(isFocused ? Color.retroText.opacity(0.06) : Color.retroText.opacity(0.03))
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -2003,7 +2001,7 @@ struct CloudSyncToggleRow: View {
                     #if os(tvOS)
                     .font(.system(size: 20, weight: .medium))
                     #endif
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
                 Text(subtitle)
                     #if os(tvOS)
                     .font(.system(size: 14))

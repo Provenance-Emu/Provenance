@@ -44,13 +44,9 @@
 
 /* Begin PBXBuildFile section */
 		C0C0CAFE5700000000000101 /* PVWidgetsLayout in Frameworks */ = {isa = PBXBuildFile; platformFilter = ios; productRef = C0C0CAFE5700000000000100 /* PVWidgetsLayout */; };
-		C0C0CAFE5700000000000102 /* PVWidgetsLayout in Embed Frameworks */ = {isa = PBXBuildFile; platformFilter = ios; productRef = C0C0CAFE5700000000000100 /* PVWidgetsLayout */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		C0C0CAFE5700000000000111 /* PVWidgetsUI in Frameworks */ = {isa = PBXBuildFile; platformFilter = ios; productRef = C0C0CAFE5700000000000110 /* PVWidgetsUI */; };
-		C0C0CAFE5700000000000112 /* PVWidgetsUI in Embed Frameworks */ = {isa = PBXBuildFile; platformFilter = ios; productRef = C0C0CAFE5700000000000110 /* PVWidgetsUI */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		C0C0CAFE5700000000000201 /* PVWidgetsLayout in Frameworks */ = {isa = PBXBuildFile; platformFilter = ios; productRef = C0C0CAFE5700000000000200 /* PVWidgetsLayout */; };
-		C0C0CAFE5700000000000202 /* PVWidgetsLayout in Embed Frameworks */ = {isa = PBXBuildFile; platformFilter = ios; productRef = C0C0CAFE5700000000000200 /* PVWidgetsLayout */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		C0C0CAFE5700000000000211 /* PVWidgetsUI in Frameworks */ = {isa = PBXBuildFile; platformFilter = ios; productRef = C0C0CAFE5700000000000210 /* PVWidgetsUI */; };
-		C0C0CAFE5700000000000212 /* PVWidgetsUI in Embed Frameworks */ = {isa = PBXBuildFile; platformFilter = ios; productRef = C0C0CAFE5700000000000210 /* PVWidgetsUI */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		111962BE249FDCD2006EAA16 /* CoreServices.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1180B3172492A93F00636C8A /* CoreServices.framework */; };
 		1180B3182492A94200636C8A /* CoreServices.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1180B3172492A93F00636C8A /* CoreServices.framework */; };
 		11D0B4AF90854D59A7612C29 /* PVQuickLookSupport in Frameworks */ = {isa = PBXBuildFile; productRef = 1BA3F6932C1D4965AC324A86 /* PVQuickLookSupport */; };
@@ -1120,8 +1116,6 @@
 			dstPath = "";
 			dstSubfolderSpec = 10;
 			files = (
-				C0C0CAFE5700000000000112 /* PVWidgetsUI in Embed Frameworks */,
-				C0C0CAFE5700000000000102 /* PVWidgetsLayout in Embed Frameworks */,
 				C0C0CAFE02A3A48E6E9745EB /* PVMupen64PlusVideoGlideN64-Dynamic in Embed Frameworks */,
 				C0C0CAFE49DE897436161A15 /* PVMupen64PlusVideoRice-Dynamic in Embed Frameworks */,
 				C0C0CAFEDB7C3FCB2143DCC8 /* PVRSPCXD4-Dynamic in Embed Frameworks */,
@@ -1214,8 +1208,6 @@
 			dstPath = "";
 			dstSubfolderSpec = 10;
 			files = (
-				C0C0CAFE5700000000000212 /* PVWidgetsUI in Embed Frameworks */,
-				C0C0CAFE5700000000000202 /* PVWidgetsLayout in Embed Frameworks */,
 				C0C0CAFE32D71CF297B81C77 /* PVMupen64PlusVideoGlideN64-Dynamic in Embed Frameworks */,
 				C0C0CAFE91DDC76F97837E93 /* PVMupen64PlusVideoRice-Dynamic in Embed Frameworks */,
 				C0C0CAFE5D49B7A26F3A3496 /* PVRSPCXD4-Dynamic in Embed Frameworks */,
@@ -11348,7 +11340,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVWidgets.git";
 			requirement = {
 				kind = exactVersion;
-				version = 0.1.3;
+				version = 0.1.4;
 			};
 		};
 		B34E4F482C11796B001559E8 /* XCRemoteSwiftPackageReference "PVLogging" */ = {

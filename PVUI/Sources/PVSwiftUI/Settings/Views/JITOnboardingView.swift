@@ -155,7 +155,7 @@ public struct JITOnboardingView: View {
 
             Text("\(coreName) runs significantly faster with Performance Mode.")
                 .font(.system(size: 16, weight: .medium))
-                .foregroundColor(.white)
+                .foregroundColor(.retroText)
                 .multilineTextAlignment(.center)
                 .lineSpacing(4)
                 .padding(.horizontal, 8)
@@ -215,7 +215,7 @@ public struct JITOnboardingView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(title)
                     .font(.system(size: 16, weight: .bold))
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
 
                 Text(description)
                     .font(.system(size: 14))
@@ -229,7 +229,7 @@ public struct JITOnboardingView: View {
         .padding(16)
         .background(
             RoundedRectangle(cornerRadius: 16)
-                .fill(Color.black.opacity(0.5))
+                .fill(Color.retroBlack.opacity(0.5))
                 .overlay(
                     RoundedRectangle(cornerRadius: 16)
                         .strokeBorder(
@@ -320,12 +320,12 @@ public struct JITOnboardingView: View {
                                 startPoint: .top,
                                 endPoint: .bottom
                             )) :
-                            AnyShapeStyle(Color.gray.opacity(0.5))
+                            AnyShapeStyle(Color.retroSecondaryText.opacity(0.5))
                         )
 
                     Text("Don't ask again for this system")
                         .font(.system(size: 14))
-                        .foregroundColor(.gray)
+                        .foregroundColor(.retroSecondaryText)
 
                     Spacer()
                 }
@@ -360,7 +360,7 @@ public struct JITOnboardingView: View {
     private var activationOverlay: some View {
         if isActivatingJIT {
             ZStack {
-                Color.black.opacity(0.7)
+                Color.black.opacity(0.7) // a scrim dims in every theme
                     .edgesIgnoringSafeArea(.all)
 
                 VStack(spacing: 20) {
@@ -370,7 +370,7 @@ public struct JITOnboardingView: View {
 
                     Text("Activating Performance Mode...")
                         .font(.system(size: 18, weight: .semibold))
-                        .foregroundColor(.white)
+                        .foregroundColor(.retroText)
 
                     Text("Please wait while we connect a debugger-based helper such as SideStore or StikDebug for better performance.")
                         .font(.system(size: 14))
@@ -381,7 +381,7 @@ public struct JITOnboardingView: View {
                 .padding(32)
                 .background(
                     RoundedRectangle(cornerRadius: 20)
-                        .fill(Color.black.opacity(0.8))
+                        .fill(Color.retroBlack.opacity(0.8))
                         .overlay(
                             RoundedRectangle(cornerRadius: 20)
                                 .strokeBorder(

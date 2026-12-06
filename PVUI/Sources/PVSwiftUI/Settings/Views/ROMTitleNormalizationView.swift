@@ -96,7 +96,7 @@ public struct ROMTitleNormalizationView: View {
                 Text("\(proposals.count) title(s) can be cleaned up.")
                     .font(.subheadline)
                     #if os(tvOS)
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
                     #endif
                 Text("Select which renames to apply, then tap Apply.")
                     .font(.caption)

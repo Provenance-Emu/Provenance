@@ -382,7 +382,7 @@ private struct NearbyItemCard: View {
 
     private var cover: some View {
         RoundedRectangle(cornerRadius: NearbyCoverGrid.coverCornerRadius, style: .continuous)
-            .fill(Color.white.opacity(coverFillOpacity))
+            .fill(Color.retroText.opacity(coverFillOpacity))
             .aspectRatio(NearbyCoverGrid.coverAspectRatio, contentMode: .fit)
             .overlay {
                 if let image {

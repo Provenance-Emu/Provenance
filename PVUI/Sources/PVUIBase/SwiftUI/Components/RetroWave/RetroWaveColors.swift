@@ -16,6 +16,8 @@ import PVThemes
 public enum RetroThemeColors {
     public enum Role: Sendable {
         case primary, secondary, tertiary, background, surface
+        /// Body text on `background` and `surface`; `secondaryText` is its dimmed form.
+        case text, secondaryText
     }
 
     public static func color(_ role: Role) -> UIColor {
@@ -24,6 +26,9 @@ public enum RetroThemeColors {
         }
     }
 
+    /// How much `secondaryText` keeps of `text`.
+    static let secondaryTextAlpha: CGFloat = 0.6
+
     static func resolvedColor(_ role: Role, palette: any UXThemePalette, traits: UITraitCollection) -> UIColor {
         let tint = palette.defaultTintColor.resolvedColor(with: traits)
         var hue: CGFloat = 0
@@ -31,6 +36,9 @@ public enum RetroThemeColors {
         var brightness: CGFloat = 0
         tint.getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: nil)
         switch role {
+        case .text, .secondaryText:
+            let text = (palette.settingsCellText ?? palette.gameLibraryText).resolvedColor(with: traits)
+            return role == .text ? text : text.withAlphaComponent(secondaryTextAlpha)
         case .primary:
             if palette is RetroWaveThemePalette { return UIColor(red: 0.40, green: 0.80, blue: 0.90, alpha: 1) }
             return tint
@@ -78,6 +86,10 @@ public extension Color {
     static let retroYellow = Color(red: 0.91, green: 0.80, blue: 0.45)
     static let retroOrange = Color(red: 0.98, green: 0.5, blue: 0.2)
     static var retroBlack: Color { Color(RetroThemeColors.color(.background)) }
+    /// Text that reads on `retroBlack` in every theme, light ones included.
+    static var retroText: Color { Color(RetroThemeColors.color(.text)) }
+    /// Secondary detail text: `retroText` at `RetroThemeColors.secondaryTextAlpha`.
+    static var retroSecondaryText: Color { Color(RetroThemeColors.color(.secondaryText)) }
     static let retroCyan = Color(red: 0.19, green: 0.86, blue: 0.85)
     static let retroBlackClear = Color.black.opacity(0.001)
 

@@ -69,7 +69,7 @@ struct SystemSettingsView: View {
 #if os(tvOS)
         ZStack {
             // Retrowave background
-            Color.black.edgesIgnoringSafeArea(.all)
+            Color.retroBlack.edgesIgnoringSafeArea(.all)
 
             // Grid background
             RetroGrid()
@@ -89,11 +89,11 @@ struct SystemSettingsView: View {
                         )
 
                     TextField("Search systems, cores, or BIOSes", text: $searchText)
-                        .foregroundColor(.white)
+                        .foregroundColor(.retroText)
                         .padding(10)
                         .background(
                             RoundedRectangle(cornerRadius: 8)
-                                .fill(Color.black.opacity(0.6))
+                                .fill(Color.retroBlack.opacity(0.6))
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 8)
                                         .strokeBorder(RetroPauseChrome.chromeBorder, lineWidth: RetroPauseChrome.panelStrokeLineWidth)
@@ -135,7 +135,7 @@ struct SystemSettingsView: View {
 #else
         ZStack {
             // Retrowave background
-            Color.black.edgesIgnoringSafeArea(.all)
+            Color.retroBlack.edgesIgnoringSafeArea(.all)
 
             // Grid background
             RetroGrid()
@@ -157,14 +157,14 @@ struct SystemSettingsView: View {
                             )
 
                         TextField("Search systems, cores, or BIOSes", text: $searchText)
-                            .foregroundColor(.white)
+                            .foregroundColor(.retroText)
                             .padding(10)
                     }
                     .padding(.horizontal)
                     .padding(.vertical, 8)
                     .background(
                         RoundedRectangle(cornerRadius: 12)
-                            .fill(Color.black.opacity(0.6))
+                            .fill(Color.retroBlack.opacity(0.6))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 12)
                                     .strokeBorder(RetroPauseChrome.chromeBorder, lineWidth: RetroPauseChrome.panelStrokeLineWidth)
@@ -217,7 +217,7 @@ struct SystemSection: View {
         .padding(16)
         .background(
             RoundedRectangle(cornerRadius: 12)
-                .fill(Color.black.opacity(0.3))
+                .fill(Color.retroBlack.opacity(0.3))
                 .overlay(
                     RoundedRectangle(cornerRadius: 12)
                         .strokeBorder(
@@ -238,7 +238,7 @@ struct SystemSection: View {
         HStack(spacing: 12) {
             ZStack {
                 Circle()
-                    .fill(Color.black.opacity(0.6))
+                    .fill(Color.retroBlack.opacity(0.6))
                     .frame(width: 48, height: 48)
                     .overlay(
                         Circle()
@@ -283,13 +283,13 @@ struct SystemSection: View {
 
                     Text("\(system.games.count) Games")
                         .font(.system(size: 14))
-                        .foregroundColor(.white.opacity(0.8))
+                        .foregroundColor(.retroText.opacity(0.8))
                 }
 
                 if supportLevel != .fullySupported {
                     Text(supportLevel.explanation)
                         .font(.system(size: 11))
-                        .foregroundColor(.white.opacity(0.6))
+                        .foregroundColor(.retroText.opacity(0.6))
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -327,7 +327,7 @@ struct SystemSection: View {
                 .padding(.horizontal, 12)
                 .background(
                     RoundedRectangle(cornerRadius: 6)
-                        .fill(Color.black.opacity(0.4))
+                        .fill(Color.retroBlack.opacity(0.4))
                 )
             }
             #if os(tvOS)
@@ -346,12 +346,12 @@ struct SystemSection: View {
 
                             if core.isLibretroCore {
                                 LibretroCoreBadge(size: 14)
-                                    .foregroundColor(.white.opacity(0.7))
+                                    .foregroundColor(.retroText.opacity(0.7))
                             }
 
                             Text(core.displayName)
                                 .font(.system(size: 14))
-                                .foregroundColor(.white.opacity(0.9))
+                                .foregroundColor(.retroText.opacity(0.9))
                         }
                         .padding(.leading, 12)
                         .padding(.vertical, 4)
@@ -359,7 +359,7 @@ struct SystemSection: View {
                 }
                 .padding(.vertical, 8)
                 .padding(.horizontal, 4)
-                .background(Color.black.opacity(0.2))
+                .background(Color.retroBlack.opacity(0.2))
                 .cornerRadius(6)
                 .transition(.opacity)
             }
@@ -399,7 +399,7 @@ struct SystemSection: View {
                     .padding(.horizontal, 12)
                     .background(
                         RoundedRectangle(cornerRadius: 6)
-                            .fill(Color.black.opacity(0.4))
+                            .fill(Color.retroBlack.opacity(0.4))
                     )
                 }
                 #if os(tvOS)
@@ -416,7 +416,7 @@ struct SystemSection: View {
                     }
                     .padding(.vertical, 8)
                     .padding(.horizontal, 4)
-                    .background(Color.black.opacity(0.2))
+                    .background(Color.retroBlack.opacity(0.2))
                     .cornerRadius(6)
                     .transition(.opacity)
                 }

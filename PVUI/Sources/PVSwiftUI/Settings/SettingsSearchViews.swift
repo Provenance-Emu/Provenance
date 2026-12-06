@@ -129,7 +129,7 @@ struct TVOSSettingsSearchView: View {
                 if results.isEmpty, hasQuery {
                     Text("No settings match")
                         .font(.system(size: 24, weight: .medium))
-                        .foregroundStyle(Color.white.opacity(0.6))
+                        .foregroundStyle(Color.retroText.opacity(0.6))
                         .padding(.top, 40)
                 }
                 ForEach(results) { entry in

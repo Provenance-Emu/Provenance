@@ -1158,7 +1158,7 @@ struct SettingsSubheading: View {
         Text(title)
             #if os(tvOS)
             .font(.system(size: 22, weight: .semibold))
-            .foregroundStyle(Color.white.opacity(0.7))
+            .foregroundStyle(Color.retroText.opacity(0.7))
             .padding(.top, 12)
             #else
             .font(.footnote.weight(.heavy))

@@ -70,7 +70,7 @@ struct CoreSection: View {
                             .padding(.vertical, 4)
                             .background(
                                 RoundedRectangle(cornerRadius: 4)
-                                    .fill(Color.black.opacity(0.6))
+                                    .fill(Color.retroBlack.opacity(0.6))
                                     .overlay(
                                         RoundedRectangle(cornerRadius: 4)
                                             .strokeBorder(Color.orange, lineWidth: 1)
@@ -86,7 +86,7 @@ struct CoreSection: View {
                             .padding(.vertical, 4)
                             .background(
                                 RoundedRectangle(cornerRadius: 4)
-                                    .fill(Color.black.opacity(0.6))
+                                    .fill(Color.retroBlack.opacity(0.6))
                                     .overlay(
                                         RoundedRectangle(cornerRadius: 4)
                                             .strokeBorder(Color.red, lineWidth: 1)
@@ -112,7 +112,7 @@ struct CoreSection: View {
                                 )
 
                             Text("Project Website")
-                                .foregroundColor(.white)
+                                .foregroundColor(.retroText)
                                 .font(.system(size: 14, weight: .medium))
                         }
 
@@ -126,7 +126,7 @@ struct CoreSection: View {
                     .padding(.horizontal, 12)
                     .background(
                         RoundedRectangle(cornerRadius: 6)
-                            .fill(Color.black.opacity(0.4))
+                            .fill(Color.retroBlack.opacity(0.4))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 6)
                                     .strokeBorder(
@@ -152,14 +152,14 @@ struct CoreSection: View {
                                 )
 
                             Text("Project Website")
-                                .foregroundColor(.white)
+                                .foregroundColor(.retroText)
                                 .font(.system(size: 14, weight: .medium))
                         }
                         .padding(.vertical, 6)
                         .padding(.horizontal, 12)
                         .background(
                             RoundedRectangle(cornerRadius: 6)
-                                .fill(Color.black.opacity(0.4))
+                                .fill(Color.retroBlack.opacity(0.4))
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 6)
                                         .strokeBorder(
@@ -184,7 +184,7 @@ struct CoreSection: View {
                             HStack {
                                 Text("Supported Systems (\(systems.count))")
                                     .font(.system(size: 15, weight: .medium))
-                                    .foregroundColor(.white)
+                                    .foregroundColor(.retroText)
 
                                 Spacer()
 
@@ -205,7 +205,7 @@ struct CoreSection: View {
                         .padding(.horizontal, 12)
                         .background(
                             RoundedRectangle(cornerRadius: 6)
-                                .fill(Color.black.opacity(0.4))
+                                .fill(Color.retroBlack.opacity(0.4))
                         )
                         .buttonStyle(PlainButtonStyle())
 
@@ -219,7 +219,7 @@ struct CoreSection: View {
 
                                         Text(system.name)
                                             .font(.system(size: 14))
-                                            .foregroundColor(.white.opacity(0.9))
+                                            .foregroundColor(.retroText.opacity(0.9))
                                     }
                                     .padding(.leading, 12)
                                     .padding(.vertical, 4)
@@ -227,7 +227,7 @@ struct CoreSection: View {
                             }
                             .padding(.vertical, 8)
                             .padding(.horizontal, 4)
-                            .background(Color.black.opacity(0.2))
+                            .background(Color.retroBlack.opacity(0.2))
                             .cornerRadius(6)
                             .transition(.opacity)
                         }
@@ -236,7 +236,7 @@ struct CoreSection: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Supported Systems")
                             .font(.system(size: 15, weight: .medium))
-                            .foregroundColor(.white)
+                            .foregroundColor(.retroText)
                             .padding(.bottom, 4)
 
                         ForEach(systems.sorted(by: { $0.name < $1.name }), id: \.self) { system in
@@ -247,7 +247,7 @@ struct CoreSection: View {
 
                                 Text(system.name)
                                     .font(.system(size: 14))
-                                    .foregroundColor(.white.opacity(0.9))
+                                    .foregroundColor(.retroText.opacity(0.9))
                             }
                             .padding(.leading, 12)
                             .padding(.vertical, 2)
@@ -255,7 +255,7 @@ struct CoreSection: View {
                     }
                     .padding(.vertical, 8)
                     .padding(.horizontal, 4)
-                    .background(Color.black.opacity(0.2))
+                    .background(Color.retroBlack.opacity(0.2))
                     .cornerRadius(6)
                     #endif
                 }
@@ -263,7 +263,7 @@ struct CoreSection: View {
             .padding(16)
             .background(
                 RoundedRectangle(cornerRadius: 12)
-                    .fill(Color.black.opacity(0.3))
+                    .fill(Color.retroBlack.opacity(0.3))
                     .overlay(
                         RoundedRectangle(cornerRadius: 12)
                             .strokeBorder(

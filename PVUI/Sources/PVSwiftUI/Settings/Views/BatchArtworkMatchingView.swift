@@ -62,7 +62,7 @@ public struct BatchArtworkMatchingView: View {
     public var body: some View {
         ZStack {
             // RetroWave background
-            Color.black.edgesIgnoringSafeArea(.all)
+            Color.retroBlack.edgesIgnoringSafeArea(.all)
 
             // Grid background
             RetroGridForSettings()
@@ -157,7 +157,7 @@ public struct BatchArtworkMatchingView: View {
             // Include games with original artwork toggle
             filterToggle(isOn: $includeGamesWithOriginalArtwork) {
                 Text("Include games with original artwork")
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
             }
             .onChange(of: includeGamesWithOriginalArtwork) { _, _ in
                 Task {
@@ -179,7 +179,7 @@ public struct BatchArtworkMatchingView: View {
                     )) {
                         Text(source.displayName)
                             .font(.system(size: 14))
-                            .foregroundColor(.white)
+                            .foregroundColor(.retroText)
                     }
                     // Prevent disabling the last remaining source — keep Toggle greyed out so
                     // the user understands it can't be deselected rather than seeing a snap-back.
@@ -379,7 +379,7 @@ public struct BatchArtworkMatchingView: View {
 
             Text("Try including games with original artwork to find better matches")
                 .font(.subheadline)
-                .foregroundColor(.gray)
+                .foregroundColor(.retroSecondaryText)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 40)
         }
@@ -408,7 +408,7 @@ public struct BatchArtworkMatchingView: View {
     private var selectionActionBar: some View {
         HStack {
             Text("\(selectedArtworks.count) selected")
-                .foregroundColor(.white)
+                .foregroundColor(.retroText)
                 .padding(.leading)
 
             Spacer()
@@ -460,7 +460,7 @@ public struct BatchArtworkMatchingView: View {
             .padding(.trailing)
         }
         .padding(.vertical, 12)
-        .background(Color.black.opacity(0.8))
+        .background(Color.retroBlack.opacity(0.8))
     }
 
     // MARK: - Methods
@@ -676,7 +676,7 @@ struct GameArtworkRow: View {
             if artworkResult != nil {
                 Button(action: onToggleSelection) {
                     Image(systemName: isSelected ? "checkmark.square.fill" : "square")
-                        .foregroundColor(isSelected ? .retroPink : .gray)
+                        .foregroundColor(isSelected ? .retroPink : .retroSecondaryText)
                         .font(.system(size: 20))
                 }
                 #if os(tvOS)
@@ -690,12 +690,12 @@ struct GameArtworkRow: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(game.title)
                     .font(.system(size: 16, weight: .bold))
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
 
                 if let systemName = game.system?.name {
                     Text(systemName)
                         .font(.system(size: 14))
-                        .foregroundColor(.gray)
+                        .foregroundColor(.retroSecondaryText)
                 }
 
                 if let source = artworkResult?.source {
@@ -721,7 +721,7 @@ struct GameArtworkRow: View {
                             .progressViewStyle(CircularProgressViewStyle(tint: .retroPink))
                             .frame(width: 80, height: 80)
                     } else {
-                        Color.black.opacity(0.3)
+                        Color.retroBlack.opacity(0.3)
                             .frame(width: 80, height: 80)
                             .cornerRadius(8)
                             .onAppear {
@@ -730,7 +730,7 @@ struct GameArtworkRow: View {
                     }
                 } else {
                     Image(systemName: "photo.fill")
-                        .foregroundColor(.gray)
+                        .foregroundColor(.retroSecondaryText)
                         .frame(width: 80, height: 80)
                 }
             }
@@ -738,7 +738,7 @@ struct GameArtworkRow: View {
         .padding(12)
         .background(
             RoundedRectangle(cornerRadius: 10)
-                .fill(Color.black.opacity(0.4))
+                .fill(Color.retroBlack.opacity(0.4))
                 .overlay(
                     RoundedRectangle(cornerRadius: 10)
                         .stroke(
