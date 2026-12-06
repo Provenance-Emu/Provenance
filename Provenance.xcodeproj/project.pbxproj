@@ -43,6 +43,14 @@
 /* End PBXAggregateTarget section */
 
 /* Begin PBXBuildFile section */
+		C0C0CAFE5700000000000101 /* PVWidgetsLayout in Frameworks */ = {isa = PBXBuildFile; platformFilter = ios; productRef = C0C0CAFE5700000000000100 /* PVWidgetsLayout */; };
+		C0C0CAFE5700000000000102 /* PVWidgetsLayout in Embed Frameworks */ = {isa = PBXBuildFile; platformFilter = ios; productRef = C0C0CAFE5700000000000100 /* PVWidgetsLayout */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		C0C0CAFE5700000000000111 /* PVWidgetsUI in Frameworks */ = {isa = PBXBuildFile; platformFilter = ios; productRef = C0C0CAFE5700000000000110 /* PVWidgetsUI */; };
+		C0C0CAFE5700000000000112 /* PVWidgetsUI in Embed Frameworks */ = {isa = PBXBuildFile; platformFilter = ios; productRef = C0C0CAFE5700000000000110 /* PVWidgetsUI */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		C0C0CAFE5700000000000201 /* PVWidgetsLayout in Frameworks */ = {isa = PBXBuildFile; platformFilter = ios; productRef = C0C0CAFE5700000000000200 /* PVWidgetsLayout */; };
+		C0C0CAFE5700000000000202 /* PVWidgetsLayout in Embed Frameworks */ = {isa = PBXBuildFile; platformFilter = ios; productRef = C0C0CAFE5700000000000200 /* PVWidgetsLayout */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		C0C0CAFE5700000000000211 /* PVWidgetsUI in Frameworks */ = {isa = PBXBuildFile; platformFilter = ios; productRef = C0C0CAFE5700000000000210 /* PVWidgetsUI */; };
+		C0C0CAFE5700000000000212 /* PVWidgetsUI in Embed Frameworks */ = {isa = PBXBuildFile; platformFilter = ios; productRef = C0C0CAFE5700000000000210 /* PVWidgetsUI */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		111962BE249FDCD2006EAA16 /* CoreServices.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1180B3172492A93F00636C8A /* CoreServices.framework */; };
 		1180B3182492A94200636C8A /* CoreServices.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1180B3172492A93F00636C8A /* CoreServices.framework */; };
 		11D0B4AF90854D59A7612C29 /* PVQuickLookSupport in Frameworks */ = {isa = PBXBuildFile; productRef = 1BA3F6932C1D4965AC324A86 /* PVQuickLookSupport */; };
@@ -1112,6 +1120,8 @@
 			dstPath = "";
 			dstSubfolderSpec = 10;
 			files = (
+				C0C0CAFE5700000000000112 /* PVWidgetsUI in Embed Frameworks */,
+				C0C0CAFE5700000000000102 /* PVWidgetsLayout in Embed Frameworks */,
 				C0C0CAFE02A3A48E6E9745EB /* PVMupen64PlusVideoGlideN64-Dynamic in Embed Frameworks */,
 				C0C0CAFE49DE897436161A15 /* PVMupen64PlusVideoRice-Dynamic in Embed Frameworks */,
 				C0C0CAFEDB7C3FCB2143DCC8 /* PVRSPCXD4-Dynamic in Embed Frameworks */,
@@ -1204,6 +1214,8 @@
 			dstPath = "";
 			dstSubfolderSpec = 10;
 			files = (
+				C0C0CAFE5700000000000212 /* PVWidgetsUI in Embed Frameworks */,
+				C0C0CAFE5700000000000202 /* PVWidgetsLayout in Embed Frameworks */,
 				C0C0CAFE32D71CF297B81C77 /* PVMupen64PlusVideoGlideN64-Dynamic in Embed Frameworks */,
 				C0C0CAFE91DDC76F97837E93 /* PVMupen64PlusVideoRice-Dynamic in Embed Frameworks */,
 				C0C0CAFE5D49B7A26F3A3496 /* PVRSPCXD4-Dynamic in Embed Frameworks */,
@@ -2373,6 +2385,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C0C0CAFE5700000000000111 /* PVWidgetsUI in Frameworks */,
+				C0C0CAFE5700000000000101 /* PVWidgetsLayout in Frameworks */,
 				C0C0CAFEF4FCA5DBCD2A7EAC /* PVMupen64PlusVideoGlideN64-Dynamic in Frameworks */,
 				C0C0CAFE03497CA0350BEA66 /* PVMupen64PlusVideoRice-Dynamic in Frameworks */,
 				C0C0CAFEF24C5A114665EBF8 /* PVRSPCXD4-Dynamic in Frameworks */,
@@ -2569,6 +2583,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C0C0CAFE5700000000000211 /* PVWidgetsUI in Frameworks */,
+				C0C0CAFE5700000000000201 /* PVWidgetsLayout in Frameworks */,
 				C0C0CAFE06B0EBCBFDB12A6F /* PVMupen64PlusVideoGlideN64-Dynamic in Frameworks */,
 				C0C0CAFE45C469E20CFC6A0A /* PVMupen64PlusVideoRice-Dynamic in Frameworks */,
 				C0C0CAFEE99001B8C45F44D0 /* PVRSPCXD4-Dynamic in Frameworks */,
@@ -3807,6 +3823,8 @@
 			);
 			name = "Provenance (AppStore)";
 			packageProductDependencies = (
+				C0C0CAFE5700000000000110 /* PVWidgetsUI */,
+				C0C0CAFE5700000000000100 /* PVWidgetsLayout */,
 				C0C0CAFECF58A71316630BA3 /* PVPPSSPP-Dynamic */,
 				C0C0CAFE8027B358B8B8BE11 /* PVDolphin-Dynamic */,
 				250508C17610DA6B99F2D80F /* PVEmuThree-Dynamic */,
@@ -4077,6 +4095,8 @@
 			);
 			name = "Provenance-XL";
 			packageProductDependencies = (
+				C0C0CAFE5700000000000210 /* PVWidgetsUI */,
+				C0C0CAFE5700000000000200 /* PVWidgetsLayout */,
 				C0C0CAFE64EF4A1E710A7CA8 /* PVPPSSPP-Dynamic */,
 				C0C0CAFE938967BB49BA38A0 /* PVDolphin-Dynamic */,
 				A7B4C1E7D592F6AFF07C4CEC /* PVEmuThree-Dynamic */,
@@ -11342,6 +11362,26 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		C0C0CAFE5700000000000100 /* PVWidgetsLayout */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C0C0CAFE5700000000000001 /* XCRemoteSwiftPackageReference "PVWidgets" */;
+			productName = PVWidgetsLayout;
+		};
+		C0C0CAFE5700000000000110 /* PVWidgetsUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C0C0CAFE5700000000000001 /* XCRemoteSwiftPackageReference "PVWidgets" */;
+			productName = PVWidgetsUI;
+		};
+		C0C0CAFE5700000000000200 /* PVWidgetsLayout */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C0C0CAFE5700000000000001 /* XCRemoteSwiftPackageReference "PVWidgets" */;
+			productName = PVWidgetsLayout;
+		};
+		C0C0CAFE5700000000000210 /* PVWidgetsUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C0C0CAFE5700000000000001 /* XCRemoteSwiftPackageReference "PVWidgets" */;
+			productName = PVWidgetsUI;
+		};
 		1BA3F6932C1D4965AC324A86 /* PVQuickLookSupport */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 3F9D6D721C96424F9D931C3B /* XCLocalSwiftPackageReference "PVQuickLookSupport" */;
