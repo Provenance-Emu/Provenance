@@ -165,12 +165,22 @@ public enum SentryEventFilter {
         return emulatorHostBinaries.contains(binary)
     }
 
-    // MARK: - MetricKit disk write (PROVENANCE-1AW, PROVENANCE-13C)
+    // MARK: - MetricKit disk write (PROVENANCE-1AW, PROVENANCE-13C, ICUBE-BC)
 
+    // Emulator save states and autosaves are large by design (Dolphin's
+    // `State::CompressAndDumpState` in iCube writes GBs a day), so a disk-write exception
+    // from emulator code is not actionable. As with CPU exceptions, on-device frames are
+    // unsymbolicated and single-core apps link the core into the main executable, so
+    // emulator writes are recognized by the `emulating` tag or by a stack of only
+    // emulator-host and system frames. Stacks with no emulator-host frame are still
+    // reported, so disk writes from Provenance's own code stay visible.
     private static func shouldDropMetricKitDiskWriteException(_ snapshot: SentryEventSnapshot) -> Bool {
         guard snapshot.mechanismType == "mx_disk_write_exception" else { return false }
+        if snapshot.tags["emulating"] == "true" { return true }
         if framesIndicateArtworkPipeline(snapshot.frames) { return true }
-        return framesIndicateEmulator(snapshot.frames)
+        if framesIndicateEmulator(snapshot.frames) { return true }
+        return snapshot.frames.contains(where: isEmulatorHostFrame)
+            && !snapshot.frames.contains(where: isAppCode)
     }
 
     // MARK: - File IO on main thread during ROM load (PROVENANCE-14W)

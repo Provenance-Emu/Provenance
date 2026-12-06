@@ -338,6 +338,85 @@ struct SentryEventFilterTests {
         #expect(!SentryEventFilter.shouldReport(snapshot))
     }
 
+    @Test("Drops unsymbolicated Dolphin save-state disk write from the iCube binary (ICUBE-BC)")
+    func dropsEmulatorHostDiskWriteException() {
+        let snapshot = SentryEventSnapshot(
+            mechanismType: "mx_disk_write_exception",
+            exceptionValue: "MXDiskWriteException totalWritesCaused:4,353.837 MB",
+            exceptionType: "MXDiskWriteException",
+            level: "warning",
+            transaction: nil,
+            requestURL: nil,
+            title: nil,
+            tags: [:],
+            frames: [
+                SentryEventFrame(function: nil, filename: nil, package: "libsystem_pthread.dylib", inApp: false),
+                SentryEventFrame(function: nil, filename: nil, package: "iCube", inApp: true),
+                SentryEventFrame(function: nil, filename: nil, package: "iCube", inApp: true),
+                SentryEventFrame(function: nil, filename: nil, package: "libsystem_c.dylib", inApp: false),
+                SentryEventFrame(function: nil, filename: nil, package: "libsystem_kernel.dylib", inApp: false)
+            ]
+        )
+        #expect(!SentryEventFilter.shouldReport(snapshot))
+    }
+
+    @Test("Drops mx_disk_write_exception tagged emulating:true (ICUBE-BC)")
+    func dropsEmulatingTaggedDiskWriteException() {
+        let snapshot = SentryEventSnapshot(
+            mechanismType: "mx_disk_write_exception",
+            exceptionValue: "MXDiskWriteException totalWritesCaused:4,353.837 MB",
+            exceptionType: "MXDiskWriteException",
+            level: "warning",
+            transaction: nil,
+            requestURL: nil,
+            title: nil,
+            tags: ["emulating": "true"],
+            frames: [
+                SentryEventFrame(function: nil, filename: nil, package: "libsystem_c.dylib", inApp: false)
+            ]
+        )
+        #expect(!SentryEventFilter.shouldReport(snapshot))
+    }
+
+    @Test("Keeps mx_disk_write_exception that runs through PV app code")
+    func keepsAppCodeDiskWriteException() {
+        let snapshot = SentryEventSnapshot(
+            mechanismType: "mx_disk_write_exception",
+            exceptionValue: "MXDiskWriteException totalWritesCaused:2,048.000 MB",
+            exceptionType: "MXDiskWriteException",
+            level: "warning",
+            transaction: nil,
+            requestURL: nil,
+            title: nil,
+            tags: [:],
+            frames: [
+                SentryEventFrame(function: nil, filename: nil, package: "libsystem_c.dylib", inApp: false),
+                SentryEventFrame(function: nil, filename: nil, package: "PVLibrary", inApp: false),
+                SentryEventFrame(function: nil, filename: nil, package: "iCube", inApp: true)
+            ]
+        )
+        #expect(SentryEventFilter.shouldReport(snapshot))
+    }
+
+    @Test("Keeps system-only mx_disk_write_exception with no emulator-host frame")
+    func keepsSystemOnlyDiskWriteException() {
+        let snapshot = SentryEventSnapshot(
+            mechanismType: "mx_disk_write_exception",
+            exceptionValue: "MXDiskWriteException totalWritesCaused:2,048.000 MB",
+            exceptionType: "MXDiskWriteException",
+            level: "warning",
+            transaction: nil,
+            requestURL: nil,
+            title: nil,
+            tags: [:],
+            frames: [
+                SentryEventFrame(function: nil, filename: nil, package: "libsystem_c.dylib", inApp: false),
+                SentryEventFrame(function: nil, filename: nil, package: "libsystem_kernel.dylib", inApp: false)
+            ]
+        )
+        #expect(SentryEventFilter.shouldReport(snapshot))
+    }
+
     @Test("Drops intentional ROM loadFile IO on main thread")
     func dropsROMLoadFileIO() {
         let lookup = SentryEventFilter.isKnownROMExtension
