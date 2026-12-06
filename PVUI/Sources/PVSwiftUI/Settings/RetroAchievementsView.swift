@@ -6,6 +6,7 @@ import Defaults
 import Combine
 
 /// RetroAchievements login and profile view with RetroWave styling
+// swiftlint:disable:next type_body_length
 public struct RetroAchievementsView: View {
     // MARK: - Configuration
 

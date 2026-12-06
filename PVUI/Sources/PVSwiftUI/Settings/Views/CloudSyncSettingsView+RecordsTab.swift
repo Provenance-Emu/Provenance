@@ -22,6 +22,7 @@ extension CloudSyncSettingsView {
 }
 
 /// Main view for CloudKit Records Management
+// swiftlint:disable:next type_body_length
 struct CloudKitRecordsManagementView: View {
     @StateObject private var viewModel = CloudKitRecordsViewModel()
     @State private var showingDeleteAllConfirmation = false
