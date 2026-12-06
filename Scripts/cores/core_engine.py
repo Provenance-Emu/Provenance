@@ -150,11 +150,18 @@ def verify(core, out):
     engine.mkdir(parents=True)
     subprocess.check_call(["ditto", "-x", "-k", str(Path(out) / f"{config['product']}.xcframework.zip"), str(engine)])
     env = dict(os.environ, **{f"{config['env']}_USE_BINARY": "1"})
+    # Some core folders also hold an .xcodeproj, which xcodebuild would pick over Package.swift,
+    # so build through a throwaway workspace that references only the package.
+    workspace = Path(out).resolve() / core / "verify.xcworkspace"
+    workspace.mkdir(parents=True, exist_ok=True)
+    (workspace / "contents.xcworkspacedata").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n<Workspace version="1.0">\n'
+        f'<FileRef location="absolute:{package}"></FileRef>\n</Workspace>\n')
     for destination in ("generic/platform=iOS", "generic/platform=tvOS Simulator"):
-        subprocess.check_call(["xcodebuild", "build", "-scheme", config["scheme"], "-destination", destination,
-                               "-derivedDataPath", str(Path(out) / core / "verify"), "EXCLUDED_ARCHS=x86_64",
-                               "CODE_SIGNING_ALLOWED=NO", "-skipPackagePluginValidation", "-skipMacroValidation"],
-                              cwd=package, env=env)
+        subprocess.check_call(["xcodebuild", "build", "-workspace", str(workspace), "-scheme", config["scheme"],
+                               "-destination", destination, "-derivedDataPath", str(Path(out) / core / "verify"),
+                               "EXCLUDED_ARCHS=x86_64", "CODE_SIGNING_ALLOWED=NO",
+                               "-skipPackagePluginValidation", "-skipMacroValidation"], env=env)
 
 
 def main(argv):
