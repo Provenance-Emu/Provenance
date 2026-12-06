@@ -2431,6 +2431,10 @@ bool retro_load_game(const struct retro_game_info *info)
                      len--;
                   }
 
+                  /* skip blank lines */
+                  if (!len)
+                     continue;
+
                   /* append file path to disk image file name */
                   disk_info[disk_count] = malloc(strlen(g_rom_dir) + len + 2);
                   if (disk_info[disk_count] != NULL)
