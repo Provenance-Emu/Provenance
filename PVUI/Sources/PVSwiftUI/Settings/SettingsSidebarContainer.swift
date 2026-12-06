@@ -204,11 +204,12 @@ struct SettingsSidebarContainer<PaneContent: View>: View {
                 .padding(.vertical, 8)
             }
             // Chips fade out at the ends, so the strip reads as scrollable instead of cut off.
+            // A mask reads only alpha, so these stay opaque black in every theme.
             .mask {
                 HStack(spacing: 0) {
                     LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
                         .frame(width: LibraryLayout.chromeHorizontalInset)
-                    Color.retroBlack
+                    Color.black
                     LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
                         .frame(width: SettingsChrome.tabStripTrailingFade)
                 }
