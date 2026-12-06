@@ -991,7 +991,7 @@ public struct CloudSyncSettingsView: View {
                         endPoint: .trailing
                     ))
                     .cornerRadius(8)
-                    .foregroundColor(.retroText)
+                    .foregroundColor(.white)
                 }
                 #if os(tvOS)
                 .buttonStyle(TVMediaPlainButtonStyle())
@@ -1017,7 +1017,7 @@ public struct CloudSyncSettingsView: View {
                         endPoint: .trailing
                     ))
                     .cornerRadius(8)
-                    .foregroundColor(.retroText)
+                    .foregroundColor(.white)
                 }
                 #if os(tvOS)
                 .buttonStyle(TVMediaPlainButtonStyle())
@@ -1129,7 +1129,7 @@ public struct CloudSyncSettingsView: View {
                 }
                 .background(Color.retroPurple.opacity(0.5))
                 .cornerRadius(8)
-                .foregroundColor(.retroText)
+                .foregroundColor(.white)
             }
             .disabled(viewModel.isLoading || viewModel.isSyncing)
         }
@@ -1166,7 +1166,7 @@ public struct CloudSyncSettingsView: View {
                                         .padding(.horizontal, 8)
                                         .padding(.vertical, 4)
                                         .background(Color.retroPurple)
-                                        .foregroundColor(.retroText)
+                                        .foregroundColor(.white)
                                         .cornerRadius(12)
                                 }
 
@@ -1221,7 +1221,7 @@ public struct CloudSyncSettingsView: View {
                     .padding(.vertical, 2)
                     .background(Color.green.opacity(0.7))
                     .cornerRadius(4)
-                    .foregroundColor(.retroText)
+                    .foregroundColor(.white)
             }
         }
     }

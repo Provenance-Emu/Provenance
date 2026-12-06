@@ -700,7 +700,7 @@ private struct LibraryLocationRow: View {
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 6)
                             .background(RetroTheme.retroPink.opacity(progress == nil ? 1 : 0.4))
-                            .foregroundColor(.retroText)
+                            .foregroundColor(.white)
                             .clipShape(RoundedRectangle(cornerRadius: 6))
                     }
                     .disabled(progress != nil)
