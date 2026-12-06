@@ -522,7 +522,9 @@ struct EmulatorWithSkinView: View {
             },
             isEditMode: $isEditMode,
             layoutEdits: layoutEdits,
-            capabilities: DeltaSkinInputHandler.skinCapabilities(for: systemId)
+            capabilities: DeltaSkinInputHandler.skinCapabilities(for: systemId),
+            switches: DeltaSkinInputHandler.skinSwitches(for: systemId,
+                                                         positionIndexes: inputHandler.hardwareSwitchPositionIndexes)
         )
         .environmentObject(inputHandler)
         .deltaSkinInputHandler(inputHandler)
