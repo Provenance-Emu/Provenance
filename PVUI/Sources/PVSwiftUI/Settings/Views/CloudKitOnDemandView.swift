@@ -641,7 +641,7 @@ final class CloudKitOnDemandViewModel: ObservableObject {
                                 Text("REFRESH")
                                     .font(.system(size: 12, weight: .heavy))
                                     .tracking(1.2)
-                                    .foregroundColor(.white)
+                                    .foregroundColor(.retroText)
                                     .padding(.horizontal, 22)
                                     .padding(.vertical, 10)
                                     .background(
@@ -747,7 +747,7 @@ private struct CloudKitRecordRow: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(record.title)
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(.white)
+                        .foregroundColor(.retroText)
                         .lineLimit(1)
                     Text(record.subtitle)
                         .font(.system(size: 11, weight: .medium, design: .monospaced))
@@ -906,7 +906,7 @@ private struct CloudKitErrorView: View {
                     Text("RETRY")
                         .font(.system(size: 12, weight: .heavy))
                         .tracking(1.2)
-                        .foregroundColor(.white)
+                        .foregroundColor(.retroText)
                         .padding(.horizontal, 22)
                         .padding(.vertical, 10)
                         .background(
@@ -921,7 +921,7 @@ private struct CloudKitErrorView: View {
             .padding(24)
             .background(
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(Color.black.opacity(0.7))
+                    .fill(Color.retroBlack.opacity(0.7))
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 14, style: .continuous)

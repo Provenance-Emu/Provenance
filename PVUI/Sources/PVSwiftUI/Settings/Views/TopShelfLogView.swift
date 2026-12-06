@@ -82,7 +82,7 @@ struct TopShelfLogView: View {
     var body: some View {
         ZStack {
             // Retrowave background
-            Color.black.edgesIgnoringSafeArea(.all)
+            Color.retroBlack.edgesIgnoringSafeArea(.all)
 
             // Grid background
             RetroGridForSettings()
@@ -109,12 +109,12 @@ struct TopShelfLogView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         if logContent.isEmpty {
                             Text("No TopShelf log found.")
-                                .foregroundColor(.gray)
+                                .foregroundColor(.retroSecondaryText)
                                 .padding()
                         } else {
                             Text(logContent)
                                 .font(.system(.body, design: .monospaced))
-                                .foregroundColor(.white)
+                                .foregroundColor(.retroText)
                                 .padding()
                                 .background(
                                     RoundedRectangle(cornerRadius: 8)
@@ -140,7 +140,7 @@ struct TopShelfLogView: View {
                             Text("Refresh")
                         }
                         .font(.system(size: 16, weight: .bold))
-                        .foregroundColor(.white)
+                        .foregroundColor(.retroText)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 8)
                         .background(
@@ -180,7 +180,7 @@ struct TopShelfLogView: View {
                             Text("Clear Log")
                         }
                         .font(.system(size: 16, weight: .bold))
-                        .foregroundColor(.white)
+                        .foregroundColor(.retroText)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 8)
                         .background(

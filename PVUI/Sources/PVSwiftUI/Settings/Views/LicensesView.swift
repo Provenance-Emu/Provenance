@@ -35,7 +35,7 @@ private enum LicenseGroup: String, CaseIterable, Identifiable {
         case .lgpl:  return (.retroPurple, .retroBlue)
         case .mit:   return (Color(red: 0.2, green: 0.8, blue: 0.6), .retroBlue)
         case .bsd:   return (Color(red: 0.9, green: 0.6, blue: 0.1), Color(red: 0.8, green: 0.3, blue: 0.1))
-        case .other: return (Color.gray.opacity(0.8), Color.gray.opacity(0.5))
+        case .other: return (Color.retroSecondaryText.opacity(0.8), Color.retroSecondaryText.opacity(0.5))
         }
     }
 
@@ -94,7 +94,7 @@ struct LicensesView: View {
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            Color.retroBlack.ignoresSafeArea()
 
             RetroGridForSettings()
                 .ignoresSafeArea()
@@ -147,20 +147,20 @@ struct LicensesView: View {
                 Image(systemName: "magnifyingglass")
                     .foregroundColor(.retroBlue)
                 TextField("Search licenses…", text: $searchText)
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
                 if !searchText.isEmpty {
                     Button { searchText = "" } label: {
                         Image(systemName: "xmark.circle.fill")
-                            .foregroundColor(.gray)
+                            .foregroundColor(.retroSecondaryText)
                     }
                 }
             }
             .padding(10)
             .background(
                 RoundedRectangle(cornerRadius: 8)
-                    .fill(Color.black.opacity(0.5))
+                    .fill(Color.retroBlack.opacity(0.5))
                     .overlay(
                         RoundedRectangle(cornerRadius: 8)
                             .strokeBorder(Color.retroBlue.opacity(0.5), lineWidth: 1)
@@ -255,7 +255,7 @@ private struct LicenseRowView: View {
                     if let copyright = core.copyright, !copyright.isEmpty {
                         Text(copyright)
                             .font(.system(size: 11))
-                            .foregroundColor(.gray)
+                            .foregroundColor(.retroSecondaryText)
                     }
                 }
 
@@ -277,7 +277,7 @@ private struct LicenseRowView: View {
         .padding(14)
         .background(
             RoundedRectangle(cornerRadius: 10)
-                .fill(Color.black.opacity(0.35))
+                .fill(Color.retroBlack.opacity(0.35))
                 .overlay(
                     RoundedRectangle(cornerRadius: 10)
                         .strokeBorder(
@@ -308,7 +308,7 @@ private struct LicenseRowView: View {
             .padding(.vertical, 4)
             .background(
                 RoundedRectangle(cornerRadius: 4)
-                    .fill(Color.black.opacity(0.5))
+                    .fill(Color.retroBlack.opacity(0.5))
                     .overlay(
                         RoundedRectangle(cornerRadius: 4)
                             .strokeBorder(
@@ -344,14 +344,14 @@ private struct LicenseRowView: View {
                         )
                     )
                 Text(label)
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
                     .font(.system(size: 13, weight: .medium))
             }
             .padding(.vertical, 5)
             .padding(.horizontal, 10)
             .background(
                 RoundedRectangle(cornerRadius: 6)
-                    .fill(Color.black.opacity(0.4))
+                    .fill(Color.retroBlack.opacity(0.4))
                     .overlay(
                         RoundedRectangle(cornerRadius: 6)
                             .strokeBorder(

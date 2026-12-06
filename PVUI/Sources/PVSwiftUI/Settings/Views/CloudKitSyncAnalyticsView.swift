@@ -71,7 +71,7 @@ public struct CloudKitSyncAnalyticsView: View {
                             .foregroundColor(.white.opacity(0.5))
                         Text("\(analytics.totalSyncs)")
                             .font(.system(size: 22, weight: .bold, design: .monospaced))
-                            .foregroundColor(.white)
+                            .foregroundColor(.retroText)
                     }
 
                     Spacer()
@@ -150,11 +150,11 @@ public struct CloudKitSyncAnalyticsView: View {
                                 if #available(iOS 15.0, tvOS 15.0, *) {
                                     Text(lastSyncTime.formatted(date: .abbreviated, time: .shortened))
                                         .font(.system(size: 13, weight: .medium))
-                                        .foregroundColor(.white)
+                                        .foregroundColor(.retroText)
                                 } else {
                                     Text(formatDate(lastSyncTime))
                                         .font(.system(size: 13, weight: .medium))
-                                        .foregroundColor(.white)
+                                        .foregroundColor(.retroText)
                                 }
                             } else {
                                 Text("Never")
@@ -173,7 +173,7 @@ public struct CloudKitSyncAnalyticsView: View {
                             .foregroundColor(.white.opacity(0.5))
                         Text(String(format: "%.2fs", analytics.averageSyncDuration))
                             .font(.system(size: 13, weight: .semibold, design: .monospaced))
-                            .foregroundColor(.white)
+                            .foregroundColor(.retroText)
                     }
                 }
                 .padding(.vertical, 4)
@@ -222,7 +222,7 @@ public struct CloudKitSyncAnalyticsView: View {
             .padding(14)
             .background(
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(Color.black.opacity(0.7))
+                    .fill(Color.retroBlack.opacity(0.7))
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -303,7 +303,7 @@ public struct CloudKitSyncAnalyticsView: View {
         .padding(14)
         .background(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Color.black.opacity(0.7))
+                .fill(Color.retroBlack.opacity(0.7))
         )
         .overlay(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -330,7 +330,7 @@ public struct CloudKitSyncAnalyticsView: View {
                 // Operation name
                 Text(operation.operation)
                     .font(.system(size: 13, weight: .medium))
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
 
                 Spacer()
 
@@ -379,7 +379,7 @@ public struct CloudKitSyncAnalyticsView: View {
             }
 
             Rectangle()
-                .fill(Color.white.opacity(0.06))
+                .fill(Color.retroText.opacity(0.06))
                 .frame(height: 1)
         }
         .padding(.vertical, 4)

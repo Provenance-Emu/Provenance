@@ -44,7 +44,7 @@ struct ControllerLayoutVariantPicker: View {
             .padding(.horizontal, 12)
             .background(
                 RoundedRectangle(cornerRadius: 6)
-                    .fill(Color.black.opacity(0.4))
+                    .fill(Color.retroBlack.opacity(0.4))
             )
 
             // Variant options
@@ -60,7 +60,7 @@ struct ControllerLayoutVariantPicker: View {
             }
             .padding(.vertical, 6)
             .padding(.horizontal, 4)
-            .background(Color.black.opacity(0.2))
+            .background(Color.retroBlack.opacity(0.2))
             .cornerRadius(6)
         }
     }

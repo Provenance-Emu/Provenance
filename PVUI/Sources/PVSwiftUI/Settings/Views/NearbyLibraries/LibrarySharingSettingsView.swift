@@ -162,7 +162,7 @@ private struct TrustedPeerRow: View {
         .padding(.vertical, NearbyMetrics.rowSpacing)
         .background(
             RoundedRectangle(cornerRadius: NearbyMetrics.cornerRadius, style: .continuous)
-                .fill(Color.white.opacity(NearbyMetrics.restingFillOpacity))
+                .fill(Color.retroText.opacity(NearbyMetrics.restingFillOpacity))
         )
     }
 

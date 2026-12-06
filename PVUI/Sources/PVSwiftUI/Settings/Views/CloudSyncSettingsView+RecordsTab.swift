@@ -167,7 +167,7 @@ struct CloudKitRecordsManagementView: View {
                         .scaleEffect(0.7)
                     Text(progress)
                         .font(.caption)
-                        .foregroundColor(.gray)
+                        .foregroundColor(.retroSecondaryText)
                 }
             }
 
@@ -180,7 +180,7 @@ struct CloudKitRecordsManagementView: View {
                         .foregroundColor(.retroPink)
                     Text("Total Records")
                         .font(.caption)
-                        .foregroundColor(.gray)
+                        .foregroundColor(.retroSecondaryText)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
@@ -194,7 +194,7 @@ struct CloudKitRecordsManagementView: View {
                         .foregroundColor(.retroBlue)
                     Text("Total Size")
                         .font(.caption)
-                        .foregroundColor(.gray)
+                        .foregroundColor(.retroSecondaryText)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
@@ -208,7 +208,7 @@ struct CloudKitRecordsManagementView: View {
                         .foregroundColor(.retroPurple)
                     Text("Active Types")
                         .font(.caption)
-                        .foregroundColor(.gray)
+                        .foregroundColor(.retroSecondaryText)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
@@ -254,12 +254,12 @@ struct CloudKitRecordsManagementView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(stats.displayName)
                             .font(.headline)
-                            .foregroundColor(.white)
+                            .foregroundColor(.retroText)
 
                         HStack(spacing: 12) {
                             Text("\(stats.count) records")
                                 .font(.caption)
-                                .foregroundColor(.gray)
+                                .foregroundColor(.retroSecondaryText)
 
                             if stats.totalSize > 0 {
                                 Text(stats.formattedSize)
@@ -278,13 +278,13 @@ struct CloudKitRecordsManagementView: View {
                     }
 
                     Image(systemName: "chevron.right")
-                        .foregroundColor(.gray)
+                        .foregroundColor(.retroSecondaryText)
                 }
                 .padding()
                 .background(
                     RoundedRectangle(cornerRadius: 12)
                         .fill(viewModel.selectedRecordType == stats.recordType ?
-                              stats.color.opacity(0.15) : Color.black.opacity(0.7))
+                              stats.color.opacity(0.15) : Color.retroBlack.opacity(0.7))
                         .overlay(
                             RoundedRectangle(cornerRadius: 12)
                                 .stroke(viewModel.selectedRecordType == stats.recordType ?
@@ -384,17 +384,17 @@ struct CloudKitRecordsManagementView: View {
             #if !os(tvOS)
             HStack {
                 Image(systemName: "magnifyingglass")
-                    .foregroundColor(.gray)
+                    .foregroundColor(.retroSecondaryText)
                 TextField("Search records...", text: $viewModel.searchText)
                     .textFieldStyle(PlainTextFieldStyle())
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
 
                 if !viewModel.searchText.isEmpty {
                     Button(action: {
                         viewModel.searchText = ""
                     }) {
                         Image(systemName: "xmark.circle.fill")
-                            .foregroundColor(.gray)
+                            .foregroundColor(.retroSecondaryText)
                     }
                 }
             }
@@ -408,7 +408,7 @@ struct CloudKitRecordsManagementView: View {
                 HStack {
                     Text("\(viewModel.selectedRecordIDs.count) selected")
                         .font(.caption)
-                        .foregroundColor(.gray)
+                        .foregroundColor(.retroSecondaryText)
 
                     Spacer()
 
@@ -441,7 +441,7 @@ struct CloudKitRecordsManagementView: View {
                         .progressViewStyle(CircularProgressViewStyle(tint: .retroPink))
                     Text("Loading records...")
                         .font(.caption)
-                        .foregroundColor(.gray)
+                        .foregroundColor(.retroSecondaryText)
                     Spacer()
                 }
                 .padding()
@@ -454,7 +454,7 @@ struct CloudKitRecordsManagementView: View {
                         .font(.largeTitle)
                         .foregroundColor(.gray.opacity(0.5))
                     Text("No records found")
-                        .foregroundColor(.gray)
+                        .foregroundColor(.retroSecondaryText)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 40)
@@ -517,13 +517,13 @@ struct CloudKitRecordsManagementView: View {
                     Text(record.displayName)
                         .font(.subheadline)
                         .fontWeight(.medium)
-                        .foregroundColor(.white)
+                        .foregroundColor(.retroText)
                         .lineLimit(1)
 
                     HStack(spacing: 8) {
                         Text(record.subtitle)
                             .font(.caption)
-                            .foregroundColor(.gray)
+                            .foregroundColor(.retroSecondaryText)
 
                         if let size = record.formattedSize {
                             Text(size)
@@ -537,7 +537,7 @@ struct CloudKitRecordsManagementView: View {
 
                 Image(systemName: "chevron.right")
                     .font(.caption)
-                    .foregroundColor(.gray)
+                    .foregroundColor(.retroSecondaryText)
             }
             .buttonStyle(PlainButtonStyle())
 
@@ -576,7 +576,7 @@ struct CloudKitRecordsManagementView: View {
 
             Text("Page \(viewModel.currentPage + 1) of \(viewModel.totalPages)")
                 .font(.caption)
-                .foregroundColor(.gray)
+                .foregroundColor(.retroSecondaryText)
 
             Spacer()
 
@@ -602,7 +602,7 @@ struct CloudKitRecordsManagementView: View {
                         Text(record.displayName)
                             .font(.title2)
                             .fontWeight(.bold)
-                            .foregroundColor(.white)
+                            .foregroundColor(.retroText)
 
                         Text(record.recordType)
                             .font(.subheadline)
@@ -617,10 +617,10 @@ struct CloudKitRecordsManagementView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Record ID")
                             .font(.caption)
-                            .foregroundColor(.gray)
+                            .foregroundColor(.retroSecondaryText)
                         Text(record.id)
                             .font(.system(.caption, design: .monospaced))
-                            .foregroundColor(.white)
+                            .foregroundColor(.retroText)
                     }
                     .padding()
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -635,7 +635,7 @@ struct CloudKitRecordsManagementView: View {
                                     .foregroundColor(.retroBlue)
                                 Text("Size")
                                     .font(.caption)
-                                    .foregroundColor(.gray)
+                                    .foregroundColor(.retroSecondaryText)
                             }
                             .frame(maxWidth: .infinity)
                             .padding()
@@ -649,7 +649,7 @@ struct CloudKitRecordsManagementView: View {
                                     .foregroundColor(.retroPurple)
                                 Text("Created")
                                     .font(.caption)
-                                    .foregroundColor(.gray)
+                                    .foregroundColor(.retroSecondaryText)
                             }
                             .frame(maxWidth: .infinity)
                             .padding()
@@ -663,7 +663,7 @@ struct CloudKitRecordsManagementView: View {
                                     .foregroundColor(.retroPink)
                                 Text("Modified")
                                     .font(.caption)
-                                    .foregroundColor(.gray)
+                                    .foregroundColor(.retroSecondaryText)
                             }
                             .frame(maxWidth: .infinity)
                             .padding()
@@ -685,7 +685,7 @@ struct CloudKitRecordsManagementView: View {
                                         .foregroundColor(.retroBlue)
                                     Text(value)
                                         .font(.subheadline)
-                                        .foregroundColor(.white)
+                                        .foregroundColor(.retroText)
                                 }
                                 .padding(.vertical, 4)
                             }
@@ -739,7 +739,7 @@ struct CloudKitRecordsManagementView: View {
                     Text(error)
                         .font(.caption)
                 }
-                .foregroundColor(.white)
+                .foregroundColor(.retroText)
                 .padding()
                 .frame(maxWidth: .infinity)
                 .background(Color.red.opacity(0.8))
@@ -752,7 +752,7 @@ struct CloudKitRecordsManagementView: View {
                     Text(success)
                         .font(.caption)
                 }
-                .foregroundColor(.white)
+                .foregroundColor(.retroText)
                 .padding()
                 .frame(maxWidth: .infinity)
                 .background(Color.green.opacity(0.8))
@@ -772,7 +772,7 @@ struct CloudKitRecordsManagementView: View {
                         .font(.caption2)
                         .opacity(0.7)
                 }
-                .foregroundColor(.white)
+                .foregroundColor(.retroText)
                 .padding()
                 .frame(maxWidth: .infinity)
                 .background(Color.orange.opacity(0.8))

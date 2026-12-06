@@ -46,13 +46,13 @@ public struct PaginatedSyncDifferencesView: View {
                 if viewModel.syncDifferences.count > viewModel.itemsPerPage {
                     Text("Page \(viewModel.currentPage + 1) of \(viewModel.totalPages)")
                         .font(.caption)
-                        .foregroundColor(.gray)
+                        .foregroundColor(.retroSecondaryText)
                 }
             }
 
             if viewModel.syncDifferences.isEmpty {
                 Text("No sync differences found")
-                    .foregroundColor(.gray)
+                    .foregroundColor(.retroSecondaryText)
                     .padding()
             } else {
                 VStack(spacing: 4) {
@@ -62,7 +62,7 @@ public struct PaginatedSyncDifferencesView: View {
                                 .foregroundColor(.yellow)
 
                             Text(difference)
-                                .foregroundColor(.white)
+                                .foregroundColor(.retroText)
                                 .font(.footnote)
                                 .lineLimit(1)
 
@@ -85,7 +85,7 @@ public struct PaginatedSyncDifferencesView: View {
                                 }
                             }) {
                                 Image(systemName: "doc.on.doc")
-                                    .foregroundColor(.gray)
+                                    .foregroundColor(.retroSecondaryText)
                             }
                             #if os(tvOS)
                             .focused($focusedButton, equals: .copy(difference))
@@ -159,11 +159,11 @@ public struct PaginatedSyncDifferencesView: View {
                                 HStack {
                                     Text("\(viewModel.itemsPerPage) per page")
                                         .font(.caption)
-                                        .foregroundColor(.gray)
+                                        .foregroundColor(.retroSecondaryText)
 
                                     Image(systemName: "chevron.down")
                                         .font(.caption)
-                                        .foregroundColor(.gray)
+                                        .foregroundColor(.retroSecondaryText)
                                 }
                             }
                         } else {
@@ -206,7 +206,7 @@ public struct PaginatedSyncDifferencesView: View {
                         .foregroundColor(.green)
 
                     Text("Copied to clipboard")
-                        .foregroundColor(.white)
+                        .foregroundColor(.retroText)
                 }
                 .padding(8)
                 .background(Color.retroBlack.opacity(0.8))
@@ -226,5 +226,5 @@ public struct PaginatedSyncDifferencesView: View {
     PaginatedSyncDifferencesView(viewModel: UnifiedCloudSyncViewModel())
         .preferredColorScheme(.dark)
         .padding()
-        .background(Color.black)
+        .background(Color.retroBlack)
 }

@@ -223,7 +223,7 @@ public struct AppGroupFileBrowserView: View {
                                 DirectoryItemRow(item: item)
                                     .frame(maxWidth: .infinity)
                                     .padding()
-                                    .background(Color.black.opacity(0.5))
+                                    .background(Color.retroBlack.opacity(0.5))
                                     .cornerRadius(10)
                             }
                             .retroFocusButtonStyle(focusScale: 1.04, focusBorderWidth: 2.5, cornerRadius: 10)
@@ -231,7 +231,7 @@ public struct AppGroupFileBrowserView: View {
                     }
                     .padding()
                 }
-                .background(Color.black.opacity(0.3))
+                .background(Color.retroBlack.opacity(0.3))
                 #else
                 // iOS list
                 List {
@@ -243,7 +243,7 @@ public struct AppGroupFileBrowserView: View {
                     }
                 }
                 .listStyle(PlainListStyle())
-                .background(Color.black.opacity(0.5))
+                .background(Color.retroBlack.opacity(0.5))
                 #endif
 
                 // Error message
@@ -260,7 +260,7 @@ public struct AppGroupFileBrowserView: View {
                 ProgressView()
                     .progressViewStyle(CircularProgressViewStyle(tint: .retroPink))
                     .scaleEffect(1.5)
-                    .background(Color.black.opacity(0.5))
+                    .background(Color.retroBlack.opacity(0.5))
                     .cornerRadius(10)
                     .padding(20)
             }
@@ -521,7 +521,7 @@ struct DirectoryItemRow: View {
                     #else
                     .font(.body)
                     #endif
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
 
                 HStack {
                     Text(item.formattedSize)
@@ -533,7 +533,7 @@ struct DirectoryItemRow: View {
                 #else
                 .font(.caption)
                 #endif
-                .foregroundColor(.gray)
+                .foregroundColor(.retroSecondaryText)
             }
 
             Spacer()
@@ -541,7 +541,7 @@ struct DirectoryItemRow: View {
             // Arrow for directories
             if item.isDirectory {
                 Image(systemName: "chevron.right")
-                    .foregroundColor(.gray)
+                    .foregroundColor(.retroSecondaryText)
                     #if os(tvOS)
                     .font(.title2)
                     .frame(width: 30)
@@ -595,14 +595,14 @@ struct FileContentsView: View {
                 ScrollView {
                     Text(contents)
                         .font(.system(.body, design: .monospaced))
-                        .foregroundColor(.white)
+                        .foregroundColor(.retroText)
                         .padding()
                         .frame(maxWidth: .infinity, alignment: .leading)
                         #if os(tvOS)
                         .lineSpacing(8) // More spacing for tvOS readability
                         #endif
                 }
-                .background(Color.black.opacity(0.5))
+                .background(Color.retroBlack.opacity(0.5))
                 .cornerRadius(10)
             }
             .padding()

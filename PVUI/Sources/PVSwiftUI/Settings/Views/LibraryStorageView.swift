@@ -173,7 +173,7 @@ private func storageCard<Content: View>(@ViewBuilder content: () -> Content) -> 
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(
         RoundedRectangle(cornerRadius: 12)
-            .fill(Color.black.opacity(0.4))
+            .fill(Color.retroBlack.opacity(0.4))
             .overlay(
                 RoundedRectangle(cornerRadius: 12)
                     .strokeBorder(LinearGradient(gradient: Gradient(colors: [.retroPink.opacity(0.4), .retroBlue.opacity(0.4)]),

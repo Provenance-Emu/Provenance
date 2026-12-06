@@ -208,7 +208,7 @@ struct SettingsSidebarContainer<PaneContent: View>: View {
                 HStack(spacing: 0) {
                     LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
                         .frame(width: LibraryLayout.chromeHorizontalInset)
-                    Color.black
+                    Color.retroBlack
                     LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
                         .frame(width: SettingsChrome.tabStripTrailingFade)
                 }

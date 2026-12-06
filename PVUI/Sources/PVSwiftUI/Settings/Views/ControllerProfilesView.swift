@@ -282,7 +282,7 @@ struct ControllerProfilesView: View {
         #if os(tvOS)
         .background(
             RoundedRectangle(cornerRadius: 12)
-                .fill(Color.black.opacity(0.3))
+                .fill(Color.retroBlack.opacity(0.3))
         )
         #else
         .swipeActions(edge: .leading) {

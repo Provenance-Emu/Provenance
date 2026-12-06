@@ -419,7 +419,7 @@ struct BackupRestoreView: View {
         .padding(16)
         .background(
             RoundedRectangle(cornerRadius: 12)
-                .fill(Color.black.opacity(0.4))
+                .fill(Color.retroBlack.opacity(0.4))
                 .overlay(
                     RoundedRectangle(cornerRadius: 12)
                         .strokeBorder(
@@ -465,7 +465,7 @@ private struct BackupContentsToggle: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(label)
                         .font(.system(size: 15))
-                        .foregroundColor(.white)
+                        .foregroundColor(.retroText)
                     Text(subtitle)
                         .font(.caption2)
                         .foregroundColor(.white.opacity(0.5))

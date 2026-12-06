@@ -496,7 +496,7 @@ public struct SyncLogViewer: View {
 
                 TextField("Search logs...", text: $viewModel.searchText)
                     .textFieldStyle(PlainTextFieldStyle())
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
 
                 if !viewModel.searchText.isEmpty {
                     Button(action: {
@@ -512,7 +512,7 @@ public struct SyncLogViewer: View {
             .padding(.vertical, 8)
             .background(
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(Color.white.opacity(0.08))
+                    .fill(Color.retroText.opacity(0.08))
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
@@ -534,12 +534,12 @@ public struct SyncLogViewer: View {
                     .frame(width: 36, height: 36)
                     .background(
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(isFilterExpanded ? Color.retroPurple.opacity(0.3) : Color.white.opacity(0.08))
+                            .fill(isFilterExpanded ? Color.retroPurple.opacity(0.3) : Color.retroText.opacity(0.08))
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
                             .strokeBorder(
-                                isFilterExpanded ? Color.retroPink.opacity(0.6) : Color.white.opacity(0.15),
+                                isFilterExpanded ? Color.retroPink.opacity(0.6) : Color.retroText.opacity(0.15),
                                 lineWidth: 1
                             )
                     )
@@ -576,9 +576,9 @@ public struct SyncLogViewer: View {
     /// type-checks in reasonable time.
     private func filterChip<Label: View>(isSelected: Bool, color: Color, @ViewBuilder label: () -> Label) -> some View {
         let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
-        let textColor: Color = isSelected ? Color.white : Color.white.opacity(0.5)
-        let fillColor: Color = isSelected ? color.opacity(0.25) : Color.white.opacity(0.05)
-        let strokeColor: Color = isSelected ? color.opacity(0.7) : Color.white.opacity(0.1)
+        let textColor: Color = isSelected ? Color.retroText : Color.retroText.opacity(0.5)
+        let fillColor: Color = isSelected ? color.opacity(0.25) : Color.retroText.opacity(0.05)
+        let strokeColor: Color = isSelected ? color.opacity(0.7) : Color.retroText.opacity(0.1)
         let glowColor: Color = isSelected ? color.opacity(0.4) : Color.clear
         return label()
             .padding(.horizontal, 10)
@@ -694,7 +694,7 @@ public struct SyncLogViewer: View {
                     .foregroundColor(.white.opacity(0.8))
                     .background(
                         RoundedRectangle(cornerRadius: 6, style: .continuous)
-                            .fill(Color.white.opacity(0.06))
+                            .fill(Color.retroText.opacity(0.06))
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: 6, style: .continuous)
@@ -749,7 +749,7 @@ public struct SyncLogViewer: View {
                 .padding(10)
                 .background(
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(Color.white.opacity(0.05))
+                        .fill(Color.retroText.opacity(0.05))
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
@@ -773,7 +773,7 @@ public struct SyncLogViewer: View {
         .padding(14)
         .background(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Color.black.opacity(0.88))
+                .fill(Color.retroBlack.opacity(0.88))
         )
         .overlay(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -855,7 +855,7 @@ public struct SyncLogViewer: View {
                     .tracking(0.5)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
                     .background(
                         Capsule()
                             .fill(entry.type.color.opacity(0.3))
@@ -890,7 +890,7 @@ public struct SyncLogViewer: View {
         .padding(12)
         .background(
             RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(Color.black.opacity(0.6))
+                .fill(Color.retroBlack.opacity(0.6))
         )
         .overlay(
             RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -982,7 +982,7 @@ public struct SyncLogViewer: View {
         .padding(.vertical, 10)
         .background(
             Rectangle()
-                .fill(Color.black.opacity(0.5))
+                .fill(Color.retroBlack.opacity(0.5))
         )
         .overlay(alignment: .top) {
             Rectangle()

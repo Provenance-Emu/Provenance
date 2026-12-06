@@ -19,7 +19,7 @@ struct ButtonEffectOptionItem: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(effect.description)
                         .font(.system(size: 18, weight: .bold))
-                        .foregroundColor(.white)
+                        .foregroundColor(.retroText)
                     
                     Text(effect.subtitle)
                         .font(.system(size: 14))
@@ -37,7 +37,7 @@ struct ButtonEffectOptionItem: View {
             .padding(.vertical, 16)
             .background(
                 RoundedRectangle(cornerRadius: 12)
-                    .fill(Color.black.opacity(0.7))
+                    .fill(Color.retroBlack.opacity(0.7))
                     .overlay(
                         RoundedRectangle(cornerRadius: 12)
                             .strokeBorder(
@@ -83,7 +83,7 @@ struct ButtonSoundOptionItem: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(sound.description)
                         .font(.system(size: 18, weight: .bold))
-                        .foregroundColor(.white)
+                        .foregroundColor(.retroText)
                     
                     Text(sound.subtitle)
                         .font(.system(size: 14))
@@ -108,7 +108,7 @@ struct ButtonSoundOptionItem: View {
             .padding(.vertical, 16)
             .background(
                 RoundedRectangle(cornerRadius: 12)
-                    .fill(Color.black.opacity(0.7))
+                    .fill(Color.retroBlack.opacity(0.7))
                     .overlay(
                         RoundedRectangle(cornerRadius: 12)
                             .strokeBorder(

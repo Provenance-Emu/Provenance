@@ -135,7 +135,7 @@ extension CloudSyncSettingsView {
                     #else
                     .font(.caption)
                     #endif
-                    .foregroundColor(.gray)
+                    .foregroundColor(.retroSecondaryText)
 
                 cloudSyncActionButton(
                     title: "Reset Cloud Sync",
@@ -179,7 +179,7 @@ extension CloudSyncSettingsView {
                 #else
                 .font(.subheadline)
                 #endif
-                .foregroundColor(.white)
+                .foregroundColor(.retroText)
 
             VStack(spacing: 4) {
                 ForEach(iCloudSyncMode.allCases, id: \.self) { mode in
@@ -211,11 +211,11 @@ extension CloudSyncSettingsView {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(mode.description)
                         .font(.subheadline)
-                        .foregroundColor(.white)
+                        .foregroundColor(.retroText)
 
                     Text(mode.subtitle)
                         .font(.caption)
-                        .foregroundColor(.gray)
+                        .foregroundColor(.retroSecondaryText)
                         .multilineTextAlignment(.leading)
                 }
 
@@ -228,7 +228,7 @@ extension CloudSyncSettingsView {
             .padding(12)
             .background(
                 RoundedRectangle(cornerRadius: 8)
-                    .fill(currentiCloudSyncMode == mode ? Color.retroPink.opacity(0.2) : Color.black.opacity(0.7))
+                    .fill(currentiCloudSyncMode == mode ? Color.retroPink.opacity(0.2) : Color.retroBlack.opacity(0.7))
                     .overlay(
                         RoundedRectangle(cornerRadius: 8)
                             .stroke(currentiCloudSyncMode == mode ? Color.retroPink : Color.clear, lineWidth: 1)
@@ -252,7 +252,7 @@ extension CloudSyncSettingsView {
                     #else
                     .font(.caption)
                     #endif
-                    .foregroundColor(.gray)
+                    .foregroundColor(.retroSecondaryText)
 
                 cloudSyncActionButton(
                     title: "CloudKit Diagnostics",
@@ -261,7 +261,7 @@ extension CloudSyncSettingsView {
                     trailing: AnyView(
                         Image(systemName: "chevron.right")
                             .font(.caption)
-                            .foregroundColor(.gray)
+                            .foregroundColor(.retroSecondaryText)
                     )
                 ) {
                     showDiagnostics = true
@@ -320,7 +320,7 @@ extension CloudSyncSettingsView {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
-            .foregroundColor(.white)
+            .foregroundColor(.retroText)
             .background(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .fill(primaryColor.opacity(0.12))

@@ -134,7 +134,7 @@ public struct PVLogSessionBrowserView: View {
     private var statusBar: some View {
         HStack(spacing: 12) {
             Circle()
-                .fill(viewModel.isLoggingEnabled ? Color.green : Color.gray)
+                .fill(viewModel.isLoggingEnabled ? Color.green : Color.retroSecondaryText)
                 .frame(width: 8, height: 8)
                 .shadow(color: viewModel.isLoggingEnabled ? .green : .clear, radius: 4)
 
@@ -167,7 +167,7 @@ public struct PVLogSessionBrowserView: View {
         .padding(.horizontal, 16)
         .tvOSSettingsHorizontalPadding()
         .padding(.vertical, 10)
-        .background(Color.white.opacity(0.03))
+        .background(Color.retroText.opacity(0.03))
     }
 
     @ViewBuilder
@@ -199,7 +199,7 @@ public struct PVLogSessionBrowserView: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(Color.black)
+        .background(Color.retroBlack)
         .listStyle(.plain)
         #endif
     }
@@ -224,7 +224,7 @@ public struct PVLogSessionBrowserView: View {
                         .foregroundColor(RetroTheme.retroBlue.opacity(0.8))
                     Text(entry.modificationDate, style: .relative)
                         .font(.system(size: 11))
-                        .foregroundColor(.gray)
+                        .foregroundColor(.retroSecondaryText)
                 }
             }
 
@@ -255,9 +255,9 @@ public struct PVLogSessionBrowserView: View {
         .padding(.vertical, 8)
         #if os(tvOS)
         .padding(.horizontal, 16)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Color.white.opacity(0.04)))
+        .background(RoundedRectangle(cornerRadius: 12).fill(Color.retroText.opacity(0.04)))
         #else
-        .listRowBackground(Color.black.opacity(0.01))
+        .listRowBackground(Color.retroBlack.opacity(0.01))
         #endif
     }
 
@@ -283,12 +283,12 @@ public struct PVLogSessionBrowserView: View {
                 .foregroundColor(RetroTheme.retroBlue.opacity(0.5))
             Text("No Session Logs")
                 .font(.system(size: 16, weight: .bold, design: .monospaced))
-                .foregroundColor(.white)
+                .foregroundColor(.retroText)
             Text(viewModel.isLoggingEnabled
                  ? "Logs will appear here as they are written."
                  : "Start logging to capture log files from this session.")
                 .font(.system(size: 13))
-                .foregroundColor(.gray)
+                .foregroundColor(.retroSecondaryText)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 40)
             Spacer()
@@ -304,7 +304,7 @@ private struct LogBackground: View {
         #if os(tvOS)
         RetroSettingsBackground()
         #else
-        Color.black.ignoresSafeArea()
+        Color.retroBlack.ignoresSafeArea()
         #endif
     }
 }

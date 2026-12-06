@@ -631,7 +631,7 @@ private struct UserDefaultRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(subtitle)
                     .font(.system(size: 11))
@@ -677,7 +677,7 @@ private struct LibraryLocationRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("libraryLocation")
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(.white)
+                        .foregroundColor(.retroText)
                     Text("Where ROMs, BIOS and saves live")
                         .font(.system(size: 11))
                         .foregroundColor(RetroTheme.retroBlue.opacity(0.6))
@@ -700,7 +700,7 @@ private struct LibraryLocationRow: View {
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 6)
                             .background(RetroTheme.retroPink.opacity(progress == nil ? 1 : 0.4))
-                            .foregroundColor(.white)
+                            .foregroundColor(.retroText)
                             .clipShape(RoundedRectangle(cornerRadius: 6))
                     }
                     .disabled(progress != nil)

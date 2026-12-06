@@ -292,7 +292,7 @@ private struct NearbyChrome<Label: View>: View {
     private var fill: Color {
         if isSelected { return Color.retroBlue.opacity(NearbyMetrics.selectedFillOpacity) }
         let opacity = isHighlighted ? NearbyMetrics.highlightFillOpacity : NearbyMetrics.restingFillOpacity
-        return Color.white.opacity(opacity)
+        return Color.retroText.opacity(opacity)
     }
 
     private var border: AnyShapeStyle {
@@ -302,7 +302,7 @@ private struct NearbyChrome<Label: View>: View {
         if isSelected {
             return AnyShapeStyle(Color.retroBlue.opacity(NearbyMetrics.selectedBorderOpacity))
         }
-        return AnyShapeStyle(Color.white.opacity(NearbyMetrics.restingBorderOpacity))
+        return AnyShapeStyle(Color.retroText.opacity(NearbyMetrics.restingBorderOpacity))
     }
 }
 
@@ -406,11 +406,11 @@ private struct NearbySwitchIndicator: View {
 
     var body: some View {
         Capsule()
-            .fill(isOn ? Color.green : Color.white.opacity(0.2))
+            .fill(isOn ? Color.green : Color.retroText.opacity(0.2))
             .frame(width: size.width, height: size.height)
             .overlay(alignment: isOn ? .trailing : .leading) {
                 Circle()
-                    .fill(Color.white)
+                    .fill(Color.retroText)
                     .padding(3)
             }
             .animation(.easeOut(duration: TVMediaCursorMetrics.scrollDuration), value: isOn)
@@ -435,7 +435,7 @@ struct NearbyTextFieldRow: View {
             .padding(NearbyMetrics.rowPadding)
             .background(
                 RoundedRectangle(cornerRadius: NearbyMetrics.cornerRadius, style: .continuous)
-                    .fill(Color.white.opacity(NearbyMetrics.restingFillOpacity))
+                    .fill(Color.retroText.opacity(NearbyMetrics.restingFillOpacity))
             )
             .overlay(NearbyTextFieldHighlight(cursorID: cursorID))
             .id(cursorID)
@@ -467,7 +467,7 @@ private struct NearbyTextFieldHighlight: View {
             .strokeBorder(
                 isHighlighted
                     ? AnyShapeStyle(NearbyMetrics.highlightGradient)
-                    : AnyShapeStyle(Color.white.opacity(NearbyMetrics.restingBorderOpacity)),
+                    : AnyShapeStyle(Color.retroText.opacity(NearbyMetrics.restingBorderOpacity)),
                 lineWidth: NearbyMetrics.borderWidth(highlighted: isHighlighted)
             )
     }
