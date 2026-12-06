@@ -68,7 +68,7 @@ public struct CloudKitSyncAnalyticsView: View {
                         Text("TOTAL")
                             .font(.system(size: 10, weight: .heavy))
                             .tracking(0.8)
-                            .foregroundColor(.retroText.opacity(0.5))
+                            .foregroundColor(.retroSecondaryText)
                         Text("\(analytics.totalSyncs)")
                             .font(.system(size: 22, weight: .bold, design: .monospaced))
                             .foregroundColor(.retroText)
@@ -80,7 +80,7 @@ public struct CloudKitSyncAnalyticsView: View {
                         Text("SUCCESS")
                             .font(.system(size: 10, weight: .heavy))
                             .tracking(0.8)
-                            .foregroundColor(.retroText.opacity(0.5))
+                            .foregroundColor(.retroSecondaryText)
                         Text("\(analytics.successfulSyncs)")
                             .font(.system(size: 22, weight: .bold, design: .monospaced))
                             .foregroundColor(.retroGreen)
@@ -93,7 +93,7 @@ public struct CloudKitSyncAnalyticsView: View {
                         Text("FAILED")
                             .font(.system(size: 10, weight: .heavy))
                             .tracking(0.8)
-                            .foregroundColor(.retroText.opacity(0.5))
+                            .foregroundColor(.retroSecondaryText)
                         Text("\(analytics.failedSyncs)")
                             .font(.system(size: 22, weight: .bold, design: .monospaced))
                             .foregroundColor(.retroOrange)
@@ -113,7 +113,7 @@ public struct CloudKitSyncAnalyticsView: View {
                         Text("UPLOADED")
                             .font(.system(size: 10, weight: .heavy))
                             .tracking(0.8)
-                            .foregroundColor(.retroText.opacity(0.5))
+                            .foregroundColor(.retroSecondaryText)
                         Text(ByteCountFormatter.string(fromByteCount: analytics.totalBytesUploaded, countStyle: .file))
                             .font(.system(size: 15, weight: .semibold, design: .monospaced))
                             .foregroundColor(.retroBlue)
@@ -125,7 +125,7 @@ public struct CloudKitSyncAnalyticsView: View {
                         Text("DOWNLOADED")
                             .font(.system(size: 10, weight: .heavy))
                             .tracking(0.8)
-                            .foregroundColor(.retroText.opacity(0.5))
+                            .foregroundColor(.retroSecondaryText)
                         Text(ByteCountFormatter.string(fromByteCount: analytics.totalBytesDownloaded, countStyle: .file))
                             .font(.system(size: 15, weight: .semibold, design: .monospaced))
                             .foregroundColor(.retroBlue)
@@ -144,7 +144,7 @@ public struct CloudKitSyncAnalyticsView: View {
                         Text("LAST SYNC")
                             .font(.system(size: 10, weight: .heavy))
                             .tracking(0.8)
-                            .foregroundColor(.retroText.opacity(0.5))
+                            .foregroundColor(.retroSecondaryText)
                         Group {
                             if let lastSyncTime = analytics.lastSyncTime {
                                 if #available(iOS 15.0, tvOS 15.0, *) {
@@ -159,7 +159,7 @@ public struct CloudKitSyncAnalyticsView: View {
                             } else {
                                 Text("Never")
                                     .font(.system(size: 13, weight: .medium))
-                                    .foregroundColor(.retroText.opacity(0.5))
+                                    .foregroundColor(.retroSecondaryText)
                             }
                         }
                     }
@@ -170,7 +170,7 @@ public struct CloudKitSyncAnalyticsView: View {
                         Text("AVG DURATION")
                             .font(.system(size: 10, weight: .heavy))
                             .tracking(0.8)
-                            .foregroundColor(.retroText.opacity(0.5))
+                            .foregroundColor(.retroSecondaryText)
                         Text(String(format: "%.2fs", analytics.averageSyncDuration))
                             .font(.system(size: 13, weight: .semibold, design: .monospaced))
                             .foregroundColor(.retroText)
@@ -292,7 +292,7 @@ public struct CloudKitSyncAnalyticsView: View {
             if analytics.syncHistory.isEmpty {
                 Text("No sync history available")
                     .font(.system(size: 13))
-                    .foregroundColor(.retroText.opacity(0.4))
+                    .foregroundColor(.retroSecondaryText)
                     .padding()
             } else {
                 ForEach(analytics.syncHistory) { operation in
@@ -339,11 +339,11 @@ public struct CloudKitSyncAnalyticsView: View {
                     if #available(iOS 15.0, tvOS 15.0, *) {
                         Text(operation.timestamp.formatted(date: .omitted, time: .shortened))
                             .font(.system(size: 11, design: .monospaced))
-                            .foregroundColor(.retroText.opacity(0.4))
+                            .foregroundColor(.retroSecondaryText)
                     } else {
                         Text(formatTime(operation.timestamp))
                             .font(.system(size: 11, design: .monospaced))
-                            .foregroundColor(.retroText.opacity(0.4))
+                            .foregroundColor(.retroSecondaryText)
                     }
                 }
             }
@@ -352,7 +352,7 @@ public struct CloudKitSyncAnalyticsView: View {
             HStack {
                 Text("\(String(format: "%.2fs", operation.duration))")
                     .font(.system(size: 11, weight: .medium, design: .monospaced))
-                    .foregroundColor(.retroText.opacity(0.5))
+                    .foregroundColor(.retroSecondaryText)
 
                 Spacer()
 

@@ -315,7 +315,7 @@ extension CloudSyncSettingsView {
                 } else {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 11, weight: .bold))
-                        .foregroundColor(.retroText.opacity(0.3))
+                        .foregroundColor(.retroSecondaryText)
                 }
             }
             .padding(.horizontal, 14)

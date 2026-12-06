@@ -89,7 +89,7 @@ private struct VariantRow: View {
                     if let desc = variant.description {
                         Text(desc)
                             .font(.system(size: 11))
-                            .foregroundColor(.retroText.opacity(0.45))
+                            .foregroundColor(.retroSecondaryText)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }

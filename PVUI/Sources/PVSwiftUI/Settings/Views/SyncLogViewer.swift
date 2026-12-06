@@ -503,7 +503,7 @@ public struct SyncLogViewer: View {
                         viewModel.searchText = ""
                     }) {
                         Image(systemName: "xmark.circle.fill")
-                            .foregroundColor(.retroText.opacity(0.5))
+                            .foregroundColor(.retroSecondaryText)
                     }
                     .buttonStyle(PlainButtonStyle())
                 }
@@ -808,7 +808,7 @@ public struct SyncLogViewer: View {
                             .foregroundColor(.retroPurple.opacity(0.5))
                         Text("No logs match the current filters")
                             .font(.system(size: 13, weight: .medium))
-                            .foregroundColor(.retroText.opacity(0.4))
+                            .foregroundColor(.retroSecondaryText)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 40)
@@ -845,7 +845,7 @@ public struct SyncLogViewer: View {
                 // Timestamp
                 Text(timeFormatter.string(from: entry.timestamp))
                     .font(.system(size: 11, weight: .medium, design: .monospaced))
-                    .foregroundColor(.retroText.opacity(0.5))
+                    .foregroundColor(.retroSecondaryText)
 
                 Spacer()
 
@@ -919,7 +919,7 @@ public struct SyncLogViewer: View {
             }) {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 12, weight: .bold))
-                    .foregroundColor(currentPage > 0 ? .retroCyan : .retroText.opacity(0.2))
+                    .foregroundColor(currentPage > 0 ? .retroCyan : .retroSecondaryText)
             }
             .disabled(currentPage <= 0)
             .buttonStyle(PlainButtonStyle())
@@ -973,7 +973,7 @@ public struct SyncLogViewer: View {
             }) {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 12, weight: .bold))
-                    .foregroundColor(currentPage < (viewModel.filteredEntries.count - 1) / itemsPerPage ? .retroCyan : .retroText.opacity(0.2))
+                    .foregroundColor(currentPage < (viewModel.filteredEntries.count - 1) / itemsPerPage ? .retroCyan : .retroSecondaryText)
             }
             .disabled(currentPage >= (viewModel.filteredEntries.count - 1) / itemsPerPage)
             .buttonStyle(PlainButtonStyle())

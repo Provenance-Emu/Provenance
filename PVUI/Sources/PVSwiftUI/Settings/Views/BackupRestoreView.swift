@@ -255,7 +255,7 @@ struct BackupRestoreView: View {
             if phase == .compressing {
                 Text("You can close this screen — the backup will continue in the background.")
                     .font(.caption2)
-                    .foregroundColor(.retroText.opacity(0.5))
+                    .foregroundColor(.retroSecondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -468,7 +468,7 @@ private struct BackupContentsToggle: View {
                         .foregroundColor(.retroText)
                     Text(subtitle)
                         .font(.caption2)
-                        .foregroundColor(.retroText.opacity(0.5))
+                        .foregroundColor(.retroSecondaryText)
                 }
             }
         }

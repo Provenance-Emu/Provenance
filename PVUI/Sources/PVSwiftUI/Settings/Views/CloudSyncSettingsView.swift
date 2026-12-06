@@ -325,7 +325,7 @@ public struct CloudSyncSettingsView: View {
 
             Text("Check that iCloud is enabled in Settings → Apple Account → iCloud, and that Provenance is allowed under \"Apps Using iCloud\".")
                 .font(.system(size: 11))
-                .foregroundColor(.retroText.opacity(0.5))
+                .foregroundColor(.retroSecondaryText)
         }
         .padding(14)
         .background(
