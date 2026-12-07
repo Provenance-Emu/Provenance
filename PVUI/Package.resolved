@@ -2,15 +2,6 @@
   "originHash" : "7fc68f62a30747bc9400d5072f029a831fe4d27929cd2e8559ba5b60e87fe982",
   "pins" : [
     {
-      "identity" : "activityindicatorview",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/exyte/ActivityIndicatorView.git",
-      "state" : {
-        "revision" : "9970fd0bb7a05dad0b6566ae1f56937716686b24",
-        "version" : "1.1.1"
-      }
-    },
-    {
       "identity" : "animatedgradient",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/exyte/AnimatedGradient.git",

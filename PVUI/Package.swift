@@ -97,8 +97,6 @@ let package = Package(
         /// https://github.com/exyte/FloatingButton
         .package(url: "https://github.com/exyte/FloatingButton.git", from: "1.3.0"),
 
-        /// https://github.com/exyte/ActivityIndicatorView
-        .package(url: "https://github.com/exyte/ActivityIndicatorView.git", from: "1.1.1"),
 
         /// https://github.com/exyte/PopupView
 //        .package(url: "https://github.com/exyte/PopupView.git", from: "3.1.4"),
@@ -148,7 +146,6 @@ let package = Package(
                 // The TV around the game picture: rules, bundled TVs, the pause-menu switcher.
                 .product(name: "SkinKitBezels", package: "SkinKit"),
                 .product(name: "SkinKitBezelsUI", package: "SkinKit"),
-                "ActivityIndicatorView",
                 "AnimatedGradient",
                 "FloatingButton",
                 "FreemiumKit",
@@ -322,7 +319,6 @@ let package = Package(
                 "FreemiumKit",
                 "AnimatedGradient",
                 "FloatingButton",
-                "ActivityIndicatorView",
                 "PVFeatureFlags",
                 .product(name: "PVNetplay", package: "PVNetplay", condition: .when(platforms: [.iOS, .tvOS, .macOS, .macCatalyst, .visionOS])),
                 .product(name: "PVLibrarySharing", package: "PVLibrarySharing"),

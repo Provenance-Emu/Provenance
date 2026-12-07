@@ -11,7 +11,6 @@ import Foundation
 import PVLogging
 import PVUIBase
 import PVThemes
-import ActivityIndicatorView
 import AnimatedGradient
 
 public struct BootupView: View {
@@ -40,10 +39,10 @@ public struct BootupView: View {
                     .tag("Initializing")
                     .blendMode(.difference)
 
-                ActivityIndicatorView(
-                    isVisible: .constant(true),
-                    type: .growingArc(currentPalette.defaultTintColor.swiftUIColor,
-                                      lineWidth: 2))
+                ProgressView()
+                    .progressViewStyle(.circular)
+                    .controlSize(.large)
+                    .tint(currentPalette.defaultTintColor.swiftUIColor)
                     .frame(width: 50.0, height: 50.0)
 
                 Text(appState.bootupState.localizedDescription)
