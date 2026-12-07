@@ -482,7 +482,7 @@ private struct CoreSelectionCard: View {
             rankBadge
             if item.isLibretroCore {
                 LibretroCoreBadge(size: 18)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.retroText)
                     .padding(4)
                     .background(Color.retroText.opacity(0.12), in: RoundedRectangle(cornerRadius: 6))
             }
