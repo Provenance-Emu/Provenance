@@ -106,7 +106,7 @@ public struct RetroWaveSlider<Value: BinaryFloatingPoint>: View where Value.Stri
                 if let label = label {
                     label()
                         .font(.caption)
-                        .foregroundColor(.white)
+                        .foregroundColor(.retroText)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 
@@ -114,7 +114,7 @@ public struct RetroWaveSlider<Value: BinaryFloatingPoint>: View where Value.Stri
                 ZStack(alignment: .leading) {
                     // Track background
                     Capsule()
-                        .fill(Color.black.opacity(0.6))
+                        .fill(Color.retroBlack.opacity(0.6))
                         .frame(height: 8)
                         .overlay(
                             Capsule()

@@ -2208,12 +2208,12 @@ struct TVMediaSavesView: View {
             .padding(.vertical, 10)
             .background(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(isFilterButtonFocused ? accentColor : Color.white.opacity(0.05))
+                    .fill(isFilterButtonFocused ? accentColor : Color.retroText.opacity(0.05))
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .strokeBorder(
-                        isFilterButtonFocused ? accentColor : (hasFilter ? Color.retroBlue.opacity(0.5) : Color.white.opacity(0.1)),
+                        isFilterButtonFocused ? accentColor : (hasFilter ? Color.retroBlue.opacity(0.5) : Color.retroText.opacity(0.1)),
                         lineWidth: isFilterButtonFocused ? 2 : 1
                     )
             )
@@ -2553,7 +2553,7 @@ struct TVMediaSystemFilterPicker: View {
             HStack(spacing: 18) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(isSelected ? Color.retroBlue.opacity(0.2) : Color.white.opacity(0.05))
+                        .fill(isSelected ? Color.retroBlue.opacity(0.2) : Color.retroText.opacity(0.05))
                         .frame(width: 32, height: 32)
 
                     if isSelected {
@@ -2565,7 +2565,7 @@ struct TVMediaSystemFilterPicker: View {
                 .overlay(
                     RoundedRectangle(cornerRadius: 6, style: .continuous)
                         .strokeBorder(
-                            isSelected ? Color.retroBlue : Color.white.opacity(0.15),
+                            isSelected ? Color.retroBlue : Color.retroText.opacity(0.15),
                             lineWidth: isSelected ? 2 : 1
                         )
                 )
@@ -2598,8 +2598,8 @@ struct TVMediaSystemFilterPicker: View {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(
                         isFocused ?
-                            (isSelected ? Color.retroBlue.opacity(0.08) : Color.white.opacity(0.06)) :
-                            (isSelected ? Color.retroBlue.opacity(0.04) : Color.white.opacity(0.02))
+                            (isSelected ? Color.retroBlue.opacity(0.08) : Color.retroText.opacity(0.06)) :
+                            (isSelected ? Color.retroBlue.opacity(0.04) : Color.retroText.opacity(0.02))
                     )
             )
             .overlay(
@@ -2610,7 +2610,7 @@ struct TVMediaSystemFilterPicker: View {
                                 LinearGradient(colors: [Color.retroBlue.opacity(0.8), Color.retroPink.opacity(0.5)], startPoint: .topLeading, endPoint: .bottomTrailing) :
                                 LinearGradient(colors: [Color.retroPink.opacity(0.7), Color.retroBlue.opacity(0.5)], startPoint: .topLeading, endPoint: .bottomTrailing)
                             ) :
-                            LinearGradient(colors: [Color.white.opacity(0.08), Color.white.opacity(0.04)], startPoint: .top, endPoint: .bottom),
+                            LinearGradient(colors: [Color.retroText.opacity(0.08), Color.retroText.opacity(0.04)], startPoint: .top, endPoint: .bottom),
                         lineWidth: isFocused ? 2 : 1
                     )
             )
@@ -4284,7 +4284,7 @@ struct TVMediaSearchView: View {
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             )) :
-                            AnyShapeStyle(Color.white.opacity(0.5))
+                            AnyShapeStyle(Color.retroText.opacity(0.5))
                     )
                     .shadow(color: isSearchFieldFocused ? Color.retroPink.opacity(0.6) : .clear, radius: 8)
             }
@@ -4344,8 +4344,8 @@ struct TVMediaSearchView: View {
                         RoundedRectangle(cornerRadius: 10, style: .continuous)
                             .fill(
                                 isRecentButtonFocused ?
-                                    (showRecentSearches ? Color.retroBlue.opacity(0.25) : Color.white.opacity(0.1)) :
-                                    (showRecentSearches ? Color.retroBlue.opacity(0.15) : Color.white.opacity(0.05))
+                                    (showRecentSearches ? Color.retroBlue.opacity(0.25) : Color.retroText.opacity(0.1)) :
+                                    (showRecentSearches ? Color.retroBlue.opacity(0.15) : Color.retroText.opacity(0.05))
                             )
                     )
                     .overlay(
@@ -4363,7 +4363,7 @@ struct TVMediaSearchView: View {
                             } else {
                                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                                     .strokeBorder(
-                                        showRecentSearches ? Color.retroBlue.opacity(0.6) : Color.white.opacity(0.1),
+                                        showRecentSearches ? Color.retroBlue.opacity(0.6) : Color.retroText.opacity(0.1),
                                         lineWidth: 1.5
                                     )
                             }
@@ -4425,8 +4425,8 @@ struct TVMediaSearchView: View {
             .fill(
                 LinearGradient(
                     colors: [
-                        Color.white.opacity(isSearchFieldFocused ? 0.08 : 0.04),
-                        Color.white.opacity(isSearchFieldFocused ? 0.04 : 0.02)
+                        Color.retroText.opacity(isSearchFieldFocused ? 0.08 : 0.04),
+                        Color.retroText.opacity(isSearchFieldFocused ? 0.04 : 0.02)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
@@ -4442,7 +4442,7 @@ struct TVMediaSearchView: View {
                                 endPoint: .bottomTrailing
                             ) :
                             LinearGradient(
-                                colors: [Color.white.opacity(0.1), Color.white.opacity(0.05)],
+                                colors: [Color.retroText.opacity(0.1), Color.retroText.opacity(0.05)],
                                 startPoint: .top,
                                 endPoint: .bottom
                             ),
@@ -4582,7 +4582,7 @@ struct TVMediaSearchView: View {
                                 endPoint: .bottomTrailing
                             ) :
                             LinearGradient(
-                                colors: [Color.white.opacity(0.04), Color.white.opacity(0.02)],
+                                colors: [Color.retroText.opacity(0.04), Color.retroText.opacity(0.02)],
                                 startPoint: .top,
                                 endPoint: .bottom
                             )
@@ -4598,7 +4598,7 @@ struct TVMediaSearchView: View {
                                 endPoint: .bottomTrailing
                             ) :
                             LinearGradient(
-                                colors: [Color.white.opacity(0.1), Color.white.opacity(0.05)],
+                                colors: [Color.retroText.opacity(0.1), Color.retroText.opacity(0.05)],
                                 startPoint: .top,
                                 endPoint: .bottom
                             ),
@@ -5618,7 +5618,7 @@ struct TVMediaSaveStateTile: View {
                     Text(title)
                         .font(.system(size: 15, weight: .semibold, design: .default))
                         .tracking(0.2)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.white)
                         .lineLimit(2)
                         .shadow(color: .black.opacity(0.8), radius: 4)
                         .shadow(color: isFocused ? Color.retroPink.opacity(0.6) : .clear, radius: 6)
@@ -5632,14 +5632,14 @@ struct TVMediaSaveStateTile: View {
                         if let coreName = coreName, !coreName.isEmpty {
                             Text("•")
                                 .font(.system(size: 10, weight: .medium))
-                                .foregroundStyle(.white.opacity(0.5))
+                                .foregroundStyle(Color.white.opacity(0.5))
                             Text(coreName)
                                 .font(.system(size: 11, weight: .medium, design: .default))
-                                .foregroundStyle(.white.opacity(0.7))
+                                .foregroundStyle(Color.white.opacity(0.7))
                                 .lineLimit(1)
                         }
                     }
-                    .foregroundStyle(.white.opacity(0.75))
+                    .foregroundStyle(Color.white.opacity(0.75))
                     .shadow(color: .black.opacity(0.6), radius: 2)
                 }
                 .padding(16)
@@ -5749,7 +5749,7 @@ struct TVMediaImportStatusToaster: View {
 
                     Text(statusText)
                         .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.7))
+                        .foregroundStyle(Color.retroText.opacity(0.7))
                         .lineLimit(1)
                 }
 
@@ -5758,7 +5758,7 @@ struct TVMediaImportStatusToaster: View {
                 // Expand hint
                 Image(systemName: "chevron.right")
                     .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.4))
+                    .foregroundStyle(Color.retroText.opacity(0.4))
             }
 
             // Progress bar
@@ -5797,7 +5797,7 @@ struct TVMediaImportStatusToaster: View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
                 RoundedRectangle(cornerRadius: 2)
-                    .fill(Color.white.opacity(0.1))
+                    .fill(Color.retroText.opacity(0.1))
                     .frame(height: 4)
 
                 let processedCount = viewModel.importQueueItems.filter { $0.status == .success || $0.status.isFailure }.count
@@ -5822,7 +5822,7 @@ struct TVMediaImportStatusToaster: View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
                 RoundedRectangle(cornerRadius: 2)
-                    .fill(Color.white.opacity(0.1))
+                    .fill(Color.retroText.opacity(0.1))
                     .frame(height: 4)
 
                 RoundedRectangle(cornerRadius: 2)
@@ -6042,7 +6042,7 @@ struct TVMediaROMInstructionsView: View {
                     .padding(.horizontal, 20)
                     .background(
                         RoundedRectangle(cornerRadius: 8)
-                            .fill(Color.black.opacity(0.5))
+                            .fill(Color.retroBlack.opacity(0.5))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 8)
                                     .strokeBorder(Color.retroBlue.opacity(0.3), lineWidth: 1)
@@ -6210,7 +6210,7 @@ struct TVMediaROMInstructionsView: View {
         .padding(cardPadding)
         .background(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color.black.opacity(isFocused ? 0.7 : 0.5))
+                .fill(Color.retroBlack.opacity(isFocused ? 0.7 : 0.5))
                 .overlay(
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
                         .strokeBorder(

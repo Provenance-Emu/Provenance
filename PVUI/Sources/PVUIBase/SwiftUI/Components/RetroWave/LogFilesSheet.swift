@@ -35,7 +35,7 @@ public struct LogFilesSheet: View {
     public var body: some View {
         NavigationStack {
             ZStack {
-                Color.black.edgesIgnoringSafeArea(.all)
+                Color.retroBlack.edgesIgnoringSafeArea(.all)
 
                 VStack(spacing: 0) {
                     statusRow
@@ -98,7 +98,7 @@ public struct LogFilesSheet: View {
 
             Text(isFileLoggingActive ? "Writing logs to disk" : "File logging off")
                 .font(.system(size: 12, design: .monospaced))
-                .foregroundColor(.white.opacity(0.7))
+                .foregroundColor(.retroText.opacity(0.7))
 
             Spacer()
 
@@ -124,7 +124,7 @@ public struct LogFilesSheet: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .background(Color.white.opacity(0.03))
+        .background(Color.retroText.opacity(0.03))
     }
 
     @ViewBuilder
@@ -147,7 +147,7 @@ public struct LogFilesSheet: View {
         List {
             ForEach(files) { file in
                 fileRow(file)
-                    .listRowBackground(Color.black.opacity(0.01))
+                    .listRowBackground(Color.retroBlack.opacity(0.01))
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                         if !viewModel.isActiveSessionFile(file.url) {
                             Button(role: .destructive) { pendingDelete = file } label: {
@@ -158,7 +158,7 @@ public struct LogFilesSheet: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(Color.black)
+        .background(Color.retroBlack)
         .listStyle(.plain)
         #endif
     }
@@ -185,7 +185,7 @@ public struct LogFilesSheet: View {
                         .foregroundColor(RetroTheme.retroBlue.opacity(0.8))
                     Text(file.modificationDate.formatted(date: .abbreviated, time: .shortened))
                         .font(.system(size: 11))
-                        .foregroundColor(.gray)
+                        .foregroundColor(.retroSecondaryText)
                 }
             }
 
@@ -227,7 +227,7 @@ public struct LogFilesSheet: View {
         .padding(.vertical, 8)
         #if os(tvOS)
         .padding(.horizontal, 16)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Color.white.opacity(0.04)))
+        .background(RoundedRectangle(cornerRadius: 12).fill(Color.retroText.opacity(0.04)))
         #endif
     }
 
@@ -239,12 +239,12 @@ public struct LogFilesSheet: View {
                 .foregroundColor(RetroTheme.retroBlue.opacity(0.5))
             Text("No Log Files")
                 .font(.system(size: 16, weight: .bold, design: .monospaced))
-                .foregroundColor(.white)
+                .foregroundColor(.retroText)
             Text(isFileLoggingActive
                  ? "Files appear here as they are written."
                  : "Start file logging to keep logs between launches.")
                 .font(.system(size: 13))
-                .foregroundColor(.gray)
+                .foregroundColor(.retroSecondaryText)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 40)
             Spacer()

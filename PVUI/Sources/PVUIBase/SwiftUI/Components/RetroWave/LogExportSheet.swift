@@ -43,7 +43,7 @@ public struct LogExportSheet: View {
     public var body: some View {
         NavigationStack {
             ZStack {
-                Color.black.edgesIgnoringSafeArea(.all)
+                Color.retroBlack.edgesIgnoringSafeArea(.all)
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 20) {
@@ -134,7 +134,7 @@ public struct LogExportSheet: View {
                  ? "Selected files are appended to the text export."
                  : "Selected files are copied into the bundle next to provenance_log_manifest.json.")
                 .font(.system(size: 11))
-                .foregroundColor(.gray)
+                .foregroundColor(.retroSecondaryText)
         }
     }
 
@@ -148,19 +148,19 @@ public struct LogExportSheet: View {
 
             Text("\(count) log entries" + (hasFilter ? " (filtered from \(total))" : ""))
                 .font(.system(size: 12, design: .monospaced))
-                .foregroundColor(.white.opacity(0.7))
+                .foregroundColor(.retroText.opacity(0.7))
             Text("\(fileCount) file" + (fileCount == 1 ? "" : "s") + " from disk")
                 .font(.system(size: 12, design: .monospaced))
-                .foregroundColor(.white.opacity(0.7))
+                .foregroundColor(.retroText.opacity(0.7))
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: 6)
-                .fill(Color.white.opacity(0.04))
+                .fill(Color.retroText.opacity(0.04))
                 .overlay(
                     RoundedRectangle(cornerRadius: 6)
-                        .strokeBorder(Color.white.opacity(0.1), lineWidth: 1)
+                        .strokeBorder(Color.retroText.opacity(0.1), lineWidth: 1)
                 )
         )
     }
@@ -219,12 +219,12 @@ public struct LogExportSheet: View {
                 .foregroundColor(.green)
             Text(result.url.lastPathComponent)
                 .font(.system(size: 12, design: .monospaced))
-                .foregroundColor(.white)
+                .foregroundColor(.retroText)
                 .lineLimit(1)
                 .truncationMode(.middle)
             Text("Turn on the web server in Settings and open the \"Logs/Exports\" folder over WebDAV to copy it to a computer.")
                 .font(.system(size: 11))
-                .foregroundColor(.gray)
+                .foregroundColor(.retroSecondaryText)
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -348,7 +348,7 @@ private struct LogExportFormatRow: View {
                     .foregroundColor(isSelected ? RetroTheme.retroPink : .gray)
                 Text(title)
                     .font(.system(size: 14, design: .monospaced))
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
                 Spacer()
                 if let badge {
                     Text(badge)
@@ -359,10 +359,10 @@ private struct LogExportFormatRow: View {
             .padding(10)
             .background(
                 RoundedRectangle(cornerRadius: 6)
-                    .fill(isSelected ? Color.white.opacity(0.05) : Color.clear)
+                    .fill(isSelected ? Color.retroText.opacity(0.05) : Color.clear)
                     .overlay(
                         RoundedRectangle(cornerRadius: 6)
-                            .strokeBorder(isSelected ? RetroTheme.retroPink : Color.white.opacity(0.15), lineWidth: 1)
+                            .strokeBorder(isSelected ? RetroTheme.retroPink : Color.retroText.opacity(0.15), lineWidth: 1)
                     )
             )
         }
@@ -388,7 +388,7 @@ private struct LogExportToggleRow: View {
                     .frame(width: 20)
                 Text(label)
                     .font(.system(size: 13, design: .monospaced))
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
                 Spacer()
                 Image(systemName: checked ? "checkmark.square.fill" : "square")
                     .foregroundColor(checked ? RetroTheme.retroPink : .gray)
@@ -399,7 +399,7 @@ private struct LogExportToggleRow: View {
                     .fill(Color.clear)
                     .overlay(
                         RoundedRectangle(cornerRadius: 6)
-                            .strokeBorder(Color.white.opacity(0.1), lineWidth: 1)
+                            .strokeBorder(Color.retroText.opacity(0.1), lineWidth: 1)
                     )
             )
         }

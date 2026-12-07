@@ -132,7 +132,7 @@ public struct RetroLogView: View {
         }
         .background(
             RoundedRectangle(cornerRadius: 12)
-                .fill(Color.black.opacity(0.8))
+                .fill(Color.retroBlack.opacity(0.8))
                 .overlay(
                     RoundedRectangle(cornerRadius: 12)
                         .strokeBorder(
@@ -520,7 +520,7 @@ public struct RetroLogView: View {
 
                 TextField("Search logs...", text: $viewModel.searchText)
                     .font(.system(size: 12))
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
                     .autocorrectionDisabled(true)
                     #if !os(tvOS)
                     .textInputAutocapitalization(.never)
@@ -539,7 +539,7 @@ public struct RetroLogView: View {
             .padding(6)
             .background(
                 RoundedRectangle(cornerRadius: 4)
-                    .fill(Color.black.opacity(0.5))
+                    .fill(Color.retroBlack.opacity(0.5))
                     .overlay(
                         RoundedRectangle(cornerRadius: 4)
                             .strokeBorder(RetroTheme.retroBlue.opacity(0.5), lineWidth: 1)
@@ -548,7 +548,7 @@ public struct RetroLogView: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(Color.black.opacity(0.5))
+        .background(Color.retroBlack.opacity(0.5))
     }
 
     #if os(tvOS)
@@ -704,7 +704,7 @@ private struct LogEntryRowContent: View {
                 .foregroundColor(levelColor)
                 .padding(.horizontal, 6)
                 .padding(.vertical, 2)
-                .background(Color.black.opacity(0.7))
+                .background(Color.retroBlack.opacity(0.7))
                 .overlay(
                     RoundedRectangle(cornerRadius: 4)
                         .strokeBorder(levelColor.opacity(0.7), lineWidth: 1)
@@ -722,7 +722,7 @@ private struct LogEntryRowContent: View {
 
     private var cardBackground: some View {
         RoundedRectangle(cornerRadius: 6)
-            .fill(Color.black.opacity(0.4))
+            .fill(Color.retroBlack.opacity(0.4))
             .overlay(
                 RoundedRectangle(cornerRadius: 6)
                     .strokeBorder(cardBorderGradient, lineWidth: isOutlined ? 2 : 1)
@@ -750,7 +750,7 @@ private struct LogEntryRowContent: View {
             // Message with glow effect based on log level
             Text(log.message)
                 .font(.system(size: 12, weight: .medium, design: .monospaced))
-                .foregroundColor(.white)
+                .foregroundColor(.retroText)
                 .shadow(color: levelColor.opacity(0.3), radius: 1, x: 0, y: 0)
                 #if os(tvOS)
                 .lineLimit(isExpanded || viewModel.showFullDetails ? nil : 3)
@@ -800,7 +800,7 @@ private struct LogEntryRowContent: View {
         .focused($isFocused)
         .background(
             RoundedRectangle(cornerRadius: 6)
-                .fill(isFocused ? Color.white.opacity(0.05) : Color.clear)
+                .fill(isFocused ? Color.retroText.opacity(0.05) : Color.clear)
                 .animation(.easeInOut(duration: 0.15), value: isFocused)
         )
         .overlay(
@@ -961,7 +961,7 @@ extension RetroLogView {
                     .foregroundColor(RetroTheme.retroPink)
                 Text(name)
                     .font(.system(size: 11, design: .monospaced))
-                    .foregroundColor(.white.opacity(0.8))
+                    .foregroundColor(.retroText.opacity(0.8))
                     .lineLimit(1)
                     .truncationMode(.middle)
             }

@@ -37,7 +37,7 @@ public struct RetroOptionButton<T: CustomStringConvertible>: View {
                         startPoint: .leading,
                         endPoint: .trailing
                     )) :
-                    AnyShapeStyle(Color.gray)
+                    AnyShapeStyle(Color.retroSecondaryText)
                 )
                 .background(
                     RoundedRectangle(cornerRadius: 8)
@@ -58,7 +58,7 @@ public struct RetroOptionButton<T: CustomStringConvertible>: View {
                 )
                 .background(
                     RoundedRectangle(cornerRadius: 8)
-                        .fill(Color.black.opacity(0.3))
+                        .fill(Color.retroBlack.opacity(0.3))
                 )
                 .shadow(
                     color: isSelected ?

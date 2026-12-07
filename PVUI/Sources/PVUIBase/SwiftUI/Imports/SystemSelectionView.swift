@@ -43,8 +43,8 @@ public struct SystemSelectionView: View {
 
     public var body: some View {
         ZStack {
-            // Dark background matching parent sheet
-            Color.black
+            // Theme background, matching the parent sheet
+            Color.retroBlack
                 .ignoresSafeArea()
 
             VStack(spacing: 0) {
@@ -55,7 +55,7 @@ public struct SystemSelectionView: View {
                         .tracking(2)
                         .foregroundStyle(
                             LinearGradient(
-                                colors: [.white, Color.retroBlue.opacity(0.8)],
+                                colors: [Color.retroText, Color.retroBlue.opacity(0.8)],
                                 startPoint: .leading,
                                 endPoint: .trailing
                             )
@@ -64,12 +64,12 @@ public struct SystemSelectionView: View {
 
                     Text(item.url.lastPathComponent)
                         .font(.system(size: 16, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.5))
+                        .foregroundStyle(Color.retroText.opacity(0.5))
                         .lineLimit(1)
 
                     Text("\(offeredSystems.count) possible systems")
                         .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.4))
+                        .foregroundStyle(Color.retroText.opacity(0.4))
                 }
                 .padding(.top, 50)
                 .padding(.bottom, 30)
@@ -113,7 +113,7 @@ public struct SystemSelectionView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(system.fullName)
                         .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.retroText)
 
                     if level != .fullySupported {
                         SystemSupportLevelRow(level: level)
@@ -130,7 +130,7 @@ public struct SystemSelectionView: View {
                 } else {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 14))
-                        .foregroundStyle(.white.opacity(0.4))
+                        .foregroundStyle(Color.retroText.opacity(0.4))
                 }
             }
             .padding(.horizontal, 20)
@@ -139,7 +139,7 @@ public struct SystemSelectionView: View {
         .buttonStyle(TVMediaCardButtonStyle())
         .background(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color.white.opacity(isFocused ? 0.06 : 0.03))
+                .fill(Color.retroText.opacity(isFocused ? 0.06 : 0.03))
         )
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -151,7 +151,7 @@ public struct SystemSelectionView: View {
                             endPoint: .bottomTrailing
                         ) :
                         LinearGradient(
-                            colors: [Color.white.opacity(0.08), Color.white.opacity(0.04)],
+                            colors: [Color.retroText.opacity(0.08), Color.retroText.opacity(0.04)],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         ),

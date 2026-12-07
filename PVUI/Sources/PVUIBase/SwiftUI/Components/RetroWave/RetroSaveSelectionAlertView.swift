@@ -434,14 +434,14 @@ public struct RetroSaveSelectionAlertView: View {
         VStack(spacing: 8) {
             Text(viewModel.gameTitle)
                 .font(.system(size: 22, weight: .bold))
-                .foregroundColor(.white)
+                .foregroundColor(.retroText)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
                 .shadow(color: Color.retroBlue.opacity(0.8), radius: 8, x: 0, y: 0)
 
             Text("Playing with \(viewModel.coreName)")
                 .font(.system(size: 14, weight: .medium))
-                .foregroundColor(.white.opacity(0.7))
+                .foregroundColor(.retroText.opacity(0.7))
 
             if viewModel.hasSaves {
                 Text(verbatim: String.localizedStringWithFormat(NSLocalizedString("retro_save.saves_available", bundle: .module, comment: ""), viewModel.saves.count))
@@ -501,11 +501,11 @@ public struct RetroSaveSelectionAlertView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Quick Continue")
                         .font(.system(size: 16, weight: .bold))
-                        .foregroundColor(.white)
+                        .foregroundColor(.retroText)
 
                     Text(save.subtitle)
                         .font(.system(size: 11))
-                        .foregroundColor(.white.opacity(0.6))
+                        .foregroundColor(.retroText.opacity(0.6))
                         .lineLimit(1)
 
                     if !save.isDownloaded && viewModel.downloadingItemId != save.id {
@@ -570,7 +570,7 @@ public struct RetroSaveSelectionAlertView: View {
         } else {
             Text("Connecting...")
                 .font(.system(size: 11, weight: .medium))
-                .foregroundColor(.white.opacity(0.5))
+                .foregroundColor(.retroText.opacity(0.5))
         }
     }
 
@@ -581,10 +581,10 @@ public struct RetroSaveSelectionAlertView: View {
             HStack {
                 Text("Other Saves")
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(.white.opacity(0.8))
+                    .foregroundColor(.retroText.opacity(0.8))
                 Text(verbatim: String.localizedStringWithFormat(NSLocalizedString("retro_save.more_saves", bundle: .module, comment: ""), viewModel.saves.count - 1))
                     .font(.system(size: 12))
-                    .foregroundColor(.white.opacity(0.5))
+                    .foregroundColor(.retroText.opacity(0.5))
                 Spacer()
             }
             .padding(.horizontal, RetroPauseChrome.chromeInset)
@@ -624,21 +624,21 @@ public struct RetroSaveSelectionAlertView: View {
                 VStack(spacing: 2) {
                     Text(save.title)
                         .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(.white)
+                        .foregroundColor(.retroText)
                         .lineLimit(1)
 
                     Text(save.subtitle)
                         .font(.system(size: 9))
-                        .foregroundColor(.white.opacity(0.6))
+                        .foregroundColor(.retroText.opacity(0.6))
                         .lineLimit(1)
                 }
             }
             .padding(8)
-            .background(Color.white.opacity(0.05))
+            .background(Color.retroText.opacity(0.05))
             .clipShape(RoundedRectangle(cornerRadius: 8))
             .overlay(
                 RoundedRectangle(cornerRadius: 8)
-                    .strokeBorder(Color.white.opacity(0.1), lineWidth: 1)
+                    .strokeBorder(Color.retroText.opacity(0.1), lineWidth: 1)
             )
         }
         #if os(tvOS)

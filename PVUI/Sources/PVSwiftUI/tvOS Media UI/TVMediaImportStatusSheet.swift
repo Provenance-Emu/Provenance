@@ -114,7 +114,7 @@ struct TVMediaImportStatusSheet: View {
                     })
                 } else {
                     Text("This import is no longer in the queue.")
-                        .foregroundStyle(.white.opacity(0.6))
+                        .foregroundStyle(Color.retroText.opacity(0.6))
                 }
             }
         }
@@ -204,7 +204,7 @@ struct TVMediaImportStatusSheet: View {
                 if !viewModel.importQueueItems.isEmpty {
                     Text(verbatim: String.localizedStringWithFormat(NSLocalizedString("tv_media.import_queue.files_in_queue", bundle: .module, comment: ""), viewModel.importQueueItems.count))
                         .font(.system(size: 16, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.6))
+                        .foregroundStyle(Color.retroText.opacity(0.6))
                 }
             }
             
@@ -255,11 +255,11 @@ struct TVMediaImportStatusSheet: View {
             Text("tv_media.import_queue.no_pending", bundle: .module)
                 .font(.system(size: 22, weight: .bold, design: .default))
                 .tracking(2)
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.retroText)
             
             Text("tv_media.import_queue.all_processed", bundle: .module)
                 .font(.system(size: 16, weight: .medium))
-                .foregroundStyle(.white.opacity(0.5))
+                .foregroundStyle(Color.retroText.opacity(0.5))
             
             Spacer()
         }
@@ -278,11 +278,11 @@ struct TVMediaImportStatusSheet: View {
                     Text("tv_media.icloud_sync.title", bundle: .module)
                         .font(.system(size: 15, weight: .bold, design: .default))
                         .tracking(1.5)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.retroText)
                     
                     Text(viewModel.iCloudStatusMessage.isEmpty ? "Syncing with iCloud..." : viewModel.iCloudStatusMessage)
                         .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.6))
+                        .foregroundStyle(Color.retroText.opacity(0.6))
                         .lineLimit(2)
                 }
                 
@@ -296,7 +296,7 @@ struct TVMediaImportStatusSheet: View {
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
                         RoundedRectangle(cornerRadius: 3)
-                            .fill(Color.white.opacity(0.1))
+                            .fill(Color.retroText.opacity(0.1))
                             .frame(height: 6)
                         
                         RoundedRectangle(cornerRadius: 3)
@@ -317,7 +317,7 @@ struct TVMediaImportStatusSheet: View {
         .padding(20)
         .background(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(Color.white.opacity(0.03))
+                .fill(Color.retroText.opacity(0.03))
                 .overlay(
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
                         .strokeBorder(
@@ -409,7 +409,7 @@ private struct TVMediaImportQueueRow: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(item.url.lastPathComponent)
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.retroText)
                     .lineLimit(1)
 
                 HStack(spacing: 10) {
@@ -420,7 +420,7 @@ private struct TVMediaImportQueueRow: View {
                     if let system = item.userChosenSystem ?? item.targetSystem() {
                         Text(verbatim: "→ \(system.rawValue)")
                             .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.5))
+                            .foregroundStyle(Color.retroText.opacity(0.5))
                     }
                 }
             }
@@ -433,7 +433,7 @@ private struct TVMediaImportQueueRow: View {
                     .foregroundStyle(Color.retroBlue.opacity(0.7))
                 Image(systemName: "chevron.right")
                     .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.4))
+                    .foregroundStyle(Color.retroText.opacity(0.4))
             }
         }
         .padding(.horizontal, 20)
@@ -508,7 +508,7 @@ private struct TVMediaImportRowChrome: ViewModifier {
         content
             .background(
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(Color.white.opacity(isFocused ? 0.06 : 0.03))
+                    .fill(Color.retroText.opacity(isFocused ? 0.06 : 0.03))
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 14, style: .continuous)

@@ -1016,7 +1016,7 @@ private struct CoreOptionFocusableNavRow<Destination: View, Label: View>: View {
                 Spacer()
                 Image(systemName: "chevron.right")
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(isFocused ? Color.retroPink : Color.white.opacity(0.3))
+                    .foregroundStyle(isFocused ? Color.retroPink : Color.retroText.opacity(0.3))
             }
         }
         .focused($isFocused)
@@ -1081,7 +1081,7 @@ private struct CoreOptionValueBadge: View {
             .padding(.vertical, 8)
             .background(
                 RoundedRectangle(cornerRadius: 8)
-                    .fill(Color.white.opacity(0.05))
+                    .fill(Color.retroText.opacity(0.05))
                     .overlay(
                         RoundedRectangle(cornerRadius: 8)
                             .strokeBorder(CoreOptionsGradient.value.opacity(0.45), lineWidth: 1)
@@ -1104,7 +1104,7 @@ private struct CoreOptionStepper: View {
                 .frame(width: 44, height: 44)
                 .background(
                     RoundedRectangle(cornerRadius: 10)
-                        .fill(Color.white.opacity(isFocused ? 0.12 : 0.05))
+                        .fill(Color.retroText.opacity(isFocused ? 0.12 : 0.05))
                         .overlay(
                             RoundedRectangle(cornerRadius: 10)
                                 .strokeBorder(Color.retroPink.opacity(isFocused ? 0.7 : 0.3), lineWidth: isFocused ? 2 : 1)
@@ -1201,7 +1201,7 @@ private struct CoreOptionChoiceRow: View {
                     if let detail = choice.detail, !detail.isEmpty, detail != choice.title {
                         Text(detail)
                             .font(.system(size: 17))
-                            .foregroundStyle(isFocused ? Color.white.opacity(0.8) : Color.secondary)
+                            .foregroundStyle(isFocused ? Color.retroText.opacity(0.8) : Color.secondary)
                     }
                 }
 

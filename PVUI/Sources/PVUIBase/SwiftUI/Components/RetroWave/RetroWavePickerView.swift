@@ -34,7 +34,7 @@ public struct RetroWavePickerView<T: Hashable & Identifiable>: View {
             // Title
             Text(title)
                 .font(.headline)
-                .foregroundColor(.white)
+                .foregroundColor(.retroText)
             
             // Current selection button
             Button(action: {
@@ -44,7 +44,7 @@ public struct RetroWavePickerView<T: Hashable & Identifiable>: View {
             }) {
                 HStack {
                     Text(displayText(selection))
-                        .foregroundColor(.white)
+                        .foregroundColor(.retroText)
                     
                     Spacer()
                     
@@ -55,7 +55,7 @@ public struct RetroWavePickerView<T: Hashable & Identifiable>: View {
                 .padding()
                 .background(
                     RoundedRectangle(cornerRadius: 8)
-                        .fill(Color.black.opacity(0.6))
+                        .fill(Color.retroBlack.opacity(0.6))
                         .overlay(
                             RoundedRectangle(cornerRadius: 8)
                                 .strokeBorder(
@@ -84,7 +84,7 @@ public struct RetroWavePickerView<T: Hashable & Identifiable>: View {
                         }) {
                             HStack {
                                 Text(displayText(option))
-                                    .foregroundColor(.white)
+                                    .foregroundColor(.retroText)
                                 
                                 Spacer()
                                 
@@ -97,7 +97,7 @@ public struct RetroWavePickerView<T: Hashable & Identifiable>: View {
                             .padding(.horizontal, 16)
                             .background(
                                 option.id == selection.id ? 
-                                    Color.black.opacity(0.8) : 
+                                    Color.retroBlack.opacity(0.8) : 
                                     Color.clear
                             )
                         }
@@ -113,7 +113,7 @@ public struct RetroWavePickerView<T: Hashable & Identifiable>: View {
                 .padding(.vertical, 8)
                 .background(
                     RoundedRectangle(cornerRadius: 8)
-                        .fill(Color.black.opacity(0.8))
+                        .fill(Color.retroBlack.opacity(0.8))
                         .overlay(
                             RoundedRectangle(cornerRadius: 8)
                                 .strokeBorder(RetroTheme.retroBlue.opacity(0.5), lineWidth: 1)

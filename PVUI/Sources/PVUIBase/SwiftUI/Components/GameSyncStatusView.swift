@@ -66,7 +66,7 @@ public struct GameSyncStatusView: View {
             // Background overlay with gradient
             LinearGradient(
                 gradient: Gradient(colors: [
-                    Color.black.opacity(0.9),
+                    Color.retroBlack.opacity(0.9),
                     Color.retroBlack.opacity(0.85)
                 ]),
                 startPoint: .top,
@@ -78,7 +78,7 @@ public struct GameSyncStatusView: View {
                 // Game title with neon glow
                 Text(gameTitle)
                     .font(.system(size: 24, weight: .bold))
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal)
                     .shadow(color: Color.retroBlue.opacity(0.8), radius: 10, x: 0, y: 0)
@@ -91,7 +91,7 @@ public struct GameSyncStatusView: View {
                     /// Single-line size detail under the ring; auto-scales on narrow widths.
                     Text(sizeDetail(for: progress))
                         .font(.system(size: 14, weight: .medium, design: .monospaced))
-                        .foregroundColor(.white.opacity(0.85))
+                        .foregroundColor(.retroText.opacity(0.85))
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                         .padding(.horizontal, 32)
@@ -100,7 +100,7 @@ public struct GameSyncStatusView: View {
                     /// break mid-sentence inside the dialog.
                     Text(statusMessage)
                         .font(.system(size: 16, weight: .medium))
-                        .foregroundColor(.white.opacity(0.9))
+                        .foregroundColor(.retroText.opacity(0.9))
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 32)
                         .lineSpacing(4)

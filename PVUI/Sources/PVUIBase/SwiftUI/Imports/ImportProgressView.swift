@@ -196,7 +196,7 @@ public struct ImportProgressView: View {
                     Text(currentImport)
                         .font(.caption2)
                         .lineLimit(1)
-                        .foregroundColor(.gray)
+                        .foregroundColor(.retroSecondaryText)
                 }
             }
         } else {
@@ -253,7 +253,7 @@ public struct ImportProgressView: View {
                     .padding(.horizontal, 4) // Padding inside the scroll content
                 }
                 .frame(maxHeight: 80) // Limit the height of the log area
-                .background(Color.black.opacity(0.1)) // Optional background for distinction
+                .background(Color.retroBlack.opacity(0.1)) // Optional background for distinction
                 .cornerRadius(4)
             }
 
@@ -292,7 +292,7 @@ public struct ImportProgressView: View {
                     .foregroundColor(.retroBlue)
                 Text(viewModel.iCloudStatusMessage) // Use property directly, not a binding for Text
                     .font(.system(size: 10))
-                    .foregroundColor(.gray)
+                    .foregroundColor(.retroSecondaryText)
                 Spacer()
             }
             if viewModel.isSyncing { // Already using isSyncing here which is correct
@@ -310,7 +310,7 @@ public struct ImportProgressView: View {
                 .foregroundColor(.orange)
             Text("File Recovery: \(viewModel.fileRecoveryStateDisplayString)") // Use display string
                 .font(.system(size: 10))
-                .foregroundColor(.gray)
+                .foregroundColor(.retroSecondaryText)
             Spacer()
             if viewModel.fileRecoveryProgress != nil {
                 ProgressView(value: Double(viewModel.fileRecoveryProgress?.current ?? 0), total: Double(viewModel.fileRecoveryProgress?.total ?? 1))
@@ -353,7 +353,7 @@ public struct ImportProgressView: View {
                     // File name (truncated)
                     Text(operation.filename)
                         .font(.system(size: 8))
-                        .foregroundColor(.white)
+                        .foregroundColor(.retroText)
                         .lineLimit(1)
                         .frame(maxWidth: 80, alignment: .leading)
                     
@@ -389,7 +389,7 @@ public struct ImportProgressView: View {
         .padding(.horizontal, 8)
         .background(
             RoundedRectangle(cornerRadius: 6)
-                .fill(Color.black.opacity(0.3))
+                .fill(Color.retroBlack.opacity(0.3))
                 .overlay(
                     RoundedRectangle(cornerRadius: 6)
                         .strokeBorder(Color.retroPurple.opacity(0.5), lineWidth: 1)
@@ -411,7 +411,7 @@ public struct ImportProgressView: View {
                         HStack(alignment: .top) {
                             Text("[" + logEntry.timestamp.formatted(date: .omitted, time: .standard) + "]")
                                 .font(.system(size: 8, design: .monospaced))
-                                .foregroundColor(.gray)
+                                .foregroundColor(.retroSecondaryText)
                             Text(logEntry.message)
                                 .font(.system(size: 8))
                                 .foregroundColor(colorForLogType(logEntry.type))
@@ -423,7 +423,7 @@ public struct ImportProgressView: View {
                 .frame(maxWidth: .infinity, alignment: .leading) // Ensure VStack takes full width for alignment
             }
             .frame(maxHeight: 80) // Limit the height of the scrollable log area
-            .background(Color.black.opacity(0.2))
+            .background(Color.retroBlack.opacity(0.2))
             .cornerRadius(4)
             .overlay(
                 RoundedRectangle(cornerRadius: 4)

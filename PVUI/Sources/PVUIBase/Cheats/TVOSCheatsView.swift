@@ -637,14 +637,14 @@ private struct TVOSOfferedCheatRow: View {
                 } else {
                     Text("DISABLED")
                         .font(.system(size: 20, weight: .bold))
-                        .foregroundStyle(.gray)
+                        .foregroundStyle(Color.retroSecondaryText)
                 }
             }
             .padding(.horizontal, 32)
             .padding(.vertical, 24)
             .background(
                 RoundedRectangle(cornerRadius: 16)
-                    .fill(Color.black.opacity(0.3))
+                    .fill(Color.retroBlack.opacity(0.3))
                     .overlay(
                         RoundedRectangle(cornerRadius: 16)
                             .stroke(isFocused ? accentColor : Color.gray.opacity(0.3), lineWidth: isFocused ? 3 : 1.5)
@@ -739,7 +739,7 @@ struct CheatRowView: View {
             .padding(.vertical, 24)
             .background(
                 RoundedRectangle(cornerRadius: 16)
-                    .fill(Color.black.opacity(0.3))
+                    .fill(Color.retroBlack.opacity(0.3))
                     .overlay(
                         RoundedRectangle(cornerRadius: 16)
                             .stroke(
@@ -824,11 +824,11 @@ struct TVOSAddCheatView: View {
                         TextField("e.g. Infinite Lives", text: $cheatName)
                             .textFieldStyle(.plain)
                             .font(.system(size: 28))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color.retroText)
                             .padding(20)
                             .background(
                                 RoundedRectangle(cornerRadius: 12)
-                                    .fill(Color.black.opacity(0.5))
+                                    .fill(Color.retroBlack.opacity(0.5))
                                     .overlay(
                                         RoundedRectangle(cornerRadius: 12)
                                             .stroke(focusedField == .name ? accentColor : accentColor.opacity(0.3), lineWidth: 2)
@@ -855,7 +855,7 @@ struct TVOSAddCheatView: View {
                                     .frame(minHeight: 100)
                                     .background(
                                         RoundedRectangle(cornerRadius: 12)
-                                            .fill(Color.black.opacity(0.5))
+                                            .fill(Color.retroBlack.opacity(0.5))
                                             .overlay(
                                                 RoundedRectangle(cornerRadius: 12)
                                                     .stroke(focusedField == .code ? accentColor : accentColor.opacity(0.3), lineWidth: 2)
@@ -865,12 +865,12 @@ struct TVOSAddCheatView: View {
                                 TextField(CheatCodeValidator.placeholder(for: selectedCodeTypeString), text: $cheatCode)
                                     .textFieldStyle(.plain)
                                     .font(.system(size: 28, design: .monospaced))
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(Color.retroText)
                                     .autocorrectionDisabled()
                                     .padding(20)
                                     .background(
                                         RoundedRectangle(cornerRadius: 12)
-                                            .fill(Color.black.opacity(0.5))
+                                            .fill(Color.retroBlack.opacity(0.5))
                                             .overlay(
                                                 RoundedRectangle(cornerRadius: 12)
                                                     .stroke(focusedField == .code ? accentColor : accentColor.opacity(0.3), lineWidth: 2)
@@ -922,7 +922,7 @@ struct TVOSAddCheatView: View {
                                             .padding(.vertical, 16)
                                             .background(
                                                 RoundedRectangle(cornerRadius: 10)
-                                                    .fill(selectedCodeType == index ? accentColor : Color.black.opacity(0.5))
+                                                    .fill(selectedCodeType == index ? accentColor : Color.retroBlack.opacity(0.5))
                                                     .overlay(
                                                         RoundedRectangle(cornerRadius: 10)
                                                             .stroke(accentColor.opacity(0.5), lineWidth: 1)
@@ -946,7 +946,7 @@ struct TVOSAddCheatView: View {
                     }) {
                         Text("CANCEL")
                             .font(.system(size: 28, weight: .bold))
-                            .foregroundStyle(.gray)
+                            .foregroundStyle(Color.retroSecondaryText)
                             .padding(.horizontal, 60)
                             .padding(.vertical, 20)
                             .background(
@@ -1064,11 +1064,11 @@ struct TVOSEditCheatView: View {
                         TextField("e.g. Infinite Lives", text: $cheatName)
                             .textFieldStyle(.plain)
                             .font(.system(size: 28))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color.retroText)
                             .padding(20)
                             .background(
                                 RoundedRectangle(cornerRadius: 12)
-                                    .fill(Color.black.opacity(0.5))
+                                    .fill(Color.retroBlack.opacity(0.5))
                                     .overlay(
                                         RoundedRectangle(cornerRadius: 12)
                                             .stroke(focusedField == .name ? accentColor : accentColor.opacity(0.3), lineWidth: 2)
@@ -1095,7 +1095,7 @@ struct TVOSEditCheatView: View {
                                     .frame(minHeight: 100)
                                     .background(
                                         RoundedRectangle(cornerRadius: 12)
-                                            .fill(Color.black.opacity(0.5))
+                                            .fill(Color.retroBlack.opacity(0.5))
                                             .overlay(
                                                 RoundedRectangle(cornerRadius: 12)
                                                     .stroke(focusedField == .code ? accentColor : accentColor.opacity(0.3), lineWidth: 2)
@@ -1105,12 +1105,12 @@ struct TVOSEditCheatView: View {
                                 TextField(CheatCodeValidator.placeholder(for: selectedCodeTypeString), text: $cheatCode)
                                     .textFieldStyle(.plain)
                                     .font(.system(size: 28, design: .monospaced))
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(Color.retroText)
                                     .autocorrectionDisabled()
                                     .padding(20)
                                     .background(
                                         RoundedRectangle(cornerRadius: 12)
-                                            .fill(Color.black.opacity(0.5))
+                                            .fill(Color.retroBlack.opacity(0.5))
                                             .overlay(
                                                 RoundedRectangle(cornerRadius: 12)
                                                     .stroke(focusedField == .code ? accentColor : accentColor.opacity(0.3), lineWidth: 2)
@@ -1159,7 +1159,7 @@ struct TVOSEditCheatView: View {
                                             .padding(.vertical, 16)
                                             .background(
                                                 RoundedRectangle(cornerRadius: 10)
-                                                    .fill(selectedCodeType == index ? accentColor : Color.black.opacity(0.5))
+                                                    .fill(selectedCodeType == index ? accentColor : Color.retroBlack.opacity(0.5))
                                                     .overlay(
                                                         RoundedRectangle(cornerRadius: 10)
                                                             .stroke(accentColor.opacity(0.5), lineWidth: 1)
@@ -1180,7 +1180,7 @@ struct TVOSEditCheatView: View {
                     Button(action: { dismiss() }) {
                         Text("CANCEL")
                             .font(.system(size: 28, weight: .bold))
-                            .foregroundStyle(.gray)
+                            .foregroundStyle(Color.retroSecondaryText)
                             .padding(.horizontal, 60)
                             .padding(.vertical, 20)
                             .background(

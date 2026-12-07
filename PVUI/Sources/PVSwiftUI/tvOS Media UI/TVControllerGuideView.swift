@@ -44,11 +44,11 @@ struct TVControllerGuideSection: View {
                 Text("CONTROLLER REQUIRED")
                     .font(.system(size: 18, weight: .bold, design: .default))
                     .tracking(2)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.retroText)
 
                 Text("A hardware controller is strongly recommended for gaming")
                     .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.65))
+                    .foregroundStyle(Color.retroText.opacity(0.65))
             }
         }
     }
@@ -69,12 +69,12 @@ struct TVControllerGuideSection: View {
 
                 Text(SiriRemoteLimitations.summary)
                     .font(.system(size: 13, weight: .regular))
-                    .foregroundStyle(.white.opacity(0.7))
+                    .foregroundStyle(Color.retroText.opacity(0.7))
                     .fixedSize(horizontal: false, vertical: true)
 
                 Text(SiriRemoteLimitations.menuButtonCaveat)
                     .font(.system(size: 12, weight: .regular))
-                    .foregroundStyle(.white.opacity(0.45))
+                    .foregroundStyle(Color.retroText.opacity(0.45))
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 2)
             }
@@ -98,7 +98,7 @@ struct TVControllerGuideSection: View {
             Text("SUPPORTED CONTROLLERS")
                 .font(.system(size: 11, weight: .semibold))
                 .tracking(2)
-                .foregroundStyle(.white.opacity(0.45))
+                .foregroundStyle(Color.retroText.opacity(0.45))
 
             LazyVGrid(
                 columns: [
@@ -142,7 +142,7 @@ struct TVControllerGuideSection: View {
 
                 Text("Pairing: \(entry.name)")
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.retroText)
             }
 
             VStack(alignment: .leading, spacing: 8) {
@@ -155,7 +155,7 @@ struct TVControllerGuideSection: View {
 
                         Text(step)
                             .font(.system(size: 13, weight: .regular))
-                            .foregroundStyle(.white.opacity(0.8))
+                            .foregroundStyle(Color.retroText.opacity(0.8))
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -168,7 +168,7 @@ struct TVControllerGuideSection: View {
                     Text(notes)
                         .font(.system(size: 12))
                 }
-                .foregroundStyle(.white.opacity(0.45))
+                .foregroundStyle(Color.retroText.opacity(0.45))
                 .padding(.top, 4)
             }
         }
@@ -199,7 +199,7 @@ struct TVControllerTipBanner: View {
 
             Text("Pair a hardware controller for the best gaming experience")
                 .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(.white.opacity(0.7))
+                .foregroundStyle(Color.retroText.opacity(0.7))
 
             Spacer(minLength: 0)
         }
@@ -252,7 +252,7 @@ private struct ControllerEntryCard: View {
                 Text(entry.connectionType.rawValue)
                     .font(.system(size: 11))
             }
-            .foregroundStyle(.white.opacity(0.45))
+            .foregroundStyle(Color.retroText.opacity(0.45))
 
             if isSelected {
                 Text("See pairing steps below")

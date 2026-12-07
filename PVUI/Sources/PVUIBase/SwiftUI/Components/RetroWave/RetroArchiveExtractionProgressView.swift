@@ -64,21 +64,21 @@ public struct RetroArchiveExtractionProgressView: View {
             HStack {
                 Text("Extracting: \(filename.split(separator: "/").last ?? "")")
                     .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
                     .lineLimit(1)
                 
                 Spacer()
                 
                 Text("\(progressPercent)% (\(extractedFilesCount) files, \(formatTimeInterval(seconds: timeElapsed)))")
                     .font(.system(size: 12))
-                    .foregroundColor(.white.opacity(0.8))
+                    .foregroundColor(.retroText.opacity(0.8))
             }
             
             // Progress bar
             ZStack(alignment: .leading) {
                 // Background track
                 RoundedRectangle(cornerRadius: 2)
-                    .fill(Color.black.opacity(0.3))
+                    .fill(Color.retroBlack.opacity(0.3))
                     .frame(height: 6)
                 
                 // Progress fill
