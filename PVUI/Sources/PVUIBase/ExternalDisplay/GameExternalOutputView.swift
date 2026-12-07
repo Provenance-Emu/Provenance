@@ -41,6 +41,10 @@ final class GameExternalOutputView: UIView {
     private(set) var bezelScene: TVBezelScene?
     /// Identifies the TV artwork shown or being loaded, so repeated updates do no work.
     private var bezelKey: String?
+    /// The room-light pass layout the shown TV's shader was loaded with
+    /// (`Defaults[.externalDisplayBezelFullSizeRoomLight]`). The scene's key does not carry it:
+    /// the scene is the same, only the shader's load differs (`TVBezelScene.textures`).
+    private var bezelFullSizeRoomLight = false
     /// The canvas and framing asked for when a TV was last shown: the scene being loaded.
     private var requestedCanvas = TVBezelArtwork.canvas
     private var sceneFraming = SceneFraming.whole
@@ -236,7 +240,11 @@ final class GameExternalOutputView: UIView {
         let lit = lightsRoom && bezel.lightsRoom
         let key = TVBezelScene.key(bezel: bezel, lightsRoom: lit, flatGlass: flatGlass, scenePixelWidth: sceneRect.width,
                                    canvas: canvas, shape: shape)
-        guard key != bezelKey else { return }
+        let fullSizeRoomLight = lit && Defaults[.externalDisplayBezelFullSizeRoomLight]
+        guard key != bezelKey || fullSizeRoomLight != bezelFullSizeRoomLight else { return }
+        bezelFullSizeRoomLight = fullSizeRoomLight
+        // The pending scene reads the current pass sizes when adopted. Its artwork is identical.
+        if key == bezelKey, bezelLoadInFlight { return }
         bezelKey = key
         bezelLoad?.cancel()
         if let cached = TVBezelSceneCache.shared.scene(for: key) {
@@ -251,7 +259,7 @@ final class GameExternalOutputView: UIView {
                 TVBezelScene.make(bezel: bezel, lightsRoom: lit, flatGlass: flatGlass,
                                   scenePixelWidth: sceneRect.width, key: key, canvas: canvas, shape: shape)
             }.value
-            guard let self, self.bezelKey == key else { return }
+            guard !Task.isCancelled, let self, self.bezelKey == key else { return }
             self.bezelLoadInFlight = false
             if let scene { TVBezelSceneCache.shared.store(scene, for: key) }
             self.adopt(scene, name: bezel.name, lit: lit)

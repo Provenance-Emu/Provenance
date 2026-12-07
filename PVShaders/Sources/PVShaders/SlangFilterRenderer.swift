@@ -80,12 +80,24 @@ public final class SlangFilterRenderer: @unchecked Sendable {
         case noPasses
     }
 
-    /// A preset's own container with some of its textures replaced.
+    /// A preset's own container with some of its textures replaced and some of its passes resized.
     private struct OverridingContainer: CompiledShaderContainer {
         let base: DirectoryCompiledShaderContainer
         let textures: [String: Data]
+        let shader: Compiled.Shader
 
-        var shader: Compiled.Shader { base.shader }
+        init(base: DirectoryCompiledShaderContainer, overrides: ShaderTextureOverrides, id: ShaderID) {
+            self.base = base
+            textures = overrides.textures
+            if overrides.passResizes.isEmpty {
+                shader = base.shader
+            } else if let resized = ShaderPassResize.apply(overrides.passResizes, to: base.shader) {
+                shader = resized
+            } else {
+                WLOG("Shader library: \(id) is not laid out as its pass sizes expect; loading it as it ships")
+                shader = base.shader
+            }
+        }
 
         func getLUTByName(_ name: String) throws -> Data {
             if let data = textures[name] { return data }
@@ -117,7 +129,7 @@ public final class SlangFilterRenderer: @unchecked Sendable {
                     let chain = try FilterChain(device: device)
                     let container = try DirectoryCompiledShaderContainer(directory: directory)
                     if let textures {
-                        try chain.setCompiledShader(OverridingContainer(base: container, textures: textures.textures))
+                        try chain.setCompiledShader(OverridingContainer(base: container, overrides: textures, id: id))
                     } else {
                         try chain.setCompiledShader(container)
                     }

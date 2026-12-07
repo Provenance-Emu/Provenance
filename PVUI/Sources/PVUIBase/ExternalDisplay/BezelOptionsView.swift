@@ -17,6 +17,7 @@ public struct BezelOptionsView: View {
     @Default(.externalDisplayBezel) private var bezelID
     /// Stored only once the player sets it; until then it goes by the device.
     @Default(.externalDisplayBezelLightsRoom) private var storedLightsRoom
+    @Default(.externalDisplayBezelFullSizeRoomLight) private var fullSizeRoomLight
     @Default(.externalDisplayBezelSeat) private var seat
     @Default(.externalDisplayGameBezels) private var gameBezels
 
@@ -45,12 +46,16 @@ public struct BezelOptionsView: View {
                 Toggle(String(localized: "Light the Room"),
                        isOn: Binding(get: { storedLightsRoom ?? TVBezelRoomLight.gpuIsRecent },
                                      set: { storedLightsRoom = $0 }))
+                if storedLightsRoom ?? TVBezelRoomLight.gpuIsRecent {
+                    Toggle(String(localized: "Full-Size Room Light"), isOn: $fullSizeRoomLight)
+                }
                 Picker(String(localized: "Seat"), selection: $seat) {
                     ForEach(TVBezelSeat.allCases, id: \.self) { Text($0.name).tag($0) }
                 }
             } footer: {
                 Text("Automatic shows a TV for consoles and computers in landscape, and none for handhelds. "
                      + "Lighting the room takes more graphics power; turn it off if the picture stutters. "
+                     + "Full-Size Room Light runs the light as its shader ships, for comparing the look and the speed. "
                      + "Seat is how close you sit to the TV: closer shows less of the room.")
             }
 
