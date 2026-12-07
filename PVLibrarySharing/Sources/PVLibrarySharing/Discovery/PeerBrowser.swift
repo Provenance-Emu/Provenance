@@ -2,41 +2,38 @@
 //  PeerBrowser.swift
 //  PVLibrarySharing
 //
-//  Bonjour discovery of iFly and iCube libraries.
+//  Bonjour discovery of Continuity v2 libraries (`_pvcontinuity._tcp`).
 //
 
+import ContinuityKit
 import Foundation
 
-/// The state of one service type's browse. A failure is reported, never
-/// swallowed: an empty list must be distinguishable from "nothing found".
+/// The state of the browse. A failure is reported, never swallowed: an empty
+/// list must be distinguishable from "nothing found".
 public enum PeerBrowseState: Sendable, Equatable {
     case idle
     case browsing
     /// Network.framework is waiting, e.g. Local Network access was denied.
     case waiting(reason: String, localNetworkDenied: Bool)
-    /// The browse failed outright. For `_icube-continuity._tcp`, whose
-    /// 16-character name is over the RFC 6335 limit, this is the failure the
-    /// spec asks us to watch for on device.
+    /// The browse failed outright.
     case failed(reason: String)
 }
 
 /// Everything the browser knows at one moment.
 public struct PeerBrowserSnapshot: Sendable, Equatable {
     public var peers: [DiscoveredPeer]
-    public var states: [PeerApp: PeerBrowseState]
+    public var state: PeerBrowseState
 
-    public init(peers: [DiscoveredPeer] = [], states: [PeerApp: PeerBrowseState] = [:]) {
+    public init(peers: [DiscoveredPeer] = [], state: PeerBrowseState = .idle) {
         self.peers = peers
-        self.states = states
+        self.state = state
     }
 
-    /// True when some service type's browse is blocked by Local Network
-    /// permission: the UI should point at Settings › Privacy.
+    /// True when the browse is blocked by Local Network permission: the UI
+    /// should point at Settings › Privacy.
     public var localNetworkDenied: Bool {
-        states.values.contains {
-            if case .waiting(_, true) = $0 { return true }
-            return false
-        }
+        if case .waiting(_, true) = state { return true }
+        return false
     }
 }
 
@@ -44,10 +41,10 @@ public struct PeerBrowserSnapshot: Sendable, Equatable {
 import Network
 import PVLogging
 
-/// Browses every `PeerApp` service type with `NWBrowser` and streams
-/// de-duplicated `lib=1` peers plus each type's browse state.
+/// Browses `_pvcontinuity._tcp` with `NWBrowser` and streams de-duplicated
+/// library peers of `apps` plus the browse state.
 ///
-/// Each type must be listed in the app's `NSBonjourServices`, or the browse
+/// The type must be listed in the app's `NSBonjourServices`, or the browse
 /// finds nothing on iOS 14+.
 public final class PeerBrowser: @unchecked Sendable {
     /// `kDNSServiceErr_PolicyDenied`: Local Network permission was refused.
@@ -57,21 +54,20 @@ public final class PeerBrowser: @unchecked Sendable {
 
     // All mutable state is confined to `queue`.
     private let queue = DispatchQueue(label: "org.provenance-emu.library-sharing.browser")
-    private var browsers: [PeerApp: NWBrowser] = [:]
-    private var peersByApp: [PeerApp: [DiscoveredPeer]] = [:]
-    private var states: [PeerApp: PeerBrowseState] = [:]
+    private var browser: NWBrowser?
+    private var peers: [DiscoveredPeer] = []
+    private var state: PeerBrowseState = .idle
     private var continuation: AsyncStream<PeerBrowserSnapshot>.Continuation?
     /// Bumped per `snapshots()` call so ending an old stream can't stop a newer browse.
     private var generation = 0
 
-    /// Content servers are added by URL; their `_pvcontent._tcp` adverts carry
-    /// no `lib`/`u0` and aren't browsed here.
+    /// Content servers are added by URL and aren't browsed here.
     public init(apps: [PeerApp] = PeerApp.allCases.filter { $0 != .contentServer }) {
         self.apps = apps
     }
 
     deinit {
-        browsers.values.forEach { $0.cancel() }
+        browser?.cancel()
         continuation?.finish()
     }
 
@@ -89,9 +85,7 @@ public final class PeerBrowser: @unchecked Sendable {
                 }
             }
             self.continuation = continuation
-            for app in apps {
-                startLocked(app)
-            }
+            startLocked()
             publishLocked()
         }
         return stream
@@ -103,42 +97,44 @@ public final class PeerBrowser: @unchecked Sendable {
 
     // MARK: - Queue-confined
 
-    private func startLocked(_ app: PeerApp) {
+    private func startLocked() {
         let parameters = NWParameters()
         parameters.includePeerToPeer = true
-        let browser = NWBrowser(for: .bonjourWithTXTRecord(type: app.serviceType, domain: nil), using: parameters)
+        let type = ContinuityV2DiscoveryRecord.serviceType
+        let browser = NWBrowser(for: .bonjourWithTXTRecord(type: type, domain: nil), using: parameters)
         browser.stateUpdateHandler = { [weak self] state in
-            self?.handle(state: state, for: app)
+            self?.handle(state: state)
         }
         browser.browseResultsChangedHandler = { [weak self] results, _ in
-            self?.handle(results: results, for: app)
+            self?.handle(results: results)
         }
-        states[app] = .browsing
-        browsers[app] = browser
+        state = .browsing
+        self.browser = browser
         browser.start(queue: queue)
     }
 
     private func stopLocked() {
-        browsers.values.forEach { $0.cancel() }
-        browsers.removeAll()
-        peersByApp.removeAll()
-        states.removeAll()
+        browser?.cancel()
+        browser = nil
+        peers.removeAll()
+        state = .idle
         let finished = continuation
         continuation = nil
         finished?.finish()
     }
 
-    private func handle(state: NWBrowser.State, for app: PeerApp) {
+    private func handle(state: NWBrowser.State) {
+        let type = ContinuityV2DiscoveryRecord.serviceType
         switch state {
         case .ready:
-            states[app] = .browsing
+            self.state = .browsing
         case .waiting(let error):
             let denied = Self.isPolicyDenied(error)
-            WLOG("Nearby Libraries: \(app.serviceType) browse waiting: \(error)\(denied ? " (Local Network denied)" : "")")
-            states[app] = .waiting(reason: "\(error)", localNetworkDenied: denied)
+            WLOG("Nearby Libraries: \(type) browse waiting: \(error)\(denied ? " (Local Network denied)" : "")")
+            self.state = .waiting(reason: "\(error)", localNetworkDenied: denied)
         case .failed(let error):
-            ELOG("Nearby Libraries: \(app.serviceType) browse failed: \(error)")
-            states[app] = .failed(reason: "\(error)")
+            ELOG("Nearby Libraries: \(type) browse failed: \(error)")
+            self.state = .failed(reason: "\(error)")
         case .cancelled, .setup:
             return
         @unknown default:
@@ -147,19 +143,37 @@ public final class PeerBrowser: @unchecked Sendable {
         publishLocked()
     }
 
-    private func handle(results: Set<NWBrowser.Result>, for app: PeerApp) {
-        peersByApp[app] = results.compactMap { result in
-            guard case let .service(name, type, _, _) = result.endpoint,
-                  case let .bonjour(txt) = result.metadata else { return nil }
-            return DiscoveredPeer.make(serviceType: type, serviceName: name, txt: txt.dictionary)
+    private func handle(results: Set<NWBrowser.Result>) {
+        let wanted = Set(apps)
+        peers = results.compactMap { result in
+            guard case let .service(name, _, _, _) = result.endpoint,
+                  case let .bonjour(txt) = result.metadata,
+                  let record = ContinuityV2DiscoveryRecord(txtItems: Self.items(of: txt.data)),
+                  let peer = DiscoveredPeer.make(serviceName: name, record: record),
+                  wanted.contains(peer.app) else { return nil }
+            return peer
         }
-        DLOG("Nearby Libraries: \(app.serviceType) has \(peersByApp[app]?.count ?? 0) library peer(s) of \(results.count) result(s)")
+        DLOG("Nearby Libraries: \(peers.count) library peer(s) of \(results.count) result(s)")
         publishLocked()
     }
 
     private func publishLocked() {
-        let peers = DiscoveredPeer.deduplicated(apps.flatMap { peersByApp[$0] ?? [] })
-        continuation?.yield(PeerBrowserSnapshot(peers: peers, states: states))
+        continuation?.yield(PeerBrowserSnapshot(peers: DiscoveredPeer.deduplicated(peers), state: state))
+    }
+
+    /// The TXT record's strings, each without its length octet. Kept as a list
+    /// (not a dictionary) so the record decoder can refuse a duplicated key.
+    static func items(of data: Data) -> [Data] {
+        var items: [Data] = []
+        var index = data.startIndex
+        while index < data.endIndex {
+            let length = Int(data[index])
+            index += 1
+            guard length <= data.endIndex - index else { return [] }
+            items.append(data.subdata(in: index..<index + length))
+            index += length
+        }
+        return items
     }
 
     private static func isPolicyDenied(_ error: NWError) -> Bool {

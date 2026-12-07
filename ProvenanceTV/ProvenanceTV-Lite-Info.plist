@@ -284,11 +284,9 @@
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_altserver._tcp</string>
-		<string>_icube-continuity._tcp</string>
-		<string>_ifly-continuity._tcp</string>
 		<string>_provenance-np._tcp</string>
 		<string>_pvcontent._tcp</string>
-		<string>_pvlibrary._tcp</string>
+		<string>_pvcontinuity._tcp</string>
 	</array>
 	<key>NSHighResolutionCapable</key>
 	<true/>

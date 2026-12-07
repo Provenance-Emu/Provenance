@@ -109,7 +109,7 @@ final class FakeContentServer: @unchecked Sendable {
     }
 
     private func authorized(_ request: ServerRequest) -> Bool {
-        guard let token = ServerTokens.bearer(request.header("Authorization")) else { return false }
+        guard let token = request.bearerToken else { return false }
         return validTokens.contains(token)
     }
 

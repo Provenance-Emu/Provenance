@@ -23,8 +23,7 @@ public struct LibraryHTTPRequest: Sendable, Equatable {
         self.body = body
     }
 
-    /// A JSON POST, `Data` fields encoded as base64 (Codable's default, which
-    /// both peer apps use).
+    /// A JSON POST.
     static func jsonPost<Body: Encodable>(url: URL, body: Body) throws -> LibraryHTTPRequest {
         LibraryHTTPRequest(
             url: url,
@@ -32,11 +31,6 @@ public struct LibraryHTTPRequest: Sendable, Equatable {
             headers: ["Content-Type": "application/json"],
             body: try JSONEncoder().encode(body)
         )
-    }
-
-    /// A GET carrying a library bearer token.
-    static func authorizedGet(url: URL, token: String) -> LibraryHTTPRequest {
-        LibraryHTTPRequest(url: url, headers: ["Authorization": "Bearer \(token)"])
     }
 }
 

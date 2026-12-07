@@ -7,14 +7,14 @@
 
 import Foundation
 
-/// A device the owner has let in, by consent (iFly dialect, `_pvlibrary`) or
-/// by pairing code (iCube dialect).
+/// A device the owner has let in, by consent or by PIN pairing. `id` is the
+/// Continuity v2 peer id (SHA-256 of `publicKey`), `app` its v2 app name.
 public struct TrustedPeer: Sendable, Hashable, Codable, Identifiable {
     public var id: String
     public var name: String
     /// Raw 32-byte Ed25519 key. A known id can never swap keys.
     public var publicKey: Data
-    /// The dialect it arrived on, for the Trusted Devices list.
+    /// The peer's app (`ifly`, `icube`, `provenance`), for the Trusted Devices list.
     public var app: String
     public var addedAt: Date
 
@@ -27,14 +27,14 @@ public struct TrustedPeer: Sendable, Hashable, Codable, Identifiable {
     }
 }
 
-/// What a trusted peer may do. `askPerGame` is the default (iCube's).
+/// What a trusted peer may do. `askPerGame` is the default.
 public enum LibraryGrant: String, Sendable, Codable, CaseIterable {
     case everything
     case askPerGame
     case denied
 }
 
-/// The owner's answer to "X wants to browse your library" (iFly's three choices).
+/// The owner's answer to "X wants to browse your library".
 public enum BrowseConsent: Sendable, Equatable {
     case shareEverything
     case askPerGame
@@ -50,11 +50,13 @@ public enum PullConsent: Sendable, Equatable {
 }
 
 /// The prompts the owner answers on this device. The app shows them; a prompt
-/// nobody answers within the dialect's window counts as a refusal.
+/// nobody answers within the request's window counts as a refusal.
 public protocol LibraryHostApproving: Sendable {
     func approveBrowse(peerName: String, app: PeerApp) async -> BrowseConsent
-    /// Shows `code` and asks whether to pair (iCube dialect).
-    func approvePairing(peerName: String, code: String) async -> Bool
+    /// Asks whether `peerName` may start PIN pairing.
+    func approvePairing(peerName: String, app: PeerApp) async -> Bool
+    /// Shows the PIN the other device's owner types in. Returns once it is on screen.
+    func showPairingCode(peerName: String, code: String) async
     func approvePull(peerName: String, gameTitle: String) async -> PullConsent
 }
 
@@ -65,7 +67,7 @@ public protocol HostTrustStore: Sendable {
     func add(_ peer: TrustedPeer) async
     /// Forgets the peer and its grant.
     func remove(peerId: String) async
-    /// nil when never set; the dialect applies its default.
+    /// nil when never set; the host applies its default.
     func grant(forPeerId id: String) async -> LibraryGrant?
     func setGrant(_ grant: LibraryGrant, forPeerId id: String) async
 }

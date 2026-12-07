@@ -82,11 +82,9 @@
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_altserver._tcp</string>
-		<string>_icube-continuity._tcp</string>
-		<string>_ifly-continuity._tcp</string>
 		<string>_provenance-np._tcp</string>
 		<string>_pvcontent._tcp</string>
-		<string>_pvlibrary._tcp</string>
+		<string>_pvcontinuity._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Provenance uses the local network to find game controllers, communicate with AltServer, and discover netplay rooms, and to browse, copy and share game libraries with Provenance, iFly and iCube on nearby devices.</string>

@@ -2,10 +2,10 @@
 //  NearbyLibrariesModel.swift
 //  PVSwiftUI
 //
-//  State for Settings › Library › Nearby Libraries: Bonjour discovery of iFly
-//  and iCube libraries, one browse model per opened peer, and copying a game
-//  into the local library (phases 1-2 of
-//  docs/superpowers/specs/2026-10-14-cross-app-library-sharing-design.md).
+//  State for Settings › Library › Nearby Libraries: Bonjour discovery of iFly,
+//  iCube and Provenance libraries (Continuity v2), one browse model per opened
+//  peer, and copying a game into the local library
+//  (docs/superpowers/specs/2026-11-25-one-continuity-package-design.md).
 //
 
 #if os(iOS) || os(tvOS)
@@ -161,25 +161,22 @@ final class NearbyLibrariesModel {
         snapshot.peers.filter { $0.isVisible(ownPeerId: ownPeerId, playable: playableSystems) }
     }
 
-    /// Browse failures per app, for the status footer. An empty list with a
-    /// failed `_icube-continuity._tcp` browse must not look like "no peers".
+    /// A browse failure, for the status footer. An empty list with a failed
+    /// browse must not look like "no peers".
     var browseProblems: [BrowseProblem] {
-        PeerApp.allCases.compactMap { app in
-            switch snapshot.states[app] {
-            case .failed(let reason):
-                return BrowseProblem(app: app, message: "Couldn't search for \(app.displayName) libraries: \(reason)")
-            case .waiting(let reason, let denied) where !denied:
-                return BrowseProblem(app: app, message: "Waiting to search for \(app.displayName) libraries: \(reason)")
-            default:
-                return nil
-            }
+        switch snapshot.state {
+        case .failed(let reason):
+            return [BrowseProblem(message: "Couldn't search for nearby libraries: \(reason)")]
+        case .waiting(let reason, let denied) where !denied:
+            return [BrowseProblem(message: "Waiting to search for nearby libraries: \(reason)")]
+        default:
+            return []
         }
     }
 
     struct BrowseProblem: Identifiable {
-        let app: PeerApp
         let message: String
-        var id: PeerApp { app }
+        var id: String { message }
     }
 
     func start() {
@@ -200,7 +197,7 @@ final class NearbyLibrariesModel {
 
     private func startBrowsing() {
         guard browseTask == nil else { return }
-        ownPeerId = identity.id
+        ownPeerId = identity.continuityPeerID
         loadLocalLibrary()
         let staging = staging
         Task.detached(priority: .utility) { staging.sweep() }
@@ -363,10 +360,10 @@ final class NearbyPeerLibraryModel {
         case idle
         case loading(LibraryBrowseProgress)
         case loaded
-        /// iCube: this device isn't paired. Offer to show a code on the iCube device.
+        /// The peer wants PIN pairing first. Offer to show a PIN on the other device.
         case needsPairing
-        /// iCube: the code is on the other screen; waiting for the user to type it.
-        case enteringCode(ICubePairingHandle)
+        /// The PIN is on the other screen; waiting for the user to type it.
+        case enteringCode(PINRequest)
         case confirmingCode
         case failed(String)
     }
@@ -542,6 +539,10 @@ final class NearbyPeerLibraryModel {
         loadTask = nil
         loadingMore = false
         if case .loading = phase { phase = .idle }
+        if case .enteringCode(let request) = phase {
+            request.cancel()
+            phase = .needsPairing
+        }
         if phase == .confirmingCode { phase = .needsPairing }
     }
 
@@ -581,12 +582,9 @@ final class NearbyPeerLibraryModel {
                 loaded = try await source.catalogue(progress: report)
             }
             try Task.checkCancellation()
-            if peer.app == .iCube, let peerID = peer.advertisement.peerId,
-               await LibrarySharingService.shared.trust.peer(withId: peerID) == nil {
-                // Paired by a build that kept no record of the host's key, so copies
-                // can't be bound to it. Pairing again records the key.
-                phase = .needsPairing
-                return
+            if peer.app == .iCube, let continuity = source as? ContinuityPeerSource {
+                // Manual and automatic copies from iCube are bound to the key it granted access with.
+                await LibrarySharingService.shared.rememberBrowsedPeer(continuity, name: peer.serviceName)
             }
             catalogue = loaded
             RecoverySourceDirectory.noteCatalogueLoaded(from: peer)
@@ -594,12 +592,11 @@ final class NearbyPeerLibraryModel {
             owner?.didLoad(loaded, for: peer)
         } catch is CancellationError {
             return
-        } catch LibrarySharingError.notPaired where peer.app == .iCube && !pairedThisSession {
+        } catch LibrarySharingError.notPaired where !pairedThisSession {
             phase = .needsPairing
         } catch LibrarySharingError.notPaired {
-            // Paired, yet still refused: iCube answers 403 alike for "not paired"
-            // and "not sharing with you", so after a successful pairing it's the latter.
-            phase = .failed("\(title) isn't sharing its library with this device. Check Library Sharing in iCube.")
+            // Paired, yet still refused: the owner hasn't granted this device access.
+            phase = .failed("\(title) isn't sharing its library with this device. Check Library Sharing in \(peer.appDisplayName).")
         } catch {
             guard !Task.isCancelled else { return }
             WLOG("Nearby Libraries: browsing \(peer.serviceName) failed: \(error)")
@@ -608,16 +605,26 @@ final class NearbyPeerLibraryModel {
         }
     }
 
-    // MARK: - iCube pairing
+    // MARK: - PIN pairing
 
+    /// Asks the peer to show a PIN; `submitCode` hands the typed PIN back.
     func beginPairing() {
-        guard let iCube = source as? ICubeContinuitySource else { return }
+        guard let continuity = source as? ContinuityPeerSource else { return }
         codeError = nil
         phase = .loading(.connecting)
         loadTask = Task { [weak self] in
             do {
-                let handle = try await iCube.beginPairing()
-                self?.phase = .enteringCode(handle)
+                try await continuity.pair { _ in
+                    guard let self else { throw CancellationError() }
+                    return try await self.awaitPIN()
+                }
+                self?.pairedThisSession = true
+                self?.loadTask = nil
+                self?.load()
+                return
+            } catch LibrarySharingError.wrongCode {
+                self?.codeError = LibrarySharingError.wrongCode.localizedDescription
+                self?.phase = .needsPairing
             } catch is CancellationError {
                 return
             } catch {
@@ -627,28 +634,15 @@ final class NearbyPeerLibraryModel {
         }
     }
 
-    func submitCode(_ code: String, for handle: ICubePairingHandle) {
-        guard let iCube = source as? ICubeContinuitySource else { return }
+    func submitCode(_ code: String, for request: PINRequest) {
         codeError = nil
         phase = .confirmingCode
-        loadTask = Task { [weak self] in
-            do {
-                try await iCube.completePairing(handle, code: code)
-                try Task.checkCancellation()
-                try await LibrarySharingService.shared.rememberPairedHost(handle)
-                self?.pairedThisSession = true
-                self?.loadTask = nil
-                self?.load()
-                return
-            } catch LibrarySharingError.wrongCode {
-                self?.codeError = LibrarySharingError.wrongCode.localizedDescription
-                self?.phase = .enteringCode(handle)
-            } catch is CancellationError {
-                return
-            } catch {
-                self?.phase = .failed(error.localizedDescription)
-            }
-            self?.loadTask = nil
+        request.resume(with: code)
+    }
+
+    private func awaitPIN() async throws -> String {
+        try await withCheckedThrowingContinuation { continuation in
+            phase = .enteringCode(PINRequest(continuation))
         }
     }
 
@@ -683,9 +677,9 @@ final class NearbyPeerLibraryModel {
                 if self?.activeServerGame?.id == item.id { self?.activeServerGame = nil }
             }
             do {
-                if let iCube = source as? ICubeContinuitySource {
+                if source.app == .iCube {
                     _ = try await NearbyLibraryReceiveService.receive(
-                        item, source: iCube, peerKey: self?.peer.id ?? "icube", staging: staging, checkEligibility: { [weak self] in
+                        item, source: source, peerKey: self?.peer.id ?? "icube", staging: staging, checkEligibility: { [weak self] in
                         guard self?.isCurrentCopy(item.id, generation: generation) == true else { throw CancellationError() }
                     }) { progress in
                         Task { @MainActor in
@@ -872,5 +866,27 @@ extension NearbyPeerLibraryModel {
         return game
     }
 
+}
+/// A PIN the other device is showing, waiting for the user to type it.
+/// Answered once: by `resume(with:)`, or by `cancel()` when the screen goes away.
+@MainActor
+final class PINRequest: Equatable {
+    private var continuation: CheckedContinuation<String, Error>?
+
+    init(_ continuation: CheckedContinuation<String, Error>) {
+        self.continuation = continuation
+    }
+
+    func resume(with pin: String) {
+        continuation?.resume(returning: pin)
+        continuation = nil
+    }
+
+    func cancel() {
+        continuation?.resume(throwing: CancellationError())
+        continuation = nil
+    }
+
+    nonisolated static func == (lhs: PINRequest, rhs: PINRequest) -> Bool { lhs === rhs }
 }
 #endif

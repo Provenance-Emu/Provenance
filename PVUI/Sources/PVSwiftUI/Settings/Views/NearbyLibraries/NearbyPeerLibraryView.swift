@@ -35,10 +35,10 @@ struct NearbyPeerLibraryView: View {
                 NearbyNote(text: progressText, showsProgress: true)
             case .needsPairing:
                 pairingPrompt
-            case .enteringCode(let handle):
-                codeEntry(handle)
+            case .enteringCode(let request):
+                codeEntry(request)
             case .confirmingCode:
-                NearbyNote(text: "Approve the pairing on \(model.title)…", showsProgress: true)
+                NearbyNote(text: "Pairing with \(model.title)…", showsProgress: true)
             case .failed(let message):
                 NearbySection {
                     NearbyNote(text: message, systemImage: "exclamationmark.triangle", tint: .orange)
@@ -222,7 +222,7 @@ struct NearbyPeerLibraryView: View {
 
     private var pairingPrompt: some View {
         NearbySection(
-            footer: "iCube shares its library only with paired devices. A 6-digit code will appear on \(model.title)."
+            footer: model.codeError ?? "\(model.peer.appDisplayName) shares its library only with paired devices. A 6-digit code will appear on \(model.title)."
         ) {
             Button { model.beginPairing() } label: {
                 NearbyRowLabel(title: "Pair with \(model.title)", systemImage: "link")
@@ -233,17 +233,17 @@ struct NearbyPeerLibraryView: View {
 
     private var trimmedCode: String { code.trimmingCharacters(in: .whitespaces) }
 
-    private func codeEntry(_ handle: ICubePairingHandle) -> some View {
+    private func codeEntry(_ request: PINRequest) -> some View {
         NearbySection(
-            header: "Enter the code shown on \(handle.serverName)",
-            footer: model.codeError ?? "Then approve the request on \(handle.serverName)."
+            header: "Enter the code shown on \(model.title)",
+            footer: "The code works once and expires after two minutes."
         ) {
             NearbyTextFieldRow(
                 placeholder: "6-digit code", text: $code, cursorID: NearbyCursor.code, editing: $editingField
             )
                 .keyboardType(.numberPad)
                 .textContentType(.oneTimeCode)
-            Button { submitCode(handle) } label: {
+            Button { submitCode(request) } label: {
                 NearbyRowLabel(title: "Pair", systemImage: "checkmark.circle")
             }
             .buttonStyle(NearbyRowButtonStyle(cursorID: NearbyCursor.submitCode))
@@ -251,9 +251,9 @@ struct NearbyPeerLibraryView: View {
         }
     }
 
-    private func submitCode(_ handle: ICubePairingHandle) {
+    private func submitCode(_ request: PINRequest) {
         guard trimmedCode.count == NearbyCursor.pairingCodeLength else { return }
-        model.submitCode(trimmedCode, for: handle)
+        model.submitCode(trimmedCode, for: request)
         code = ""
     }
 
@@ -273,7 +273,7 @@ struct NearbyPeerLibraryView: View {
         case NearbyCursor.pair: model.beginPairing()
         case NearbyCursor.search, NearbyCursor.code: editingField = id
         case NearbyCursor.submitCode:
-            if case .enteringCode(let handle) = model.phase { submitCode(handle) }
+            if case .enteringCode(let request) = model.phase { submitCode(request) }
         default:
             if let library = libraryChoices.first(where: { NearbyCursor.library($0) == id }) {
                 model.selectLibrary(library)

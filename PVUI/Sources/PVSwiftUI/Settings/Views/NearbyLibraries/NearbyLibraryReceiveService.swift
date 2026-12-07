@@ -72,7 +72,7 @@ struct NearbyLibraryReceipt: Codable, Sendable {
         return urls
     }
 
-    static func receive(_ item: RemoteLibraryItem, source: ICubeContinuitySource, peerKey: String,
+    static func receive(_ item: RemoteLibraryItem, source: any LibrarySource, peerKey: String,
                         staging: LibraryStaging, manifest: RemoteManifest? = nil,
                         checkEligibility: @escaping @MainActor @Sendable () throws -> Void = {},
                         progress: @escaping @Sendable (LibraryPullProgress) -> Void) async throws -> NearbyLibraryReceipt {
@@ -82,7 +82,7 @@ struct NearbyLibraryReceipt: Codable, Sendable {
         }
     }
 
-    private static func perform(_ item: RemoteLibraryItem, source: ICubeContinuitySource, peerKey: String,
+    private static func perform(_ item: RemoteLibraryItem, source: any LibrarySource, peerKey: String,
                                 staging: LibraryStaging, manifest: RemoteManifest?,
                                 checkEligibility: @escaping @MainActor @Sendable () throws -> Void,
                                 progress: @escaping @Sendable (LibraryPullProgress) -> Void) async throws -> NearbyLibraryReceipt {
