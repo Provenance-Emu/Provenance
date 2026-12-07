@@ -22,7 +22,7 @@
     "libopenal.a": "ea842a6eb8a12710e47466eda5caf8fc2c5670ebd6cf2348039849d855960d25",
     "libsiritEmuThree.a": "8ab5a3c8141dc0fb0ea284f72b931e13dd1178cf52ac6023b913fe373aec98e1",
     "libteakraEmuThree.a": "8947af7d292b6ee995e9ae02430fa7810682607e2b8c3e5d228012e986e15b10",
-    "libzstdEmuThree.a": "8296be1b96c7d42f60241a3f9943028196381ed0bf30c3b592fbe4ff2c59a7c3"
+    "libzstdEmuThree.a": "696a705521514b7f2af625db2a4bad3ccd47fb482daba82d88e58727e0ca6e62"
   },
   "pins": {
     "dynarmic": [
@@ -59,10 +59,10 @@
     ]
   },
   "slices": {
-    "ios-arm64": "6952acdebd8c4806c28f1b70d9ab46737d38b09467e45048254b854c1e7e8e8c",
-    "ios-arm64-simulator": "107ae3be8784dc07490ac606418f52cd6a1d1938131c31d2680c7b21e388d697",
-    "tvos-arm64": "748e0483b0b9de4bcf5598a652e7b18f47a135b35247f86b4c23b28631d387df",
-    "tvos-arm64-simulator": "4338ac3d097bfd16e753d6d5379e474eeb86f2746df5fa988bf7a1ab299181fb"
+    "ios-arm64": "d90fe9a54271992f1482e0202da3e1a981550c2ffbd7a845f1d16d74ad23a62e",
+    "ios-arm64-simulator": "aca0a7776eb70c32adb992295b6759b16b038e81aaa9c39dd8edc035b808b006",
+    "tvos-arm64": "176595d25df381bc546d048d27fca130fe390256a4255e94c5b39a6d290a41f7",
+    "tvos-arm64-simulator": "3931cb3754d1047c7e6d1e364c983816bb851e4a0791cd403baf182f6072bb40"
   },
   "soundtouch": {
     "samples": "signed 16-bit PCM",
