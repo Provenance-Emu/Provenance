@@ -90,7 +90,7 @@ let package = Package(
         .package(url: "https://github.com/Provenance-Emu/PVDependencies.git", from: "1.0.1"),
         /// https://github.com/mtgto/Unrar.swift
         .package(url: "https://github.com/mtgto/Unrar.swift.git",
-                    .upToNextMajor(from: "0.3.16")),
+                    .upToNextMajor(from: "0.5.4")),
         .package(name: "LzhArchive", path: "../Dependencies/LzhArchive"),
         /// 20.0.6 (realm-core 20.1.5) is the first release that compiles with Xcode 27.
         .package(url: "https://github.com/realm/realm-swift.git",
