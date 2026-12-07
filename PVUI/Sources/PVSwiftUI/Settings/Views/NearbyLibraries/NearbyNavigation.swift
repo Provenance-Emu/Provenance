@@ -218,8 +218,8 @@ enum NearbyCursor {
     static func grant(_ grant: String, peer: String) -> String { "sharing|grant|\(peer)|\(grant)" }
     static func removePeer(_ peer: String) -> String { "sharing|remove|\(peer)" }
 
-    /// The switch, each system, then each trusted device as one row: its three access
-    /// choices and Remove.
+    /// The switch, each system, then each app of each trusted device as one row: its three
+    /// access choices and Remove. `trustedPeerIDs` are those rows' ids (`<peer id>|<app>`).
     static func librarySharing(systems: [String], trustedPeerIDs: [String], grants: [String]) -> TVMediaCursorLayout {
         var rows = [Row(id: sharingSwitch, items: [sharingSwitch])]
         rows += systems.map { Row(id: system($0), items: [system($0)]) }

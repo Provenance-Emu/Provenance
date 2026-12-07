@@ -26,29 +26,34 @@ enum LibraryScopes {
 final class TrustPolicySnapshot: @unchecked Sendable {
     private let lock = NSLock()
     private var peers: [String: TrustedPeer] = [:]
-    private var grants: [String: LibraryGrant] = [:]
+    /// Peer id, then v2 app name.
+    private var grants: [String: [String: LibraryGrant]] = [:]
 
-    func replace(peers: [TrustedPeer], grants: [String: LibraryGrant]) {
+    func replace(peers: [TrustedPeer], grants: [String: [String: LibraryGrant]]) {
         lock.withLock {
             self.peers = Dictionary(peers.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             self.grants = grants
         }
     }
 
-    /// The grant of a trusted peer presenting this exact key, nil for a stranger.
+    /// This app's grant on a trusted device presenting this exact key. Nil for a
+    /// stranger and for an app of that device the owner hasn't answered for.
     func grant(for client: ContinuityV2AuthPeer) -> LibraryGrant? {
         lock.withLock {
             guard let peer = peers[client.pid], peer.publicKey == client.publicKey else { return nil }
-            return grants[client.pid] ?? .askPerGame
+            return grants[client.pid]?[client.app]
         }
     }
 
-    /// A stranger is asked about; a known key is allowed or refused by its grant.
+    /// A stranger is asked about, and so is an app new to a known device: the apps
+    /// of one device share its key, and one app's grant is not another's. A known
+    /// app is allowed or refused by its own grant.
     func policy(for client: ContinuityV2AuthPeer) -> ContinuityV2HostAuthorization.Policy {
         lock.withLock {
             guard let peer = peers[client.pid] else { return .ask }
             guard peer.publicKey == client.publicKey else { return .deny }
-            switch grants[client.pid] ?? .askPerGame {
+            switch grants[client.pid]?[client.app] {
+            case nil: return .ask
             case .denied: return .deny
             case .everything, .askPerGame: return .grant(LibraryScopes.all)
             }
@@ -96,21 +101,39 @@ struct ContinuityLibraryProvider: ContinuityV2CatalogueProviding, ContinuityV2Tr
         return game.files.map { ("\(folder)/\($0.relativePath)", $0) }
     }
 
-    /// Changes whenever a key, size or artwork flag does.
+    /// Changes whenever anything a peer sees of an entry does: its key, any
+    /// identity field (title, system, serial, size) or its artwork flag.
     static func version(of entries: [ContinuityV2CatalogueEntry]) -> String {
-        let text = entries.map { "\($0.key)|\($0.identity.sizeBytes)|\($0.hasArtwork)" }.sorted().joined(separator: "\n")
-        return SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        var hash = SHA256()
+        for entry in entries.sorted(by: { $0.key < $1.key }) {
+            // Encoding these plain value types cannot fail; the key still counts if it ever does.
+            hash.update(data: (try? encoder.encode(entry)) ?? Data(entry.key.utf8))
+            hash.update(data: Data([0x0A]))
+        }
+        return hash.finalize().map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// The games served, by catalogue key. Two games with one key (the same MD5) are one entry.
+    static func servedGames(from shared: [SharedGame]) -> [String: SharedGame] {
+        let served = shared.filter { !$0.files.isEmpty && $0.system != .Unknown }
+        return Dictionary(served.map { (key(for: $0), $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// The catalogue's entries: what `catalogue()` serves and the advert's version is taken from.
+    static func entries(for shared: [SharedGame]) -> [ContinuityV2CatalogueEntry] {
+        servedGames(from: shared).map { key, game in
+            ContinuityV2CatalogueEntry(key: key, identity: identity(of: game), hasArtwork: game.hasArtwork)
+        }
     }
 
     private func games() async -> [String: SharedGame] {
-        let shared = await library.sharedGames().filter { !$0.files.isEmpty && $0.system != .Unknown }
-        return Dictionary(shared.map { (Self.key(for: $0), $0) }, uniquingKeysWith: { first, _ in first })
+        Self.servedGames(from: await library.sharedGames())
     }
 
     func catalogue() async throws -> (version: String, entries: [ContinuityV2CatalogueEntry]) {
-        let entries = await games().map { key, game in
-            ContinuityV2CatalogueEntry(key: key, identity: Self.identity(of: game), hasArtwork: game.hasArtwork)
-        }
+        let entries = Self.entries(for: await library.sharedGames())
         return (Self.version(of: entries), entries)
     }
 
@@ -309,10 +332,10 @@ public actor ContinuityLibraryHost {
     public func reloadTrust() async {
         trustRevision &+= 1
         let revision = trustRevision
-        var grants: [String: LibraryGrant] = [:]
+        var grants: [String: [String: LibraryGrant]] = [:]
         let peers = await trust.allPeers()
         for peer in peers {
-            grants[peer.id] = await trust.grant(forPeerId: peer.id) ?? .askPerGame
+            grants[peer.id] = await trust.grants(forPeerId: peer.id)
         }
         guard revision == trustRevision else { return }
         policies.replace(peers: peers, grants: grants)
@@ -371,10 +394,7 @@ public actor ContinuityLibraryHost {
         let systems = Set(shared.map { SystemMap.compact($0.system).lowercased() })
             .filter { $0.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || "-._".contains($0)) } }
             .sorted()
-        let entries = shared.map {
-            ContinuityV2CatalogueEntry(key: ContinuityLibraryProvider.key(for: $0),
-                                       identity: ContinuityLibraryProvider.identity(of: $0), hasArtwork: $0.hasArtwork)
-        }
+        let entries = ContinuityLibraryProvider.entries(for: shared)
         return ContinuityV2DiscoveryRecord(
             app: .provenance, peerID: peerID, publicKey: continuityIdentity.publicKeyData, deviceType: deviceType,
             capabilities: [.library], systems: systems,
@@ -441,6 +461,9 @@ private struct HostDecisions: Sendable {
     /// "Ask for Each Game" prompts must be answered before the copying
     /// device's request times out (30 s without a byte).
     static let copyPromptTimeout: TimeInterval = 25
+    /// The prompt leaves the screen this long before the copy is refused, so an
+    /// answer the owner can still give is never one that arrives too late.
+    static let copyPromptMargin: TimeInterval = 1
 
     func approvePairing(_ client: ContinuityV2AuthPeer) async -> Bool {
         guard let app = PeerApp(continuityName: client.app) else { return false }
@@ -467,10 +490,15 @@ private struct HostDecisions: Sendable {
         return LibraryScopes.all.intersection(approval.scopes)
     }
 
-    /// Trusts `client` (after pairing or consent). A nil grant keeps the current one.
+    /// Trusts `client` (after pairing or consent). A nil grant keeps this app's
+    /// current one, or asks per game when it has none (a device just paired).
     func remember(_ client: ContinuityV2AuthPeer, grant: LibraryGrant?) async {
         await trust.add(TrustedPeer(id: client.pid, name: client.name, publicKey: client.publicKey, app: client.app))
-        if let grant { await trust.setGrant(grant, forPeerId: client.pid) }
+        if let grant {
+            await trust.setGrant(grant, forPeerId: client.pid, app: client.app)
+        } else if await trust.grants(forPeerId: client.pid)[client.app] == nil {
+            await trust.setGrant(.askPerGame, forPeerId: client.pid, app: client.app)
+        }
         await reload()
     }
 
@@ -481,27 +509,28 @@ private struct HostDecisions: Sendable {
         case .askPerGame: break
         }
         let consent = await withApprovalTimeout(Self.copyPromptTimeout) {
-            await approver.approvePull(peerName: client.name, gameTitle: game.title)
+            await approver.approvePull(peerName: client.name, gameTitle: game.title,
+                                       timeout: Self.copyPromptTimeout - Self.copyPromptMargin)
         } ?? .denyOnce
         switch consent {
         case .allowOnce: return true
         case .allowAlways:
-            await trust.setGrant(.everything, forPeerId: client.pid)
+            await trust.setGrant(.everything, forPeerId: client.pid, app: client.app)
             await reload()
             return true
         case .denyOnce: return false
         case .denyAlways:
-            await trust.setGrant(.denied, forPeerId: client.pid)
+            await trust.setGrant(.denied, forPeerId: client.pid, app: client.app)
             await reload()
             return false
         }
     }
 
     private func reload() async {
-        var grants: [String: LibraryGrant] = [:]
+        var grants: [String: [String: LibraryGrant]] = [:]
         let peers = await trust.allPeers()
         for peer in peers {
-            grants[peer.id] = await trust.grant(forPeerId: peer.id) ?? .askPerGame
+            grants[peer.id] = await trust.grants(forPeerId: peer.id)
         }
         policies.replace(peers: peers, grants: grants)
         await onTrustChanged()

@@ -28,7 +28,9 @@ import UIKit
 @MainActor
 @Observable
 public final class LibrarySharingService {
-    public static let shared = LibrarySharingService()
+    public static let shared = LibrarySharingService(defaults: .standard, supportFolder: supportFolder) {
+        NearbyLibraryAutomaticService.shared.trustChanged($0)
+    }
 
     enum Keys {
         static let enabled = "LibrarySharing.enabled"
@@ -44,11 +46,45 @@ public final class LibrarySharingService {
 
     private(set) var status: Status = .off
     private(set) var trustedPeers: [TrustedPeer] = []
-    private(set) var grants: [String: LibraryGrant] = [:]
+    /// Peer id, then v2 app name.
+    private(set) var grants: [String: [String: LibraryGrant]] = [:]
+
+    /// One app on a trusted device: a row of Trusted Devices.
+    struct TrustedAccess: Identifiable {
+        let peer: TrustedPeer
+        /// The v2 app name.
+        let app: String
+        /// Nil for an app the owner hasn't answered for; it asks again.
+        let grant: LibraryGrant?
+        var id: String { "\(peer.id)|\(app)" }
+    }
+
+    /// Every app of every trusted device, in the order the devices were added.
+    var trustedAccess: [TrustedAccess] {
+        trustedPeers.flatMap { peer -> [TrustedAccess] in
+            let byApp = grants[peer.id] ?? [:]
+            guard !byApp.isEmpty else { return [TrustedAccess(peer: peer, app: peer.app, grant: nil)] }
+            return byApp.sorted { $0.key < $1.key }.map { TrustedAccess(peer: peer, app: $0.key, grant: $0.value) }
+        }
+    }
+
+    /// Devices this one may copy from, each as the app it was browsed in.
+    private(set) var receivePeers: [TrustedPeer] = []
+
+    /// The devices copies may come from: every browsed one, as the app it was browsed in,
+    /// then trusted ones never browsed (stored before browsed devices had their own file).
+    /// A device whose app is refused here is not copied from either. A browsed record
+    /// wins over the trusted one, whose `app` is only the app the device first came in with.
+    static func receivePeers(
+        trusted: [TrustedPeer], grants: [String: [String: LibraryGrant]], browsed: [TrustedPeer]
+    ) -> [TrustedPeer] {
+        let browsedIDs = Set(browsed.map(\.id))
+        return (browsed + trusted.filter { !browsedIDs.contains($0.id) }).filter { grants[$0.id]?[$0.app] != .denied }
+    }
 
     var isEnabled: Bool {
         didSet {
-            UserDefaults.standard.set(isEnabled, forKey: Keys.enabled)
+            defaults.set(isEnabled, forKey: Keys.enabled)
             updateSharing()
         }
     }
@@ -56,7 +92,7 @@ public final class LibrarySharingService {
     /// Systems the owner has turned off, as `SystemIdentifier` raw values.
     var excludedSystems: Set<String> {
         didSet {
-            UserDefaults.standard.set(Array(excludedSystems), forKey: Keys.excludedSystems)
+            defaults.set(Array(excludedSystems), forKey: Keys.excludedSystems)
             Task { await host?.refreshAdvertisements() }
         }
     }
@@ -64,17 +100,26 @@ public final class LibrarySharingService {
     @ObservationIgnored private var host: ContinuityLibraryHost?
     @ObservationIgnored private var pendingStop: Task<Void, Never>?
     @ObservationIgnored private var appActive = true
+    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let receivePeersChanged: @MainActor ([TrustedPeer]) -> Void
     /// Continuity v2 trusts device keys by their v2 peer id; the v1 file's ids don't carry over.
-    @ObservationIgnored let trust = FileHostTrustStore(fileURL: LibrarySharingService.supportFolder.appendingPathComponent("trusted-peers-v2.json"))
+    @ObservationIgnored let trust: FileHostTrustStore
 
     static var supportFolder: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("LibrarySharing", isDirectory: true)
     }
 
-    private init() {
-        isEnabled = UserDefaults.standard.bool(forKey: Keys.enabled)
-        excludedSystems = Set(UserDefaults.standard.stringArray(forKey: Keys.excludedSystems) ?? [])
+    /// Peers this device browsed, by the key they answered with. Never read by the host.
+    @ObservationIgnored let browsed: FileHostTrustStore
+
+    init(defaults: UserDefaults, supportFolder: URL, receivePeersChanged: @escaping @MainActor ([TrustedPeer]) -> Void) {
+        self.defaults = defaults
+        self.receivePeersChanged = receivePeersChanged
+        trust = FileHostTrustStore(fileURL: supportFolder.appendingPathComponent("trusted-peers-v2.json"))
+        browsed = FileHostTrustStore(fileURL: supportFolder.appendingPathComponent("browsed-peers-v2.json"))
+        isEnabled = defaults.bool(forKey: Keys.enabled)
+        excludedSystems = Set(defaults.stringArray(forKey: Keys.excludedSystems) ?? [])
     }
 
     /// Systems with at least one game in the library, for the settings list.
@@ -135,7 +180,6 @@ public final class LibrarySharingService {
     }
 
     private func start() async {
-        status = .starting
         let identity = LibrarySourceFactory.identity()
         let device = HostDevice(
             name: UIDevice.current.name,
@@ -156,6 +200,13 @@ public final class LibrarySharingService {
             await refreshTrust()
             return
         }
+        await start(host)
+    }
+
+    /// Installs a prepared host for the current sharing session.
+    func start(_ host: ContinuityLibraryHost) async {
+        guard shouldRun, self.host == nil else { return }
+        status = .starting
         self.host = host
         do {
             await pendingStop?.value
@@ -179,12 +230,13 @@ public final class LibrarySharingService {
 
     func refreshTrust() async {
         trustedPeers = await trust.allPeers()
-        var loaded: [String: LibraryGrant] = [:]
+        var loaded: [String: [String: LibraryGrant]] = [:]
         for peer in trustedPeers {
-            loaded[peer.id] = await trust.grant(forPeerId: peer.id) ?? .askPerGame
+            loaded[peer.id] = await trust.grants(forPeerId: peer.id)
         }
         grants = loaded
-        NearbyLibraryAutomaticService.shared.trustChanged(trustedPeers.filter { grants[$0.id] != .denied })
+        receivePeers = Self.receivePeers(trusted: trustedPeers, grants: grants, browsed: await browsed.allPeers())
+        receivePeersChanged(receivePeers)
     }
 
     /// `dt` in the advert: iPhone, iPad or Apple TV.
@@ -198,19 +250,24 @@ public final class LibrarySharingService {
     }
 
     /// Records a peer that granted this device access, by the key its connection is pinned to,
-    /// so copies from it (iCube's automatic copy) stay bound to that key.
+    /// so copies from it (iCube's automatic copy) stay bound to that key. Kept apart from
+    /// `trust`: browsing a device must not let that device into this library.
     func rememberBrowsedPeer(_ source: ContinuityPeerSource, name: String) async {
-        guard let publicKey = source.publicKey, await trust.peer(withId: source.peerID) == nil else { return }
-        await trust.add(TrustedPeer(id: source.peerID, name: name, publicKey: publicKey, app: source.app.continuityApp?.rawValue ?? source.app.rawValue))
+        guard let publicKey = source.publicKey, await browsed.peer(withId: source.peerID) == nil else { return }
+        await browsed.add(TrustedPeer(id: source.peerID, name: name, publicKey: publicKey, app: source.app.continuityApp?.rawValue ?? source.app.rawValue))
         await refreshTrust()
     }
 
-    func setGrant(_ grant: LibraryGrant, for peer: TrustedPeer) {
-        if grant == .denied { NearbyLibraryAutomaticService.shared.peerWasRevoked(peer.id) }
+    func setGrant(_ grant: LibraryGrant, for access: TrustedAccess) {
+        let peer = access.peer
+        // Copies from the device stop only when the app they come from is refused.
+        let stopsCopies = grant == .denied && receivePeers.contains { $0.id == peer.id && $0.app == access.app }
+        if stopsCopies { NearbyLibraryAutomaticService.shared.peerWasRevoked(peer.id) }
         Task {
-            await trust.setGrant(grant, forPeerId: peer.id)
+            await trust.setGrant(grant, forPeerId: peer.id, app: access.app)
             if grant == .denied {
-                NearbyLibraryAutomaticService.shared.setEnabled(false, peerID: peer.id)
+                if stopsCopies { NearbyLibraryAutomaticService.shared.setEnabled(false, peerID: peer.id) }
+                // Drops the device's tokens; its other apps get new ones without a prompt.
                 await host?.revoke(peerId: peer.id)
             } else {
                 await host?.reloadTrust()
@@ -224,6 +281,7 @@ public final class LibrarySharingService {
         NearbyLibraryAutomaticService.shared.setEnabled(false, peerID: peer.id)
         Task {
             await trust.remove(peerId: peer.id)
+            await browsed.remove(peerId: peer.id)
             await host?.revoke(peerId: peer.id)
             await refreshTrust()
         }
@@ -353,7 +411,7 @@ struct HostPromptPresenter: LibraryHostApproving {
         }
     }
 
-    func approvePull(peerName: String, gameTitle: String) async -> PullConsent {
+    func approvePull(peerName: String, gameTitle: String, timeout: TimeInterval) async -> PullConsent {
         await ask(
             title: "\(peerName) wants to copy \(gameTitle)",
             message: "BIOS files and saves are never sent.",
@@ -363,7 +421,8 @@ struct HostPromptPresenter: LibraryHostApproving {
                 ("Don't Allow", .cancel, .denyOnce),
                 ("Never Allow This Device", .destructive, .denyAlways)
             ],
-            fallback: .denyOnce
+            fallback: .denyOnce,
+            timeout: timeout
         )
     }
 

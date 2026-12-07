@@ -8,7 +8,9 @@
 import Foundation
 
 /// A device the owner has let in, by consent or by PIN pairing. `id` is the
-/// Continuity v2 peer id (SHA-256 of `publicKey`), `app` its v2 app name.
+/// Continuity v2 peer id (SHA-256 of `publicKey`), `app` the v2 name of the app
+/// it first came in with. One device key serves every app on it, so what the
+/// device may do is granted per app (`HostTrustStore.grants(forPeerId:)`).
 public struct TrustedPeer: Sendable, Hashable, Codable, Identifiable {
     public var id: String
     public var name: String
@@ -27,7 +29,7 @@ public struct TrustedPeer: Sendable, Hashable, Codable, Identifiable {
     }
 }
 
-/// What a trusted peer may do. `askPerGame` is the default.
+/// What one app on a trusted device may do.
 public enum LibraryGrant: String, Sendable, Codable, CaseIterable {
     case everything
     case askPerGame
@@ -57,19 +59,22 @@ public protocol LibraryHostApproving: Sendable {
     func approvePairing(peerName: String, app: PeerApp) async -> Bool
     /// Shows the PIN the other device's owner types in. Returns once it is on screen.
     func showPairingCode(peerName: String, code: String) async
-    func approvePull(peerName: String, gameTitle: String) async -> PullConsent
+    /// The prompt must leave the screen after `timeout` seconds: the host refuses
+    /// the copy soon after, and drops an answer that comes later.
+    func approvePull(peerName: String, gameTitle: String, timeout: TimeInterval) async -> PullConsent
 }
 
 /// Trusted peers and their grants.
 public protocol HostTrustStore: Sendable {
     func peer(withId id: String) async -> TrustedPeer?
     func allPeers() async -> [TrustedPeer]
+    /// Adds a device. A device already known keeps its key, first app and date.
     func add(_ peer: TrustedPeer) async
-    /// Forgets the peer and its grant.
+    /// Forgets the peer and every grant of its apps.
     func remove(peerId: String) async
-    /// nil when never set; the host applies its default.
-    func grant(forPeerId id: String) async -> LibraryGrant?
-    func setGrant(_ grant: LibraryGrant, forPeerId id: String) async
+    /// The device's grants by v2 app name. An app with none has not been let in yet.
+    func grants(forPeerId id: String) async -> [String: LibraryGrant]
+    func setGrant(_ grant: LibraryGrant, forPeerId id: String, app: String) async
 }
 
 /// A JSON-file trust store (or in memory when `fileURL` is nil). Holds only
@@ -77,7 +82,14 @@ public protocol HostTrustStore: Sendable {
 public actor FileHostTrustStore: HostTrustStore {
     private struct Snapshot: Codable {
         var peers: [String: TrustedPeer] = [:]
+        /// Keyed `<peer id>|<app>`. Files written before grants were per app hold the bare peer id.
         var grants: [String: LibraryGrant] = [:]
+    }
+
+    private static let keySeparator: Character = "|"
+
+    private static func grantKey(peerId: String, app: String) -> String {
+        "\(peerId)\(keySeparator)\(app)"
     }
 
     private let fileURL: URL?
@@ -100,27 +112,38 @@ public actor FileHostTrustStore: HostTrustStore {
 
     public func add(_ peer: TrustedPeer) {
         load()
-        // Never let a known id swap keys by re-adding itself.
-        if let existing = snapshot.peers[peer.id], existing.publicKey != peer.publicKey { return }
-        snapshot.peers[peer.id] = peer
+        if var existing = snapshot.peers[peer.id] {
+            // Never let a known id swap keys by re-adding itself.
+            guard existing.publicKey == peer.publicKey, existing.name != peer.name else { return }
+            existing.name = peer.name
+            snapshot.peers[peer.id] = existing
+        } else {
+            snapshot.peers[peer.id] = peer
+        }
         save()
     }
 
     public func remove(peerId: String) {
         load()
         snapshot.peers[peerId] = nil
-        snapshot.grants[peerId] = nil
+        let prefix = Self.grantKey(peerId: peerId, app: "")
+        snapshot.grants = snapshot.grants.filter { !$0.key.hasPrefix(prefix) }
         save()
     }
 
-    public func grant(forPeerId id: String) -> LibraryGrant? {
+    public func grants(forPeerId id: String) -> [String: LibraryGrant] {
         load()
-        return snapshot.grants[id]
+        let prefix = Self.grantKey(peerId: id, app: "")
+        var byApp: [String: LibraryGrant] = [:]
+        for (key, grant) in snapshot.grants where key.hasPrefix(prefix) {
+            byApp[String(key.dropFirst(prefix.count))] = grant
+        }
+        return byApp
     }
 
-    public func setGrant(_ grant: LibraryGrant, forPeerId id: String) {
+    public func setGrant(_ grant: LibraryGrant, forPeerId id: String, app: String) {
         load()
-        snapshot.grants[id] = grant
+        snapshot.grants[Self.grantKey(peerId: id, app: app)] = grant
         save()
     }
 
@@ -130,6 +153,13 @@ public actor FileHostTrustStore: HostTrustStore {
         guard let fileURL, let data = try? Data(contentsOf: fileURL),
               let stored = try? JSONDecoder().decode(Snapshot.self, from: data) else { return }
         snapshot = stored
+        // A grant stored for the whole device belongs to the app the device came in with.
+        for (key, grant) in stored.grants where !key.contains(Self.keySeparator) {
+            snapshot.grants[key] = nil
+            if let peer = stored.peers[key] {
+                snapshot.grants[Self.grantKey(peerId: key, app: peer.app)] = grant
+            }
+        }
     }
 
     private func save() {

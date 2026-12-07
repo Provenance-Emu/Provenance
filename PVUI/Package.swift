@@ -351,6 +351,7 @@ let package = Package(
             name: "PVSwiftUITests",
             dependencies: [
                 "PVSwiftUI",
+                .product(name: "PVLibrarySharing", package: "PVLibrarySharing"),
             ]
         ),
 

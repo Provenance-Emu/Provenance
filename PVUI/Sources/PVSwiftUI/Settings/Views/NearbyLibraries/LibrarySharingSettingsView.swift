@@ -52,8 +52,8 @@ struct LibrarySharingSettingsView: View {
                 if service.trustedPeers.isEmpty {
                     NearbyNote(text: "No devices yet. A device appears here once you let it browse.")
                 }
-                ForEach(service.trustedPeers) { peer in
-                    TrustedPeerRow(peer: peer, grant: service.grants[peer.id] ?? .askPerGame)
+                ForEach(service.trustedAccess) { access in
+                    TrustedPeerRow(access: access)
                 }
             }
         }
@@ -70,7 +70,7 @@ struct LibrarySharingSettingsView: View {
     private var cursorLayout: TVMediaCursorLayout {
         NearbyCursor.librarySharing(
             systems: service.librarySystems.map(\.rawValue),
-            trustedPeerIDs: service.trustedPeers.map(\.id),
+            trustedPeerIDs: service.trustedAccess.map(\.id),
             grants: Self.grants.map(\.rawValue)
         )
     }
@@ -97,13 +97,13 @@ struct LibrarySharingSettingsView: View {
             sharedBinding(system).wrappedValue.toggle()
             return
         }
-        for peer in service.trustedPeers {
-            if id == NearbyCursor.removePeer(peer.id) {
-                service.remove(peer)
+        for access in service.trustedAccess {
+            if id == NearbyCursor.removePeer(access.id) {
+                service.remove(access.peer)
                 return
             }
-            if let grant = Self.grants.first(where: { NearbyCursor.grant($0.rawValue, peer: peer.id) == id }) {
-                service.setGrant(grant, for: peer)
+            if let grant = Self.grants.first(where: { NearbyCursor.grant($0.rawValue, peer: access.id) == id }) {
+                service.setGrant(grant, for: access)
                 return
             }
         }
@@ -132,29 +132,29 @@ struct LibrarySharingSettingsView: View {
     }
 }
 
-/// A trusted device: its access level as three buttons, and Remove. Every control is a
-/// button of its own, so the TV remote and a controller can reach each one.
+/// One app on a trusted device: its access level as three buttons, and Remove, which
+/// removes the whole device. Every control is a button of its own, so the TV remote
+/// and a controller can reach each one.
 private struct TrustedPeerRow: View {
-    let peer: TrustedPeer
-    let grant: LibraryGrant
+    let access: LibrarySharingService.TrustedAccess
     @ObservedObject private var themeManager = ThemeManager.shared
 
     var body: some View {
         let service = LibrarySharingService.shared
         VStack(alignment: .leading, spacing: NearbyMetrics.rowSpacing) {
-            NearbyRowLabel(title: peer.name, subtitle: PeerApp(rawValue: peer.app)?.displayName ?? peer.app)
+            NearbyRowLabel(title: access.peer.name, subtitle: (PeerApp(continuityName: access.app) ?? PeerApp(rawValue: access.app))?.displayName ?? access.app)
                 .padding(.horizontal, NearbyMetrics.rowPadding.leading)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: NearbyMetrics.rowSpacing) {
                     ForEach(LibrarySharingSettingsView.grants, id: \.self) { choice in
-                        Button(Self.title(for: choice)) { service.setGrant(choice, for: peer) }
+                        Button(Self.title(for: choice)) { service.setGrant(choice, for: access) }
                             .buttonStyle(NearbyChipButtonStyle(
-                                cursorID: NearbyCursor.grant(choice.rawValue, peer: peer.id),
-                                isSelected: choice == grant
+                                cursorID: NearbyCursor.grant(choice.rawValue, peer: access.id),
+                                isSelected: choice == access.grant
                             ))
                     }
-                    Button("Remove Device", role: .destructive) { service.remove(peer) }
-                        .buttonStyle(NearbyChipButtonStyle(cursorID: NearbyCursor.removePeer(peer.id)))
+                    Button("Remove Device", role: .destructive) { service.remove(access.peer) }
+                        .buttonStyle(NearbyChipButtonStyle(cursorID: NearbyCursor.removePeer(access.id)))
                 }
                 .padding(NearbyMetrics.highlightBorderWidth * 4)
             }

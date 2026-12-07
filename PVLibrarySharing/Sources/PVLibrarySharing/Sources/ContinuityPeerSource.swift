@@ -105,15 +105,24 @@ public actor ContinuityPeerSource: LibrarySource {
         resumeOffset: Int64,
         progress: @escaping @Sendable (Int64) -> Void
     ) async throws -> LibraryDownloadResponse {
+        // The host serves a file only to the token its manifest was issued to, so a
+        // manifest saved by an earlier launch has to be asked for again (`fileUnavailable`).
         guard let descriptor = manifests[manifest.itemId]?.files.first(where: { $0.path == file.relativePath }) else {
             throw LibrarySharingError.fileUnavailable(file.fileName)
         }
-        try await withRenewal {
-            let grant = try await self.authorized()
-            try await self.reach {
-                try await $0.download(descriptor, key: manifest.itemId, token: grant.token, staging: partialFile,
-                                      source: .library) { progress(Int64(clamping: $0)) }
+        do {
+            try await withRenewal {
+                let grant = try await self.authorized()
+                try await self.reach {
+                    try await $0.download(descriptor, key: manifest.itemId, token: grant.token, staging: partialFile,
+                                          source: .library) { progress(Int64(clamping: $0)) }
+                }
             }
+        } catch LibrarySharingError.itemUnavailable {
+            // The token was renewed since the manifest, or the host restarted: the puller
+            // asks for the manifest again and resumes from the partial file.
+            manifests[manifest.itemId] = nil
+            throw LibrarySharingError.fileUnavailable(file.fileName)
         }
         return LibraryDownloadResponse(status: 200, writtenFrom: 0, bytesOnDisk: Int64(clamping: descriptor.sizeBytes))
     }
@@ -179,16 +188,26 @@ public actor ContinuityPeerSource: LibrarySource {
 
     /// A token with `browse` and `copy`, asking the peer when there is none.
     private func authorized() async throws -> ContinuityV2HostAuthorization.Token {
-        if let token, token.expiresAt > Date().addingTimeInterval(Self.tokenRenewalMargin) { return token }
+        if let token, Self.canReuseToken(expiresAt: token.expiresAt, hasConnection: connection != nil) { return token }
         token = nil
         let (identity, remote, record) = try pinned.get()
-        let granted = try await reach { connection in
-            try await ContinuityV2AccessClient(connection: connection, identity: identity, app: .provenance, remote: record)
-                .authorize(peer: remote, scopes: LibraryScopes.all)
+        let granted: ContinuityV2HostAuthorization.Token
+        do {
+            granted = try await reach { connection in
+                try await ContinuityV2AccessClient(connection: connection, identity: identity, app: .provenance, remote: record)
+                    .authorize(peer: remote, scopes: LibraryScopes.all)
+            }
+        } catch ContinuityV2AccessClient.Failure.httpStatus(403) {
+            // The owner refused this device, not one game: `pullDeclined` would read as a refused copy.
+            throw LibrarySharingError.declined
         }
         guard granted.scopes.contains(LibraryScopes.browse) else { throw LibrarySharingError.declined }
         token = granted
         return granted
+    }
+
+    static func canReuseToken(expiresAt: Date, hasConnection: Bool, now: Date = .now) -> Bool {
+        hasConnection && expiresAt > now.addingTimeInterval(Self.tokenRenewalMargin)
     }
 
     /// Runs `body`; on a refused token (expired, or revoked and granted again) asks
@@ -198,16 +217,33 @@ public actor ContinuityPeerSource: LibrarySource {
             return try await body()
         } catch where Self.isTokenRefusal(error) {
             token = nil
-            do { return try await body() } catch { throw Self.mapped(error, pairing: false) }
+            do { return try await body() } catch { throw failed(error) }
         } catch {
-            throw Self.mapped(error, pairing: false)
+            throw failed(error)
         }
     }
 
+    /// Maps an error for the UI. After a transport failure the next request asks for
+    /// access again, which picks an origin that answers (the host may have bound again).
+    private func failed(_ error: Error) -> Error {
+        if error is URLError {
+            connection = nil
+            token = nil
+        }
+        return Self.mapped(error, pairing: false)
+    }
+
     /// Sends over the connection that answered last, or tries each advertised HTTPS
-    /// origin in order until one answers. Only transport failures move on.
+    /// origin in order until one answers. Only transport failures move on, and a
+    /// connection that stops answering is dropped for the others.
     private func reach<T: Sendable>(_ body: (ContinuityV2PeerConnection) async throws -> T) async throws -> T {
-        if let connection { return try await body(connection) }
+        if let cached = connection {
+            do {
+                return try await body(cached)
+            } catch is URLError {
+                connection = nil
+            }
+        }
         let (_, remote, record) = try pinned.get()
         for origin in record.origins where origin.scheme == "https" {
             try Task.checkCancellation()
@@ -223,6 +259,7 @@ public actor ContinuityPeerSource: LibrarySource {
                 throw error
             }
         }
+        if connection == nil { token = nil }
         throw LibrarySharingError.unreachable
     }
 
