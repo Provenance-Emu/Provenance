@@ -1,7 +1,10 @@
 import hashlib
+import sys
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "generators"))
 import scrape_skin_catalog as catalog
 
 
@@ -27,3 +30,7 @@ class BackfillTests(unittest.TestCase):
         with patch.object(catalog, "_get_json", return_value={"skins": [{"downloadURL": "x"}]}):
             with self.assertRaisesRegex(SystemExit, "canonical download holds"):
                 catalog.run_scrapers("all", skip_validation=True)
+
+
+if __name__ == "__main__":
+    unittest.main()
