@@ -25,6 +25,7 @@ import hashlib
 import html.parser
 import json
 import os
+import re
 import sys
 import time
 import urllib.parse
@@ -607,31 +608,9 @@ def _scrape_litritt_hosted_dir(system_name, system_path, source_name, skins):
 # Source: provenance-emu/skins catalog (provenance-emu.com/skins/catalog.json)
 # ---------------------------------------------------------------------------
 
-def scrape_provenance_skins(dry_run=False):
-    """Fetch the official Provenance skins catalog from provenance-emu/skins.
-
-    This is the canonical community skin registry maintained by the Provenance
-    project.  It is a single JSON endpoint — no HTML scraping or GitHub API
-    pagination required.  The catalog uses schema v2; we normalise to our
-    internal schema on the way in.
-
-    Schema v2 fields we care about:
-        id, name, author, systems, gameTypeIdentifier, version,
-        downloadURL, thumbnailURL, screenshotURLs, tags, deviceSupport,
-        downloadCount, rating, lastUpdated, fileSize, source
-    """
+def normalize_provenance_skins(data):
+    """Convert the canonical registry snapshot into the app seed schema."""
     source_name = "provenance-emu-skins"
-    log(f"\n=== Scraping {source_name} ({PROVENANCE_SKINS_CATALOG_URL}) ===")
-
-    if dry_run:
-        log(f"  [DRY RUN] Would fetch {PROVENANCE_SKINS_CATALOG_URL}")
-        return []
-
-    data = _get_json(PROVENANCE_SKINS_CATALOG_URL)
-    if data is None:
-        log("  WARNING: could not fetch provenance-emu/skins catalog — skipping")
-        return []
-
     catalog_version = data.get("version", "?")
     raw_skins = data.get("skins", [])
     log(f"  Catalog version: {catalog_version}, total entries: {len(raw_skins)}")
@@ -819,39 +798,42 @@ def cmd_validate(catalog_path):
 # Source dispatch
 # ---------------------------------------------------------------------------
 
-SOURCE_SCRAPERS = {
-    # Canonical Provenance community registry — check this first so its entries
-    # win deduplication over the individual source scrapers below.
-    "provenance-skins": scrape_provenance_skins,
-    # Legacy individual source scrapers (same repos are also crawled by provenance-skins;
-    # kept here to backfill while the new catalog is still being populated).
+LEGACY_SCRAPERS = {
     "delta-skins": scrape_delta_skins,
     "broank":      scrape_broank,
     "litritt":     scrape_litritt,
 }
 
-VALID_SOURCES = list(SOURCE_SCRAPERS.keys()) + ["all"]
+VALID_SOURCES = ["provenance-skins", *LEGACY_SCRAPERS, "all"]
 
 
 def run_scrapers(source, dry_run=False, skip_validation=False):
     """Run selected scrapers and return the combined catalog."""
-    all_skins = []
-
-    if source == "all":
-        scrapers = list(SOURCE_SCRAPERS.values())
-    else:
-        if source not in SOURCE_SCRAPERS:
-            log(f"ERROR: Unknown source '{source}'. Valid: {', '.join(VALID_SOURCES)}")
-            sys.exit(1)
-        scrapers = [SOURCE_SCRAPERS[source]]
-
-    for scraper in scrapers:
-        skins = scraper(dry_run=dry_run)
-        all_skins.extend(skins)
-
+    if source not in VALID_SOURCES:
+        sys.exit(f"Unknown source: {source}")
     if dry_run:
-        log(f"\n[DRY RUN] Would have scraped sources. No requests made.")
+        log(f"[DRY RUN] Would scrape {source}. No requests made.")
         return build_catalog([])
+
+    all_skins = []
+    held = set()
+    if source in ("all", "provenance-skins"):
+        data = _get_json(PROVENANCE_SKINS_CATALOG_URL)
+        if not isinstance(data, dict) or not data.get("skins"):
+            sys.exit("Cannot generate a seed without the canonical catalog")
+        all_skins = normalize_provenance_skins(data)
+        if source == "all":
+            hashes = data.get("heldDownloadURLHashes")
+            if not isinstance(hashes, list) or not all(
+                isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) for value in hashes
+            ):
+                sys.exit("Cannot backfill without valid canonical download holds")
+            held = set(hashes)
+
+    for name, scrape in LEGACY_SCRAPERS.items():
+        if source in ("all", name):
+            all_skins.extend(skin for skin in scrape(dry_run=False)
+                             if hashlib.sha256(skin["downloadURL"].encode("utf-8")).hexdigest() not in held)
 
     # Dedup
     all_skins = dedup_skins(all_skins)

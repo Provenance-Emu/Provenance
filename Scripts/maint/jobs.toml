@@ -394,6 +394,7 @@ run = """python3 Scripts/tests/test_check_pbxproj_sources.py \
   && python3 Scripts/tests/test_dolphin_release_core.py \
   && python3 Scripts/tests/test_ipa_packaging.py \
   && python3 Scripts/tests/test_topshelf_registration.py \
+  && python3 Scripts/tests/test_scrape_skin_catalog.py \
   && python3 Scripts/tests/test_skinkit_alignment.py \
   && python3 Scripts/tests/test_build_failure_logs.py \
   && python3 Scripts/tests/test_capture_device_screenshots.py \
