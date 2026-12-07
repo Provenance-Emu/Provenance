@@ -216,17 +216,17 @@ public struct SaveImportWizardView: View {
                 if let game = confirmedGame {
                     Text("save_import.step1.importing_for", bundle: .module)
                         .font(.subheadline)
-                        .foregroundColor(.white.opacity(0.55))
+                        .foregroundColor(.retroText.opacity(0.55))
                     Text(game.title)
                         .font(.headline.bold())
-                        .foregroundColor(.white)
+                        .foregroundColor(.retroText)
                         .multilineTextAlignment(.center)
                         .shadow(color: .retroPink, radius: 4)
                         .padding(.horizontal, 12)
                 } else {
                     Text("save_import.step1.description", bundle: .module)
                         .font(.subheadline)
-                        .foregroundColor(.white.opacity(0.75))
+                        .foregroundColor(.retroText.opacity(0.75))
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 12)
                 }
@@ -259,7 +259,7 @@ public struct SaveImportWizardView: View {
 
             Text("save_import.tvos.icloud_hint", bundle: .module)
                 .font(.subheadline)
-                .foregroundColor(.white.opacity(0.75))
+                .foregroundColor(.retroText.opacity(0.75))
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 20)
         }
@@ -286,7 +286,7 @@ public struct SaveImportWizardView: View {
                         .scaleEffect(1.6)
                         .shadow(color: .retroPink, radius: 10)
                     Text("save_import.matching.finding", bundle: .module)
-                        .foregroundColor(.white.opacity(0.7))
+                        .foregroundColor(.retroText.opacity(0.7))
                         .font(.subheadline)
                 }
             } else if let result = matchResult {
@@ -318,19 +318,19 @@ public struct SaveImportWizardView: View {
                 if let game = confirmedGame ?? result.game {
                     Text(game.title)
                         .font(.title3.bold())
-                        .foregroundColor(.white)
+                        .foregroundColor(.retroText)
                         .multilineTextAlignment(.center)
                         .shadow(color: .retroPink, radius: 5)
                     Text(game.system?.name ?? game.systemIdentifier)
                         .font(.caption)
-                        .foregroundColor(.white.opacity(0.5))
+                        .foregroundColor(.retroText.opacity(0.5))
                 } else {
                     Image(systemName: "questionmark.circle")
                         .font(.system(size: 36))
-                        .foregroundColor(.white.opacity(0.4))
+                        .foregroundColor(.retroText.opacity(0.4))
                     Text("save_import.matching.no_match", bundle: .module)
                         .font(.body)
-                        .foregroundColor(.white.opacity(0.5))
+                        .foregroundColor(.retroText.opacity(0.5))
                 }
             }
             .padding(22)
@@ -390,10 +390,10 @@ public struct SaveImportWizardView: View {
                 VStack(spacing: 6) {
                     Text("save_import.summary.ready_for", bundle: .module)
                         .font(.subheadline)
-                        .foregroundColor(.white.opacity(0.6))
+                        .foregroundColor(.retroText.opacity(0.6))
                     Text(game.title)
                         .font(.title3.bold())
-                        .foregroundColor(.white)
+                        .foregroundColor(.retroText)
                         .multilineTextAlignment(.center)
                         .shadow(color: .retroPink, radius: 4)
                 }
@@ -453,11 +453,11 @@ public struct SaveImportWizardView: View {
                 .foregroundColor(.retroBlue)
                 .frame(width: 18)
             Text(label + ":")
-                .foregroundColor(.white.opacity(0.5))
+                .foregroundColor(.retroText.opacity(0.5))
                 .font(.subheadline)
             Spacer()
             Text(value)
-                .foregroundColor(.white)
+                .foregroundColor(.retroText)
                 .font(.subheadline.bold())
                 .multilineTextAlignment(.trailing)
                 .lineLimit(2)
@@ -509,7 +509,7 @@ public struct SaveImportWizardView: View {
 
             Text("\(Int(importProgress * 100))%")
                 .font(.caption.monospacedDigit())
-                .foregroundColor(.white.opacity(0.55))
+                .foregroundColor(.retroText.opacity(0.55))
 
             Spacer()
         }
@@ -555,7 +555,7 @@ public struct SaveImportWizardView: View {
             } else {
                 Text("save_import.done.success_message", bundle: .module)
                     .font(.subheadline)
-                    .foregroundColor(.white.opacity(0.75))
+                    .foregroundColor(.retroText.opacity(0.75))
                     .multilineTextAlignment(.center)
                     .padding(.horizontal)
             }

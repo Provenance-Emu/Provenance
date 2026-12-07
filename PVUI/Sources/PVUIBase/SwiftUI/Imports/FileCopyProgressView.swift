@@ -91,7 +91,7 @@ private struct FileCopyOperationRow: View {
             HStack {
                 Text(operation.filename)
                     .font(.system(size: 14, weight: .medium))
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
                     .lineLimit(1)
                 
                 Spacer()
@@ -148,7 +148,7 @@ private struct FileCopyOperationRow: View {
             HStack {
                 Text(operation.progressText)
                     .font(.system(size: 10))
-                    .foregroundColor(.gray)
+                    .foregroundColor(.retroSecondaryText)
                 
                 Spacer()
                 
@@ -160,7 +160,7 @@ private struct FileCopyOperationRow: View {
                 } else {
                     Text("\(Int(operation.progress * 100))%")
                         .font(.system(size: 10, weight: .medium))
-                        .foregroundColor(.white)
+                        .foregroundColor(.retroText)
                 }
             }
         }
@@ -168,10 +168,10 @@ private struct FileCopyOperationRow: View {
         .padding(.vertical, 8)
         .background(
             RoundedRectangle(cornerRadius: 8)
-                .fill(Color.black.opacity(0.3))
+                .fill(Color.retroBlack.opacity(0.3))
                 .overlay(
                     RoundedRectangle(cornerRadius: 8)
-                        .stroke(Color.white.opacity(0.1), lineWidth: 1)
+                        .stroke(Color.retroText.opacity(0.1), lineWidth: 1)
                 )
         )
         .onAppear {

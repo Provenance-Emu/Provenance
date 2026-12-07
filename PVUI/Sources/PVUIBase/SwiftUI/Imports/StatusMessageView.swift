@@ -61,7 +61,7 @@ public struct StatusMessageView: View {
         .frame(maxWidth: .infinity) // Make the view take up full width
         .background(
             RoundedRectangle(cornerRadius: 10)
-                .fill(Color.black.opacity(0.2))
+                .fill(Color.retroBlack.opacity(0.2))
         )
     }
     
@@ -77,7 +77,7 @@ public struct StatusMessageView: View {
             
             Text(message.displayMessage)
                 .font(.system(size: 14, weight: .medium))
-                .foregroundColor(.white)
+                .foregroundColor(.retroText)
             
             Spacer()
             
@@ -94,7 +94,7 @@ public struct StatusMessageView: View {
         .padding(.horizontal, 12)
         .background(
             RoundedRectangle(cornerRadius: 10)
-                .fill(Color.black.opacity(0.7))
+                .fill(Color.retroBlack.opacity(0.7))
                 .overlay(
                     RoundedRectangle(cornerRadius: 10)
                         .strokeBorder(
@@ -143,7 +143,7 @@ public struct StatusMessageView: View {
             ZStack(alignment: .leading) {
                 // Background
                 RoundedRectangle(cornerRadius: 4)
-                    .fill(Color.black.opacity(0.5))
+                    .fill(Color.retroBlack.opacity(0.5))
                     .frame(height: 8)
 
                 // Progress
@@ -166,7 +166,7 @@ public struct StatusMessageView: View {
         .padding(.horizontal, 12)
         .background(
             RoundedRectangle(cornerRadius: 10)
-                .fill(Color.black.opacity(0.7))
+                .fill(Color.retroBlack.opacity(0.7))
                 .overlay(
                     RoundedRectangle(cornerRadius: 10)
                         .strokeBorder(
