@@ -18,6 +18,11 @@ public struct ShaderTextureOverrides: Sendable, Equatable {
     /// Other sizes for some of the preset's passes. `key` must tell two sets apart.
     public let passResizes: [ShaderPassResize]
 
+    /// Creates the overrides used when loading a library preset.
+    /// - Parameters:
+    ///   - key: Cache identity for these images and pass sizes.
+    ///   - textures: Encoded replacement images keyed by the preset's texture names.
+    ///   - passResizes: Requested output sizes. An empty array preserves the preset's original pass sizes.
     public init(key: String, textures: [String: Data], passResizes: [ShaderPassResize] = []) {
         self.key = key
         self.textures = textures

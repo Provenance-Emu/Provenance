@@ -6,7 +6,6 @@
 //
 
 import CoreGraphics
-import Foundation
 import PVSlangRuntime
 
 /// Another size for one pass of a library preset, applied when the preset loads
@@ -19,6 +18,7 @@ import PVSlangRuntime
 /// The resizes of one load apply together or not at all: when the preset is not laid out as they
 /// expect, it loads as it ships.
 public struct ShaderPassResize: Sendable, Equatable {
+    /// The reference size and multiplier used for the pass output texture.
     public enum Scale: Sendable, Equatable {
         /// A multiple of the pass before it (of the source picture, for the first pass).
         case source(Double)
@@ -34,6 +34,12 @@ public struct ShaderPassResize: Sendable, Equatable {
     /// Every texture the pass reads must be the original picture.
     public let readsOnlyTheOriginal: Bool
 
+    /// Describes a preset pass to resize when the shader loads.
+    /// - Parameters:
+    ///   - index: Zero-based position of the pass.
+    ///   - alias: Required preset alias. The default accepts any alias.
+    ///   - scale: Size of the output relative to the source or viewport.
+    ///   - readsOnlyTheOriginal: Require every input texture to be the original picture. Defaults to false.
     public init(index: Int, alias: String? = nil, scale: Scale, readsOnlyTheOriginal: Bool = false) {
         self.index = index
         self.alias = alias

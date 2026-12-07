@@ -242,8 +242,10 @@ final class GameExternalOutputView: UIView {
                                    canvas: canvas, shape: shape)
         let fullSizeRoomLight = lit && Defaults[.externalDisplayBezelFullSizeRoomLight]
         guard key != bezelKey || fullSizeRoomLight != bezelFullSizeRoomLight else { return }
-        bezelKey = key
         bezelFullSizeRoomLight = fullSizeRoomLight
+        // The pending scene reads the current pass sizes when adopted. Its artwork is identical.
+        if key == bezelKey, bezelLoadInFlight { return }
+        bezelKey = key
         bezelLoad?.cancel()
         if let cached = TVBezelSceneCache.shared.scene(for: key) {
             bezelLoadInFlight = false
@@ -257,7 +259,7 @@ final class GameExternalOutputView: UIView {
                 TVBezelScene.make(bezel: bezel, lightsRoom: lit, flatGlass: flatGlass,
                                   scenePixelWidth: sceneRect.width, key: key, canvas: canvas, shape: shape)
             }.value
-            guard let self, self.bezelKey == key else { return }
+            guard !Task.isCancelled, let self, self.bezelKey == key else { return }
             self.bezelLoadInFlight = false
             if let scene { TVBezelSceneCache.shared.store(scene, for: key) }
             self.adopt(scene, name: bezel.name, lit: lit)
