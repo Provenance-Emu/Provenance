@@ -23,6 +23,7 @@ public struct ExternalDisplayOptionsView: View {
     @Default(.externalDisplayBezelMatchesSystem) private var bezelMatchesSystem
     /// Stored only once the player sets it; until then it goes by the device.
     @Default(.externalDisplayBezelLightsRoom) private var storedBezelLightsRoom
+    @Default(.externalDisplayBezelFullSizeRoomLight) private var bezelFullSizeRoomLight
     @Default(.externalDisplayBezelSeat) private var bezelSeat
     @Default(.externalDisplayGameBezels) private var gameBezels
     @Default(.externalDisplayBezelByGame) private var pins
@@ -87,6 +88,9 @@ public struct ExternalDisplayOptionsView: View {
                             Toggle(String(localized: "Light the Room"),
                                    isOn: Binding(get: { storedBezelLightsRoom ?? TVBezelRoomLight.gpuIsRecent },
                                                  set: { storedBezelLightsRoom = $0 }))
+                            if storedBezelLightsRoom ?? TVBezelRoomLight.gpuIsRecent {
+                                Toggle(String(localized: "Full-Size Room Light"), isOn: $bezelFullSizeRoomLight)
+                            }
                             Picker(String(localized: "Seat"), selection: $bezelSeat) {
                                 ForEach(TVBezelSeat.allCases, id: \.self) { Text($0.name).tag($0) }
                             }
@@ -97,7 +101,8 @@ public struct ExternalDisplayOptionsView: View {
                 } footer: {
                     Text(hasBezel
                          ? "Systems with a screen of their own, such as home computers, use that TV instead of this one. "
-                           + "Lighting the room applies to the built-in TVs and takes more graphics power; turn it off if the picture stutters."
+                           + "Lighting the room applies to the built-in TVs and takes more graphics power; turn it off if the picture stutters. "
+                           + "Full-Size Room Light runs the light as its shader ships, for comparing the look and the speed."
                          : "Puts the game inside an old TV, with the picture reflected in its frame, or inside a bezel you import.")
                 }
 

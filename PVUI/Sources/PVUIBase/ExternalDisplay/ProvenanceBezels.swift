@@ -60,7 +60,8 @@ public extension Defaults.Keys {
     static let externalDisplayBezelLightsRoom = Key<Bool?>("externalDisplayBezelLightsRoom", default: nil)
     /// Runs the room-light preset's ambient passes at the tube's full size, as the preset ships,
     /// instead of the smaller sizes of SkinKit's `TVBezelRoomLightPasses`. For comparing the look
-    /// and the frame time on a device; it has no settings row. Applies to the next TV loaded.
+    /// and the frame time on a device ("Full-Size Room Light", beside "Light the Room"). Applies
+    /// at once: `GameExternalOutputView` loads the TV's shader again when it changes.
     static let externalDisplayBezelFullSizeRoomLight = Key<Bool>("externalDisplayBezelFullSizeRoomLight", default: false)
     /// How close the player sits to a TV: how much of the room is drawn around it.
     static let externalDisplayBezelSeat = Key<TVBezelSeat>("externalDisplayBezelSeat", default: .back)
