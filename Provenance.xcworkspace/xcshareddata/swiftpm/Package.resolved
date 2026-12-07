@@ -519,15 +519,6 @@
         "revision" : "6157c77e8be9b3d2310bc680681b61a8d9e290ac",
         "version" : "2.2.1"
       }
-    },
-    {
-      "identity" : "ziparchive",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/ZipArchive/ZipArchive.git",
-      "state" : {
-        "branch" : "master",
-        "revision" : "acc61be58181e635ae77718e66530b4ee7dea4be"
-      }
     }
   ],
   "version" : 2
