@@ -171,8 +171,13 @@ public actor ContinuityLibraryHost {
     private let transfers: ContinuityV2TransferRoutes
     private let onTrustChanged: @Sendable () async -> Void
 
+    private var session: UUID?
+    private var resetAccess: Task<Void, Never>?
+    private var binding: (listener: ContinuityV2LANListener, task: Task<UInt16, Error>)?
     private var listener: ContinuityV2LANListener?
     private var advertised: ContinuityV2DiscoveryRecord?
+    private var advertRevision = 0
+    private var trustRevision = 0
 
     /// - Parameters:
     ///   - deviceType: `ip`, `pd` or `tv` for the advert's `dt`.
@@ -231,24 +236,38 @@ public actor ContinuityLibraryHost {
 
     /// Starts the listener and publishes the advert.
     public func start() async throws {
-        guard !sharing.value else { return }
-        sharing.value = true
-        await reloadTrust()
+        guard session == nil else { return }
+        let session = UUID()
+        self.session = session
         do {
-            try await startListener()
+            await resetAccess?.value
+            guard self.session == session else { throw CancellationError() }
+            resetAccess = nil
+            await reloadTrust()
+            try await startListener(for: session)
+            sharing.value = true
+            await refreshAdvertisements()
+            guard self.session == session else { throw CancellationError() }
         } catch {
-            await stop()
+            if self.session == session { await stop() }
             throw error
         }
-        await refreshAdvertisements()
     }
 
     public func stop() async {
+        session = nil
         sharing.value = false
+        binding?.task.cancel()
+        binding?.listener.stop()
+        binding = nil
         listener?.stop()
         listener = nil
         advertised = nil
-        await access.reset()
+        trustRevision &+= 1
+        // A restart must wait for this session's token reset before serving.
+        let reset = resetAccess ?? Task { [access] in await access.reset() }
+        resetAccess = reset
+        await reset.value
     }
 
     /// Re-reads the shared library and republishes the advert when its systems,
@@ -256,21 +275,27 @@ public actor ContinuityLibraryHost {
     /// a sharing-settings change, and when the app comes back to the foreground.
     /// Also binds again when the listener died (iOS defuncts suspended apps' sockets).
     public func refreshAdvertisements() async {
-        guard sharing.value else { return }
+        guard sharing.value, let session else { return }
         if listener?.port == nil {
+            guard binding == nil else { return }
             listener?.stop()
             listener = nil
             advertised = nil
             do {
-                try await startListener()
+                try await startListener(for: session)
+            } catch is CancellationError {
+                return
             } catch {
                 ELOG("Library sharing: couldn't bind again: \(error)")
                 return
             }
         }
-        guard sharing.value, let listener, let port = listener.port else { return }
+        guard self.session == session, let listener, let port = listener.port else { return }
+        advertRevision &+= 1
+        let revision = advertRevision
         let record = await advertRecord(port: port)
-        guard record != advertised else { return }
+        guard self.session == session, self.listener === listener, listener.port == port,
+              advertRevision == revision, record != advertised else { return }
         do {
             try listener.advertise(record, serviceName: "Provenance on \(device.name)")
             advertised = record
@@ -282,11 +307,14 @@ public actor ContinuityLibraryHost {
 
     /// Re-reads trusted peers and grants after Settings changed them.
     public func reloadTrust() async {
+        trustRevision &+= 1
+        let revision = trustRevision
         var grants: [String: LibraryGrant] = [:]
         let peers = await trust.allPeers()
         for peer in peers {
             grants[peer.id] = await trust.grant(forPeerId: peer.id) ?? .askPerGame
         }
+        guard revision == trustRevision else { return }
         policies.replace(peers: peers, grants: grants)
     }
 
@@ -298,7 +326,8 @@ public actor ContinuityLibraryHost {
 
     // MARK: - Listener
 
-    private func startListener() async throws {
+    private func startListener(for session: UUID) async throws {
+        guard self.session == session else { throw CancellationError() }
         let box = ListenerBox()
         let identity = continuityIdentity
         let listener = ContinuityV2LANListener(
@@ -310,8 +339,19 @@ public actor ContinuityLibraryHost {
             handler: router()
         )
         box.id = ObjectIdentifier(listener)
-        _ = try await listener.start()
-        self.listener = listener
+        let task = Task { try await listener.start() }
+        binding = (listener, task)
+        defer {
+            if binding?.listener === listener { binding = nil }
+        }
+        do {
+            _ = try await task.value
+            guard self.session == session, binding?.listener === listener, listener.port != nil else { throw CancellationError() }
+            self.listener = listener
+        } catch {
+            listener.stop()
+            throw error
+        }
     }
 
     /// The socket died under us. The advert must not keep naming a port another

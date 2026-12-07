@@ -11,6 +11,107 @@ import PVSystems
 import XCTest
 @testable import PVLibrarySharing
 
+final class ContinuityLibraryHostLifecycleTests: XCTestCase {
+    func testStopWhileLoadingTrustCancelsStartup() async throws {
+        let trust = PausedTrustStore()
+        let host = try makeHost(trust: trust)
+        let start = Task { try await host.start() }
+        await trust.waitForFirstRead()
+
+        await host.stop()
+        trust.finishFirstRead()
+        _ = await start.result
+
+        let port = await host.port
+        let isRunning = await host.isRunning
+        XCTAssertNil(port)
+        XCTAssertFalse(isRunning)
+        await host.stop()
+    }
+
+    func testForegroundRefreshWaitsForStartupToLoadTrust() async throws {
+        let trust = PausedTrustStore()
+        let host = try makeHost(trust: trust)
+        let start = Task { try await host.start() }
+        await trust.waitForFirstRead()
+
+        await host.refreshAdvertisements()
+        let earlyPort = await host.port
+        XCTAssertNil(earlyPort)
+
+        trust.finishFirstRead()
+        try await start.value
+        let runningPort = await host.port
+        XCTAssertNotNil(runningPort)
+        await host.stop()
+    }
+
+    func testRestartKeepsItsListenerWhenTheOldStartResumes() async throws {
+        let trust = PausedTrustStore()
+        let host = try makeHost(trust: trust)
+        let start = Task { try await host.start() }
+        await trust.waitForFirstRead()
+
+        await host.stop()
+        try await host.start()
+        let restartedPort = await host.port
+        XCTAssertNotNil(restartedPort)
+
+        trust.finishFirstRead()
+        _ = await start.result
+        let finalPort = await host.port
+        XCTAssertEqual(finalPort, restartedPort)
+        await host.stop()
+    }
+
+    private func makeHost(trust: PausedTrustStore) throws -> ContinuityLibraryHost {
+        try ContinuityLibraryHost(
+            identity: PeerIdentity(name: "Fixture"),
+            device: HostDevice(name: "Fixture", platform: "iOS", appVersion: "1"),
+            deviceType: "ip", library: EmptyLibrary(), trust: trust, approver: RefuseRequests(),
+            hashes: FileHashCache()
+        )
+    }
+
+    private struct EmptyLibrary: SharedLibraryProviding {
+        func sharedGames() async -> [SharedGame] { [] }
+        func artwork(forGameId id: String) async -> Data? { nil }
+    }
+
+    private struct RefuseRequests: LibraryHostApproving {
+        func approveBrowse(peerName: String, app: PeerApp) async -> BrowseConsent { .dontShare }
+        func approvePairing(peerName: String, app: PeerApp) async -> Bool { false }
+        func showPairingCode(peerName: String, code: String) async {}
+        func approvePull(peerName: String, gameTitle: String) async -> PullConsent { .denyOnce }
+    }
+
+    private actor PausedTrustStore: HostTrustStore {
+        private let firstRead = AsyncStream<Void>.makeStream()
+        private let release = AsyncStream<Void>.makeStream()
+        private var didRead = false
+
+        func allPeers() async -> [PVLibrarySharing.TrustedPeer] {
+            if !didRead {
+                didRead = true
+                firstRead.continuation.finish()
+                for await _ in release.stream {}
+            }
+            return []
+        }
+
+        func waitForFirstRead() async {
+            for await _ in firstRead.stream {}
+        }
+
+        nonisolated func finishFirstRead() { release.continuation.finish() }
+        func peer(withId id: String) async -> PVLibrarySharing.TrustedPeer? { nil }
+        func add(_ peer: PVLibrarySharing.TrustedPeer) async {}
+        func remove(peerId: String) async {}
+        func grant(forPeerId id: String) async -> LibraryGrant? { nil }
+        func setGrant(_ grant: LibraryGrant, forPeerId id: String) async {}
+    }
+}
+
 final class TrustPolicySnapshotTests: XCTestCase {
     private let key = Data(repeating: 1, count: 32)
 

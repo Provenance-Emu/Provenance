@@ -49,7 +49,7 @@ public final class LibrarySharingService {
     var isEnabled: Bool {
         didSet {
             UserDefaults.standard.set(isEnabled, forKey: Keys.enabled)
-            Task { await apply() }
+            updateSharing()
         }
     }
 
@@ -62,6 +62,7 @@ public final class LibrarySharingService {
     }
 
     @ObservationIgnored private var host: ContinuityLibraryHost?
+    @ObservationIgnored private var pendingStop: Task<Void, Never>?
     @ObservationIgnored private var appActive = true
     /// Continuity v2 trusts device keys by their v2 peer id; the v1 file's ids don't carry over.
     @ObservationIgnored let trust = FileHostTrustStore(fileURL: LibrarySharingService.supportFolder.appendingPathComponent("trusted-peers-v2.json"))
@@ -105,22 +106,31 @@ public final class LibrarySharingService {
         default:
             return
         }
-        Task { await shared.apply() }
+        shared.updateSharing()
     }
 
     private var shouldRun: Bool { isEnabled && appActive }
 
-    private func apply() async {
-        if shouldRun {
+    private func updateSharing() {
+        if !shouldRun {
+            status = .off
+            if let host {
+                self.host = nil
+                let previousStop = pendingStop
+                pendingStop = Task {
+                    await previousStop?.value
+                    await host.stop()
+                }
+            }
+            return
+        }
+        Task {
+            guard shouldRun else { return }
             if let host {
                 await host.refreshAdvertisements()
-                return
+            } else {
+                await start()
             }
-            await start()
-        } else if let host {
-            self.host = nil
-            await host.stop()
-            status = .off
         }
     }
 
@@ -132,19 +142,32 @@ public final class LibrarySharingService {
             platform: UIDevice.current.userInterfaceIdiom == .tv ? "tvOS" : "iOS",
             appVersion: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
         )
+        let host: ContinuityLibraryHost
         do {
-            let host = try ContinuityLibraryHost(
+            host = try ContinuityLibraryHost(
                 identity: identity, device: device, deviceType: Self.continuityDeviceType, library: RealmSharedLibrary(),
                 trust: trust, approver: HostPromptPresenter(),
                 hashes: FileHashCache(storeURL: Self.supportFolder.appendingPathComponent("hashes.json")),
                 onTrustChanged: { await LibrarySharingService.shared.refreshTrust() }
             )
-            self.host = host
+        } catch {
+            status = .failed(error.localizedDescription)
+            ELOG("Library sharing: couldn't start: \(error)")
+            await refreshTrust()
+            return
+        }
+        self.host = host
+        do {
+            await pendingStop?.value
+            guard self.host === host, shouldRun else { return }
+            pendingStop = nil
             try await host.start()
             let port = await host.port ?? 0
+            guard self.host === host, shouldRun else { return }
             status = .running
             ILOG("Library sharing: serving on port \(port)")
         } catch {
+            guard self.host === host, shouldRun else { return }
             self.host = nil
             status = .failed(error.localizedDescription)
             ELOG("Library sharing: couldn't start: \(error)")
