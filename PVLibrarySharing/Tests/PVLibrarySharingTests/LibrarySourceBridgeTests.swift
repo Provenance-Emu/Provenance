@@ -140,6 +140,17 @@ final class LibrarySourceBridgeTests: XCTestCase {
         XCTAssertGreaterThan(try XCTUnwrap(DiskSpace.available(at: missing)), 0)
     }
 
+    func testCapacityFallsBackToPlainFreeBytesWhenImportantEstimateIsUnavailable() throws {
+        let freeBytes = DiskSpace.reserve + 100
+        XCTAssertEqual(DiskSpace.preferredCapacity(0, fallback: freeBytes), freeBytes)
+        XCTAssertEqual(DiskSpace.preferredCapacity(nil, fallback: freeBytes), freeBytes)
+        XCTAssertEqual(DiskSpace.preferredCapacity(freeBytes + 50, fallback: freeBytes), freeBytes + 50)
+        XCTAssertNil(DiskSpace.preferredCapacity(0, fallback: nil))
+        let fullVolume = DiskSpace.preferredCapacity(0, fallback: 0)
+        XCTAssertEqual(fullVolume, 0)
+        XCTAssertThrowsError(try DiskSpace.require(1, available: fullVolume))
+    }
+
     func testRomMFilesPutTheSetIndexOrTheNamedFileFirst() {
         func urls(_ names: String...) -> [URL] { names.map { URL(fileURLWithPath: "/tmp/game/" + $0) } }
         func names(_ files: [URL], _ game: String) -> [String] {

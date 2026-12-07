@@ -19,12 +19,23 @@ public enum DiskSpace {
             probe.deleteLastPathComponent()
         }
         #if os(tvOS) || os(watchOS)
-        return (try? probe.resourceValues(forKeys: [.volumeAvailableCapacityKey]))?.volumeAvailableCapacity.map(Int64.init)
+        return plainCapacity(at: probe)
         #else
-        // Counts space the system can free by purging caches, which a plain capacity read leaves out.
-        return (try? probe.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?
+        // Prefer the estimate that includes purgeable space. Some volumes report zero for this
+        // estimate even when the plain capacity is available.
+        let important = (try? probe.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?
             .volumeAvailableCapacityForImportantUsage
+        return preferredCapacity(important, fallback: plainCapacity(at: probe))
         #endif
+    }
+
+    private static func plainCapacity(at url: URL) -> Int64? {
+        (try? url.resourceValues(forKeys: [.volumeAvailableCapacityKey]))?.volumeAvailableCapacity.map(Int64.init)
+    }
+
+    static func preferredCapacity(_ important: Int64?, fallback: @autoclosure () -> Int64?) -> Int64? {
+        if let important, important > 0 { return important }
+        return fallback()
     }
 
     /// Throws `notEnoughSpace` when `needed` plus the reserve does not fit in `available`.

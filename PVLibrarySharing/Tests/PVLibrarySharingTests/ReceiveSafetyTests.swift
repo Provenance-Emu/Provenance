@@ -8,21 +8,21 @@ private actor SafetySource: LibrarySource {
     let bytes = Data("abc".utf8)
     let manifest: RemoteManifest
     var downloadCalls = 0
-    var downloadEntered = false
     var blockDownload = false
-    private var enteredWaiter: CheckedContinuation<Void, Never>?
+    private let enteredDownload: XCTestExpectation?
     var pending: CheckedContinuation<Void, Never>?
 
-    init() {
+    init(enteredDownload: XCTestExpectation? = nil) {
+        self.enteredDownload = enteredDownload
         manifest = RemoteManifest(itemId: "game", files: [RemoteFile(kind: "gameFile", relativePath: "Software/game.rvz",
             sha256: sha256Hex(Data("abc".utf8)), size: 3)])
     }
-    func waitForDownload() async {
-        if downloadEntered { return }
-        await withCheckedContinuation { enteredWaiter = $0 }
-    }
     func setBlocked() { blockDownload = true }
-    func unblock() { pending?.resume(); pending = nil }
+    func unblock() {
+        blockDownload = false
+        pending?.resume()
+        pending = nil
+    }
     func catalogue(progress: @escaping @Sendable (LibraryBrowseProgress) -> Void) async throws -> RemoteCatalogue {
         RemoteCatalogue(deviceName: "iCube", items: [], source: app)
     }
@@ -32,9 +32,7 @@ private actor SafetySource: LibrarySource {
                   progress: @escaping @Sendable (Int64) -> Void) async throws -> LibraryDownloadResponse {
         downloadCalls += 1
         try bytes.write(to: partialFile)
-        downloadEntered = true
-        enteredWaiter?.resume()
-        enteredWaiter = nil
+        enteredDownload?.fulfill()
         if blockDownload { await withCheckedContinuation { pending = $0 } }
         return LibraryDownloadResponse(status: 200, writtenFrom: 0, bytesOnDisk: Int64(bytes.count))
     }
@@ -62,14 +60,16 @@ final class ReceiveSafetyTests: XCTestCase {
     func testCancellationAfterSuccessfulDelegateDoesNotFinalize() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
-        let source = SafetySource()
+        let enteredDownload = expectation(description: "copy reaches download")
+        let source = SafetySource(enteredDownload: enteredDownload)
         await source.setBlocked()
         let puller = LibraryPuller(staging: .init(root: root), peerKey: "source")
         let item = item()
         let job = Task { try await puller.pull(item, from: source) { _ in } }
-        await source.waitForDownload()
+        let result = await XCTWaiter.fulfillment(of: [enteredDownload], timeout: 5)
         job.cancel()
         await source.unblock()
+        guard result == .completed else { return XCTFail("Copy ended or stalled before reaching the download") }
         do { _ = try await job.value; XCTFail("Cancelled copy returned success") } catch is CancellationError {} catch { XCTFail("Unexpected \(error)") }
         let folder = puller.folder(for: item, from: .iCube)
         let destination = try XCTUnwrap(LibraryStaging.containedURL(for: "Software/game.rvz", in: folder))
