@@ -44,7 +44,27 @@ public final class LibrarySharingService {
 
     private(set) var status: Status = .off
     private(set) var trustedPeers: [TrustedPeer] = []
-    private(set) var grants: [String: LibraryGrant] = [:]
+    /// Peer id, then v2 app name.
+    private(set) var grants: [String: [String: LibraryGrant]] = [:]
+
+    /// One app on a trusted device: a row of Trusted Devices.
+    struct TrustedAccess: Identifiable {
+        let peer: TrustedPeer
+        /// The v2 app name.
+        let app: String
+        /// Nil for an app the owner hasn't answered for; it asks again.
+        let grant: LibraryGrant?
+        var id: String { "\(peer.id)|\(app)" }
+    }
+
+    /// Every app of every trusted device, in the order the devices were added.
+    var trustedAccess: [TrustedAccess] {
+        trustedPeers.flatMap { peer -> [TrustedAccess] in
+            let byApp = grants[peer.id] ?? [:]
+            guard !byApp.isEmpty else { return [TrustedAccess(peer: peer, app: peer.app, grant: nil)] }
+            return byApp.sorted { $0.key < $1.key }.map { TrustedAccess(peer: peer, app: $0.key, grant: $0.value) }
+        }
+    }
     /// Devices this one browsed and copies from, which are not trusted to browse here.
     private(set) var browsedPeers: [TrustedPeer] = []
 
@@ -184,15 +204,15 @@ public final class LibrarySharingService {
 
     func refreshTrust() async {
         trustedPeers = await trust.allPeers()
-        var loaded: [String: LibraryGrant] = [:]
+        var loaded: [String: [String: LibraryGrant]] = [:]
         for peer in trustedPeers {
-            loaded[peer.id] = await trust.grant(forPeerId: peer.id) ?? .askPerGame
+            loaded[peer.id] = await trust.grants(forPeerId: peer.id)
         }
         grants = loaded
         let trustedIDs = Set(trustedPeers.map(\.id))
         browsedPeers = await browsed.allPeers().filter { !trustedIDs.contains($0.id) }
         // A device refused here is not copied from either.
-        NearbyLibraryAutomaticService.shared.trustChanged(trustedPeers.filter { grants[$0.id] != .denied } + browsedPeers)
+        NearbyLibraryAutomaticService.shared.trustChanged(trustedPeers.filter { grants[$0.id]?[$0.app] != .denied } + browsedPeers)
     }
 
     /// `dt` in the advert: iPhone, iPad or Apple TV.
@@ -214,12 +234,16 @@ public final class LibrarySharingService {
         await refreshTrust()
     }
 
-    func setGrant(_ grant: LibraryGrant, for peer: TrustedPeer) {
-        if grant == .denied { NearbyLibraryAutomaticService.shared.peerWasRevoked(peer.id) }
+    func setGrant(_ grant: LibraryGrant, for access: TrustedAccess) {
+        let peer = access.peer
+        // Copies from the device stop only when the app it came in with is refused.
+        let stopsCopies = grant == .denied && access.app == peer.app
+        if stopsCopies { NearbyLibraryAutomaticService.shared.peerWasRevoked(peer.id) }
         Task {
-            await trust.setGrant(grant, forPeerId: peer.id)
+            await trust.setGrant(grant, forPeerId: peer.id, app: access.app)
             if grant == .denied {
-                NearbyLibraryAutomaticService.shared.setEnabled(false, peerID: peer.id)
+                if stopsCopies { NearbyLibraryAutomaticService.shared.setEnabled(false, peerID: peer.id) }
+                // Drops the device's tokens; its other apps get new ones without a prompt.
                 await host?.revoke(peerId: peer.id)
             } else {
                 await host?.reloadTrust()

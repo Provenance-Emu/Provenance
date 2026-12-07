@@ -107,16 +107,16 @@ final class ContinuityLibraryHostLifecycleTests: XCTestCase {
         func peer(withId id: String) async -> PVLibrarySharing.TrustedPeer? { nil }
         func add(_ peer: PVLibrarySharing.TrustedPeer) async {}
         func remove(peerId: String) async {}
-        func grant(forPeerId id: String) async -> LibraryGrant? { nil }
-        func setGrant(_ grant: LibraryGrant, forPeerId id: String) async {}
+        func grants(forPeerId id: String) async -> [String: LibraryGrant] { [:] }
+        func setGrant(_ grant: LibraryGrant, forPeerId id: String, app: String) async {}
     }
 }
 
 final class TrustPolicySnapshotTests: XCTestCase {
     private let key = Data(repeating: 1, count: 32)
 
-    private func client(key: Data? = nil) -> ContinuityV2AuthPeer {
-        ContinuityV2AuthPeer(pid: ContinuityV2AuthPeer.peerID(for: self.key), app: "icube", name: "iPad", publicKey: key ?? self.key)
+    private func client(key: Data? = nil, app: String = "icube") -> ContinuityV2AuthPeer {
+        ContinuityV2AuthPeer(pid: ContinuityV2AuthPeer.peerID(for: self.key), app: app, name: "iPad", publicKey: key ?? self.key)
     }
 
     private func describe(_ policy: ContinuityV2HostAuthorization.Policy) -> String {
@@ -131,7 +131,7 @@ final class TrustPolicySnapshotTests: XCTestCase {
     private func snapshot(grant: LibraryGrant?) -> TrustPolicySnapshot {
         let snapshot = TrustPolicySnapshot()
         let peer = TrustedPeer(id: client().pid, name: "iPad", publicKey: key, app: "icube")
-        snapshot.replace(peers: [peer], grants: grant.map { [peer.id: $0] } ?? [:])
+        snapshot.replace(peers: [peer], grants: grant.map { [peer.id: ["icube": $0]] } ?? [:])
         return snapshot
     }
 
@@ -143,15 +143,65 @@ final class TrustPolicySnapshotTests: XCTestCase {
     func testTrustedPeerGetsBrowseAndCopyUnlessDenied() {
         XCTAssertEqual(describe(snapshot(grant: .everything).policy(for: client())), "grant browse,copy")
         XCTAssertEqual(describe(snapshot(grant: .askPerGame).policy(for: client())), "grant browse,copy")
-        XCTAssertEqual(describe(snapshot(grant: nil).policy(for: client())), "grant browse,copy")
-        XCTAssertEqual(snapshot(grant: nil).grant(for: client()), .askPerGame)
+        XCTAssertEqual(snapshot(grant: .askPerGame).grant(for: client()), .askPerGame)
         XCTAssertEqual(describe(snapshot(grant: .denied).policy(for: client())), "deny")
+    }
+
+    func testAnotherAppOnATrustedDeviceIsAskedAbout() {
+        let iFly = client(app: "ifly")
+        XCTAssertEqual(describe(snapshot(grant: .everything).policy(for: iFly)), "ask")
+        XCTAssertNil(snapshot(grant: .everything).grant(for: iFly))
+        // Refusing one app does not refuse the device's others.
+        XCTAssertEqual(describe(snapshot(grant: .denied).policy(for: iFly)), "ask")
+        XCTAssertEqual(describe(snapshot(grant: nil).policy(for: client())), "ask")
     }
 
     func testKnownPeerWithAnotherKeyIsRefused() {
         let impostor = client(key: Data(repeating: 2, count: 32))
         XCTAssertEqual(describe(snapshot(grant: .everything).policy(for: impostor)), "deny")
         XCTAssertNil(snapshot(grant: .everything).grant(for: impostor))
+    }
+}
+
+final class FileHostTrustStoreTests: XCTestCase {
+    private let peer = TrustedPeer(id: "abc", name: "iPad", publicKey: Data(repeating: 1, count: 32), app: "icube")
+
+    func testGrantsAreKeptPerApp() async {
+        let store = FileHostTrustStore(fileURL: nil)
+        await store.add(peer)
+        await store.setGrant(.everything, forPeerId: peer.id, app: "icube")
+        await store.setGrant(.denied, forPeerId: peer.id, app: "ifly")
+        let grants = await store.grants(forPeerId: peer.id)
+        XCTAssertEqual(grants, ["icube": .everything, "ifly": .denied])
+        await store.remove(peerId: peer.id)
+        let left = await store.grants(forPeerId: peer.id)
+        XCTAssertTrue(left.isEmpty)
+    }
+
+    func testAKnownDeviceKeepsItsKeyAndFirstApp() async {
+        let store = FileHostTrustStore(fileURL: nil)
+        await store.add(peer)
+        await store.add(TrustedPeer(id: peer.id, name: "Joe's iPad", publicKey: peer.publicKey, app: "ifly"))
+        await store.add(TrustedPeer(id: peer.id, name: "Impostor", publicKey: Data(repeating: 2, count: 32), app: "ifly"))
+        let stored = await store.peer(withId: peer.id)
+        XCTAssertEqual(stored?.app, "icube")
+        XCTAssertEqual(stored?.name, "Joe's iPad")
+        XCTAssertEqual(stored?.publicKey, peer.publicKey)
+    }
+
+    func testADeviceWideGrantMovesToTheAppItCameInWith() async throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("trust-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let old: [String: Any] = [
+            "peers": ["abc": try JSONSerialization.jsonObject(with: JSONEncoder().encode(peer))],
+            "grants": ["abc": "everything", "gone": "denied"]
+        ]
+        try JSONSerialization.data(withJSONObject: old).write(to: url)
+        let store = FileHostTrustStore(fileURL: url)
+        let grants = await store.grants(forPeerId: "abc")
+        XCTAssertEqual(grants, ["icube": .everything])
+        let orphan = await store.grants(forPeerId: "gone")
+        XCTAssertTrue(orphan.isEmpty)
     }
 }
 
