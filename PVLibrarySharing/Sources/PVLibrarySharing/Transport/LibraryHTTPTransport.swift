@@ -384,3 +384,16 @@ private final class StreamingDownloadDelegate: NSObject, URLSessionDataDelegate,
         }
     }
 }
+
+extension URL {
+    /// `base + route` with exactly one `/` between them.
+    ///
+    /// `appendingPathComponent("/api/…")` on a base that ends in `/` gives
+    /// `//api/…` on macOS 15 and iOS 17/18 (later Foundations collapse it),
+    /// and servers are entered both with and without the slash. A server
+    /// then answers 404 to every route.
+    func appendingRoute(_ route: String) -> URL {
+        let trimmed = route.drop { $0 == "/" }
+        return trimmed.isEmpty ? self : appendingPathComponent(String(trimmed))
+    }
+}
