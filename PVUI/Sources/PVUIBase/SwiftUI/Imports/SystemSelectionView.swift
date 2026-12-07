@@ -55,7 +55,7 @@ public struct SystemSelectionView: View {
                         .tracking(2)
                         .foregroundStyle(
                             LinearGradient(
-                                colors: [.white, Color.retroBlue.opacity(0.8)],
+                                colors: [Color.retroText, Color.retroBlue.opacity(0.8)],
                                 startPoint: .leading,
                                 endPoint: .trailing
                             )

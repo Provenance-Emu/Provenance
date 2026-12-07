@@ -88,7 +88,7 @@ public struct RetroDebugView: View {
         }
         return themeManager.currentPalette.dark
             ? Color.retroBlack.opacity(0.7)
-            : Color.retroText.opacity(0.9)
+            : Color.retroBlack.opacity(0.9)
     }
 
     private var sectionBackgroundColor: Color {
@@ -97,7 +97,7 @@ public struct RetroDebugView: View {
         }
         return themeManager.currentPalette.dark
             ? Color.retroBlack.opacity(0.6)
-            : Color.retroText.opacity(0.8)
+            : Color.retroBlack.opacity(0.8)
     }
 
     public init() { }
@@ -598,7 +598,7 @@ struct DatabaseStatsView: View {
         }
         return themeManager.currentPalette.dark
             ? Color.retroBlack.opacity(0.7)
-            : Color.retroText.opacity(0.8)
+            : Color.retroBlack.opacity(0.8)
     }
 
     var body: some View {
@@ -807,7 +807,7 @@ struct RetroStatCard: View {
         }
         return themeManager.currentPalette.dark
             ? Color.retroBlack.opacity(0.6)
-            : Color.retroText.opacity(0.8)
+            : Color.retroBlack.opacity(0.8)
     }
 
     var body: some View {
@@ -860,7 +860,7 @@ struct GamesBySystemView: View {
         }
         return themeManager.currentPalette.dark
             ? Color.retroBlack.opacity(0.6)
-            : Color.retroText.opacity(0.8)
+            : Color.retroBlack.opacity(0.8)
     }
 
     var body: some View {
@@ -971,7 +971,7 @@ struct DatabaseBrowserView: View {
         }
         return themeManager.currentPalette.dark
             ? Color.retroBlack.opacity(0.6)
-            : Color.retroText.opacity(0.8)
+            : Color.retroBlack.opacity(0.8)
     }
 
     var filteredGames: Results<PVGame> {
@@ -1100,7 +1100,7 @@ struct RetroGameCard: View {
         }
         return themeManager.currentPalette.dark
             ? Color.retroBlack.opacity(0.7)
-            : Color.retroText.opacity(0.9)
+            : Color.retroBlack.opacity(0.9)
     }
 
     private var expandedBackgroundColor: Color {
@@ -1316,7 +1316,7 @@ struct RetroSectionView<Content: View>: View {
         }
         return themeManager.currentPalette.dark
             ? Color.retroBlack.opacity(0.7)
-            : Color.retroText.opacity(0.8)
+            : Color.retroBlack.opacity(0.8)
     }
 
     init(title: String, @ViewBuilder content: () -> Content) {
