@@ -28,7 +28,7 @@ let package = Package(
             targets: ["PVStella"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/Provenance-Emu/Core-Stella.git", exact: "0.1.2"),
+        .package(url: "https://github.com/Provenance-Emu/Core-Stella.git", exact: "0.1.3"),
         .package(path: "../../PVCoreBridge"),
         .package(path: "../../PVCoreObjCBridge"),
         .package(path: "../../PVPlists"),

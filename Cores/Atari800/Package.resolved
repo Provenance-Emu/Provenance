@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/Core-Atari800.git",
       "state" : {
-        "revision" : "58e75f39bf277179c27649aaeabd91b2c348d799",
-        "version" : "0.1.2"
+        "revision" : "014142aa7bd7322b92c094e5c1b4fe534d6b1da9",
+        "version" : "0.1.3"
       }
     },
     {
