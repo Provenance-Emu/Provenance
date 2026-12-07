@@ -450,9 +450,9 @@ jobs:
           # The submodule cache may contain a locally repacked XCFramework.
           git -C "$core" restore --source="$pin" --worktree -- build/xcframework/PVlibDolphin.xcframework
           dir=$(mktemp -d "$RUNNER_TEMP/dolphin-symbols.XXXXXX")
-          gh release download dolphin-core-72c73dc67a -R Provenance-Emu/iCube -p PVlibDolphin.dSYMs.zip -D "$dir"
+          gh release download dolphin-core-dae5bab4f5 -R Provenance-Emu/iCube -p PVlibDolphin.dSYMs.zip -D "$dir"
           (cd "$dir"
-          echo '0793e08a7d680ebf876e596bd3143a060f51b416564c92e2a7a4cbc873773441  PVlibDolphin.dSYMs.zip' | shasum -a 256 -c -
+          echo 'fd026365d161035b7f1c55c98bb0b8c7718a29f5b654792672f6fe618cc487fc  PVlibDolphin.dSYMs.zip' | shasum -a 256 -c -
           ditto -x -k PVlibDolphin.dSYMs.zip .)
           python3 Scripts/release/check-dolphin-core.py "$slice" "$dir/PVlibDolphin.dSYMs"
           echo "PV_DOLPHIN_RELEASE_DSYMS=$dir/PVlibDolphin.dSYMs" >> "$GITHUB_ENV"
