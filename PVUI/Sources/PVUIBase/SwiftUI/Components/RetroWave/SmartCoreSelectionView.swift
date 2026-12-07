@@ -242,7 +242,7 @@ public struct SmartCoreSelectionView: View {
             }
             .background(
                 RoundedRectangle(cornerRadius: 20)
-                    .fill(Color.black.opacity(0.95))
+                    .fill(Color.retroBlack.opacity(0.95))
                     .overlay(
                         RoundedRectangle(cornerRadius: RetroPauseChrome.chromeCornerRadius)
                             .strokeBorder(RetroPauseChrome.chromeBorder, lineWidth: RetroPauseChrome.panelStrokeLineWidth)
@@ -328,13 +328,13 @@ public struct SmartCoreSelectionView: View {
         VStack(spacing: 8) {
             Text(title)
                 .font(.system(size: 20, weight: .bold))
-                .foregroundColor(.white)
+                .foregroundColor(.retroText)
                 .multilineTextAlignment(.center)
                 .shadow(color: Color.retroBlue.opacity(0.8), radius: 6, x: 0, y: 0)
 
             Text(message)
                 .font(.system(size: 14))
-                .foregroundColor(.white.opacity(0.75))
+                .foregroundColor(.retroText.opacity(0.75))
                 .multilineTextAlignment(.center)
                 .lineSpacing(3)
         }
@@ -475,7 +475,7 @@ private struct CoreSelectionCard: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.coreName)
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
                 saveCountLabel
             }
             Spacer()
@@ -484,7 +484,7 @@ private struct CoreSelectionCard: View {
                 LibretroCoreBadge(size: 18)
                     .foregroundStyle(.white)
                     .padding(4)
-                    .background(Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 6))
+                    .background(Color.retroText.opacity(0.12), in: RoundedRectangle(cornerRadius: 6))
             }
         }
     }
@@ -501,7 +501,7 @@ private struct CoreSelectionCard: View {
             } else {
                 Text(item.saveCountDescription)
                     .font(.system(size: 12))
-                    .foregroundColor(.white.opacity(0.4))
+                    .foregroundColor(.retroText.opacity(0.4))
             }
         }
     }
@@ -520,10 +520,10 @@ private struct CoreSelectionCard: View {
         case .fallback:
             Text("Fallback")
                 .font(.system(size: 10, weight: .medium))
-                .foregroundColor(.white.opacity(0.5))
+                .foregroundColor(.retroText.opacity(0.5))
                 .padding(.horizontal, 6)
                 .padding(.vertical, 3)
-                .background(Color.white.opacity(0.08))
+                .background(Color.retroText.opacity(0.08))
                 .clipShape(Capsule())
         case .standard:
             EmptyView()
@@ -533,7 +533,7 @@ private struct CoreSelectionCard: View {
     private func summaryRow(_ text: String) -> some View {
         Text(text)
             .font(.system(size: 13))
-            .foregroundColor(.white.opacity(0.7))
+            .foregroundColor(.retroText.opacity(0.7))
             .lineLimit(2)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -625,16 +625,16 @@ private struct CoreSelectionCard: View {
     private var cardFillColor: Color {
         switch item.rank {
         case .recommended: return Color.retroBlue.opacity(0.12)
-        case .standard:    return Color.white.opacity(0.05)
-        case .fallback:    return Color.white.opacity(0.03)
+        case .standard:    return Color.retroText.opacity(0.05)
+        case .fallback:    return Color.retroText.opacity(0.03)
         }
     }
 
     private var cardBorderColor: Color {
         switch item.rank {
         case .recommended: return Color.retroBlue.opacity(0.5)
-        case .standard:    return Color.white.opacity(0.1)
-        case .fallback:    return Color.white.opacity(0.06)
+        case .standard:    return Color.retroText.opacity(0.1)
+        case .fallback:    return Color.retroText.opacity(0.06)
         }
     }
 }

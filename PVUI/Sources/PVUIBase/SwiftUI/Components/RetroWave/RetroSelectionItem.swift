@@ -85,14 +85,14 @@ public struct RetroSelectionAlertView: View {
             VStack(spacing: 20) {
                 Text(title)
                     .font(.system(size: 22, weight: .bold))
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
                     .multilineTextAlignment(.center)
                     .padding(.top, 20)
                     .shadow(color: Color.retroBlue.opacity(0.8), radius: 8, x: 0, y: 0)
 
                 Text(message)
                     .font(.system(size: 16))
-                    .foregroundColor(.white.opacity(0.9))
+                    .foregroundColor(.retroText.opacity(0.9))
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 20)
                     .lineSpacing(4)

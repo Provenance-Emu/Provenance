@@ -30,7 +30,7 @@ public struct RetroWaveToggle: View {
         Button(action: toggleAction) {
             HStack {
                 Text(label)
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
                     .font(.system(size: 16))
                 
                 Spacer()
@@ -58,7 +58,7 @@ public struct RetroWaveToggle: View {
         // iOS/macOS: Use tap gesture
         HStack {
             Text(label)
-                .foregroundColor(.white)
+                .foregroundColor(.retroText)
                 .font(.system(size: 16))
             
             Spacer()
@@ -76,7 +76,7 @@ public struct RetroWaveToggle: View {
         ZStack {
             // Background track
             RoundedRectangle(cornerRadius: 16)
-                .fill(isOn ? RetroTheme.retroPink.opacity(0.3) : Color.black.opacity(0.6))
+                .fill(isOn ? RetroTheme.retroPink.opacity(0.3) : Color.retroBlack.opacity(0.6))
                 .frame(width: 60, height: 32)
                 .overlay(
                     RoundedRectangle(cornerRadius: 16)

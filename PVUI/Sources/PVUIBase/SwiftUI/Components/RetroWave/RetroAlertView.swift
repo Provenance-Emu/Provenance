@@ -104,7 +104,7 @@ public struct RetroAlertView<Content: View>: View {
                 // Title
                 Text(title)
                     .font(.system(size: 22, weight: .bold))
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
                     .multilineTextAlignment(.center)
                     .padding(.top, alertType == .standard ? 20 : 8)
                     .shadow(color: titleGlowColor.opacity(0.8), radius: 8, x: 0, y: 0)
@@ -112,7 +112,7 @@ public struct RetroAlertView<Content: View>: View {
                 // Message
                 Text(message)
                     .font(.system(size: 16))
-                    .foregroundColor(.white.opacity(0.9))
+                    .foregroundColor(.retroText.opacity(0.9))
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 20)
                     .lineSpacing(4)

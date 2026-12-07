@@ -65,18 +65,18 @@ public struct RetroProgressView: View {
             HStack {
                 Text(title)
                     .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
                 
                 Spacer()
                 
                 if let customText = customText {
                     Text(customText)
                         .font(.system(size: 12))
-                        .foregroundColor(.white.opacity(0.8))
+                        .foregroundColor(.retroText.opacity(0.8))
                 } else {
                     Text("\(current)/\(total)")
                         .font(.system(size: 12))
-                        .foregroundColor(.white.opacity(0.8))
+                        .foregroundColor(.retroText.opacity(0.8))
                 }
             }
             
@@ -84,7 +84,7 @@ public struct RetroProgressView: View {
             ZStack(alignment: .leading) {
                 // Background track
                 RoundedRectangle(cornerRadius: 2)
-                    .fill(Color.black.opacity(0.3))
+                    .fill(Color.retroBlack.opacity(0.3))
                     .frame(height: 6)
                 
                 // Progress fill
