@@ -71,9 +71,9 @@ let package = Package(
         // Only CloudSyncSafetyNet.swift imports it: its SyncProvider and SyncStatus share names with PVLibrary's.
         .package(url: "https://github.com/Provenance-Emu/PVCloudSync.git", from: "1.2.0"),
         .package(url: "https://github.com/ReactiveX/RxSwift.git",
-                 .upToNextMajor(from: "6.7.1")),
+                 .upToNextMajor(from: "6.9.0")),
         .package(url: "https://github.com/RxSwiftCommunity/RxRealm.git",
-                 revision: "a7c89c2a0ce72946a2842f1b2645d2ded84a9c69"),
+                 .upToNextMajor(from: "6.1.1")),
         .package(url: "https://github.com/ZipArchive/ZipArchive.git",
                  exact: "2.4.3"),
         .package(url: "https://github.com/OlehKulykov/PLzmaSDK.git",

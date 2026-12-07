@@ -294,7 +294,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/RxSwiftCommunity/RxRealm.git",
       "state" : {
-        "revision" : "a7c89c2a0ce72946a2842f1b2645d2ded84a9c69"
+        "revision" : "e5f6f53099dbba7ee461b201bcd17e0d114a9192",
+        "version" : "6.1.1"
       }
     },
     {
