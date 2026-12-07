@@ -58,6 +58,10 @@ public extension Defaults.Keys {
     /// The picture lights the room around the TV. Off keeps the reflections and costs less GPU time.
     /// `nil` (never set) goes by the device: see `ExternalDisplayBezelRules.lightsRoom`.
     static let externalDisplayBezelLightsRoom = Key<Bool?>("externalDisplayBezelLightsRoom", default: nil)
+    /// Runs the room-light preset's ambient passes at the tube's full size, as the preset ships,
+    /// instead of the smaller sizes of SkinKit's `TVBezelRoomLightPasses`. For comparing the look
+    /// and the frame time on a device; it has no settings row. Applies to the next TV loaded.
+    static let externalDisplayBezelFullSizeRoomLight = Key<Bool>("externalDisplayBezelFullSizeRoomLight", default: false)
     /// How close the player sits to a TV: how much of the room is drawn around it.
     static let externalDisplayBezelSeat = Key<TVBezelSeat>("externalDisplayBezelSeat", default: .back)
 
@@ -180,9 +184,35 @@ extension TVBezelScene {
         return ResolvedShader(entry: entry, values: values, revision: key.hashValue)
     }
 
-    /// The cabinet and room, as the preset's background texture.
+    /// The cabinet and room, as the preset's background texture, and the sizes the room-light
+    /// preset's passes run at.
     var textures: ShaderTextureOverrides? {
-        borderPNG.map { ShaderTextureOverrides(key: key, textures: [TVBezelShader.borderTextureName: $0]) }
+        let resizes = roomLightPassResizes(fullSize: Defaults[.externalDisplayBezelFullSizeRoomLight])
+        guard borderPNG != nil || !resizes.isEmpty else { return nil }
+        let artwork = borderPNG.map { [TVBezelShader.borderTextureName: $0] } ?? [:]
+        // Another pass layout is another load of the same preset.
+        return ShaderTextureOverrides(key: resizes.isEmpty ? key : key + "|leanRoomLight", textures: artwork,
+                                      passResizes: resizes)
+    }
+
+    /// SkinKit's plan for the room-light preset (`TVBezelRoomLightPasses`), for the shader library.
+    /// Empty for any other preset, or with `fullSize`.
+    ///
+    /// The plan sizes the picture pass as the tube's share of the viewport. `GameExternalOutputView`
+    /// sizes the tube texture as the same share of the scene (`RenderGeometry.pixelSize`), and the
+    /// scene is the viewport the preset is drawn into, so that pass stays a copy of the tube.
+    func roomLightPassResizes(fullSize: Bool) -> [ShaderPassResize] {
+        guard !fullSize, presetID == TVBezelShader.ambientID,
+              let share = TVBezelRoomLightPasses.tubeOverScene(self),
+              let plan = TVBezelRoomLightPasses.plan(tubeOverScene: share) else { return [] }
+        return plan.map { pass in
+            let scale: ShaderPassResize.Scale = switch pass.scale {
+            case .source(let scale): .source(scale)
+            case .viewport(let width, let height): .viewport(width: width, height: height)
+            }
+            return ShaderPassResize(index: pass.index, alias: pass.alias, scale: scale,
+                                    readsOnlyTheOriginal: pass.readsOnlyTheOriginal)
+        }
     }
 }
 

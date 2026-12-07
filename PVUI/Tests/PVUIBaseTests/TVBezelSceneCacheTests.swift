@@ -54,6 +54,26 @@ struct TVBezelSceneCacheTests {
         #expect(cache.scene(for: "b") == nil)
     }
 
+    @Test("The room-light preset loads with SkinKit's pass sizes, and nothing else does")
+    func roomLightPassSizes() throws {
+        let lit = TVBezelScene(key: "tv|lit", tubeRect: CGRect(x: 480, y: 180, width: 960, height: 720),
+                               presetID: TVBezelShader.ambientID, values: [:], borderPNG: nil,
+                               canvas: CGSize(width: 1920, height: 1080))
+        let resizes = lit.roomLightPassResizes(fullSize: false)
+        #expect(resizes.map(\.index) == [0, 1, 2, 3])
+        #expect(resizes.map(\.alias) == [nil, "avglum_pass", "ambi_temporal_pass", "OriginalFake"])
+        #expect(resizes[0 ... 2].allSatisfy { $0.scale == .source(0.5) })
+        #expect(resizes[3].scale == .viewport(width: 0.5, height: 720.0 / 1080.0))
+        #expect(resizes[3].readsOnlyTheOriginal)
+        // As the preset ships, for a comparison on a device.
+        #expect(lit.roomLightPassResizes(fullSize: true).isEmpty)
+
+        let plain = TVBezelScene(key: "tv|plain", tubeRect: CGRect(x: 480, y: 180, width: 960, height: 720),
+                                 presetID: TVBezelShader.bezelOnlyID, values: [:], borderPNG: nil,
+                                 canvas: CGSize(width: 1920, height: 1080))
+        #expect(plain.roomLightPassResizes(fullSize: false).isEmpty)
+    }
+
     @Test("A scene becomes its preset in the shader library, with its values and its cabinet as the BORDER texture")
     func resolvesInLibrary() throws {
         // With no library on disk the catalogue still holds the built-in filters.
