@@ -206,14 +206,19 @@ extension TVBezelScene {
         guard !fullSize, presetID == TVBezelShader.ambientID,
               let share = TVBezelRoomLightPasses.tubeOverScene(self),
               let plan = TVBezelRoomLightPasses.plan(tubeOverScene: share) else { return [] }
-        return plan.map { pass in
-            let scale: ShaderPassResize.Scale = switch pass.scale {
-            case .source(let scale): .source(scale)
-            case .viewport(let width, let height): .viewport(width: width, height: height)
+        var resizes: [ShaderPassResize] = []
+        for pass in plan {
+            let scale: ShaderPassResize.Scale
+            switch pass.scale {
+            case .source(let factor): scale = .source(factor)
+            case .viewport(let width, let height): scale = .viewport(width: width, height: height)
+            // SkinKit is a binary framework: a scale this build does not know runs the preset as it ships.
+            @unknown default: return []
             }
-            return ShaderPassResize(index: pass.index, alias: pass.alias, scale: scale,
-                                    readsOnlyTheOriginal: pass.readsOnlyTheOriginal)
+            resizes.append(ShaderPassResize(index: pass.index, alias: pass.alias, scale: scale,
+                                            readsOnlyTheOriginal: pass.readsOnlyTheOriginal))
         }
+        return resizes
     }
 }
 
