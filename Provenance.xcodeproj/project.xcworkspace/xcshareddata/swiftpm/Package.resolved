@@ -302,8 +302,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVWidgets.git",
       "state" : {
-        "revision" : "f24e330877b610d6e0085f163b613bfd11907223",
-        "version" : "0.1.4"
+        "revision" : "1b707c2faf11e6b680004d29e778b6eee5b8d120",
+        "version" : "0.1.5"
       }
     },
     {
