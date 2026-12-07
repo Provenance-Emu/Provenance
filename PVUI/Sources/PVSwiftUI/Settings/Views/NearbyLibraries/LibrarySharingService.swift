@@ -67,8 +67,20 @@ public final class LibrarySharingService {
             return byApp.sorted { $0.key < $1.key }.map { TrustedAccess(peer: peer, app: $0.key, grant: $0.value) }
         }
     }
-    /// Devices this one browsed and copies from, which are not trusted to browse here.
-    private(set) var browsedPeers: [TrustedPeer] = []
+
+    /// Devices this one may copy from, each as the app it was browsed in.
+    private(set) var receivePeers: [TrustedPeer] = []
+
+    /// The devices copies may come from: every browsed one, as the app it was browsed in,
+    /// then trusted ones never browsed (stored before browsed devices had their own file).
+    /// A device whose app is refused here is not copied from either. A browsed record
+    /// wins over the trusted one, whose `app` is only the app the device first came in with.
+    static func receivePeers(
+        trusted: [TrustedPeer], grants: [String: [String: LibraryGrant]], browsed: [TrustedPeer]
+    ) -> [TrustedPeer] {
+        let browsedIDs = Set(browsed.map(\.id))
+        return (browsed + trusted.filter { !browsedIDs.contains($0.id) }).filter { grants[$0.id]?[$0.app] != .denied }
+    }
 
     var isEnabled: Bool {
         didSet {
@@ -223,10 +235,8 @@ public final class LibrarySharingService {
             loaded[peer.id] = await trust.grants(forPeerId: peer.id)
         }
         grants = loaded
-        let trustedIDs = Set(trustedPeers.map(\.id))
-        browsedPeers = await browsed.allPeers().filter { !trustedIDs.contains($0.id) }
-        // A device refused here is not copied from either.
-        receivePeersChanged(trustedPeers.filter { grants[$0.id]?[$0.app] != .denied } + browsedPeers)
+        receivePeers = Self.receivePeers(trusted: trustedPeers, grants: grants, browsed: await browsed.allPeers())
+        receivePeersChanged(receivePeers)
     }
 
     /// `dt` in the advert: iPhone, iPad or Apple TV.
@@ -250,8 +260,8 @@ public final class LibrarySharingService {
 
     func setGrant(_ grant: LibraryGrant, for access: TrustedAccess) {
         let peer = access.peer
-        // Copies from the device stop only when the app it came in with is refused.
-        let stopsCopies = grant == .denied && access.app == peer.app
+        // Copies from the device stop only when the app they come from is refused.
+        let stopsCopies = grant == .denied && receivePeers.contains { $0.id == peer.id && $0.app == access.app }
         if stopsCopies { NearbyLibraryAutomaticService.shared.peerWasRevoked(peer.id) }
         Task {
             await trust.setGrant(grant, forPeerId: peer.id, app: access.app)

@@ -13,6 +13,21 @@ final class NearbyLibrarySharingTests: XCTestCase {
         try await assertBrowsingPreservesSharing(enabled: true)
     }
 
+    func testABrowsedDeviceIsCopiedFromAsTheAppItWasBrowsedIn() {
+        let key = Data(repeating: 1, count: 32)
+        let inbound = TrustedPeer(id: "abc", name: "iPad", publicKey: key, app: "ifly")
+        let browsed = TrustedPeer(id: "abc", name: "iPad", publicKey: key, app: "icube")
+        let legacy = TrustedPeer(id: "def", name: "Apple TV", publicKey: key, app: "icube")
+        func receive(_ grants: [String: [String: LibraryGrant]]) -> [String] {
+            LibrarySharingService.receivePeers(trusted: [inbound, legacy], grants: grants, browsed: [browsed])
+                .map { "\($0.id)|\($0.app)" }
+        }
+        // The device came in through iFly first; its iCube library is still copied from.
+        XCTAssertEqual(receive(["abc": ["ifly": .everything]]), ["abc|icube", "def|icube"])
+        XCTAssertEqual(receive(["abc": ["ifly": .denied]]), ["abc|icube", "def|icube"])
+        XCTAssertEqual(receive(["abc": ["icube": .denied], "def": ["icube": .denied]]), [])
+    }
+
     private func assertBrowsingPreservesSharing(enabled: Bool) async throws {
         let suite = "NearbyLibrarySharingTests.\(UUID())"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
