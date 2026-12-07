@@ -748,6 +748,84 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **CI optimization** — Concurrency groups, alpha releases, agent PR smoke builds (#7ca84d3, #95801f8)
 - **SPM validation script** — Agent validation CI for standalone module builds (#dcedb27)
 
+### Added
+- move library sharing to ContinuityKit 2.0
+- add a Full-Size Room Light setting that applies at once
+- run Room Light's ambient passes at the size the light needs
+- **Skins** — wire std.consoleSwitches on Atari 2600, 7800 and 5200
+- bring native PPSSPP v1.20.4 to iOS and tvOS (#3933)
+
+### Fixed
+- copy from a browsed device as the app it was browsed in
+- preserve sharing preference when browsing nearby libraries
+- grant library access per app on a trusted device
+- address review findings on the Continuity v2 library host
+- serialize library sharing startup and listener recovery
+- type the Nearby peer source as any LibrarySource
+- keep URL.appendingRoute for the content server source
+- reuse pending bezel artwork when room light quality changes
+- take an unknown pass scale from SkinKit's binary framework
+- **Skins** — redraw console switches after a core action
+- **Skins** — draw the 7800 difficulty switches where the core has them
+- **Ci** — isolate PVLibrary test caches by dependency graph (#3953)
+- synchronize shader registry access across concurrent previews
+- propagate shader encode failures to callers and validators
+- verify native cores in unsigned device archives (#3934)
+- guard iOS-only APIs in the standalone UITesting target
+
+### Changed
+- **Skins** — name the semantic inputs once and rewrap long comments
+- retire in-tree PVHashing after public release
+- retire in-tree PVLogging after public release
+- use shared handoff staging and inbox discovery
+- use the shared Metal renderer in Provenance and shader tools
+- use the shared GamepadKit keyboard layouts
+- auto-update license manifest (#3942)
+
+### CI / Infrastructure
+- **Deps** — refresh compatible Swift package resolutions (#3982)
+- **Deps** — update the SWCompression fork to 1.1.0 (#3981)
+- align the RxSwift floor with RxRealm 6.1.1
+- **Deps** — bump RxRealm to 6.1.1
+- resolve SkinKit 0.17.0 and PVSlangRuntime 1.1.0
+- resolve PVSlangRuntime 1.1.0 in PVShaders
+- isolate Coreless build products by package graph
+- register the device framework archive check
+- adopt the core wrappers verified with PVLogging 1.0.1
+- refresh the standalone core package graphs for PVLogging 1.0.1
+- resolve PVLogging 1.0.1 in the consumer lockfiles
+- require PVLogging with App Store version metadata
+- validate embedded framework versions before export
+- allow patch-compatible PVLogging releases in library consumers
+- align the browser test project with the shared app packages
+- use the corrected PVLookup 1.2.1 binary release
+- refresh the app and test project package graphs
+- verify frozen workspace and library package resolution
+- resolve core Xcode packages against the shared binaries
+- adopt the verified CrabEMU package graph
+- refresh the RetroArch bridge package resolution
+- refresh seventeen Apple package graphs for prebuilt hashing
+- resolve lower-tier packages against binary PVHashing
+- update 4DO and Bliss to their public logging integrations
+- adopt published PVHashing 1.0.0 binaries in app locks
+- refresh frozen theme and support package resolutions
+- include swift-log in remaining PVLogging consumer locks
+- resolve swift-log for the PVPatreon package
+- pin verified public PVLogging 1.0.0 in consumer lockfiles
+- pin the verified handoff transport release
+- bind Xcode logging products to their public package
+- update generated dependency lists for the public libraries
+- consume the shared hashing package from PVPrimitives
+- resolve the shared logging package in Provenance and its cores
+- isolate Coreless build products from obsolete source modules
+- retain the existing shader toolchain dependency versions
+- pin the published Metal runtime across Provenance consumers
+- compile the shader validation process driver only on macOS
+- **Deps** — GamepadKit 0.4.0, PVLibrarySnapshot 1.1.0
+- adopt released Dolphin core for drawable-aware Auto resolution (#3943)
+- route PPSSPP releases to the Studio gha runner (#3931)
+- refresh the standalone UITesting lockfile
+
 ## [3.0.6] - 2025-03-16
 
 Special thanks to all contributors and testers who helped make this release possible.

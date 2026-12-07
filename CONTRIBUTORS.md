@@ -4,10 +4,10 @@
 
 ## Summary
 
-- **Total Contributors**: 100
-- **Total Commits**: 11213
-- **Total Lines Added**: 16940164
-- **Total Lines Removed**: 12184602
+- **Total Contributors**: 101
+- **Total Commits**: 11559
+- **Total Lines Added**: 17314055
+- **Total Lines Removed**: 12732661
 
 ## Contributor Details
 
@@ -18,9 +18,9 @@
 ![Joseph Mattiello](https://www.gravatar.com/avatar/79585fbd531fa1438a73a53fb2c9eacd?s=100&d=identicon)
 
 - **Emails Used**: git@joemattiello.com, jmattiello@MacBook-Pro-M2.local, jmattiello@hearst.com, joe.mattiello@salido.com, mail@joemattiello.com
-- **Commits**: `8846`
-- **Lines Added**: `14317297`
-- **Lines Removed**: `11271648`
+- **Commits**: `9147`
+- **Lines Added**: `14392432`
+- **Lines Removed**: `11796371`
 - **Most Active File**: `Provenance.xcodeproj/project.pbxproj`
 - **Activity**: `▰▰▰▰▰▰▰▰▰▰`
 
@@ -35,6 +35,19 @@
 - **Lines Added**: `1150420`
 - **Lines Removed**: `224534`
 - **Most Active File**: `Provenance.xcodeproj/project.pbxproj`
+- **Activity**: `▰▰▰▰▰▰▰▰▰▰`
+
+---
+
+### github-actions[bot]
+
+![github-actions[bot]](https://www.gravatar.com/avatar/af2ab225b7c0eec44a8d0eba6b5c869a?s=100&d=identicon)
+
+- **Emails Used**: 41898282+github-actions[bot]@users.noreply.github.com, github-actions[bot]@users.noreply.github.com
+- **Commits**: `507`
+- **Lines Added**: `691359`
+- **Lines Removed**: `134248`
+- **Most Active File**: `CHANGELOG.md`
 - **Activity**: `▰▰▰▰▰▰▰▰▰▰`
 
 ---
@@ -61,19 +74,6 @@
 - **Lines Added**: `153287`
 - **Lines Removed**: `423144`
 - **Most Active File**: `Cores/Mednafen/MednafenGameCore.mm`
-- **Activity**: `▰▰▰▰▰▰▰▰▰▰`
-
----
-
-### github-actions[bot]
-
-![github-actions[bot]](https://www.gravatar.com/avatar/af2ab225b7c0eec44a8d0eba6b5c869a?s=100&d=identicon)
-
-- **Emails Used**: 41898282+github-actions[bot]@users.noreply.github.com, github-actions[bot]@users.noreply.github.com
-- **Commits**: `476`
-- **Lines Added**: `394697`
-- **Lines Removed**: `117857`
-- **Most Active File**: `CHANGELOG.md`
 - **Activity**: `▰▰▰▰▰▰▰▰▰▰`
 
 ---
@@ -179,6 +179,19 @@
 - **Lines Removed**: `3939`
 - **Most Active File**: `PVLibrary/Sources/PVLibrary/Importer/iCloud/iCloudSync.swift`
 - **Activity**: `▰▰▰▰▰▰▰▰▰▰`
+
+---
+
+### Claude
+
+![Claude](https://www.gravatar.com/avatar/d8a94b5cc0c9cb55961335f7f82da717?s=100&d=identicon)
+
+- **Emails Used**: noreply@anthropic.com
+- **Commits**: `8`
+- **Lines Added**: `1814`
+- **Lines Removed**: `6944`
+- **Most Active File**: `PVUI/Sources/PVUIBase/SwiftUI/DeltaSkins/Models/DeltaSkinInputHandler.swift`
+- **Activity**: `▰▰▰▰▰▰▰▰▱▱`
 
 ---
 
@@ -351,16 +364,29 @@
 
 ---
 
+### sentry[bot]
+
+![sentry[bot]](https://www.gravatar.com/avatar/4daacc1121dacdf8f6abc1422249f7d1?s=100&d=identicon)
+
+- **Emails Used**: 39604003+sentry[bot]@users.noreply.github.com
+- **Commits**: `7`
+- **Lines Added**: `461`
+- **Lines Removed**: `22`
+- **Most Active File**: `PVUI/Tests/PVSwiftUITests/SentryEventFilterTests.swift`
+- **Activity**: `▰▰▰▰▰▰▰▱▱▱`
+
+---
+
 ### dependabot[bot]
 
 ![dependabot[bot]](https://www.gravatar.com/avatar/48ea49be76d0c68403a7f3df87e3487d?s=100&d=identicon)
 
 - **Emails Used**: 49699333+dependabot[bot]@users.noreply.github.com
-- **Commits**: `6`
-- **Lines Added**: `290`
-- **Lines Removed**: `184`
+- **Commits**: `7`
+- **Lines Added**: `291`
+- **Lines Removed**: `185`
 - **Most Active File**: `Packages/RxRealm/Gemfile.lock`
-- **Activity**: `▰▰▰▰▰▰▱▱▱▱`
+- **Activity**: `▰▰▰▰▰▰▰▱▱▱`
 
 ---
 
@@ -439,19 +465,6 @@
 - **Lines Removed**: `104`
 - **Most Active File**: `TopShelf/ServiceProvider.swift`
 - **Activity**: `▰▰▰▱▱▱▱▱▱▱`
-
----
-
-### sentry[bot]
-
-![sentry[bot]](https://www.gravatar.com/avatar/4daacc1121dacdf8f6abc1422249f7d1?s=100&d=identicon)
-
-- **Emails Used**: 39604003+sentry[bot]@users.noreply.github.com
-- **Commits**: `2`
-- **Lines Added**: `182`
-- **Lines Removed**: `22`
-- **Most Active File**: `PVLookup/Package.swift`
-- **Activity**: `▰▰▱▱▱▱▱▱▱▱`
 
 ---
 

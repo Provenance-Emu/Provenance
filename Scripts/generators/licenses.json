@@ -356,7 +356,7 @@
       "name": "EP128Emu",
       "identifier": "com.provenance.core.EP128Emu",
       "projectURL": "https://ep128emu.sourceforge.net/about.html",
-      "version": "1.2.13",
+      "version": "v1.2.13",
       "license": "GPL-2.0-or-later",
       "licenseURL": "https://ep128emu.sourceforge.net/about.html",
       "copyrightHolder": [
@@ -1126,7 +1126,7 @@
       "projectURL": "https://github.com/libretro/mame2000-libretro",
       "version": "v0.139",
       "license": "LicenseRef-MAME",
-      "licenseURL": "https://github.com/libretro/mame2000-libretro",
+      "licenseURL": "https://github.com/libretro/mame2000-libretro/blob/HEAD/LICENSE.md",
       "copyrightHolder": [
         "Copyright © 1997-2024 MAME Project"
       ],
@@ -1180,7 +1180,7 @@
       "projectURL": "https://github.com/libretro/mame2010-libretro",
       "version": "v0.139",
       "license": "LicenseRef-MAME",
-      "licenseURL": "https://github.com/libretro/mame2010-libretro/blob/master/docs/license.txt",
+      "licenseURL": "https://github.com/libretro/mame2010-libretro/blob/HEAD/LICENSE.md",
       "copyrightHolder": [
         "Copyright © 1997-2024 MAME Project"
       ],
@@ -1198,7 +1198,7 @@
       "projectURL": "https://docs.libretro.com/development/cores/core-specific/mame/",
       "version": "v0.258",
       "license": "GPL-2.0-or-later",
-      "licenseURL": "https://github.com/libretro/mame/blob/master/COPYING",
+      "licenseURL": "https://github.com/libretro/mame/blob/HEAD/LICENSE.md",
       "copyrightHolder": [
         "Copyright © 1997-2024 MAME Project"
       ],
@@ -1475,7 +1475,7 @@
       "projectURL": "https://github.com/libretro/same_cdi",
       "version": "Nightly",
       "license": "GPL-2.0-or-later",
-      "licenseURL": "https://github.com/libretro/same_cdi/blob/master/COPYING",
+      "licenseURL": "https://github.com/libretro/same_cdi/blob/HEAD/LICENSE.md",
       "copyrightHolder": [
         "Copyright © 1997-2024 MAME Project"
       ],
@@ -2173,7 +2173,7 @@
       "projectURL": "https://github.com/libretro/81-libretro",
       "version": "Nightly",
       "license": "GPL-3.0-or-later",
-      "licenseURL": "https://github.com/libretro/81-libretro/blob/master/LICENSE",
+      "licenseURL": "https://github.com/libretro/81-libretro/blob/HEAD/COPYING",
       "copyrightHolder": [
         "Copyright © Michael D Wynne"
       ],
@@ -2191,7 +2191,7 @@
       "projectURL": "https://github.com/libretro/bsnes-mercury",
       "version": "nightly",
       "license": "GPL-3.0-or-later",
-      "licenseURL": "https://github.com/libretro/bsnes-mercury/blob/master/LICENSE",
+      "licenseURL": "https://github.com/libretro/bsnes-mercury/blob/HEAD/COPYING",
       "copyrightHolder": [
         "Copyright © Near, Alcaro"
       ],
@@ -2209,7 +2209,7 @@
       "projectURL": "https://github.com/libretro/fbalpha",
       "version": "Nightly",
       "license": "LicenseRef-NonCommercial",
-      "licenseURL": "https://github.com/libretro/fbalpha2012/blob/master/docs/COPYING",
+      "licenseURL": "https://github.com/libretro/fbalpha/blob/HEAD/LICENSE.md",
       "copyrightHolder": [
         "Copyright © Team FB Alpha"
       ],
@@ -2228,7 +2228,7 @@
       "projectURL": "https://github.com/libretro/fbalpha",
       "version": "Nightly",
       "license": "LicenseRef-NonCommercial",
-      "licenseURL": "https://github.com/libretro/fbalpha2012/blob/master/docs/COPYING",
+      "licenseURL": "https://github.com/libretro/fbalpha/blob/HEAD/LICENSE.md",
       "copyrightHolder": [
         "Copyright © Team FB Alpha"
       ],
@@ -2265,7 +2265,7 @@
       "projectURL": "https://github.com/libretro/freechaf",
       "version": "Nightly",
       "license": "GPL-3.0-or-later",
-      "licenseURL": "https://github.com/libretro/FreeChaF/blob/master/LICENSE",
+      "licenseURL": "https://github.com/libretro/freechaf/blob/HEAD/COPYING",
       "copyrightHolder": [
         "Copyright © 2017-2018 David Richardson"
       ],
@@ -2283,7 +2283,7 @@
       "projectURL": "https://github.com/libretro/FreeIntv",
       "version": "Nightly",
       "license": "GPL-3.0-or-later",
-      "licenseURL": "https://github.com/libretro/FreeIntv/blob/master/LICENSE",
+      "licenseURL": "https://github.com/libretro/FreeIntv/blob/HEAD/COPYING",
       "copyrightHolder": [
         "Copyright © 2017-2018 David Richardson"
       ],
@@ -2320,7 +2320,7 @@
       "projectURL": "https://github.com/drhelius/Gearcoleco",
       "version": "Nightly",
       "license": "GPL-3.0-or-later",
-      "licenseURL": "https://github.com/drhelius/Gearcoleco/blob/main/LICENSE",
+      "licenseURL": "https://github.com/drhelius/Gearcoleco/blob/HEAD/COPYING",
       "copyrightHolder": [
         "Copyright © Nacho Sanchez"
       ],
@@ -2356,7 +2356,7 @@
       "projectURL": "https://github.com/libretro/libretro-handy",
       "version": "Nightly",
       "license": "Zlib",
-      "licenseURL": "https://github.com/libretro/libretro-handy/blob/master/lynx/license.txt",
+      "licenseURL": "https://github.com/libretro/libretro-handy/blob/HEAD/COPYING",
       "copyrightHolder": [
         "Copyright © 2004 K. Wilkins"
       ],
@@ -2468,7 +2468,7 @@
       "projectURL": "https://github.com/libretro/neocd_libretro",
       "version": "Nightly",
       "license": "LGPL-3.0-only",
-      "licenseURL": "https://github.com/libretro/neocd_libretro/blob/master/LICENSE.md",
+      "licenseURL": "https://github.com/libretro/neocd_libretro/blob/HEAD/LICENSE",
       "copyrightHolder": [
         "Copyright © Elta"
       ],
@@ -2504,7 +2504,7 @@
       "projectURL": "https://github.com/libretro/libretro-uae",
       "version": "Nightly",
       "license": "GPL-2.0-or-later",
-      "licenseURL": "https://github.com/libretro/libretro-uae/blob/master/COPYING",
+      "licenseURL": "https://github.com/libretro/libretro-uae/blob/HEAD/LICENSE",
       "copyrightHolder": [
         "Copyright © UAE Team"
       ],
@@ -2522,7 +2522,7 @@
       "projectURL": "https://github.com/libretro/libretro-uae",
       "version": "Nightly",
       "license": "GPL-2.0-or-later",
-      "licenseURL": "https://github.com/libretro/libretro-uae/blob/master/COPYING",
+      "licenseURL": "https://github.com/libretro/libretro-uae/blob/HEAD/LICENSE",
       "copyrightHolder": [
         "Copyright © UAE Team"
       ],
@@ -2540,7 +2540,7 @@
       "projectURL": "https://github.com/libretro/QuickNES_Core",
       "version": "Nightly",
       "license": "LGPL-2.1-or-later",
-      "licenseURL": "https://github.com/libretro/QuickNES_Core/blob/master/LICENSE",
+      "licenseURL": "https://github.com/libretro/QuickNES_Core/blob/HEAD/COPYING",
       "copyrightHolder": [
         "Copyright © blargg, kode54"
       ],
@@ -2558,7 +2558,7 @@
       "projectURL": "https://github.com/libretro/sameduck",
       "version": "Nightly",
       "license": "MIT",
-      "licenseURL": "https://github.com/libretro/sameduck/blob/SameDuck-libretro/LICENSE",
+      "licenseURL": "https://github.com/libretro/libretro-SameDuck/blob/HEAD/LICENSE",
       "copyrightHolder": [
         "Copyright © 2015-2020 Lior Halphon"
       ],
@@ -2594,7 +2594,7 @@
       "projectURL": "https://github.com/libretro/smsplus-gx",
       "version": "Nightly",
       "license": "GPL-2.0-or-later",
-      "licenseURL": "https://github.com/libretro/smsplus-gx/blob/master/docs/license",
+      "licenseURL": "https://github.com/libretro/smsplus-gx/blob/HEAD/COPYING",
       "copyrightHolder": [
         "Copyright © Charles MacDonald, gameblabla"
       ],
@@ -2613,7 +2613,7 @@
       "projectURL": "https://github.com/libretro/snes9x2002",
       "version": "Nightly",
       "license": "LicenseRef-Snes9x",
-      "licenseURL": "https://github.com/libretro/snes9x2002/blob/master/src/copyright.h",
+      "licenseURL": "https://github.com/libretro/snes9x2002/blob/HEAD/LICENSE",
       "copyrightHolder": [
         "Copyright © Snes9x Team, PocketSNES Team, Toadking"
       ],
@@ -2631,7 +2631,7 @@
       "projectURL": "https://github.com/libretro/snes9x2005",
       "version": "Nightly",
       "license": "LicenseRef-Snes9x",
-      "licenseURL": "https://github.com/libretro/snes9x2005/blob/master/copyright",
+      "licenseURL": "https://github.com/libretro/snes9x2005/blob/HEAD/LICENSE",
       "copyrightHolder": [
         "Copyright © Snes9x Team, dking, BassAceGold, ShadauxCat, Nebuleon"
       ],
@@ -2649,7 +2649,7 @@
       "projectURL": "https://github.com/libretro/snes9x2005",
       "version": "Nightly",
       "license": "LicenseRef-Snes9x",
-      "licenseURL": "https://github.com/libretro/snes9x2005/blob/master/copyright",
+      "licenseURL": "https://github.com/libretro/snes9x2005/blob/HEAD/LICENSE",
       "copyrightHolder": [
         "Copyright © Snes9x Team, dking, BassAceGold, ShadauxCat, Nebuleon"
       ],
@@ -2667,7 +2667,7 @@
       "projectURL": "https://github.com/libretro/snes9x2010",
       "version": "Nightly",
       "license": "LicenseRef-Snes9x",
-      "licenseURL": "https://github.com/libretro/snes9x2010/blob/master/LICENSE.txt",
+      "licenseURL": "https://github.com/libretro/snes9x2010/blob/HEAD/LICENSE",
       "copyrightHolder": [
         "Copyright © Snes9x Team, Squarepusher"
       ],
@@ -2703,7 +2703,7 @@
       "projectURL": "https://stella-emu.github.io",
       "version": "Nightly",
       "license": "GPL-2.0-or-later",
-      "licenseURL": "https://github.com/libretro/stella2023/blob/master/License.txt",
+      "licenseURL": "https://github.com/libretro/stella2023-libretro/blob/HEAD/COPYING",
       "copyrightHolder": [
         "Copyright © Stephen Anthony, Bradford Mott, Eckhard Stolberg, Brian Watson"
       ],
@@ -2721,7 +2721,7 @@
       "projectURL": "https://github.com/libretro/vba-next",
       "version": "Nightly",
       "license": "GPL-2.0-or-later",
-      "licenseURL": "https://github.com/libretro/vba-next/blob/master/LICENSE",
+      "licenseURL": "https://github.com/libretro/vba-next/blob/HEAD/COPYING",
       "copyrightHolder": [
         "Copyright © Forgotten, VBA-M Team, Squarepusher"
       ],
