@@ -42,8 +42,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVHashing.git",
       "state" : {
-        "revision" : "cb0810079ce8cec4a4c46743ac5e64a4a8c04d42",
-        "version" : "1.0.0"
+        "revision" : "b2379bf52a50255961c7e549b5896507f41a7bc1",
+        "version" : "1.0.1"
       }
     },
     {

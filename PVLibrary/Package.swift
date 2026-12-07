@@ -64,10 +64,10 @@ let package = Package(
         .map { .package(path: "../PV\($0)") }
         + [
         .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.1")),
-        .package(url: "https://github.com/Provenance-Emu/PVHashing.git", exact: "1.0.0"),
+        .package(url: "https://github.com/Provenance-Emu/PVHashing.git", exact: "1.0.1"),
         .package(url: "https://github.com/Provenance-Emu/PVLibrarySnapshot.git", exact: "1.2.0"),
         .package(url: "https://github.com/Provenance-Emu/PVSystems.git", from: "1.0.4"),
-        .package(url: "https://github.com/Provenance-Emu/PVLookup.git", from: "1.2.1"),
+        .package(url: "https://github.com/Provenance-Emu/PVLookup.git", from: "1.2.2"),
         // Only CloudSyncSafetyNet.swift imports it: its SyncProvider and SyncStatus share names with PVLibrary's.
         .package(url: "https://github.com/Provenance-Emu/PVCloudSync.git", from: "1.2.0"),
         .package(url: "https://github.com/ReactiveX/RxSwift.git",
@@ -87,7 +87,7 @@ let package = Package(
                  from: "1.1.3"),
         // Prebuilt SQLite.swift (and ZIPFoundation), shared with PVLookup and SkinKit. The
         // graph cannot hold this and the upstream packages at once.
-        .package(url: "https://github.com/Provenance-Emu/PVDependencies.git", from: "1.0.1"),
+        .package(url: "https://github.com/Provenance-Emu/PVDependencies.git", from: "1.0.2"),
         /// https://github.com/mtgto/Unrar.swift
         .package(url: "https://github.com/mtgto/Unrar.swift.git",
                     .upToNextMajor(from: "0.5.4")),

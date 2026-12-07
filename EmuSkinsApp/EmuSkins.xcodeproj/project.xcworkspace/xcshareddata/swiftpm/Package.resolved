@@ -150,8 +150,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVDependencies.git",
       "state" : {
-        "revision" : "107ce000bafebf037a33c110d4f6bf4137b55316",
-        "version" : "1.0.1"
+        "revision" : "b464b29a27b392fc04d270cf841b30f5538e8b30",
+        "version" : "1.0.2"
       }
     },
     {
@@ -159,8 +159,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVHashing.git",
       "state" : {
-        "revision" : "cb0810079ce8cec4a4c46743ac5e64a4a8c04d42",
-        "version" : "1.0.0"
+        "revision" : "b2379bf52a50255961c7e549b5896507f41a7bc1",
+        "version" : "1.0.1"
       }
     },
     {
@@ -195,8 +195,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVLookup.git",
       "state" : {
-        "revision" : "89b9e6b4ee801ff9285c4d5fa651eaecce7b1a0f",
-        "version" : "1.2.1"
+        "revision" : "028b5d7fb65a30f229082b747d8ce281f027ca22",
+        "version" : "1.2.2"
       }
     },
     {
