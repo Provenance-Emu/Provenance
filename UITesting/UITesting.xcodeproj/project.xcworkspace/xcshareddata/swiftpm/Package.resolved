@@ -38,6 +38,15 @@
       }
     },
     {
+      "identity" : "continuitykit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/ContinuityKit.git",
+      "state" : {
+        "revision" : "a69cbb5f2b0867863301ed51bd0b3dd6ce10fcfa",
+        "version" : "2.0.0"
+      }
+    },
+    {
       "identity" : "core-stella",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/Core-Stella.git",

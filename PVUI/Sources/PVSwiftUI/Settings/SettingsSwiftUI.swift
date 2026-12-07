@@ -2541,7 +2541,7 @@ private struct LibrarySection2: View {
 
             NavigationLink(destination: NearbyLibrariesView()) {
                 SettingsRow(title: "Nearby Libraries",
-                            subtitle: "Browse iFly and iCube libraries on this Wi-Fi network.",
+                            subtitle: "Browse iFly, iCube and Provenance libraries on this Wi-Fi network.",
                             icon: .sfSymbol("antenna.radiowaves.left.and.right"))
             }
             #if os(tvOS)

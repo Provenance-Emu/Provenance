@@ -5,7 +5,6 @@
 //  What Provenance offers when it serves its library (spec §3.6).
 //
 
-import CryptoKit
 import Foundation
 import PVSystems
 
@@ -13,7 +12,7 @@ import PVSystems
 public struct SharedFile: Sendable, Hashable {
     public var url: URL
     /// Path relative to the game's own folder ("Game.gdi", "track01.bin",
-    /// "disc/track.bin"). The dialect turns it into the peer's layout.
+    /// "disc/track.bin"). The host lays it out for the manifest.
     public var relativePath: String
     public var size: Int64
 
@@ -36,7 +35,7 @@ public struct SharedGame: Sendable, Hashable, Identifiable {
     /// The library's MD5, sent lower-case for the peer's "In your library"
     /// badge. Best effort: for CD sets it's the index file's hash (§3.4).
     public var md5: String?
-    /// GameCube/Wii game id ("GMSE01") when known; feeds iCube's stable key.
+    /// GameCube/Wii game id ("GMSE01") when known; sent as the v2 `gameId`.
     public var serial: String?
     /// The primary file first, then its related files.
     public var files: [SharedFile]
@@ -141,42 +140,5 @@ public actor FileHashCache {
         let folder = storeURL.deletingLastPathComponent()
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try? JSONEncoder().encode(stored).write(to: storeURL, options: .atomic)
-    }
-}
-
-/// Random tokens and digests shared by the dialect servers.
-enum ServerTokens {
-    /// 32 random bytes, base64url: a library bearer token.
-    static func mint() -> String {
-        var generator = SystemRandomNumberGenerator()
-        let bytes = (0..<32).map { _ in UInt8.random(in: .min ... .max, using: &generator) }
-        return Data(bytes).base64EncodedString()
-            .replacingOccurrences(of: "+", with: "-")
-            .replacingOccurrences(of: "/", with: "_")
-            .replacingOccurrences(of: "=", with: "")
-    }
-
-    /// A 32-byte auth nonce, as both peers make it.
-    static func nonce() -> Data {
-        Data((0..<32).map { _ in UInt8.random(in: .min ... .max) })
-    }
-
-    /// A 6-digit pairing code, zero-padded.
-    static func pairingCode() -> String {
-        String(format: "%06d", Int.random(in: 0...999_999))
-    }
-
-    static func digest(_ token: String) -> String {
-        SHA256.hash(data: Data(token.utf8)).map { String(format: "%02x", $0) }.joined()
-    }
-
-    /// The token of an `Authorization: Bearer <token>` header (scheme case-insensitive).
-    static func bearer(_ header: String?) -> String? {
-        guard let header else { return nil }
-        let trimmed = header.trimmingCharacters(in: .whitespaces)
-        let prefix = "bearer "
-        guard trimmed.count > prefix.count, trimmed.prefix(prefix.count).lowercased() == prefix else { return nil }
-        let token = trimmed.dropFirst(prefix.count).trimmingCharacters(in: .whitespaces)
-        return token.isEmpty ? nil : token
     }
 }

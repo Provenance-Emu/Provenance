@@ -5,13 +5,14 @@
 //  This install's long-term pairing identity.
 //
 
+import ContinuityKit
 import CryptoKit
 import Foundation
 
 /// A stable id, a display name and an Ed25519 signing key.
 ///
-/// Peers remember the id and public key after consent (iFly) or pairing
-/// (iCube), so both must survive relaunches: a fresh key on every launch
+/// Peers remember the public key after consent or pairing, so it must
+/// survive relaunches: a fresh key on every launch
 /// would look like pairing that never sticks.
 public struct PeerIdentity: Sendable {
     public let id: String
@@ -23,6 +24,8 @@ public struct PeerIdentity: Sendable {
     /// 32-byte raw public key: what both peer apps expect on the wire.
     public var publicKeyData: Data { signingKey.publicKey.rawRepresentation }
     public var privateKeyData: Data { signingKey.rawRepresentation }
+    /// The Continuity v2 peer id (`pid`): SHA-256 of the public key, in lower-case hex.
+    public var continuityPeerID: String { ContinuityV2AuthPeer.peerID(for: publicKeyData) }
 
     /// A fresh identity.
     public init(id: String = UUID().uuidString, name: String) {

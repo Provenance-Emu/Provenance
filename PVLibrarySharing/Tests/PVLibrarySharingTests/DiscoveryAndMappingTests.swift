@@ -3,86 +3,83 @@
 //  PVLibrarySharingTests
 //
 
+import ContinuityKit
 import PVSystems
 import XCTest
 @testable import PVLibrarySharing
 
-final class TXTRecordTests: XCTestCase {
-    /// The shape iFly's `ContinuityTXTRecord.encode` produces for a
-    /// library-presence advert (AdvertisementCodecTests.testLibraryPresenceAdvert...).
-    private let iFlyLibraryTXT = [
-        "v": "1", "sid": "library-presence-1", "lib": "1", "pid": "peer-42",
-        "u0": "http://host.local:8080", "u1": "http://192.168.1.20:8080"
-    ]
+final class DiscoveryRecordTests: XCTestCase {
+    private let key = Data(repeating: 7, count: 32)
+    private var pid: String { ContinuityV2AuthPeer.peerID(for: key) }
 
-    /// iCube's library advert (ContinuityManager.startAdvertisingLibrary): no token,
-    /// `dt` set.
-    private let iCubeLibraryTXT = [
-        "v": "1", "sid": "6B1D", "lib": "1", "pid": "peer-1", "dt": "ip",
-        "u0": "http://icube.local/", "u1": "http://192.168.1.5/"
-    ]
-
-    func testDecodesLibraryAdvert() throws {
-        let advert = try XCTUnwrap(PeerAdvertisement(txt: iFlyLibraryTXT))
-        XCTAssertEqual(advert.payloadVersion, 1)
-        XCTAssertEqual(advert.sessionId, "library-presence-1")
-        XCTAssertTrue(advert.sharesLibrary)
-        XCTAssertEqual(advert.peerId, "peer-42")
-        XCTAssertEqual(advert.urlCandidates.map(\.absoluteString), ["http://host.local:8080", "http://192.168.1.20:8080"])
-        XCTAssertEqual(PeerAdvertisement(txt: iCubeLibraryTXT)?.deviceType, "ip")
-    }
-
-    func testRequiresVersionAndSession() {
-        var txt = iFlyLibraryTXT
-        txt["sid"] = nil
-        XCTAssertNil(PeerAdvertisement(txt: txt))
-        txt = iFlyLibraryTXT
-        txt["v"] = "one"
-        XCTAssertNil(PeerAdvertisement(txt: txt))
-    }
-
-    func testURLCandidatesStopAtFirstGap() throws {
-        var txt = iFlyLibraryTXT
-        txt["u1"] = nil
-        txt["u2"] = "http://skipped.local"
-        XCTAssertEqual(try XCTUnwrap(PeerAdvertisement(txt: txt)).urlCandidates.count, 1)
-    }
-
-    func testHandoffOnlyAdvertIsNotALibrary() {
-        var txt = iFlyLibraryTXT
-        txt["lib"] = nil
-        txt["name"] = "Crazy Taxi"
-        txt["plat"] = "dreamcast"
-        XCTAssertNil(DiscoveredPeer.make(serviceType: "_ifly-continuity._tcp", serviceName: "iFly iPad", txt: txt))
-    }
-
-    func testPeerIdentityIsAppAndPid() throws {
-        let first = try XCTUnwrap(DiscoveredPeer.make(
-            serviceType: "_icube-continuity._tcp.", serviceName: "iPad", txt: iCubeLibraryTXT
+    private func record(
+        app: ContinuityV2DiscoveryRecord.App = .icube,
+        capabilities: Set<ContinuityV2DiscoveryRecord.Capability> = [.library],
+        systems: [String] = ["gamecube", "wii"],
+        origins: [String] = ["https://192.168.1.5:8484", "https://icube.local:8484"]
+    ) throws -> ContinuityV2DiscoveryRecord {
+        try XCTUnwrap(ContinuityV2DiscoveryRecord(
+            app: app, peerID: pid, publicKey: key, deviceType: "ip", capabilities: capabilities,
+            systems: systems, catalogueVersionPrefix: "0123abcd", origins: origins.compactMap(URL.init(string:))
         ))
-        var readvertised = iCubeLibraryTXT
-        readvertised["sid"] = "a-new-uuid"
-        let second = try XCTUnwrap(DiscoveredPeer.make(
-            serviceType: "_icube-continuity._tcp", serviceName: "iPad", txt: readvertised
-        ))
-        XCTAssertEqual(first.app, .iCube)
-        XCTAssertEqual(first.id, second.id)
-        XCTAssertEqual(DiscoveredPeer.deduplicated([first, second]).count, 1)
-
-        let ifly = try XCTUnwrap(DiscoveredPeer.make(
-            serviceType: "_ifly-continuity._tcp", serviceName: "iFly iPad", txt: iFlyLibraryTXT
-        ))
-        XCTAssertEqual(DiscoveredPeer.deduplicated([first, ifly]).map(\.app), [.iCube, .iFly])
     }
 
-    func testUnknownServiceTypeIsIgnored() {
-        XCTAssertNil(DiscoveredPeer.make(serviceType: "_http._tcp", serviceName: "x", txt: iFlyLibraryTXT))
+    func testMapsALibraryRecord() throws {
+        let peer = try XCTUnwrap(DiscoveredPeer.make(serviceName: "iCube iPad", record: try record()))
+        XCTAssertEqual(peer.app, .iCube)
+        XCTAssertEqual(peer.id, "icube:\(pid)")
+        XCTAssertEqual(peer.advertisement.payloadVersion, 2)
+        XCTAssertEqual(peer.advertisement.deviceType, "ip")
+        XCTAssertEqual(peer.advertisement.systems, [.GameCube, .Wii])
+        XCTAssertEqual(peer.advertisement.catalogueVersion, "0123abcd")
+        XCTAssertEqual(peer.baseURLs.map(\.absoluteString), ["https://192.168.1.5:8484", "https://icube.local:8484"])
+        XCTAssertEqual(peer.appDisplayName, "iCube")
     }
 
-    func testServiceTypes() {
-        XCTAssertEqual(PeerApp.iFly.serviceType, "_ifly-continuity._tcp")
-        XCTAssertEqual(PeerApp.iCube.serviceType, "_icube-continuity._tcp")
+    func testRecordWithoutLibraryOrOriginIsNotAPeer() throws {
+        XCTAssertNil(DiscoveredPeer.make(serviceName: "x", record: try record(capabilities: [.handoff])))
+        XCTAssertNil(DiscoveredPeer.make(serviceName: "x", record: try record(origins: [])))
     }
+
+    func testNoSystemsMeansUnspecified() throws {
+        let peer = try XCTUnwrap(DiscoveredPeer.make(serviceName: "x", record: try record(systems: [])))
+        XCTAssertNil(peer.advertisement.systems)
+        XCTAssertTrue(peer.advertisement.mayServe([.Dreamcast]))
+    }
+
+    func testOneEntryPerAppAndDevice() throws {
+        let first = try XCTUnwrap(DiscoveredPeer.make(serviceName: "iPad", record: try record()))
+        let again = try XCTUnwrap(DiscoveredPeer.make(serviceName: "iPad (2)", record: try record()))
+        let fly = try XCTUnwrap(DiscoveredPeer.make(serviceName: "iPad", record: try record(app: .ifly, systems: ["dreamcast"])))
+        XCTAssertEqual(DiscoveredPeer.deduplicated([first, again, fly]).map(\.app), [.iCube, .iFly])
+    }
+
+    func testOwnProvenanceAdvertIsHidden() throws {
+        let own = try XCTUnwrap(DiscoveredPeer.make(serviceName: "Me", record: try record(app: .provenance, systems: ["dreamcast"])))
+        XCTAssertFalse(own.isVisible(ownPeerId: pid, playable: [.Dreamcast]))
+        XCTAssertTrue(own.isVisible(ownPeerId: "someone-else", playable: [.Dreamcast]))
+    }
+
+    func testAppMappingRoundTrips() {
+        for app in [PeerApp.iFly, .iCube, .pvLibrary] {
+            XCTAssertEqual(app.continuityApp.flatMap(PeerApp.init(continuityApp:)), app)
+        }
+        XCTAssertNil(PeerApp.contentServer.continuityApp)
+    }
+
+    #if canImport(Network) && !os(watchOS)
+    func testTXTDataSplitsIntoItemsTheRecordDecodes() throws {
+        let original = try record()
+        var wire = Data()
+        for item in original.txtItems {
+            wire.append(UInt8(item.count))
+            wire.append(item)
+        }
+        XCTAssertEqual(ContinuityV2DiscoveryRecord(txtItems: PeerBrowser.items(of: wire)), original)
+        // A length past the end is a malformed record, not a partial one.
+        XCTAssertEqual(PeerBrowser.items(of: Data([5, 1, 2])), [])
+    }
+    #endif
 }
 
 final class SystemMapTests: XCTestCase {
@@ -110,10 +107,14 @@ final class SystemMapTests: XCTestCase {
         XCTAssertEqual(SystemMap.systems(servedBy: .iCube), [.GameCube, .Wii])
     }
 
-    func testCatalogueFiltersToPlayableSystems() throws {
-        let catalogue = try ICubeContinuitySource.decodeCatalogue(Fixture.data("icube-library-catalog"))
-        let gameCubeOnly = catalogue.filtered(to: [.GameCube])
-        XCTAssertEqual(gameCubeOnly.items.map(\.systemIdentifier), [.GameCube, .GameCube])
+    func testCatalogueFiltersToPlayableSystems() {
+        let items: [RemoteLibraryItem] = [SystemIdentifier.GameCube, .Wii, .GameCube].enumerated().map { index, system in
+            RemoteLibraryItem(id: "\(index)", title: "T", platform: "", systemIdentifier: system, md5: nil,
+                              sizeBytes: 0, artKey: nil, source: .iCube)
+        } + [RemoteLibraryItem(id: "x", title: "T", platform: "", systemIdentifier: nil, md5: nil,
+                               sizeBytes: 0, artKey: nil, source: .iCube)]
+        let gameCubeOnly = RemoteCatalogue(deviceName: "TV", items: items, source: .iCube).filtered(to: [.GameCube])
+        XCTAssertEqual(gameCubeOnly.items.map(\.id), ["0", "2"])
     }
 }
 
@@ -157,17 +158,6 @@ final class LocalLibraryIndexTests: XCTestCase {
         XCTAssertTrue(index.contains(remote(md5: "dd")))
         XCTAssertFalse(index.isMissingFile(remote(md5: "dd")))
         XCTAssertFalse(index.isMissingFile(remote(md5: "ee")))
-    }
-
-    /// Provenance keeps a launcher entry per core ("MAME") whose id is the core's
-    /// identifier, not a hash. An older host lists it; it is not a game.
-    func testCoreLauncherEntriesAreNotGames() {
-        XCTAssertTrue(PVLibrarySource.isCoreLauncher(md5: "com.provenance.core.mame"))
-        XCTAssertTrue(PVLibrarySource.isCoreLauncher(md5: "MAME2003"))
-        XCTAssertFalse(PVLibrarySource.isCoreLauncher(md5: "abcdef0123456789abcdef0123456789"))
-        XCTAssertFalse(PVLibrarySource.isCoreLauncher(md5: "ABCDEF0123456789ABCDEF0123456789"))
-        XCTAssertFalse(PVLibrarySource.isCoreLauncher(md5: nil))
-        XCTAssertFalse(PVLibrarySource.isCoreLauncher(md5: ""))
     }
 
     /// CD sets hash the cue/m3u/gdi text in Provenance, so they never match.

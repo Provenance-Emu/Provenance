@@ -23,8 +23,7 @@ public struct LibraryHTTPRequest: Sendable, Equatable {
         self.body = body
     }
 
-    /// A JSON POST, `Data` fields encoded as base64 (Codable's default, which
-    /// both peer apps use).
+    /// A JSON POST.
     static func jsonPost<Body: Encodable>(url: URL, body: Body) throws -> LibraryHTTPRequest {
         LibraryHTTPRequest(
             url: url,
@@ -32,11 +31,6 @@ public struct LibraryHTTPRequest: Sendable, Equatable {
             headers: ["Content-Type": "application/json"],
             body: try JSONEncoder().encode(body)
         )
-    }
-
-    /// A GET carrying a library bearer token.
-    static func authorizedGet(url: URL, token: String) -> LibraryHTTPRequest {
-        LibraryHTTPRequest(url: url, headers: ["Authorization": "Bearer \(token)"])
     }
 }
 
@@ -388,5 +382,18 @@ private final class StreamingDownloadDelegate: NSObject, URLSessionDataDelegate,
         } catch {
             continuation?.resume(throwing: error)
         }
+    }
+}
+
+extension URL {
+    /// `base + route` with exactly one `/` between them.
+    ///
+    /// `appendingPathComponent("/api/…")` on a base that ends in `/` gives
+    /// `//api/…` on macOS 15 and iOS 17/18 (later Foundations collapse it),
+    /// and servers are entered both with and without the slash. A server
+    /// then answers 404 to every route.
+    func appendingRoute(_ route: String) -> URL {
+        let trimmed = route.drop { $0 == "/" }
+        return trimmed.isEmpty ? self : appendingPathComponent(String(trimmed))
     }
 }

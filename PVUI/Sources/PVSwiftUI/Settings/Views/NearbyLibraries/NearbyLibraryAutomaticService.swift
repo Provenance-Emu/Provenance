@@ -31,13 +31,13 @@ import UIKit
     @ObservationIgnored private let browser = PeerBrowser(apps: [.iCube])
     @ObservationIgnored private var browseTask: Task<Void, Never>?
     @ObservationIgnored private var observations: Set<AnyCancellable> = []
-    @ObservationIgnored private var sources: [String: ICubeContinuitySource] = [:]
+    @ObservationIgnored private var sources: [String: ContinuityPeerSource] = [:]
     @ObservationIgnored private var items: [String: [String: RemoteLibraryItem]] = [:]
     @ObservationIgnored private var manifests: [String: [String: RemoteManifest]] = [:]
     @ObservationIgnored private var receipts: [String: NearbyLibraryReceipt] = [:]
     @ObservationIgnored private let staging = LibraryStaging(root: FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("LibrarySharing/Incoming", isDirectory: true))
-    @ObservationIgnored private lazy var identity = KeychainPeerIdentityStore().loadOrCreate(name: "Provenance on \(UIDevice.current.name)")
+    @ObservationIgnored private lazy var identity = LibrarySourceFactory.identity()
     @ObservationIgnored private lazy var receiver = AutomaticLibraryReceiver(
         catalog: { [weak self] id in try await self?.catalog(id) ?? [] },
         receive: { [weak self] id, entry in try await self?.receive(id, entry: entry) },
@@ -112,7 +112,7 @@ import UIKit
                         peers = Dictionary(snapshot.peers.compactMap { peer in
                             peer.advertisement.peerId.map { ($0, peer) }
                         }, uniquingKeysWith: { first, _ in first })
-                        switch snapshot.states[.iCube] {
+                        switch snapshot.state {
                         case .failed(let message): discoveryProblem = message
                         case .waiting(let message, _): discoveryProblem = message
                         default: discoveryProblem = nil
@@ -129,11 +129,12 @@ import UIKit
 
     private func catalog(_ id: String) async throws -> [AutomaticLibraryReceiver.Entry] {
         guard canRun, trustedIDs.contains(id), let peer = peers[id] else { throw CancellationError() }
-        let source = ICubeContinuitySource(baseURLs: peer.baseURLs, identity: identity, expectedPeerID: id)
-        sources[id] = source
-        let catalogue = try await source.catalogue { _ in }
         let realm = try await Realm(configuration: RealmConfiguration.realmConfig)
         let playable = Set(realm.objects(PVSystem.self).filter { $0.cores.contains { !$0.disabled && $0.hasCoreClass } }.map(\.identifier))
+        let source = ContinuityPeerSource(peer: peer, identity: identity,
+                                          systems: Set(playable.compactMap(SystemIdentifier.init(rawValue:))))
+        sources[id] = source
+        let catalogue = try await source.catalogue { _ in }
         var offered: [String: RemoteLibraryItem] = [:]
         var fresh: [String: RemoteManifest] = [:]
         for item in catalogue.items where item.systemIdentifier.map({ playable.contains($0.rawValue) }) == true {
@@ -141,7 +142,7 @@ import UIKit
             let manifest: RemoteManifest
             do {
                 manifest = try await source.pullManifest(for: item) { _ in }
-            } catch where ICubeContinuitySource.isItemSpecificManifestFailure(error) {
+            } catch where ContinuityPeerSource.isItemSpecificManifestFailure(error) {
                 // One excluded or unsupported game must not stop mirroring the rest.
                 WLOG("Nearby automatic copy: skipping \(item.id): \(error.localizedDescription)")
                 continue

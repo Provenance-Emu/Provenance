@@ -34,7 +34,7 @@ public struct PulledGame: Sendable, Equatable {
 
 /// Downloads one item's game files with resume and SHA-256 checks.
 ///
-/// - The pull manifest is cached in the staging folder. iFly's pull is metered
+/// - The pull manifest is cached in the staging folder. A manifest request
 ///   and may prompt the host owner per game, so a resumed copy (after a
 ///   dropped connection or a relaunch) reuses it and fetches only files. The
 ///   host's file allowlist outlives the token, so a fresh auth is enough. Only

@@ -8,10 +8,10 @@
 import Foundation
 import PVSystems
 
-/// A game offered by a peer, normalised across dialects.
+/// A game offered by a peer, normalised across sources.
 public struct RemoteLibraryItem: Sendable, Hashable, Identifiable {
-    /// The dialect's own id, treated as opaque: iFly's `Game.id`
-    /// (`md5`, or `title|platform|sizeBytes`), iCube's `stableKey`.
+    /// The source's own id, treated as opaque: the v2 catalogue key
+    /// (`md5:<md5>` or `id:<id>`), or a content server's item id.
     /// Phase 2 sends it back unchanged (`pull {gameId}`, `manifest?key=`).
     public var id: String
     public var title: String

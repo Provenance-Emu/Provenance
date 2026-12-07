@@ -2,7 +2,7 @@
 //  NearbyLibrariesView.swift
 //  PVSwiftUI
 //
-//  Settings › Library › Nearby Libraries: iFly and iCube libraries on the
+//  Settings › Library › Nearby Libraries: iFly, iCube and Provenance libraries on the
 //  local network, a browser for each, and copying a game into the library.
 //
 //  Rows are buttons and value-based navigation links (see NearbyNavigation.swift),

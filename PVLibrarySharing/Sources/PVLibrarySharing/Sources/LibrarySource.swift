@@ -61,31 +61,3 @@ public extension LibrarySource {
 func isPullerHandledDownloadStatus(_ status: Int) -> Bool {
     status == 200 || status == 206 || status == 416
 }
-
-/// Tries a peer's advertised base URLs (`u0..u3`) in order.
-///
-/// Sends `build(base)` to `preferred` when set, otherwise to each candidate
-/// until one answers. Only transport failures move on to the next candidate;
-/// any HTTP status counts as an answer. Returns the base that answered so the
-/// caller can stick with it.
-func sendToFirstReachable(
-    candidates: [URL],
-    preferred: URL?,
-    transport: any LibraryHTTPTransport,
-    _ build: @Sendable (URL) throws -> LibraryHTTPRequest
-) async throws -> (LibraryHTTPResponse, URL) {
-    if let preferred {
-        return (try await transport.send(build(preferred)), preferred)
-    }
-    for candidate in candidates {
-        try Task.checkCancellation()
-        do {
-            return (try await transport.send(build(candidate)), candidate)
-        } catch is CancellationError {
-            throw CancellationError()
-        } catch {
-            continue
-        }
-    }
-    throw LibrarySharingError.unreachable
-}

@@ -2,9 +2,9 @@
 //  LibrarySharingService.swift
 //  PVSwiftUI
 //
-//  "Share this library": serves Provenance's games to nearby iFly and iCube
-//  devices (phase 3 of
-//  docs/superpowers/specs/2026-10-14-cross-app-library-sharing-design.md).
+//  "Share this library": serves Provenance's games to nearby iFly, iCube and
+//  Provenance devices over Continuity v2
+//  (docs/superpowers/specs/2026-11-25-one-continuity-package-design.md).
 //
 
 #if os(iOS) || os(tvOS)
@@ -38,7 +38,7 @@ public final class LibrarySharingService {
     enum Status: Equatable {
         case off
         case starting
-        case running(ports: [String])
+        case running
         case failed(String)
     }
 
@@ -49,7 +49,7 @@ public final class LibrarySharingService {
     var isEnabled: Bool {
         didSet {
             UserDefaults.standard.set(isEnabled, forKey: Keys.enabled)
-            Task { await apply() }
+            updateSharing()
         }
     }
 
@@ -61,9 +61,11 @@ public final class LibrarySharingService {
         }
     }
 
-    @ObservationIgnored private var host: LibrarySharingHost?
+    @ObservationIgnored private var host: ContinuityLibraryHost?
+    @ObservationIgnored private var pendingStop: Task<Void, Never>?
     @ObservationIgnored private var appActive = true
-    @ObservationIgnored let trust = FileHostTrustStore(fileURL: LibrarySharingService.supportFolder.appendingPathComponent("trusted-peers.json"))
+    /// Continuity v2 trusts device keys by their v2 peer id; the v1 file's ids don't carry over.
+    @ObservationIgnored let trust = FileHostTrustStore(fileURL: LibrarySharingService.supportFolder.appendingPathComponent("trusted-peers-v2.json"))
 
     static var supportFolder: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -76,7 +78,6 @@ public final class LibrarySharingService {
     }
 
     /// Systems with at least one game in the library, for the settings list.
-    /// `_pvlibrary` serves all of them; iFly and iCube see only their own.
     private(set) var librarySystems: [SystemIdentifier] = []
 
     func loadLibrarySystems() async {
@@ -105,44 +106,68 @@ public final class LibrarySharingService {
         default:
             return
         }
-        Task { await shared.apply() }
+        shared.updateSharing()
     }
 
     private var shouldRun: Bool { isEnabled && appActive }
 
-    private func apply() async {
-        if shouldRun {
+    private func updateSharing() {
+        if !shouldRun {
+            status = .off
+            if let host {
+                self.host = nil
+                let previousStop = pendingStop
+                pendingStop = Task {
+                    await previousStop?.value
+                    await host.stop()
+                }
+            }
+            return
+        }
+        Task {
+            guard shouldRun else { return }
             if let host {
                 await host.refreshAdvertisements()
-                return
+            } else {
+                await start()
             }
-            await start()
-        } else if let host {
-            self.host = nil
-            await host.stop()
-            status = .off
         }
     }
 
     private func start() async {
         status = .starting
-        let identity = KeychainPeerIdentityStore().loadOrCreate(name: "Provenance on \(UIDevice.current.name)")
+        let identity = LibrarySourceFactory.identity()
         let device = HostDevice(
             name: UIDevice.current.name,
             platform: UIDevice.current.userInterfaceIdiom == .tv ? "tvOS" : "iOS",
             appVersion: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
         )
-        let host = LibrarySharingHost(
-            identity: identity, device: device, library: RealmSharedLibrary(), trust: trust,
-            approver: HostPromptPresenter(), hashes: FileHashCache(storeURL: Self.supportFolder.appendingPathComponent("hashes.json"))
-        )
+        let host: ContinuityLibraryHost
+        do {
+            host = try ContinuityLibraryHost(
+                identity: identity, device: device, deviceType: Self.continuityDeviceType, library: RealmSharedLibrary(),
+                trust: trust, approver: HostPromptPresenter(),
+                hashes: FileHashCache(storeURL: Self.supportFolder.appendingPathComponent("hashes.json")),
+                onTrustChanged: { await LibrarySharingService.shared.refreshTrust() }
+            )
+        } catch {
+            status = .failed(error.localizedDescription)
+            ELOG("Library sharing: couldn't start: \(error)")
+            await refreshTrust()
+            return
+        }
         self.host = host
         do {
+            await pendingStop?.value
+            guard self.host === host, shouldRun else { return }
+            pendingStop = nil
             try await host.start()
-            let ports = await host.ports
-            status = .running(ports: ports.sorted { $0.key.rawValue < $1.key.rawValue }.map { "\($0.key.rawValue) :\($0.value)" })
-            ILOG("Library sharing: serving on \(ports)")
+            let port = await host.port ?? 0
+            guard self.host === host, shouldRun else { return }
+            status = .running
+            ILOG("Library sharing: serving on port \(port)")
         } catch {
+            guard self.host === host, shouldRun else { return }
             self.host = nil
             status = .failed(error.localizedDescription)
             ELOG("Library sharing: couldn't start: \(error)")
@@ -162,11 +187,21 @@ public final class LibrarySharingService {
         NearbyLibraryAutomaticService.shared.trustChanged(trustedPeers.filter { grants[$0.id] != .denied })
     }
 
-    /// Persist outbound code pairing only after the host accepted its proof.
-    func rememberPairedHost(_ handle: ICubePairingHandle) async throws {
-        let peer = TrustedPeer(id: handle.serverId, name: handle.serverName, publicKey: handle.serverPublicKey, app: PeerApp.iCube.rawValue)
-        await trust.add(peer)
-        guard await trust.peer(withId: peer.id)?.publicKey == peer.publicKey else { throw LibrarySharingError.notPaired }
+    /// `dt` in the advert: iPhone, iPad or Apple TV.
+    private static var continuityDeviceType: String? {
+        switch UIDevice.current.userInterfaceIdiom {
+        case .phone: return "ip"
+        case .pad: return "pd"
+        case .tv: return "tv"
+        default: return nil
+        }
+    }
+
+    /// Records a peer that granted this device access, by the key its connection is pinned to,
+    /// so copies from it (iCube's automatic copy) stay bound to that key.
+    func rememberBrowsedPeer(_ source: ContinuityPeerSource, name: String) async {
+        guard let publicKey = source.publicKey, await trust.peer(withId: source.peerID) == nil else { return }
+        await trust.add(TrustedPeer(id: source.peerID, name: name, publicKey: publicKey, app: source.app.continuityApp?.rawValue ?? source.app.rawValue))
         await refreshTrust()
     }
 
@@ -177,6 +212,8 @@ public final class LibrarySharingService {
             if grant == .denied {
                 NearbyLibraryAutomaticService.shared.setEnabled(false, peerID: peer.id)
                 await host?.revoke(peerId: peer.id)
+            } else {
+                await host?.reloadTrust()
             }
             await refreshTrust()
         }
@@ -196,8 +233,7 @@ public final class LibrarySharingService {
 // MARK: - The library, from Realm
 
 /// Reads shareable games from Realm (cached briefly): every game whose files
-/// are on this device, minus the systems the owner turned off. Each dialect
-/// then lists only its own systems. Primary file first, then related files (GDI tracks,
+/// are on this device, minus the systems the owner turned off. Primary file first, then related files (GDI tracks,
 /// cue/bin sets) with their path relative to the primary's folder.
 final class RealmSharedLibrary: SharedLibraryProviding, @unchecked Sendable {
     /// How long one read of the library serves catalogue, art and file
@@ -295,13 +331,26 @@ struct HostPromptPresenter: LibraryHostApproving {
         )
     }
 
-    func approvePairing(peerName: String, code: String) async -> Bool {
+    func approvePairing(peerName: String, app: PeerApp) async -> Bool {
         await ask(
             title: "Pair with \(peerName)?",
-            message: "Enter this code on \(peerName):\n\n\(code)",
+            message: "\(app.displayName) on that device wants to pair. A code will appear here to type in there.",
             choices: [("Allow", .default, true), ("Don't Allow", .cancel, false)],
             fallback: false
         )
+    }
+
+    /// The PIN stays up until dismissed or it expires; the pairing request waits for nothing here.
+    func showPairingCode(peerName: String, code: String) async {
+        Task { @MainActor in
+            _ = await ask(
+                title: "Pairing code for \(peerName)",
+                message: "Enter this code on \(peerName):\n\n\(code)",
+                choices: [("Done", .default, ())],
+                fallback: (),
+                timeout: Self.pairingCodeLifetime
+            )
+        }
     }
 
     func approvePull(peerName: String, gameTitle: String) async -> PullConsent {
@@ -318,9 +367,11 @@ struct HostPromptPresenter: LibraryHostApproving {
         )
     }
 
-    /// A little under the servers' 120 s approval window, so the alert goes
+    /// A little under the 120 s approval window, so the alert goes
     /// away before the peer is told "no".
     static let promptTimeout: TimeInterval = 115
+    /// A pairing PIN expires after two minutes.
+    static let pairingCodeLifetime: TimeInterval = 120
 
     /// Prompts queue in `PVAlertCenter`, so one that arrives while another is up waits its turn.
     @MainActor
@@ -328,7 +379,8 @@ struct HostPromptPresenter: LibraryHostApproving {
         title: String,
         message: String,
         choices: [(String, PVAlertAction.Role, T)],
-        fallback: T
+        fallback: T,
+        timeout: TimeInterval = HostPromptPresenter.promptTimeout
     ) async -> T {
         let alert = PVAlert(
             title: title,
@@ -336,7 +388,7 @@ struct HostPromptPresenter: LibraryHostApproving {
             actions: choices.map { PVAlertAction($0.0, role: $0.1) }
         )
         let timeout = Task { @MainActor in
-            try await Task.sleep(nanoseconds: UInt64(Self.promptTimeout * 1_000_000_000))
+            try await Task.sleep(nanoseconds: UInt64(timeout * 1_000_000_000))
             PVAlertCenter.shared.dismiss(alertID: alert.id)
         }
         defer { timeout.cancel() }

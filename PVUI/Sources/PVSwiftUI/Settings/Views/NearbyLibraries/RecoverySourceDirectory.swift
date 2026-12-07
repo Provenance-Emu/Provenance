@@ -18,18 +18,10 @@ enum LibrarySourceFactory {
         KeychainPeerIdentityStore().loadOrCreate(name: "Provenance on \(UIDevice.current.name)")
     }
 
-    /// The source for an iFly, iCube or Provenance peer. Content servers need a login and
-    /// are built by `contentServerSource`.
-    static func peerSource(for peer: DiscoveredPeer, identity: PeerIdentity, systems: Set<SystemIdentifier>) -> any LibrarySource {
-        switch peer.app {
-        case .iFly:
-            return IFlyContinuitySource(baseURLs: peer.baseURLs, identity: identity)
-        case .iCube:
-            return ICubeContinuitySource(baseURLs: peer.baseURLs, identity: identity, expectedPeerID: peer.advertisement.peerId)
-        case .pvLibrary, .contentServer:
-            // Ask only for what this device plays; the source filters locally too.
-            return PVLibrarySource(baseURLs: peer.baseURLs, identity: identity, systems: systems)
-        }
+    /// The source for an iFly, iCube or Provenance peer (Continuity v2). Content servers
+    /// need a login and are built by `contentServerSource`.
+    static func peerSource(for peer: DiscoveredPeer, identity: PeerIdentity, systems: Set<SystemIdentifier>) -> ContinuityPeerSource {
+        ContinuityPeerSource(peer: peer, identity: identity, systems: systems)
     }
 
     /// A content server signed in with its saved token only: no password, so no prompt.
@@ -101,8 +93,8 @@ final class RecoverySourceDirectory {
         let snapshot = await discover()
         list.localNetworkDenied = snapshot.localNetworkDenied
         let known = Set(UserDefaults.standard.stringArray(forKey: Self.knownPeersKey) ?? [])
-        for peer in snapshot.peers where peer.isVisible(ownPeerId: identity.id, playable: systems) {
-            guard await isPaired(peer, known: known) else { continue }
+        for peer in snapshot.peers where peer.isVisible(ownPeerId: identity.continuityPeerID, playable: systems) {
+            guard isPaired(peer, known: known) else { continue }
             list.sources.append(RecoverySource(
                 source: LibrarySourceFactory.peerSource(for: peer, identity: identity, systems: systems),
                 name: peer.serviceName, identity: peer.id, peerKey: peer.id, rank: Self.nearbyRank
@@ -128,17 +120,10 @@ final class RecoverySourceDirectory {
         return list
     }
 
-    private func isPaired(_ peer: DiscoveredPeer, known: Set<String>) async -> Bool {
-        switch peer.app {
-        case .iCube:
-            // Pairing with iCube records the host's key; without it a copy can't be bound to it.
-            guard let peerID = peer.advertisement.peerId else { return false }
-            return await LibrarySharingService.shared.trust.peer(withId: peerID) != nil
-        case .iFly, .pvLibrary:
-            return known.contains(peer.id)
-        case .contentServer:
-            return false
-        }
+    /// Only devices that granted this one access before: recovery never raises a
+    /// consent prompt on someone else's screen.
+    private func isPaired(_ peer: DiscoveredPeer, known: Set<String>) -> Bool {
+        peer.app != .contentServer && known.contains(peer.id)
     }
 
     private func savedContentServers() -> [NearbyLibrariesModel.ContentServer] {
