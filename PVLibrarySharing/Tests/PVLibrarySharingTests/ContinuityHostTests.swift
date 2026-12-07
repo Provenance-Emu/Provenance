@@ -82,7 +82,7 @@ final class ContinuityLibraryHostLifecycleTests: XCTestCase {
         func approveBrowse(peerName: String, app: PeerApp) async -> BrowseConsent { .dontShare }
         func approvePairing(peerName: String, app: PeerApp) async -> Bool { false }
         func showPairingCode(peerName: String, code: String) async {}
-        func approvePull(peerName: String, gameTitle: String) async -> PullConsent { .denyOnce }
+        func approvePull(peerName: String, gameTitle: String, timeout: TimeInterval) async -> PullConsent { .denyOnce }
     }
 
     private actor PausedTrustStore: HostTrustStore {
@@ -204,6 +204,25 @@ final class ContinuityLibraryProviderTests: XCTestCase {
         XCTAssertEqual(one, ContinuityLibraryProvider.version(of: [entry("b", size: 2), entry("a", size: 1)]))
         XCTAssertNotEqual(one, ContinuityLibraryProvider.version(of: [entry("a", size: 1), entry("b", size: 3)]))
         XCTAssertEqual(one.count, 64)
+    }
+
+    func testVersionChangesWithAnyIdentityField() {
+        func version(title: String = "Sunshine", system: SystemIdentifier = .GameCube, serial: String? = "GMSE01") -> String {
+            let edited = SharedGame(id: "g1", title: title, system: system, md5: nil, serial: serial,
+                                    files: [file("a")], hasArtwork: true)
+            return ContinuityLibraryProvider.version(of: ContinuityLibraryProvider.entries(for: [edited]))
+        }
+        XCTAssertEqual(version(), version())
+        XCTAssertNotEqual(version(), version(title: "Sunshine (Rev 1)"))
+        XCTAssertNotEqual(version(), version(system: .Wii))
+        XCTAssertNotEqual(version(), version(serial: "GMSP01"))
+    }
+
+    func testEntriesLeaveOutUnservedGamesAndRepeatedKeys() {
+        let twin = SharedGame(id: "g2", title: "Sunshine copy", system: .GameCube, md5: game().md5, files: [file("b")], hasArtwork: false)
+        let entries = ContinuityLibraryProvider.entries(for: [game(), twin, game(md5: nil, system: .Unknown), game(md5: nil, files: [])])
+        XCTAssertEqual(entries.map(\.key), ["md5:abcdef0123456789abcdef0123456789"])
+        XCTAssertEqual(entries.first?.identity.title, "Sunshine")
     }
 
     func testOnlyPNGAndJPEGArtworkIsServed() {

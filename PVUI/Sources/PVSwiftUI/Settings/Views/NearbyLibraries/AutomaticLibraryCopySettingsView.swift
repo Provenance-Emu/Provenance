@@ -7,7 +7,9 @@ struct AutomaticLibraryCopySettingsView: View {
     @Bindable private var sharing = LibrarySharingService.shared
     @State private var cursorID: String?
 
-    private var peers: [TrustedPeer] { sharing.trustedPeers.filter { $0.app == PeerApp.iCube.rawValue } }
+    private var peers: [TrustedPeer] {
+        (sharing.trustedPeers + sharing.browsedPeers).filter { $0.app == PeerApp.iCube.rawValue }
+    }
 
     private var hasEnabledSources: Bool { !service.enabledPeerIDs.isEmpty }
 

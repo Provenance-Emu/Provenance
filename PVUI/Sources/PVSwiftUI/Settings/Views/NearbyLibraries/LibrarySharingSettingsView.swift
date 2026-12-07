@@ -142,7 +142,7 @@ private struct TrustedPeerRow: View {
     var body: some View {
         let service = LibrarySharingService.shared
         VStack(alignment: .leading, spacing: NearbyMetrics.rowSpacing) {
-            NearbyRowLabel(title: peer.name, subtitle: PeerApp(rawValue: peer.app)?.displayName ?? peer.app)
+            NearbyRowLabel(title: peer.name, subtitle: (PeerApp(continuityName: peer.app) ?? PeerApp(rawValue: peer.app))?.displayName ?? peer.app)
                 .padding(.horizontal, NearbyMetrics.rowPadding.leading)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: NearbyMetrics.rowSpacing) {

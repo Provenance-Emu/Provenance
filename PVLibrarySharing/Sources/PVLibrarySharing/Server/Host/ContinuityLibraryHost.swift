@@ -96,21 +96,39 @@ struct ContinuityLibraryProvider: ContinuityV2CatalogueProviding, ContinuityV2Tr
         return game.files.map { ("\(folder)/\($0.relativePath)", $0) }
     }
 
-    /// Changes whenever a key, size or artwork flag does.
+    /// Changes whenever anything a peer sees of an entry does: its key, any
+    /// identity field (title, system, serial, size) or its artwork flag.
     static func version(of entries: [ContinuityV2CatalogueEntry]) -> String {
-        let text = entries.map { "\($0.key)|\($0.identity.sizeBytes)|\($0.hasArtwork)" }.sorted().joined(separator: "\n")
-        return SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        var hash = SHA256()
+        for entry in entries.sorted(by: { $0.key < $1.key }) {
+            // Encoding these plain value types cannot fail; the key still counts if it ever does.
+            hash.update(data: (try? encoder.encode(entry)) ?? Data(entry.key.utf8))
+            hash.update(data: Data([0x0A]))
+        }
+        return hash.finalize().map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// The games served, by catalogue key. Two games with one key (the same MD5) are one entry.
+    static func servedGames(from shared: [SharedGame]) -> [String: SharedGame] {
+        let served = shared.filter { !$0.files.isEmpty && $0.system != .Unknown }
+        return Dictionary(served.map { (key(for: $0), $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// The catalogue's entries: what `catalogue()` serves and the advert's version is taken from.
+    static func entries(for shared: [SharedGame]) -> [ContinuityV2CatalogueEntry] {
+        servedGames(from: shared).map { key, game in
+            ContinuityV2CatalogueEntry(key: key, identity: identity(of: game), hasArtwork: game.hasArtwork)
+        }
     }
 
     private func games() async -> [String: SharedGame] {
-        let shared = await library.sharedGames().filter { !$0.files.isEmpty && $0.system != .Unknown }
-        return Dictionary(shared.map { (Self.key(for: $0), $0) }, uniquingKeysWith: { first, _ in first })
+        Self.servedGames(from: await library.sharedGames())
     }
 
     func catalogue() async throws -> (version: String, entries: [ContinuityV2CatalogueEntry]) {
-        let entries = await games().map { key, game in
-            ContinuityV2CatalogueEntry(key: key, identity: Self.identity(of: game), hasArtwork: game.hasArtwork)
-        }
+        let entries = Self.entries(for: await library.sharedGames())
         return (Self.version(of: entries), entries)
     }
 
@@ -371,10 +389,7 @@ public actor ContinuityLibraryHost {
         let systems = Set(shared.map { SystemMap.compact($0.system).lowercased() })
             .filter { $0.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || "-._".contains($0)) } }
             .sorted()
-        let entries = shared.map {
-            ContinuityV2CatalogueEntry(key: ContinuityLibraryProvider.key(for: $0),
-                                       identity: ContinuityLibraryProvider.identity(of: $0), hasArtwork: $0.hasArtwork)
-        }
+        let entries = ContinuityLibraryProvider.entries(for: shared)
         return ContinuityV2DiscoveryRecord(
             app: .provenance, peerID: peerID, publicKey: continuityIdentity.publicKeyData, deviceType: deviceType,
             capabilities: [.library], systems: systems,
@@ -441,6 +456,9 @@ private struct HostDecisions: Sendable {
     /// "Ask for Each Game" prompts must be answered before the copying
     /// device's request times out (30 s without a byte).
     static let copyPromptTimeout: TimeInterval = 25
+    /// The prompt leaves the screen this long before the copy is refused, so an
+    /// answer the owner can still give is never one that arrives too late.
+    static let copyPromptMargin: TimeInterval = 1
 
     func approvePairing(_ client: ContinuityV2AuthPeer) async -> Bool {
         guard let app = PeerApp(continuityName: client.app) else { return false }
@@ -481,7 +499,8 @@ private struct HostDecisions: Sendable {
         case .askPerGame: break
         }
         let consent = await withApprovalTimeout(Self.copyPromptTimeout) {
-            await approver.approvePull(peerName: client.name, gameTitle: game.title)
+            await approver.approvePull(peerName: client.name, gameTitle: game.title,
+                                       timeout: Self.copyPromptTimeout - Self.copyPromptMargin)
         } ?? .denyOnce
         switch consent {
         case .allowOnce: return true

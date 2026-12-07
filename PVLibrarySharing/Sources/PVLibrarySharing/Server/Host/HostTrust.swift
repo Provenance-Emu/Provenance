@@ -57,7 +57,9 @@ public protocol LibraryHostApproving: Sendable {
     func approvePairing(peerName: String, app: PeerApp) async -> Bool
     /// Shows the PIN the other device's owner types in. Returns once it is on screen.
     func showPairingCode(peerName: String, code: String) async
-    func approvePull(peerName: String, gameTitle: String) async -> PullConsent
+    /// The prompt must leave the screen after `timeout` seconds: the host refuses
+    /// the copy soon after, and drops an answer that comes later.
+    func approvePull(peerName: String, gameTitle: String, timeout: TimeInterval) async -> PullConsent
 }
 
 /// Trusted peers and their grants.
