@@ -43,7 +43,7 @@ public struct LogExportSheet: View {
     public var body: some View {
         NavigationStack {
             ZStack {
-                Color.black.edgesIgnoringSafeArea(.all)
+                Color.retroBlack.edgesIgnoringSafeArea(.all)
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 20) {

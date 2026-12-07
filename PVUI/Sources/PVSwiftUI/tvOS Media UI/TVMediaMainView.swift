@@ -5618,7 +5618,7 @@ struct TVMediaSaveStateTile: View {
                     Text(title)
                         .font(.system(size: 15, weight: .semibold, design: .default))
                         .tracking(0.2)
-                        .foregroundStyle(Color.retroText)
+                        .foregroundStyle(Color.white)
                         .lineLimit(2)
                         .shadow(color: .black.opacity(0.8), radius: 4)
                         .shadow(color: isFocused ? Color.retroPink.opacity(0.6) : .clear, radius: 6)
@@ -5632,14 +5632,14 @@ struct TVMediaSaveStateTile: View {
                         if let coreName = coreName, !coreName.isEmpty {
                             Text("•")
                                 .font(.system(size: 10, weight: .medium))
-                                .foregroundStyle(Color.retroText.opacity(0.5))
+                                .foregroundStyle(Color.white.opacity(0.5))
                             Text(coreName)
                                 .font(.system(size: 11, weight: .medium, design: .default))
-                                .foregroundStyle(Color.retroText.opacity(0.7))
+                                .foregroundStyle(Color.white.opacity(0.7))
                                 .lineLimit(1)
                         }
                     }
-                    .foregroundStyle(Color.retroText.opacity(0.75))
+                    .foregroundStyle(Color.white.opacity(0.75))
                     .shadow(color: .black.opacity(0.6), radius: 2)
                 }
                 .padding(16)

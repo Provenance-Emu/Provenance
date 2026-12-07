@@ -35,7 +35,7 @@ public struct LogFilesSheet: View {
     public var body: some View {
         NavigationStack {
             ZStack {
-                Color.black.edgesIgnoringSafeArea(.all)
+                Color.retroBlack.edgesIgnoringSafeArea(.all)
 
                 VStack(spacing: 0) {
                     statusRow
@@ -158,7 +158,7 @@ public struct LogFilesSheet: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(Color.black)
+        .background(Color.retroBlack)
         .listStyle(.plain)
         #endif
     }

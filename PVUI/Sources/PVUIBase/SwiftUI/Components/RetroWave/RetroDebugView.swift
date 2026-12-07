@@ -726,7 +726,7 @@ struct DatabaseStatsView: View {
             // Loading overlay
             if isLoading {
                 ZStack {
-                    Color.retroBlack.opacity(0.7)
+                    Color.black.opacity(0.7)
 
                     VStack {
                         Text("SCANNING DATABASE")
