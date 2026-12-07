@@ -420,8 +420,12 @@ final class NearbyPeerLibraryModel {
         if peer.app == .contentServer {
             importedGameIDs = UserDefaults.standard.dictionary(forKey: "LibrarySharing.games." + peer.id) as? [String: String] ?? [:]
         }
-        let peerSource = LibrarySourceFactory.peerSource(for: peer, identity: owner.identity, systems: owner.playableSystems)
-        source = peer.app == .contentServer ? owner.contentServerSource(for: peer) ?? peerSource : peerSource
+        let peerSource: any LibrarySource = LibrarySourceFactory.peerSource(for: peer, identity: owner.identity, systems: owner.playableSystems)
+        if peer.app == .contentServer, let server = owner.contentServerSource(for: peer) {
+            source = server
+        } else {
+            source = peerSource
+        }
         receiveEnvironmentObservation = NearbyLibraryAutomaticService.shared.manualEnvironmentDidChange.sink { [weak self] in
             self?.receiveEnvironmentChanged()
         }
