@@ -188,7 +188,7 @@ public actor ContinuityPeerSource: LibrarySource {
 
     /// A token with `browse` and `copy`, asking the peer when there is none.
     private func authorized() async throws -> ContinuityV2HostAuthorization.Token {
-        if let token, token.expiresAt > Date().addingTimeInterval(Self.tokenRenewalMargin) { return token }
+        if let token, Self.canReuseToken(expiresAt: token.expiresAt, hasConnection: connection != nil) { return token }
         token = nil
         let (identity, remote, record) = try pinned.get()
         let granted: ContinuityV2HostAuthorization.Token
@@ -204,6 +204,10 @@ public actor ContinuityPeerSource: LibrarySource {
         guard granted.scopes.contains(LibraryScopes.browse) else { throw LibrarySharingError.declined }
         token = granted
         return granted
+    }
+
+    static func canReuseToken(expiresAt: Date, hasConnection: Bool, now: Date = .now) -> Bool {
+        hasConnection && expiresAt > now.addingTimeInterval(Self.tokenRenewalMargin)
     }
 
     /// Runs `body`; on a refused token (expired, or revoked and granted again) asks
@@ -255,6 +259,7 @@ public actor ContinuityPeerSource: LibrarySource {
                 throw error
             }
         }
+        if connection == nil { token = nil }
         throw LibrarySharingError.unreachable
     }
 

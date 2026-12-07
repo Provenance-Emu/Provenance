@@ -283,6 +283,14 @@ final class ContinuityLibraryProviderTests: XCTestCase {
 }
 
 final class ContinuityPeerSourceErrorTests: XCTestCase {
+    func testFreshTokenRequiresALiveConnection() {
+        let now = Date(timeIntervalSince1970: 1_000)
+        let fresh = now.addingTimeInterval(300)
+        XCTAssertFalse(ContinuityPeerSource.canReuseToken(expiresAt: fresh, hasConnection: false, now: now))
+        XCTAssertTrue(ContinuityPeerSource.canReuseToken(expiresAt: fresh, hasConnection: true, now: now))
+        XCTAssertFalse(ContinuityPeerSource.canReuseToken(expiresAt: now, hasConnection: true, now: now))
+    }
+
     func testAccessFailuresMapToSharingErrors() {
         typealias Failure = ContinuityV2AccessClient.Failure
         XCTAssertEqual(ContinuityPeerSource.mapped(Failure.pairingRequired, pairing: false) as? LibrarySharingError, .notPaired)
