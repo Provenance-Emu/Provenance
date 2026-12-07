@@ -79,7 +79,7 @@ public struct RetroCharts {
                                     // Bar value
                                     Text(String(format: "%.0f", values[index]))
                                         .font(.caption)
-                                        .foregroundColor(.white)
+                                        .foregroundColor(.retroText)
                                     
                                     // Bar
                                     Rectangle()
@@ -95,14 +95,14 @@ public struct RetroCharts {
                                         .cornerRadius(4)
                                         .overlay(
                                             RoundedRectangle(cornerRadius: 4)
-                                                .stroke(Color.white.opacity(0.5), lineWidth: 1)
+                                                .stroke(Color.retroText.opacity(0.5), lineWidth: 1)
                                         )
                                         .shadow(color: .retroPink.opacity(0.5), radius: 4, x: 0, y: 0)
                                     
                                     // Bar label
                                     Text(labels[index])
                                         .font(.caption)
-                                        .foregroundColor(.gray)
+                                        .foregroundColor(.retroSecondaryText)
                                         .fixedSize(horizontal: false, vertical: true)
                                         .frame(width: 60)
                                         .multilineTextAlignment(.center)
@@ -228,13 +228,13 @@ public struct RetroCharts {
                                 .frame(width: 60, height: 60)
                                 .overlay(
                                     Circle()
-                                        .stroke(Color.white.opacity(0.5), lineWidth: 1)
+                                        .stroke(Color.retroText.opacity(0.5), lineWidth: 1)
                                 )
                             
                             // Total value in center
                             Text(String(format: "%.0f", values.reduce(0, +)))
                                 .font(.system(size: 16, weight: .bold))
-                                .foregroundColor(.white)
+                                .foregroundColor(.retroText)
                         }
                         .frame(width: 150, height: 150)
                         .padding()
@@ -249,18 +249,18 @@ public struct RetroCharts {
                                         .frame(width: 16, height: 16)
                                         .overlay(
                                             RoundedRectangle(cornerRadius: 2)
-                                                .stroke(Color.white.opacity(0.5), lineWidth: 1)
+                                                .stroke(Color.retroText.opacity(0.5), lineWidth: 1)
                                         )
                                     
                                     // Label and value
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(labels[index])
                                             .font(.caption)
-                                            .foregroundColor(.white)
+                                            .foregroundColor(.retroText)
                                         
                                         Text("\(Int(values[index])) (\(Int(percentages()[index] * 100))%)")
                                             .font(.caption)
-                                            .foregroundColor(.gray)
+                                            .foregroundColor(.retroSecondaryText)
                                     }
                                 }
                                 .padding(.vertical, 2)
@@ -354,7 +354,7 @@ public struct RetroCharts {
                                     clockwise: false)
                         path.closeSubpath()
                     }
-                    .stroke(Color.white.opacity(0.5), lineWidth: 1)
+                    .stroke(Color.retroText.opacity(0.5), lineWidth: 1)
                 )
                 .scaleEffect(selected ? 1.05 : 1.0)
                 .shadow(color: selected ? color.opacity(0.8) : color.opacity(0.3), radius: selected ? 10 : 5)
@@ -436,18 +436,18 @@ public struct RetroCharts {
                     VStack(alignment: .leading) {
                         Text(String(format: "%.0f", yAxisMax))
                             .font(.caption)
-                            .foregroundColor(.gray)
+                            .foregroundColor(.retroSecondaryText)
                         
                         Spacer()
                         
                         if yAxisMin != 0 {
                             Text(String(format: "%.0f", yAxisMin))
                                 .font(.caption)
-                                .foregroundColor(.gray)
+                                .foregroundColor(.retroSecondaryText)
                         } else {
                             Text("0")
                                 .font(.caption)
-                                .foregroundColor(.gray)
+                                .foregroundColor(.retroSecondaryText)
                         }
                     }
                     .padding(.leading, 8)
@@ -503,7 +503,7 @@ public struct RetroCharts {
                             ForEach(0..<xLabels.count, id: \.self) { index in
                                 Text(xLabels[index])
                                     .font(.caption)
-                                    .foregroundColor(.gray)
+                                    .foregroundColor(.retroSecondaryText)
                                     .frame(maxWidth: .infinity)
                                     .fixedSize(horizontal: false, vertical: true)
                                     .multilineTextAlignment(.center)

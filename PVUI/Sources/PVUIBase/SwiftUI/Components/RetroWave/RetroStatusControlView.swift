@@ -231,7 +231,7 @@ public struct RetroStatusControlView: View {
                             if let detail = progressInfo.detail, !detail.isEmpty {
                                 Text(detail)
                                     .font(.caption)
-                                    .foregroundColor(.gray)
+                                    .foregroundColor(.retroSecondaryText)
                             }
                         }
                         .padding(.horizontal)
@@ -268,7 +268,7 @@ public struct RetroStatusControlView: View {
                                               customText: "\(uploadInfo.currentFile) (\(uploadInfo.queueLength) left)")
                             Text(ByteCountFormatter.string(fromByteCount: Int64(uploadInfo.bytesTransferred), countStyle: .file) + " / " + ByteCountFormatter.string(fromByteCount: Int64(uploadInfo.totalBytes), countStyle: .file))
                                 .font(.caption)
-                                .foregroundColor(.gray)
+                                .foregroundColor(.retroSecondaryText)
                                 .lineLimit(2) // Limit message lines if needed
                         }
                     }
@@ -347,7 +347,7 @@ public struct RetroStatusControlView: View {
                                           customText: "\(uploadInfo.currentFile) (\(uploadInfo.queueLength) left)")
                         Text(ByteCountFormatter.string(fromByteCount: Int64(uploadInfo.bytesTransferred), countStyle: .file) + " / " + ByteCountFormatter.string(fromByteCount: Int64(uploadInfo.totalBytes), countStyle: .file))
                             .font(.caption)
-                            .foregroundColor(.gray)
+                            .foregroundColor(.retroSecondaryText)
                     }
                     .padding(.horizontal)
                 }
@@ -394,20 +394,20 @@ public struct RetroStatusControlView: View {
                                 // Disabled state
                                 Text("Enable in Settings to sync your files")
                                     .font(.system(size: 10, weight: .medium, design: .monospaced))
-                                    .foregroundColor(.gray)
+                                    .foregroundColor(.retroSecondaryText)
                                     .frame(height: 14) // Fixed height
                             } else if let progress = viewModel.cloudKitSyncProgress {
                                 // Active sync with progress
                                 Text("\(progress.current)/\(progress.total) \(progress.detail ?? "")")
                                     .font(.system(size: 10, weight: .medium, design: .monospaced))
-                                    .foregroundColor(.gray)
+                                    .foregroundColor(.retroSecondaryText)
                                     .frame(height: 14) // Fixed height
                             } else {
                                 // Idle state with pending files info if available
                                 HStack(spacing: 4) {
                                     Text("Idle")
                                         .font(.system(size: 10, weight: .medium, design: .monospaced))
-                                        .foregroundColor(.gray)
+                                        .foregroundColor(.retroSecondaryText)
 
                                     if let pendingCount = viewModel.pendingRecoveryFileCount, pendingCount > 0 {
                                         Text("(\(pendingCount) files pending)")
@@ -460,7 +460,7 @@ public struct RetroStatusControlView: View {
                     .padding(.horizontal, 10)
                     .background(
                         RoundedRectangle(cornerRadius: 8)
-                            .fill(Color.black.opacity(0.3))
+                            .fill(Color.retroBlack.opacity(0.3))
                     )
 
                     RetroSystemStatsView() // Assumes this view manages its own state or uses env objects/notifications
@@ -486,7 +486,7 @@ public struct RetroStatusControlView: View {
                                                 .foregroundColor(RetroTheme.retroPink)
                                             Text("(\(errorInfo.timestamp, style: .time))")
                                                 .font(.caption2)
-                                                .foregroundColor(.gray)
+                                                .foregroundColor(.retroSecondaryText)
                                         }
                                         .padding(.bottom, 2)
                                     }
@@ -511,7 +511,7 @@ public struct RetroStatusControlView: View {
                                         .foregroundColor(RetroTheme.retroPink)
                                     Text("(\(errorInfo.timestamp, style: .time))")
                                         .font(.caption2)
-                                        .foregroundColor(.gray)
+                                        .foregroundColor(.retroSecondaryText)
                                 }
                                 .padding(.vertical, 6)
                                 .padding(.horizontal, 12)
@@ -595,7 +595,7 @@ public struct RetroStatusControlView: View {
 
                     Text(isExpanded ? "Tap to collapse" : "Tap to expand")
                         .font(.system(size: 14, weight: .medium, design: .rounded))
-                        .foregroundColor(.gray)
+                        .foregroundColor(.retroSecondaryText)
                 }
 
                 Spacer()
@@ -655,7 +655,7 @@ public struct RetroStatusControlView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("iCloud File Recovery: \(Int(progressInfo.current))/\(Int(progressInfo.total))")
                         .font(.system(size: 14, weight: .medium))
-                        .foregroundColor(.white)
+                        .foregroundColor(.retroText)
                     ProgressView(value: Double(progressInfo.current), total: Double(progressInfo.total))
                         .progressViewStyle(LinearProgressViewStyle())
                         .accentColor(RetroTheme.retroBlue)
@@ -673,7 +673,7 @@ public struct RetroStatusControlView: View {
                     Image(systemName: "arrow.clockwise.icloud")
                         .foregroundColor(RetroTheme.retroPink)
                     Text("Recover Files (\(viewModel.pendingRecoveryFiles.count) pending)")
-                        .foregroundColor(.white)
+                        .foregroundColor(.retroText)
                     Spacer()
                 }
                 .padding(12)
@@ -696,7 +696,7 @@ public struct RetroStatusControlView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Extracting: \(viewModel.archiveExtractionFilename ?? "Archive")")
                         .font(.system(size: 14, weight: .medium))
-                        .foregroundColor(.white)
+                        .foregroundColor(.retroText)
                     ProgressView(value: viewModel.archiveExtractionProgress, total: 1.0)
                         .progressViewStyle(LinearProgressViewStyle())
                         .accentColor(RetroTheme.retroPurple)
@@ -728,13 +728,13 @@ public struct RetroStatusControlView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Uploading: \(uploadInfo.currentFile)")
                         .font(.system(size: 14, weight: .medium))
-                        .foregroundColor(.white)
+                        .foregroundColor(.retroText)
                     ProgressView(value: Double(uploadInfo.transferredBytes), total: Double(uploadInfo.totalBytes))
                         .progressViewStyle(LinearProgressViewStyle())
                         .accentColor(RetroTheme.retroBlue)
                     Text(ByteCountFormatter.string(fromByteCount: Int64(uploadInfo.bytesTransferred), countStyle: .file) + " / " + ByteCountFormatter.string(fromByteCount: Int64(uploadInfo.totalBytes), countStyle: .file))
                         .font(.caption)
-                        .foregroundColor(.gray)
+                        .foregroundColor(.retroSecondaryText)
                 }
                 .padding(12)
                 .background(RetroTheme.retroBlack.opacity(0.4))
@@ -787,20 +787,20 @@ public struct RetroStatusControlView: View {
                         // Disabled state
                         Text("Enable in Settings to sync your files")
                             .font(.system(size: 10, weight: .medium, design: .monospaced))
-                            .foregroundColor(.gray)
+                            .foregroundColor(.retroSecondaryText)
                             .frame(height: 14) // Fixed height
                     } else if let progress = viewModel.cloudKitSyncProgress {
                         // Active sync with progress
                         Text("\(progress.current)/\(progress.total) \(progress.detail ?? "")")
                             .font(.system(size: 10, weight: .medium, design: .monospaced))
-                            .foregroundColor(.gray)
+                            .foregroundColor(.retroSecondaryText)
                             .frame(height: 14) // Fixed height
                     } else {
                         // Idle state with pending files info if available
                         HStack(spacing: 4) {
                             Text("Idle")
                                 .font(.system(size: 10, weight: .medium, design: .monospaced))
-                                .foregroundColor(.gray)
+                                .foregroundColor(.retroSecondaryText)
 
                             if let pendingCount = viewModel.pendingRecoveryFileCount, pendingCount > 0 {
                                 Text("(\(pendingCount) files pending)")
@@ -845,7 +845,7 @@ public struct RetroStatusControlView: View {
             .padding(.horizontal, 10)
             .background(
                 RoundedRectangle(cornerRadius: 8)
-                    .fill(Color.black.opacity(0.3))
+                    .fill(Color.retroBlack.opacity(0.3))
             )
 
             // System Stats - same as iOS version
@@ -871,7 +871,7 @@ public struct RetroStatusControlView: View {
                                 .foregroundColor(RetroTheme.retroPink)
                             Text("(\(errorInfo.timestamp, style: .time))")
                                 .font(.caption2)
-                                .foregroundColor(.gray)
+                                .foregroundColor(.retroSecondaryText)
                         }
                         .padding(.vertical, 6)
                         .padding(.horizontal, 12)

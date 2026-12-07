@@ -36,10 +36,10 @@ private struct PlusFeatureCard: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.system(size: 15, weight: .bold))
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
                 Text(subtitle)
                     .font(.system(size: 12))
-                    .foregroundColor(.gray)
+                    .foregroundColor(.retroSecondaryText)
                     .lineLimit(2)
             }
 
@@ -97,7 +97,7 @@ public struct SupportNagView: View {
 
                     // Icon circle
                     Circle()
-                        .fill(Color.black.opacity(0.8))
+                        .fill(Color.retroBlack.opacity(0.8))
                         .frame(width: 80, height: 80)
                         .overlay(
                             Circle()
@@ -138,7 +138,7 @@ public struct SupportNagView: View {
                 // Subtitle
                 Text("You've launched \(gameLaunchCount) games — upgrade to get the most out of Provenance!")
                     .font(.system(size: 14))
-                    .foregroundColor(.gray)
+                    .foregroundColor(.retroSecondaryText)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 32)
 
@@ -201,7 +201,7 @@ public struct SupportNagView: View {
                         }) {
                             Text("Maybe Later")
                                 .font(.system(size: 16, weight: .medium))
-                                .foregroundColor(.gray)
+                                .foregroundColor(.retroSecondaryText)
                                 .padding(.vertical, 12)
                         }
                         .buttonStyle(PlainButtonStyle())

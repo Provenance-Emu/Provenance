@@ -271,7 +271,7 @@ public struct FreeROMsView: View {
             .padding(.vertical, 12)
             .background(
                 RoundedRectangle(cornerRadius: 10)
-                    .fill(Color.black.opacity(0.7))
+                    .fill(Color.retroBlack.opacity(0.7))
                     .overlay(
                         RoundedRectangle(cornerRadius: 10)
                             .strokeBorder(
@@ -298,7 +298,7 @@ public struct FreeROMsView: View {
 
             TextField("SEARCH ROMS", text: $searchText)
                 .font(.system(size: 28, weight: .medium))
-                .foregroundColor(.white)
+                .foregroundColor(.retroText)
                 .focused($isSearchFieldFocused)
                 .autocorrectionDisabled()
 
@@ -318,7 +318,7 @@ public struct FreeROMsView: View {
         .padding(.vertical, 18)
         .background(
             RoundedRectangle(cornerRadius: 12)
-                .fill(Color.black.opacity(0.7))
+                .fill(Color.retroBlack.opacity(0.7))
                 .overlay(
                     RoundedRectangle(cornerRadius: 12)
                         .strokeBorder(
@@ -339,7 +339,7 @@ public struct FreeROMsView: View {
     /// Shared background for system header cards
     private func systemHeaderBackground(isFocused: Bool, systemId: String) -> some View {
         RoundedRectangle(cornerRadius: 10)
-            .fill(Color.black.opacity(0.7))
+            .fill(Color.retroBlack.opacity(0.7))
             .overlay(
                 RoundedRectangle(cornerRadius: 10)
                     .strokeBorder(
@@ -385,7 +385,7 @@ public struct FreeROMsView: View {
                     VStack(alignment: .leading) {
                         Text(system.name)
                             .font(.system(size: systemNameFontSize, weight: .bold))
-                            .foregroundColor(.white)
+                            .foregroundColor(.retroText)
 
                         Text("\(system.roms.count) ROMs")
                             .font(.system(size: systemRomCountFontSize))
@@ -418,7 +418,7 @@ public struct FreeROMsView: View {
                     .padding(.horizontal, 20)
                     .background(
                         RoundedRectangle(cornerRadius: 10)
-                            .fill(Color.black.opacity(0.7))
+                            .fill(Color.retroBlack.opacity(0.7))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 10)
                                     .strokeBorder(RetroTheme.retroPink.opacity(0.6), lineWidth: focusedHeaderAction == "dl-\(system.id)" ? 2.5 : 1.0)
@@ -453,7 +453,7 @@ public struct FreeROMsView: View {
                 VStack(alignment: .leading) {
                     Text(system.name)
                         .font(.system(size: systemNameFontSize, weight: .bold))
-                        .foregroundColor(.white)
+                        .foregroundColor(.retroText)
 
                     Text("\(system.roms.count) ROMs")
                         .font(.system(size: systemRomCountFontSize))
@@ -495,7 +495,7 @@ public struct FreeROMsView: View {
 
             Text("Try checking your internet connection and retry.")
                 .font(.system(size: 16))
-                .foregroundColor(.white)
+                .foregroundColor(.retroText)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 32)
 
@@ -671,7 +671,7 @@ struct ROMRowView: View {
     private var rowContent: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 10)
-                .fill(Color.black.opacity(0.7))
+                .fill(Color.retroBlack.opacity(0.7))
                 .overlay(
                     RoundedRectangle(cornerRadius: 10)
                         .strokeBorder(RetroPauseChrome.chromeBorder, lineWidth: isHighlighted ? 2 : RetroPauseChrome.panelStrokeLineWidth)
@@ -681,7 +681,7 @@ struct ROMRowView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(rom.file)
                         .font(.system(size: nameFontSize, weight: .bold))
-                        .foregroundColor(.white)
+                        .foregroundColor(.retroText)
                         .lineLimit(1)
 
                     Text(ByteCountFormatter.string(fromByteCount: Int64(rom.size), countStyle: .file))

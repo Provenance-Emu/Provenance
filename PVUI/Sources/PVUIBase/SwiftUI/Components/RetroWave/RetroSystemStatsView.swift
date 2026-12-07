@@ -68,7 +68,7 @@ public struct RetroSystemStatsView: View {
         .background(
             ZStack {
                 // Dark background with grid overlay
-                Color.black.opacity(0.8)
+                Color.retroBlack.opacity(0.8)
 
                 // Grid pattern overlay
                 GeometryReader { geometry in
@@ -151,7 +151,7 @@ public struct RetroSystemStatsView: View {
 
                 Text(viewModel.deviceModel)
                     .font(.system(size: 12, weight: .medium, design: .monospaced))
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
@@ -172,7 +172,7 @@ public struct RetroSystemStatsView: View {
 
                 Text(viewModel.cpuModel)
                     .font(.system(size: 12, weight: .medium, design: .monospaced))
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
@@ -193,7 +193,7 @@ public struct RetroSystemStatsView: View {
 
                 Text("\(viewModel.cpuCoreCount) cores")
                     .font(.system(size: 12, weight: .medium, design: .monospaced))
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
             }
 
             // GPU model
@@ -212,7 +212,7 @@ public struct RetroSystemStatsView: View {
 
                 Text(viewModel.gpuModel)
                     .font(.system(size: 12, weight: .medium, design: .monospaced))
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
@@ -233,7 +233,7 @@ public struct RetroSystemStatsView: View {
 
                 Text(viewModel.osVersion)
                     .font(.system(size: 12, weight: .medium, design: .monospaced))
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
             }
         }
     }
@@ -263,7 +263,7 @@ public struct RetroSystemStatsView: View {
 
                 Text("\(String(format: "%.1f", viewModel.cpuUsage))%")
                     .font(.system(size: 12, weight: .medium, design: .monospaced))
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
             }
 
             // Memory usage
@@ -282,7 +282,7 @@ public struct RetroSystemStatsView: View {
 
                 Text("\(viewModel.formatBytes(viewModel.memoryUsed))/\(viewModel.formatBytes(viewModel.memoryTotal))")
                     .font(.system(size: 12, weight: .medium, design: .monospaced))
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
             }
 
             // Memory usage bar
@@ -346,7 +346,7 @@ public struct RetroSystemStatsView: View {
 
                 Text("\(viewModel.gameCount)")
                     .font(.system(size: 12, weight: .medium, design: .monospaced))
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
             }
 
             // Save states count
@@ -365,7 +365,7 @@ public struct RetroSystemStatsView: View {
 
                 Text("\(viewModel.saveStateCount)")
                     .font(.system(size: 12, weight: .medium, design: .monospaced))
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
             }
 
             // BIOSes count
@@ -384,7 +384,7 @@ public struct RetroSystemStatsView: View {
 
                 Text("\(viewModel.biosCount)")
                     .font(.system(size: 12, weight: .medium, design: .monospaced))
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
             }
 
             // Storage usage
@@ -403,7 +403,7 @@ public struct RetroSystemStatsView: View {
 
                 Text(viewModel.formatBytes(UInt64(viewModel.storageUsed)))
                     .font(.system(size: 12, weight: .medium, design: .monospaced))
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
             }
 
             // Total playtime
@@ -422,7 +422,7 @@ public struct RetroSystemStatsView: View {
 
                 Text(viewModel.formatPlaytime(viewModel.totalPlaytime))
                     .font(.system(size: 12, weight: .medium, design: .monospaced))
-                    .foregroundColor(.white)
+                    .foregroundColor(.retroText)
             }
         }
     }

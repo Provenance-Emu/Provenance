@@ -87,8 +87,8 @@ public struct RetroDebugView: View {
             return cellBg.swiftUIColor.opacity(themeManager.currentPalette.dark ? 0.7 : 0.9)
         }
         return themeManager.currentPalette.dark
-            ? Color.black.opacity(0.7)
-            : Color.white.opacity(0.9)
+            ? Color.retroBlack.opacity(0.7)
+            : Color.retroText.opacity(0.9)
     }
 
     private var sectionBackgroundColor: Color {
@@ -96,8 +96,8 @@ public struct RetroDebugView: View {
             return cellBg.swiftUIColor.opacity(themeManager.currentPalette.dark ? 0.6 : 0.8)
         }
         return themeManager.currentPalette.dark
-            ? Color.black.opacity(0.6)
-            : Color.white.opacity(0.8)
+            ? Color.retroBlack.opacity(0.6)
+            : Color.retroText.opacity(0.8)
     }
 
     public init() { }
@@ -597,8 +597,8 @@ struct DatabaseStatsView: View {
             return cellBg.swiftUIColor.opacity(themeManager.currentPalette.dark ? 0.7 : 0.8)
         }
         return themeManager.currentPalette.dark
-            ? Color.black.opacity(0.7)
-            : Color.white.opacity(0.8)
+            ? Color.retroBlack.opacity(0.7)
+            : Color.retroText.opacity(0.8)
     }
 
     var body: some View {
@@ -726,7 +726,7 @@ struct DatabaseStatsView: View {
             // Loading overlay
             if isLoading {
                 ZStack {
-                    Color.black.opacity(0.7)
+                    Color.retroBlack.opacity(0.7)
 
                     VStack {
                         Text("SCANNING DATABASE")
@@ -806,8 +806,8 @@ struct RetroStatCard: View {
             return cellBg.swiftUIColor.opacity(themeManager.currentPalette.dark ? 0.6 : 0.8)
         }
         return themeManager.currentPalette.dark
-            ? Color.black.opacity(0.6)
-            : Color.white.opacity(0.8)
+            ? Color.retroBlack.opacity(0.6)
+            : Color.retroText.opacity(0.8)
     }
 
     var body: some View {
@@ -859,8 +859,8 @@ struct GamesBySystemView: View {
             return cellBg.swiftUIColor.opacity(themeManager.currentPalette.dark ? 0.6 : 0.8)
         }
         return themeManager.currentPalette.dark
-            ? Color.black.opacity(0.6)
-            : Color.white.opacity(0.8)
+            ? Color.retroBlack.opacity(0.6)
+            : Color.retroText.opacity(0.8)
     }
 
     var body: some View {
@@ -970,8 +970,8 @@ struct DatabaseBrowserView: View {
             return cellBg.swiftUIColor.opacity(themeManager.currentPalette.dark ? 0.6 : 0.8)
         }
         return themeManager.currentPalette.dark
-            ? Color.black.opacity(0.6)
-            : Color.white.opacity(0.8)
+            ? Color.retroBlack.opacity(0.6)
+            : Color.retroText.opacity(0.8)
     }
 
     var filteredGames: Results<PVGame> {
@@ -1099,8 +1099,8 @@ struct RetroGameCard: View {
             return cellBg.swiftUIColor.opacity(themeManager.currentPalette.dark ? 0.7 : 0.9)
         }
         return themeManager.currentPalette.dark
-            ? Color.black.opacity(0.7)
-            : Color.white.opacity(0.9)
+            ? Color.retroBlack.opacity(0.7)
+            : Color.retroText.opacity(0.9)
     }
 
     private var expandedBackgroundColor: Color {
@@ -1108,8 +1108,8 @@ struct RetroGameCard: View {
             return cellBg.swiftUIColor.opacity(themeManager.currentPalette.dark ? 0.8 : 0.95)
         }
         return themeManager.currentPalette.dark
-            ? Color.black.opacity(0.8)
-            : Color.white.opacity(0.95)
+            ? Color.retroBlack.opacity(0.8)
+            : Color.retroText.opacity(0.95)
     }
 
     var body: some View {
@@ -1315,8 +1315,8 @@ struct RetroSectionView<Content: View>: View {
             return cellBg.swiftUIColor.opacity(themeManager.currentPalette.dark ? 0.7 : 0.8)
         }
         return themeManager.currentPalette.dark
-            ? Color.black.opacity(0.7)
-            : Color.white.opacity(0.8)
+            ? Color.retroBlack.opacity(0.7)
+            : Color.retroText.opacity(0.8)
     }
 
     init(title: String, @ViewBuilder content: () -> Content) {
