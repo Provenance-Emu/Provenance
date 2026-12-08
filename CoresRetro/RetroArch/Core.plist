@@ -889,7 +889,7 @@
 			<key>PVLicenseName</key>
 			<string>LicenseRef-MAME</string>
 			<key>PVLicenseURL</key>
-			<string>https://github.com/libretro/mame2000-libretro/blob/HEAD/LICENSE.md</string>
+			<string>https://github.com/libretro/mame2000-libretro/blob/HEAD/readme.txt</string>
 			<key>PVPrincipleClass</key>
 			<string>PVRetroArch.PVRetroArchCoreCore</string>
 			<key>PVProjectName</key>
@@ -955,7 +955,7 @@
 			<key>PVLicenseName</key>
 			<string>LicenseRef-MAME</string>
 			<key>PVLicenseURL</key>
-			<string>https://github.com/libretro/mame2010-libretro/blob/HEAD/LICENSE.md</string>
+			<string>https://github.com/libretro/mame2010-libretro/blob/HEAD/docs/license.txt</string>
 			<key>PVPrincipleClass</key>
 			<string>PVRetroArch.PVRetroArchCoreCore</string>
 			<key>PVProjectName</key>
@@ -979,7 +979,7 @@
 			<key>PVLicenseName</key>
 			<string>GPL-2.0-or-later</string>
 			<key>PVLicenseURL</key>
-			<string>https://github.com/libretro/mame/blob/HEAD/LICENSE.md</string>
+			<string>https://github.com/libretro/mame/blob/HEAD/COPYING</string>
 			<key>PVPrincipleClass</key>
 			<string>PVRetroArch.PVRetroArchCoreCore</string>
 			<key>PVProjectName</key>
@@ -1338,7 +1338,7 @@
 			<key>PVLicenseName</key>
 			<string>GPL-2.0-or-later</string>
 			<key>PVLicenseURL</key>
-			<string>https://github.com/libretro/same_cdi/blob/HEAD/LICENSE.md</string>
+			<string>https://github.com/libretro/same_cdi/blob/HEAD/COPYING</string>
 			<key>PVPrincipleClass</key>
 			<string>PVRetroArch.PVRetroArchCoreCore</string>
 			<key>PVProjectName</key>
@@ -2344,7 +2344,7 @@
 			<key>PVLicenseName</key>
 			<string>GPL-3.0-or-later</string>
 			<key>PVLicenseURL</key>
-			<string>https://github.com/libretro/81-libretro/blob/HEAD/COPYING</string>
+			<string>https://github.com/libretro/81-libretro/blob/HEAD/LICENSE</string>
 			<key>PVPrincipleClass</key>
 			<string>PVRetroArch.PVRetroArchCoreCore</string>
 			<key>PVProjectName</key>
@@ -2366,7 +2366,7 @@
 			<key>PVLicenseName</key>
 			<string>GPL-3.0-or-later</string>
 			<key>PVLicenseURL</key>
-			<string>https://github.com/libretro/bsnes-mercury/blob/HEAD/COPYING</string>
+			<string>https://github.com/libretro/bsnes-mercury/blob/HEAD/LICENSE</string>
 			<key>PVPrincipleClass</key>
 			<string>PVRetroArch.PVRetroArchCoreCore</string>
 			<key>PVProjectName</key>
@@ -2390,7 +2390,7 @@
 			<key>PVLicenseName</key>
 			<string>LicenseRef-NonCommercial</string>
 			<key>PVLicenseURL</key>
-			<string>https://github.com/libretro/fbalpha/blob/HEAD/LICENSE.md</string>
+			<string>https://github.com/libretro/fbalpha/blob/HEAD/src/license.txt</string>
 			<key>PVPrincipleClass</key>
 			<string>PVRetroArch.PVRetroArchCoreCore</string>
 			<key>PVProjectName</key>
@@ -2415,7 +2415,7 @@
 			<key>PVLicenseName</key>
 			<string>LicenseRef-NonCommercial</string>
 			<key>PVLicenseURL</key>
-			<string>https://github.com/libretro/fbalpha/blob/HEAD/LICENSE.md</string>
+			<string>https://github.com/libretro/fbalpha/blob/HEAD/src/license.txt</string>
 			<key>PVPrincipleClass</key>
 			<string>PVRetroArch.PVRetroArchCoreCore</string>
 			<key>PVProjectName</key>
@@ -2462,7 +2462,7 @@
 			<key>PVLicenseName</key>
 			<string>GPL-3.0-or-later</string>
 			<key>PVLicenseURL</key>
-			<string>https://github.com/libretro/freechaf/blob/HEAD/COPYING</string>
+			<string>https://github.com/libretro/freechaf/blob/HEAD/LICENSE</string>
 			<key>PVPrincipleClass</key>
 			<string>PVRetroArch.PVRetroArchCoreCore</string>
 			<key>PVProjectName</key>
@@ -2484,7 +2484,7 @@
 			<key>PVLicenseName</key>
 			<string>GPL-3.0-or-later</string>
 			<key>PVLicenseURL</key>
-			<string>https://github.com/libretro/FreeIntv/blob/HEAD/COPYING</string>
+			<string>https://github.com/libretro/FreeIntv/blob/HEAD/LICENSE</string>
 			<key>PVPrincipleClass</key>
 			<string>PVRetroArch.PVRetroArchCoreCore</string>
 			<key>PVProjectName</key>
@@ -2529,7 +2529,7 @@
 			<key>PVLicenseName</key>
 			<string>GPL-3.0-or-later</string>
 			<key>PVLicenseURL</key>
-			<string>https://github.com/drhelius/Gearcoleco/blob/HEAD/COPYING</string>
+			<string>https://github.com/drhelius/Gearcoleco/blob/HEAD/LICENSE</string>
 			<key>PVPrincipleClass</key>
 			<string>PVRetroArch.PVRetroArchCoreCore</string>
 			<key>PVProjectName</key>
@@ -2573,7 +2573,7 @@
 			<key>PVLicenseName</key>
 			<string>Zlib</string>
 			<key>PVLicenseURL</key>
-			<string>https://github.com/libretro/libretro-handy/blob/HEAD/COPYING</string>
+			<string>https://github.com/libretro/libretro-handy/blob/HEAD/lynx/license.txt</string>
 			<key>PVPrincipleClass</key>
 			<string>PVRetroArch.PVRetroArchCoreCore</string>
 			<key>PVProjectName</key>
@@ -2709,7 +2709,7 @@
 			<key>PVLicenseName</key>
 			<string>LGPL-3.0-only</string>
 			<key>PVLicenseURL</key>
-			<string>https://github.com/libretro/neocd_libretro/blob/HEAD/LICENSE</string>
+			<string>https://github.com/libretro/neocd_libretro/blob/HEAD/LICENSE.md</string>
 			<key>PVPrincipleClass</key>
 			<string>PVRetroArch.PVRetroArchCoreCore</string>
 			<key>PVProjectName</key>
@@ -2755,7 +2755,7 @@
 			<key>PVLicenseName</key>
 			<string>GPL-2.0-or-later</string>
 			<key>PVLicenseURL</key>
-			<string>https://github.com/libretro/libretro-uae/blob/HEAD/LICENSE</string>
+			<string>https://github.com/libretro/libretro-uae/blob/HEAD/COPYING</string>
 			<key>PVPrincipleClass</key>
 			<string>PVRetroArch.PVRetroArchCoreCore</string>
 			<key>PVProjectName</key>
@@ -2779,7 +2779,7 @@
 			<key>PVLicenseName</key>
 			<string>GPL-2.0-or-later</string>
 			<key>PVLicenseURL</key>
-			<string>https://github.com/libretro/libretro-uae/blob/HEAD/LICENSE</string>
+			<string>https://github.com/libretro/libretro-uae/blob/HEAD/COPYING</string>
 			<key>PVPrincipleClass</key>
 			<string>PVRetroArch.PVRetroArchCoreCore</string>
 			<key>PVProjectName</key>
@@ -2801,7 +2801,7 @@
 			<key>PVLicenseName</key>
 			<string>LGPL-2.1-or-later</string>
 			<key>PVLicenseURL</key>
-			<string>https://github.com/libretro/QuickNES_Core/blob/HEAD/COPYING</string>
+			<string>https://github.com/libretro/QuickNES_Core/blob/HEAD/LICENSE</string>
 			<key>PVPrincipleClass</key>
 			<string>PVRetroArch.PVRetroArchCoreCore</string>
 			<key>PVProjectName</key>
@@ -2823,7 +2823,7 @@
 			<key>PVLicenseName</key>
 			<string>MIT</string>
 			<key>PVLicenseURL</key>
-			<string>https://github.com/libretro/libretro-SameDuck/blob/HEAD/LICENSE</string>
+			<string>https://github.com/libretro/sameduck/blob/HEAD/LICENSE</string>
 			<key>PVPrincipleClass</key>
 			<string>PVRetroArch.PVRetroArchCoreCore</string>
 			<key>PVProjectName</key>
@@ -2871,7 +2871,7 @@
 			<key>PVLicenseName</key>
 			<string>GPL-2.0-or-later</string>
 			<key>PVLicenseURL</key>
-			<string>https://github.com/libretro/smsplus-gx/blob/HEAD/COPYING</string>
+			<string>https://github.com/libretro/smsplus-gx/blob/HEAD/docs/license</string>
 			<key>PVPrincipleClass</key>
 			<string>PVRetroArch.PVRetroArchCoreCore</string>
 			<key>PVProjectName</key>
@@ -2894,7 +2894,7 @@
 			<key>PVLicenseName</key>
 			<string>LicenseRef-Snes9x</string>
 			<key>PVLicenseURL</key>
-			<string>https://github.com/libretro/snes9x2002/blob/HEAD/LICENSE</string>
+			<string>https://github.com/libretro/snes9x2002/blob/HEAD/src/copyright.h</string>
 			<key>PVPrincipleClass</key>
 			<string>PVRetroArch.PVRetroArchCoreCore</string>
 			<key>PVProjectName</key>
@@ -2916,7 +2916,7 @@
 			<key>PVLicenseName</key>
 			<string>LicenseRef-Snes9x</string>
 			<key>PVLicenseURL</key>
-			<string>https://github.com/libretro/snes9x2005/blob/HEAD/LICENSE</string>
+			<string>https://github.com/libretro/snes9x2005/blob/HEAD/copyright</string>
 			<key>PVPrincipleClass</key>
 			<string>PVRetroArch.PVRetroArchCoreCore</string>
 			<key>PVProjectName</key>
@@ -2938,7 +2938,7 @@
 			<key>PVLicenseName</key>
 			<string>LicenseRef-Snes9x</string>
 			<key>PVLicenseURL</key>
-			<string>https://github.com/libretro/snes9x2005/blob/HEAD/LICENSE</string>
+			<string>https://github.com/libretro/snes9x2005/blob/HEAD/copyright</string>
 			<key>PVPrincipleClass</key>
 			<string>PVRetroArch.PVRetroArchCoreCore</string>
 			<key>PVProjectName</key>
@@ -2960,7 +2960,7 @@
 			<key>PVLicenseName</key>
 			<string>LicenseRef-Snes9x</string>
 			<key>PVLicenseURL</key>
-			<string>https://github.com/libretro/snes9x2010/blob/HEAD/LICENSE</string>
+			<string>https://github.com/libretro/snes9x2010/blob/HEAD/LICENSE.txt</string>
 			<key>PVPrincipleClass</key>
 			<string>PVRetroArch.PVRetroArchCoreCore</string>
 			<key>PVProjectName</key>
@@ -3004,7 +3004,7 @@
 			<key>PVLicenseName</key>
 			<string>GPL-2.0-or-later</string>
 			<key>PVLicenseURL</key>
-			<string>https://github.com/libretro/stella2023-libretro/blob/HEAD/COPYING</string>
+			<string>https://github.com/libretro/stella2023/blob/HEAD/License.txt</string>
 			<key>PVPrincipleClass</key>
 			<string>PVRetroArch.PVRetroArchCoreCore</string>
 			<key>PVProjectName</key>
@@ -3026,7 +3026,7 @@
 			<key>PVLicenseName</key>
 			<string>GPL-2.0-or-later</string>
 			<key>PVLicenseURL</key>
-			<string>https://github.com/libretro/vba-next/blob/HEAD/COPYING</string>
+			<string>https://github.com/libretro/vba-next/blob/HEAD/LICENSE</string>
 			<key>PVPrincipleClass</key>
 			<string>PVRetroArch.PVRetroArchCoreCore</string>
 			<key>PVProjectName</key>

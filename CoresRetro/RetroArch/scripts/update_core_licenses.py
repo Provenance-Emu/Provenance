@@ -54,7 +54,7 @@ MANUAL_OVERRIDES = {
     # --- Wrong BSD-3-Clause + MAME URL mismatches ---
     "MAME 2000": (
         "LicenseRef-MAME",
-        "https://github.com/libretro/mame2000-libretro/blob/HEAD/LICENSE.md",
+        "https://github.com/libretro/mame2000-libretro/blob/HEAD/readme.txt",
         None,
     ),
     "MAME 2003": (
@@ -69,38 +69,38 @@ MANUAL_OVERRIDES = {
     ),
     "MAME 2010": (
         "LicenseRef-MAME",
-        "https://github.com/libretro/mame2010-libretro/blob/HEAD/LICENSE.md",
+        "https://github.com/libretro/mame2010-libretro/blob/HEAD/docs/license.txt",
         None,
     ),
     "MAME (Current)": (
         "GPL-2.0-or-later",
-        "https://github.com/libretro/mame/blob/HEAD/LICENSE.md",
+        "https://github.com/libretro/mame/blob/HEAD/COPYING",
         None,
     ),
     "Same CDi": (
         "GPL-2.0-or-later",
-        "https://github.com/libretro/same_cdi/blob/HEAD/LICENSE.md",
+        "https://github.com/libretro/same_cdi/blob/HEAD/COPYING",
         None,
     ),
     # --- Missing license data ---
     "EightyOne (ZX81)": (
         "GPL-3.0-or-later",
-        "https://github.com/libretro/81-libretro/blob/HEAD/COPYING",
+        "https://github.com/libretro/81-libretro/blob/HEAD/LICENSE",
         None,
     ),
     "BSNES Mercury (Performance)": (
         "GPL-3.0-or-later",
-        "https://github.com/libretro/bsnes-mercury/blob/HEAD/COPYING",
+        "https://github.com/libretro/bsnes-mercury/blob/HEAD/LICENSE",
         "https://github.com/libretro/bsnes-mercury",
     ),
     "FBAlpha 2012": (
         "LicenseRef-NonCommercial",
-        "https://github.com/libretro/fbalpha/blob/HEAD/LICENSE.md",
+        "https://github.com/libretro/fbalpha/blob/HEAD/src/license.txt",
         None,
     ),
     "FBAlpha 2012 NeoGeo": (
         "LicenseRef-NonCommercial",
-        "https://github.com/libretro/fbalpha/blob/HEAD/LICENSE.md",
+        "https://github.com/libretro/fbalpha/blob/HEAD/src/license.txt",
         None,
     ),
     "fMSX": (
@@ -110,12 +110,12 @@ MANUAL_OVERRIDES = {
     ),
     "Fairchild ChannelF (FreeChaf)": (
         "GPL-3.0-or-later",
-        "https://github.com/libretro/freechaf/blob/HEAD/COPYING",
+        "https://github.com/libretro/freechaf/blob/HEAD/LICENSE",
         None,
     ),
     "FreeINTV": (
         "GPL-3.0-or-later",
-        "https://github.com/libretro/FreeIntv/blob/HEAD/COPYING",
+        "https://github.com/libretro/FreeIntv/blob/HEAD/LICENSE",
         None,
     ),
     "Gambatte": (
@@ -125,7 +125,7 @@ MANUAL_OVERRIDES = {
     ),
     "Gearcoleco": (
         "GPL-3.0-or-later",
-        "https://github.com/drhelius/Gearcoleco/blob/HEAD/COPYING",
+        "https://github.com/drhelius/Gearcoleco/blob/HEAD/LICENSE",
         None,
     ),
     "gpSP": (
@@ -135,7 +135,7 @@ MANUAL_OVERRIDES = {
     ),
     "Handy (Atari Lynx)": (
         "Zlib",
-        "https://github.com/libretro/libretro-handy/blob/HEAD/COPYING",
+        "https://github.com/libretro/libretro-handy/blob/HEAD/lynx/license.txt",
         None,
     ),
     "Beetle PC Engine": (
@@ -165,7 +165,7 @@ MANUAL_OVERRIDES = {
     ),
     "NeoCD": (
         "LGPL-3.0-only",
-        "https://github.com/libretro/neocd_libretro/blob/HEAD/LICENSE",
+        "https://github.com/libretro/neocd_libretro/blob/HEAD/LICENSE.md",
         None,
     ),
     "O2EM (Odyssey 2)": (
@@ -175,22 +175,22 @@ MANUAL_OVERRIDES = {
     ),
     "PUAE (Amiga)": (
         "GPL-2.0-or-later",
-        "https://github.com/libretro/libretro-uae/blob/HEAD/LICENSE",
+        "https://github.com/libretro/libretro-uae/blob/HEAD/COPYING",
         None,
     ),
     "PUAE 2021 (Amiga)": (
         "GPL-2.0-or-later",
-        "https://github.com/libretro/libretro-uae/blob/HEAD/LICENSE",
+        "https://github.com/libretro/libretro-uae/blob/HEAD/COPYING",
         None,
     ),
     "QuickNES": (
         "LGPL-2.1-or-later",
-        "https://github.com/libretro/QuickNES_Core/blob/HEAD/COPYING",
+        "https://github.com/libretro/QuickNES_Core/blob/HEAD/LICENSE",
         None,
     ),
     "SameDuck": (
         "MIT",
-        "https://github.com/libretro/libretro-SameDuck/blob/HEAD/LICENSE",
+        "https://github.com/libretro/sameduck/blob/HEAD/LICENSE",
         None,
     ),
     "ScummVM": (
@@ -200,27 +200,27 @@ MANUAL_OVERRIDES = {
     ),
     "SMS Plus GX": (
         "GPL-2.0-or-later",
-        "https://github.com/libretro/smsplus-gx/blob/HEAD/COPYING",
+        "https://github.com/libretro/smsplus-gx/blob/HEAD/docs/license",
         None,
     ),
     "Snes9x 2002": (
         "LicenseRef-Snes9x",
-        "https://github.com/libretro/snes9x2002/blob/HEAD/LICENSE",
+        "https://github.com/libretro/snes9x2002/blob/HEAD/src/copyright.h",
         None,
     ),
     "Snes9x 2005": (
         "LicenseRef-Snes9x",
-        "https://github.com/libretro/snes9x2005/blob/HEAD/LICENSE",
+        "https://github.com/libretro/snes9x2005/blob/HEAD/copyright",
         None,
     ),
     "Snes9x 2005 Plus": (
         "LicenseRef-Snes9x",
-        "https://github.com/libretro/snes9x2005/blob/HEAD/LICENSE",
+        "https://github.com/libretro/snes9x2005/blob/HEAD/copyright",
         None,
     ),
     "Snes9x 2010": (
         "LicenseRef-Snes9x",
-        "https://github.com/libretro/snes9x2010/blob/HEAD/LICENSE",
+        "https://github.com/libretro/snes9x2010/blob/HEAD/LICENSE.txt",
         None,
     ),
     "Stella (Current)": (
@@ -230,12 +230,12 @@ MANUAL_OVERRIDES = {
     ),
     "Stella 2023": (
         "GPL-2.0-or-later",
-        "https://github.com/libretro/stella2023-libretro/blob/HEAD/COPYING",
+        "https://github.com/libretro/stella2023/blob/HEAD/License.txt",
         None,
     ),
     "VBA Next": (
         "GPL-2.0-or-later",
-        "https://github.com/libretro/vba-next/blob/HEAD/COPYING",
+        "https://github.com/libretro/vba-next/blob/HEAD/LICENSE",
         None,
     ),
 }
