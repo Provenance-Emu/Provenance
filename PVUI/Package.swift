@@ -30,7 +30,7 @@ let package = Package(
         .package(path: "../PVNetplay"),
         .package(path: "../PVLibrarySharing"),
         .package(url: "https://github.com/Provenance-Emu/PVRemoteLibrary.git", exact: "0.3.5"),
-        .package(url: "https://github.com/Provenance-Emu/emulator-content-server.git", exact: "0.1.9"),
+        .package(url: "https://github.com/Provenance-Emu/emulator-content-server.git", exact: "0.1.10"),
         .package(url: "https://github.com/Provenance-Emu/PVHelp.git", from: "1.0.3"),
         .package(path: "../PVCoreAudio"),
         .package(path: "../PVCoreBridge"),
