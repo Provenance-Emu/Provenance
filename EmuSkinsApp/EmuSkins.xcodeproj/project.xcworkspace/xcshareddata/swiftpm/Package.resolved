@@ -60,8 +60,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/emulator-content-server.git",
       "state" : {
-        "revision" : "a62986bdd4010973ef31db28710744eb8b32a2e7",
-        "version" : "0.1.9"
+        "revision" : "564fbd3067f8c9c849d3b1e5914d9fd340da8571",
+        "version" : "0.1.10"
       }
     },
     {
