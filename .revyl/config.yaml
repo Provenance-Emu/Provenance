@@ -15,3 +15,10 @@ pr_review:
         enabled: true
         harness:
             kind: revyl
+    # pr-smoke runs .revyl/tests/provenance-launch-smoke and
+    # provenance-screen-deep-links (ported from the XCUITest targets, which
+    # stay in the repo) against every PR build CI uploads.
+    workflows:
+        enabled: true
+        workflow_ids:
+            - 39683a56-b93b-40f5-a61f-70c6c50ecc75
