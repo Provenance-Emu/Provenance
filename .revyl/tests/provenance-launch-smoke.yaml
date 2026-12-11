@@ -1,0 +1,22 @@
+# Revyl Test Definition
+
+_meta:
+    remote_id: f27e93f2-bb72-49b7-8d3f-3e788f5eb344
+    remote_version: 1
+    local_version: 1
+    last_synced_at: "2026-12-11T04:30:09-05:00"
+    checksum: 074e8417b4840727323f50fcd66a487a9ee536afbe3930d90199ce123d259206
+test:
+    metadata:
+        name: provenance-launch-smoke
+        platform: ios
+        description: Port of ProvenanceUITests testAppLaunches + testHomeScreenScreenshot. Fresh install of the Coreless simulator build launches past the boot screen to the main UI without crashing. Revyl's step screenshots replace the XCTAttachment home-screen capture.
+        tags:
+            - smoke
+    build:
+        name: Provenance ios
+    blocks:
+        - type: instructions
+          step_description: Wait for the Provenance boot screen to finish, and dismiss any first-launch prompt or permission alert until the main app screen is showing.
+        - type: validation
+          step_description: The app is running in the foreground showing its main screen (the game library or its empty state), not the boot/splash screen and not a crash or blank screen.
