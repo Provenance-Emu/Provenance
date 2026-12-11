@@ -1,0 +1,17 @@
+project:
+    id: 0d22a6dd-e6f3-440f-94bc-568b69e6c0dd
+session:
+    idle_timeout_seconds: 1800
+pr_review:
+    enabled: true
+    # Revyl's runners can't build Provenance (no .git or submodules in its
+    # source upload). agent-validation.yml's smoke-build uploads the
+    # Provenance-Dev-Coreless simulator .app for each PR head instead.
+    build:
+        kind: ci_upload_to_revyl
+        app_ids:
+            ios: 29f9111d-d1ac-464c-bec1-18269b376f68
+    proof_of_changes:
+        enabled: true
+        harness:
+            kind: revyl

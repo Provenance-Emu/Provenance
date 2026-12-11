@@ -726,6 +726,41 @@ jobs:
           echo "Duration: ${minutes}m ${seconds}s" >> "$GITHUB_STEP_SUMMARY"
           exit "$build_exit"
 
+      # Revyl Proof of Changes (.revyl/config.yaml, pr_review.build.kind:
+      # ci_upload_to_revyl) waits for this simulator build, then exercises the
+      # PR's changed flows on a cloud device and comments on the PR. Revyl's own
+      # runners can't build Provenance (no .git or submodules in its source
+      # upload), so CI hands over the .app it already built. Never fails the job:
+      # a Revyl outage must not block a merge. Skipped without the secret (forks).
+      - name: Upload simulator build to Revyl
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          REVYL_API_KEY: ${{ secrets.REVYL_API_KEY }}
+          REVYL_IOS_APP_ID: 29f9111d-d1ac-464c-bec1-18269b376f68
+          REVYL_VERSION: v0.2.213
+          REVYL_NO_MODIFY_PATH: "1"
+          CORELESS_DERIVED_DATA: ${{ steps.coreless-cache.outputs.path }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          [[ -n "$REVYL_API_KEY" ]] || { echo "Revyl upload skipped: no REVYL_API_KEY secret"; exit 0; }
+          if ! "$HOME/.revyl/bin/revyl" --version 2>/dev/null | grep -qF "${REVYL_VERSION#v}"; then
+            curl -fsSL https://revyl.com/install.sh | sh
+          fi
+          app="$CORELESS_DERIVED_DATA/Build/Products/Debug-iphonesimulator/Provenance-Dev-Coreless.app"
+          [[ -d "$app" ]] || { echo "::warning::Revyl upload skipped: $app not found"; exit 0; }
+          ditto -c -k --keepParent "$app" "$RUNNER_TEMP/Provenance-Dev-Coreless.zip"
+          "$HOME/.revyl/bin/revyl" build upload \
+            --file "$RUNNER_TEMP/Provenance-Dev-Coreless.zip" \
+            --app "$REVYL_IOS_APP_ID" \
+            --platform ios \
+            --repo "$GITHUB_REPOSITORY" \
+            --commit "$PR_HEAD_SHA" \
+            --version "$PR_HEAD_SHA" \
+            --yes \
+            --json
+
   # Job 4: Check PR dependency ordering (lightweight, ubuntu)
   dependency-check:
     name: Check PR dependencies
