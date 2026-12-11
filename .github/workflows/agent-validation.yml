@@ -726,6 +726,68 @@ jobs:
           echo "Duration: ${minutes}m ${seconds}s" >> "$GITHUB_STEP_SUMMARY"
           exit "$build_exit"
 
+      # Revyl Proof of Changes (.revyl/config.yaml, pr_review.build.kind:
+      # ci_upload_to_revyl) waits for this simulator build, then exercises the
+      # PR's changed flows on a cloud device and comments on the PR. Revyl's own
+      # runners can't build Provenance (no .git or submodules in its source
+      # upload), so CI hands over the .app it already built. Never fails the job:
+      # a Revyl outage must not block a merge. Skipped without the secret (forks).
+      #
+      # - This job builds GitHub's merge commit, but Revyl keys the build to the
+      #   PR head SHA. Upload only when the two trees match (branch up to date
+      #   with its base), so Revyl never shows base-branch changes as the PR's.
+      # - The CLI is a pinned release binary checked against its sha256 and run
+      #   from RUNNER_TEMP: nothing cached on the (persistent, self-hosted)
+      #   runner and no install script runs, and only the upload command gets
+      #   the API key. Bump REVYL_VERSION and both digests together, from
+      #   https://github.com/RevylAI/revyl-cli/releases/download/<version>/checksums.txt
+      - name: Upload simulator build to Revyl
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          REVYL_API_KEY: ${{ secrets.REVYL_API_KEY }}
+          REVYL_IOS_APP_ID: 29f9111d-d1ac-464c-bec1-18269b376f68
+          REVYL_VERSION: v0.2.213
+          REVYL_SHA256_DARWIN_ARM64: 6f49d3cd97445735d4ef9b67155e2d4049f7192da8125f446c9fbb26ecb81045
+          REVYL_SHA256_DARWIN_AMD64: fc48952569f3e2dd2d180c3ccff0304afd509eecd3dfa7dc00262fade217cc01
+          CORELESS_DERIVED_DATA: ${{ steps.coreless-cache.outputs.path }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          revyl_key="$REVYL_API_KEY"
+          unset REVYL_API_KEY
+          [[ -n "$revyl_key" ]] || { echo "Revyl upload skipped: no REVYL_API_KEY secret"; exit 0; }
+
+          git fetch --no-tags --depth=1 origin "$PR_HEAD_SHA"
+          if [[ "$(git rev-parse 'HEAD^{tree}')" != "$(git rev-parse "$PR_HEAD_SHA^{tree}")" ]]; then
+            echo "::warning::Revyl upload skipped: this build is the merge with the base branch, not the PR head ($PR_HEAD_SHA). Update the branch to get a Revyl preview."
+            exit 0
+          fi
+
+          app="$CORELESS_DERIVED_DATA/Build/Products/Debug-iphonesimulator/Provenance-Dev-Coreless.app"
+          [[ -d "$app" ]] || { echo "::warning::Revyl upload skipped: $app not found"; exit 0; }
+
+          case "$(uname -m)" in
+            arm64)  arch=arm64; digest="$REVYL_SHA256_DARWIN_ARM64" ;;
+            x86_64) arch=amd64; digest="$REVYL_SHA256_DARWIN_AMD64" ;;
+            *) echo "::warning::Revyl upload skipped: unsupported arch $(uname -m)"; exit 0 ;;
+          esac
+          revyl="$RUNNER_TEMP/revyl"
+          curl -fsSL -o "$revyl" "https://github.com/RevylAI/revyl-cli/releases/download/$REVYL_VERSION/revyl-darwin-$arch"
+          echo "$digest  $revyl" | shasum -a 256 -c -
+          chmod +x "$revyl"
+
+          ditto -c -k --keepParent "$app" "$RUNNER_TEMP/Provenance-Dev-Coreless.zip"
+          REVYL_API_KEY="$revyl_key" "$revyl" build upload \
+            --file "$RUNNER_TEMP/Provenance-Dev-Coreless.zip" \
+            --app "$REVYL_IOS_APP_ID" \
+            --platform ios \
+            --repo "$GITHUB_REPOSITORY" \
+            --commit "$PR_HEAD_SHA" \
+            --version "$PR_HEAD_SHA" \
+            --yes \
+            --json
+
   # Job 4: Check PR dependency ordering (lightweight, ubuntu)
   dependency-check:
     name: Check PR dependencies

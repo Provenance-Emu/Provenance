@@ -1,0 +1,41 @@
+# Revyl Test Definition
+
+_meta:
+    remote_id: 5fbfa5dd-3eb1-48f8-9b83-647c9cc507d7
+    remote_version: 3
+    local_version: 3
+    last_synced_at: "2026-12-11T04:35:30-05:00"
+    checksum: a8ca05c2bf48d6c8d67e92c92b4e3472066c5830bf30d9dc92de5a0a5083baf0
+test:
+    metadata:
+        name: provenance-screen-deep-links
+        platform: ios
+        description: Port of UITesting ScreenshotUITests (library and settings cases). Opens each provenance://screen/... deep link the screenshot suite used and checks the right screen appears. System browser cases are skipped because the Coreless build has no cores.
+        tags:
+            - smoke
+            - navigation
+    build:
+        name: Provenance ios
+    blocks:
+        - type: instructions
+          step_description: Wait for the Provenance boot screen to finish, and dismiss any first-launch prompt or permission alert until the main app screen is showing.
+        - type: manual
+          step_type: navigate
+          step_description: provenance://screen/library
+        - type: validation
+          step_description: The game library screen is showing (games or an empty-library message).
+        - type: manual
+          step_type: navigate
+          step_description: provenance://screen/settings
+        - type: validation
+          step_description: The Settings screen is showing.
+        - type: manual
+          step_type: navigate
+          step_description: provenance://screen/settings/video
+        - type: validation
+          step_description: Settings is open with the "Emulation" tab selected (the app routes the video settings link to the Emulation tab).
+        - type: manual
+          step_type: navigate
+          step_description: provenance://screen/settings/controller
+        - type: validation
+          step_description: The "Controller Settings" screen is showing.
