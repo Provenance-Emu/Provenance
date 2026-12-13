@@ -7,9 +7,10 @@
 # live. They are gitignored (modules/.gitignore is `*`), so until now they existed
 # only on the machine that built them and were one `rm -rf modules/` from gone.
 #
-# They are stored as release assets on a PRIVATE repo rather than committed:
-#   - a 13 MB binary per rebuild is not something to put in git history
-#   - private, because these are unreleased custom builds
+# They are stored as release assets on provenance-dylibs rather than committed,
+# because a 13 MB binary per rebuild is not something to put in git history. The
+# store is public, so anyone building from source can fetch the binaries; some
+# cores' sources (flycast-jitless) are still private.
 #
 # Usage:
 #   ./local-dylibs.sh upload [core...]   # after building locally — push to the store
@@ -18,9 +19,9 @@
 #
 # With no core names, acts on every `local: true` core in cores.yml.
 #
-# Auth: uses `gh`, so locally it just works. In CI, GITHUB_TOKEN cannot read another
-# private repo — set DYLIBS_TOKEN to a PAT with `repo` scope and export it as GH_TOKEN
-# for this step only.
+# Auth: `fetch` downloads the public release assets with curl and needs no token.
+# If that fails (for example a private DYLIBS_REPO), it falls back to `gh`, which
+# uses GH_TOKEN or your gh login. `upload` always needs `gh` with write access.
 #
 # Config (env overrides):
 #   DYLIBS_REPO  default Provenance-Emu/provenance-dylibs
@@ -38,7 +39,7 @@ DYLIBS_TAG="${DYLIBS_TAG:-latest}"
 die() { echo "error: $*" >&2; exit 1; }
 info() { echo "  $*"; }
 
-command -v gh >/dev/null 2>&1 || die "gh CLI is required"
+need_gh() { command -v gh >/dev/null 2>&1 || die "gh CLI is required for this command"; }
 [ -f "$CORES_YML" ] || die "cores.yml not found at $CORES_YML"
 mkdir -p "$MODULES_DIR"
 
@@ -144,6 +145,7 @@ cmd_list() {
 }
 
 cmd_upload() {
+    need_gh
     ensure_release
     local n=0
     while IFS='|' read -r name fname iosf tvosf ios tvos; do
@@ -168,6 +170,18 @@ cmd_upload() {
     echo "uploaded $n dylib(s) to $DYLIBS_REPO @ $DYLIBS_TAG"
 }
 
+# Public assets first: a plain HTTPS download needs no gh and no token, so a fork
+# or a fresh source checkout gets the same binaries CI ships.
+download() {
+    local asset="$1" dir="$2"
+    curl -fsSL --retry 3 -o "$dir/$asset" \
+        "https://github.com/$DYLIBS_REPO/releases/download/$DYLIBS_TAG/$asset" 2>/dev/null && return 0
+    rm -f "$dir/$asset"
+    command -v gh >/dev/null 2>&1 || return 1
+    gh release download "$DYLIBS_TAG" --repo "$DYLIBS_REPO" \
+        --pattern "$asset" --dir "$dir" >/dev/null 2>&1
+}
+
 cmd_fetch() {
     local n=0 missing=0
     while IFS='|' read -r name fname iosf tvosf ios tvos; do
@@ -175,8 +189,7 @@ cmd_fetch() {
         while read -r d; do
             [ -n "$d" ] || continue
             local tmp; tmp=$(mktemp -d)
-            if gh release download "$DYLIBS_TAG" --repo "$DYLIBS_REPO" \
-                 --pattern "$d.zip" --dir "$tmp" >/dev/null 2>&1; then
+            if download "$d.zip" "$tmp"; then
                 unzip -q -o "$tmp/$d.zip" -d "$MODULES_DIR"
                 info "fetched $d"
                 n=$((n + 1))

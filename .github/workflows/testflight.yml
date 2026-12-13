@@ -193,11 +193,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.DYLIBS_TOKEN }}
         run: |
-          if [ -n "${GH_TOKEN}" ]; then
-            ./CoresRetro/RetroArch/scripts/local-dylibs.sh fetch || true
-          else
-            echo "::error::DYLIBS_TOKEN not set — cannot fetch locally-built cores."
-          fi
+          [ -n "${GH_TOKEN}" ] || unset GH_TOKEN
+          ./CoresRetro/RetroArch/scripts/local-dylibs.sh fetch || true
           MISSING=$(./CoresRetro/RetroArch/scripts/local-dylibs.sh list | awk '$2 == "MISSING" { print $1 }')
           echo "missing=$(echo "${MISSING}" | paste -sd' ' -)" >> "${GITHUB_OUTPUT}"
           [ -n "${MISSING}" ] || exit 0

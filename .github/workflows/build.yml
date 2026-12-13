@@ -289,7 +289,8 @@ jobs:
       # having), but it is never silent: each one is an error annotation and is listed
       # in the run summary, and on develop the alpha-release job marks the release
       # incomplete and opens a tracking issue. testflight.yml hard-fails instead.
-      # GITHUB_TOKEN cannot read another private repo, hence a dedicated PAT.
+      # The store's releases are public, so this needs no token (forks included);
+      # DYLIBS_TOKEN is only a fallback if the store is ever private again.
       #
       # This has to stay after the modules cache restore. actions/cache extracts over
       # what is already on disk, and its paths include modules/, so fetching first let
@@ -300,14 +301,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.DYLIBS_TOKEN }}
         run: |
-          if [ -n "${GH_TOKEN}" ]; then
-            ./CoresRetro/RetroArch/scripts/local-dylibs.sh list | awk '$2 == "present" { print $1 }' | while read -r d; do
-              rm -f "CoresRetro/RetroArch/modules/${d}"
-            done
-            ./CoresRetro/RetroArch/scripts/local-dylibs.sh fetch || true
-          else
-            echo "::warning::DYLIBS_TOKEN not set — skipping locally-built cores."
-          fi
+          [ -n "${GH_TOKEN}" ] || unset GH_TOKEN
+          ./CoresRetro/RetroArch/scripts/local-dylibs.sh list | awk '$2 == "present" { print $1 }' | while read -r d; do
+            rm -f "CoresRetro/RetroArch/modules/${d}"
+          done
+          ./CoresRetro/RetroArch/scripts/local-dylibs.sh fetch || true
           MISSING=$(./CoresRetro/RetroArch/scripts/local-dylibs.sh list | awk '$2 == "MISSING" { print $1 }')
           # Reported per build so alpha-release judges the IPAs from what they were
           # actually built with, not from the store.
