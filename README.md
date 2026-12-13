@@ -226,7 +226,7 @@ No ads, no tracking, no required account — free forever when sideloaded or bui
 **1. Install**
 
 The easiest way is the **[App Store](https://apps.apple.com/us/app/provenance-app/id1596862805)**.
-For sideloading (AltStore / SideStore) or building from source, see the [Installation Guide](https://wiki.provenance-emu.com/installation-and-usage/installing-provenance).
+For sideloading (AltStore / SideStore / [BeamIPA](https://beamipa.app/install?repo=Provenance-Emu/Provenance) for macOS & Windows, including wireless Apple TV installs) or building from source, see the [Installation Guide](https://wiki.provenance-emu.com/installation-and-usage/installing-provenance).
 
 **2. Add your games**
 
