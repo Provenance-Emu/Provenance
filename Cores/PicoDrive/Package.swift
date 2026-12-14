@@ -343,7 +343,10 @@ if useEngineBinary {
                     .headerSearchPath("./picodrive/pico"),
                     .headerSearchPath("./picodrive/platform/libretro"),
                     .headerSearchPath("./picodrive/platform/libretro/libretro-common/include"),
-                    .headerSearchPath("./picodrive/platform/common/tremor")
+                    // Tremor includes <ogg/ogg.h>. Only its ogg/ folder is put on the
+                    // path: tremor/ itself holds block.h, os.h, misc.h..., which would
+                    // shadow SDK headers such as <Block.h> on case-insensitive disks.
+                    .headerSearchPath("./tremor-include")
                 ]
             ),
 
