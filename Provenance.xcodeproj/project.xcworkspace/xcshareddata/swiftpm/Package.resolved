@@ -86,8 +86,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/Core-Mupen64Plus.git",
       "state" : {
-        "revision" : "7b1d6301cdc08c0a665b34154fe17845cebdfa13",
-        "version" : "0.1.0"
+        "revision" : "ffbfb8227741db8d20bbeffa102af2e8eea61ef7",
+        "version" : "0.1.1"
       }
     },
     {
