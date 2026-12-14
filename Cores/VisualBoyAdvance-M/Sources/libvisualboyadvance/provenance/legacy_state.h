@@ -27,10 +27,12 @@ enum class StateLoadResult {
     CoreRejected,    // CPUReadState refused it (wrong game, BIOS mismatch...)
 };
 
-// Upgrades an uncompressed 1.8 state to the 2.x layout by zero-filling the
-// new cheat slots, which sit just before the last `tailLength` bytes.
-// Returns false, leaving `data` untouched, unless it is exactly the legacy
-// counterpart of a `currentLength`-byte 2.x state.
+// Upgrades an uncompressed 1.8 state to a 2.x version 10 state by
+// zero-filling the new cheat slots, which sit just before the last
+// `tailLength` bytes; the version stays 10. `currentLength` is the length of
+// the 2.x version 10 state for the running game, not of a fresh version 12
+// one. Returns false, leaving `data` untouched, unless it is exactly the
+// legacy counterpart of a `currentLength`-byte state.
 bool UpgradeLegacyState(std::vector<uint8_t>& data, size_t currentLength, size_t tailLength);
 
 // Loads a GBA state for the running game. `scratchDirectory` receives
