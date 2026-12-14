@@ -32,22 +32,44 @@ func prebuiltEngineIsUsable(core: String, release: (package: String, version: Ve
     if forced.contains("all") || forced.contains(core.lowercased()) { return false }
     // An uninitialised submodule can't be compiled, so the prebuilt is the only option.
     let submodule = Context.packageDirectory + "/" + release.submodule
-    guard let dotGit = try? String(contentsOfFile: submodule + "/.git", encoding: .utf8) else { return true }
-    return submoduleHead(submodule, dotGit: dotGit) == release.revision
+    guard let gitDir = submoduleGitDir(submodule) else { return true }
+    return submoduleHead(gitDir: gitDir) == release.revision
 }
 
-/// The commit a submodule is checked out at, read from its git directory.
-func submoduleHead(_ path: String, dotGit: String) -> String? {
+/// The submodule's git directory: `.git` itself, or the `gitdir:` its `.git` file names.
+func submoduleGitDir(_ path: String) -> String? {
+    var isDirectory: ObjCBool = false
+    guard FileManager.default.fileExists(atPath: path + "/.git", isDirectory: &isDirectory) else { return nil }
+    if isDirectory.boolValue { return path + "/.git" }
+    guard let dotGit = try? String(contentsOfFile: path + "/.git", encoding: .utf8) else { return nil }
     let trimmed = dotGit.trimmingCharacters(in: .whitespacesAndNewlines)
     guard trimmed.hasPrefix("gitdir:") else { return nil }
     let gitDir = trimmed.dropFirst("gitdir:".count).trimmingCharacters(in: .whitespaces)
-    let dir = gitDir.hasPrefix("/") ? gitDir : path + "/" + gitDir
-    guard let head = try? String(contentsOfFile: dir + "/HEAD", encoding: .utf8)
-        .trimmingCharacters(in: .whitespacesAndNewlines) else { return nil }
+    return gitDir.hasPrefix("/") ? gitDir : path + "/" + gitDir
+}
+
+/// The commit checked out in a git directory, following a symbolic HEAD through loose
+/// refs and packed-refs, in the git directory and in its common directory (worktrees).
+/// nil when it can't be read, which builds the engine from source.
+func submoduleHead(gitDir dir: String) -> String? {
+    func read(_ file: String) -> String? {
+        (try? String(contentsOfFile: file, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    guard let head = read(dir + "/HEAD") else { return nil }
     guard head.hasPrefix("ref: ") else { return head }
     let ref = String(head.dropFirst("ref: ".count))
-    if let sha = try? String(contentsOfFile: dir + "/" + ref, encoding: .utf8) {
-        return sha.trimmingCharacters(in: .whitespacesAndNewlines)
+    var dirs = [dir]
+    if let common = read(dir + "/commondir") {
+        dirs.append(common.hasPrefix("/") ? common : dir + "/" + common)
+    }
+    for base in dirs {
+        if let sha = read(base + "/" + ref) { return sha }
+    }
+    for base in dirs {
+        for line in (read(base + "/packed-refs") ?? "").split(separator: "\n") {
+            let parts = line.split(separator: " ", maxSplits: 1)
+            if parts.count == 2, parts[1] == ref { return String(parts[0]) }
+        }
     }
     return nil
 }

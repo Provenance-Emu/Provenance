@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import os
 import re
+import shlex
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -60,23 +61,24 @@ def parse_manifest(path: Path) -> Engine | None:
 
 
 def recorded_revision(submodule: Path) -> str | None:
-    """The engine commit to build: the submodule's checkout if there is one (so an
-    uncommitted local bump counts, as it does in the manifest), else the commit
-    Provenance records for it."""
+    """The commit the engine submodule is checked out at, as the manifest reads it.
+
+    None when it isn't checked out: like the manifest, that keeps the prebuilt, since
+    there is nothing to compile."""
     path = ROOT / submodule
-    if (path / ".git").exists():
-        head = subprocess.run(["git", "-C", str(path), "rev-parse", "HEAD"],
-                              capture_output=True, text=True)
-        if head.returncode == 0 and head.stdout.strip():
-            return head.stdout.strip()
-    out = subprocess.run(["git", "-C", str(ROOT), "ls-tree", "HEAD", str(submodule)],
-                         capture_output=True, text=True).stdout.split()
-    return out[2] if len(out) >= 3 and out[1] == "commit" else None
+    if not (path / ".git").exists():
+        return None
+    head = subprocess.run(["git", "-C", str(path), "rev-parse", "HEAD"],
+                          capture_output=True, text=True)
+    return head.stdout.strip() or None if head.returncode == 0 else None
 
 
 def release_tags(package: str) -> set[str] | None:
-    result = subprocess.run(["git", "ls-remote", "--tags", f"{ORG}/{package}.git"],
-                            capture_output=True, text=True)
+    try:
+        result = subprocess.run(["git", "ls-remote", "--tags", f"{ORG}/{package}.git"],
+                                capture_output=True, text=True, timeout=60)
+    except subprocess.TimeoutExpired:
+        return None  # unreachable: same as offline
     if result.returncode != 0:
         return None
     return {line.split("refs/tags/", 1)[1].removesuffix("^{}")
@@ -106,16 +108,25 @@ def main() -> int:
 
     engines = [e for p in sorted(ROOT.glob("Cores/*/Package.swift"))
                if (e := parse_manifest(p))]
+    # Kept from the environment: cores asked for by name, or `all`. `none` is dropped,
+    # since it is what --shell exports when nothing needs source, and keeping it would
+    # pin every core to its prebuilt on the next run.
+    existing = [c.strip() for c in os.environ.get("PV_SOURCE_CORES", "").split(",")
+                if c.strip() and c.strip().lower() != "none"]
+    forced = {c.lower() for c in existing}
     source: list[str] = []
     for engine in engines:
-        reason = needs_source(engine, release_tags(engine.package))
+        if "all" in forced or engine.core.lower() in forced:
+            print(f"{engine.core}: from source (PV_SOURCE_CORES)", file=sys.stderr)
+            continue
+        # The tag lookup is network: only when the checkout matches the release.
+        reason = needs_source(engine, None) or needs_source(engine, release_tags(engine.package))
         if reason:
             source.append(engine.core)
             print(f"::warning::{engine.core} compiles from source: {reason}", file=sys.stderr)
         else:
             print(f"{engine.core}: prebuilt {engine.package} {engine.version}", file=sys.stderr)
 
-    existing = [c for c in os.environ.get("PV_SOURCE_CORES", "").split(",") if c.strip()]
     value = ",".join(dict.fromkeys(existing + source))
     if args.github_env and value:
         with open(os.environ["GITHUB_ENV"], "a") as env:
@@ -123,7 +134,7 @@ def main() -> int:
     if args.shell:
         # Always a value: SwiftPM keys its manifest cache on the environment, not on the
         # submodule checkout, so a changed value is what re-evaluates the manifests.
-        print(f"export PV_SOURCE_CORES={value or 'none'}")
+        print(f"export PV_SOURCE_CORES={shlex.quote(value or 'none')}")
     return 0
 
 

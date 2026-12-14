@@ -67,13 +67,13 @@ class RecordedRevisionTests(unittest.TestCase):
 
 
 class ShellTests(unittest.TestCase):
-    def shell(self, reason):
+    def shell(self, reason, env=""):
         engine = Engine("Stella", "Core-Stella", "0.1.3", REVISION, Path("Cores/Stella/x"))
         out = io.StringIO()
         with unittest.mock.patch.object(prebuilt_cores, "parse_manifest", return_value=engine), \
                 unittest.mock.patch.object(prebuilt_cores, "release_tags", return_value=None), \
                 unittest.mock.patch.object(prebuilt_cores, "needs_source", return_value=reason), \
-                unittest.mock.patch.dict(prebuilt_cores.os.environ, {"PV_SOURCE_CORES": ""}), \
+                unittest.mock.patch.dict(prebuilt_cores.os.environ, {"PV_SOURCE_CORES": env}), \
                 unittest.mock.patch.object(sys, "argv", ["prebuilt_cores.py", "--shell"]), \
                 contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
             prebuilt_cores.main()
@@ -81,6 +81,13 @@ class ShellTests(unittest.TestCase):
 
     def test_prebuilt_exports_none_so_the_manifest_reevaluates(self):
         self.assertEqual(self.shell(None), "export PV_SOURCE_CORES=none")
+
+    def test_a_previous_none_does_not_stick(self):
+        self.assertEqual(self.shell("bumped", env="none"), "export PV_SOURCE_CORES=Stella")
+
+    def test_values_are_shell_quoted(self):
+        self.assertEqual(self.shell(None, env="Stella, $(touch x)"),
+                         "export PV_SOURCE_CORES='Stella,$(touch x)'")
 
     def test_source_exports_the_core(self):
         self.assertEqual(self.shell("bumped"), "export PV_SOURCE_CORES=Stella")
