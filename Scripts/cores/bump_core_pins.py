@@ -49,7 +49,8 @@ def release_assets(package: str, tag: str) -> list[str] | None:
     try:
         with urllib.request.urlopen(urllib.request.Request(url, headers=headers),
                                     timeout=30) as response:
-            return [asset["name"] for asset in json.load(response).get("assets", [])]
+            return [asset["name"] for asset in json.load(response).get("assets", [])
+                    if asset.get("state", "uploaded") == "uploaded"]
     except urllib.error.HTTPError as error:
         return [] if error.code == 404 else None
     except (urllib.error.URLError, TimeoutError, ValueError):
@@ -80,7 +81,9 @@ def release_revision(package: str, tag: str) -> str:
         git("init", "-q", cwd=repo)
         git("fetch", "-q", "--depth=2", f"{ORG}/{package}.git", f"refs/tags/{tag}", cwd=repo)
         engine = json.loads(git("show", "FETCH_HEAD:engine.json", cwd=repo))
-        revision = engine.get("revision") or git("rev-parse", "FETCH_HEAD^{commit}^", cwd=repo)
+        # Only a vendored engine (no `revision` key at all) is pinned to the Core repo itself.
+        revision = (engine["revision"] if "revision" in engine
+                    else git("rev-parse", "FETCH_HEAD^{commit}^", cwd=repo))
     if not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{40}", revision):
         raise ValueError(f"{package} {tag}: revision {revision!r} is not a commit hash")
     return revision

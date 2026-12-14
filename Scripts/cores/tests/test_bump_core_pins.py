@@ -65,6 +65,11 @@ class ReleaseRevisionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.revision('{"revision": "\\") + evil + (\\""}')
 
+    def test_rejects_a_falsy_revision(self):
+        for value in ('false', '""', 'null'):
+            with self.assertRaises(ValueError):
+                self.revision(f'{{"revision": {value}}}')
+
     def test_vendored_engine_takes_the_tag_parent(self):
         self.assertEqual(self.revision('{"module": "libx"}'), "b" * 40)
 
