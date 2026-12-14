@@ -174,8 +174,13 @@ StateLoadResult LoadState(const std::string& path, const std::string& scratchDir
 
     // 1.8 states are version 10 with the smaller cheat block.
     if (version != SAVE_GAME_VERSION_10 || !UpgradeLegacyState(state, expectedLength, tailLength)) {
-        log("Save state (version %d) is %zu bytes uncompressed; expected %zu (2.x) or %zu (1.8)\n",
-            (int)version, state.size(), expectedLength, expectedLength - kLegacyCheatGrowth);
+        if (version == SAVE_GAME_VERSION_10) {
+            log("Save state (version %d) is %zu bytes uncompressed; expected %zu (2.x) or %zu (1.8)\n",
+                (int)version, state.size(), expectedLength, expectedLength - kLegacyCheatGrowth);
+        } else {
+            log("Save state (version %d) is %zu bytes uncompressed; expected %zu\n",
+                (int)version, state.size(), expectedLength);
+        }
         return StateLoadResult::Incompatible;
     }
 
