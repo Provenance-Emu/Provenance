@@ -399,6 +399,14 @@ run = ["python3", "Scripts/cores/prebuilt_cores.py"]
 args_hint = "[--github-env] [--shell]"
 cli_only = true
 
+[jobs.core-engine-pins]
+title = "Bump core engine pins to new Core-* releases"
+category = "Dev workspace"
+description = "Moves each core's engineRelease version, revision and engine submodule to the newest Core-<Name> release; run by update-core-engines.yml, which opens the PR."
+run = ["python3", "Scripts/cores/bump_core_pins.py"]
+args_hint = "[--dry-run] [--github-output]"
+cli_only = true
+
 [jobs.script-tests]
 files = ["Scripts/ci/package-ipa.sh"]
 title = "Script and maint tests"
