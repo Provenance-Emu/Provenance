@@ -18,11 +18,14 @@
 //  MDFND_NetplaySetHints, MDFND_CheckNeedExit) live here too.
 //
 
-#import <MednafenGameCoreBridge/MednafenGameCoreBridge+Netplay.h>
-
+// Mednafen's types.h must come before any system header (it #errors if NULL,
+// EOF, etc. are already defined). With the prebuilt libmednafen these headers
+// are included textually rather than as a module, so they go first.
 #include <mednafen/types.h>
 #include <mednafen/mednafen.h>
 #include <mednafen/netplay-driver.h>
+
+#import <MednafenGameCoreBridge/MednafenGameCoreBridge+Netplay.h>
 #ifdef PV_MEDNAFEN_PREBUILT
 @import libmednafen;
 #else
