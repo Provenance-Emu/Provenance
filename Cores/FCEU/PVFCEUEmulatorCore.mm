@@ -46,6 +46,20 @@
 #endif
 
 #include <os/lock.h>
+// The prebuilt Core-FCEUX engine installs its headers under <fceux/...>; compiled
+// from the submodule, they are reached by their source path.
+#if __has_include(<fceux/fceu.h>)
+#include <fceux/fceu.h>
+#include <fceux/cart.h>
+#include <fceux/driver.h>
+#include <fceux/ppu.h>
+#include <fceux/input.h>
+#include <fceux/sound.h>
+#include <fceux/movie.h>
+#include <fceux/palette.h>
+#include <fceux/state.h>
+#include <fceux/emufile.h>
+#else
 #include "fceux/src/fceu.h"
 #include "fceux/src/cart.h"
 #include "fceux/src/driver.h"
@@ -56,6 +70,7 @@
 #include "fceux/src/palette.h"
 #include "fceux/src/state.h"
 #include "fceux/src/emufile.h"
+#endif
 #include "zlib.h"
 
 #pragma clang diagnostic push
