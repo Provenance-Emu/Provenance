@@ -60,7 +60,15 @@ def parse_manifest(path: Path) -> Engine | None:
 
 
 def recorded_revision(submodule: Path) -> str | None:
-    """The commit Provenance records for the submodule (works without a checkout)."""
+    """The engine commit to build: the submodule's checkout if there is one (so an
+    uncommitted local bump counts, as it does in the manifest), else the commit
+    Provenance records for it."""
+    path = ROOT / submodule
+    if (path / ".git").exists():
+        head = subprocess.run(["git", "-C", str(path), "rev-parse", "HEAD"],
+                              capture_output=True, text=True)
+        if head.returncode == 0 and head.stdout.strip():
+            return head.stdout.strip()
     out = subprocess.run(["git", "-C", str(ROOT), "ls-tree", "HEAD", str(submodule)],
                          capture_output=True, text=True).stdout.split()
     return out[2] if len(out) >= 3 and out[1] == "commit" else None
@@ -113,7 +121,9 @@ def main() -> int:
         with open(os.environ["GITHUB_ENV"], "a") as env:
             env.write(f"PV_SOURCE_CORES={value}\n")
     if args.shell:
-        print(f"export PV_SOURCE_CORES={value}" if value else "unset PV_SOURCE_CORES")
+        # Always a value: SwiftPM keys its manifest cache on the environment, not on the
+        # submodule checkout, so a changed value is what re-evaluates the manifests.
+        print(f"export PV_SOURCE_CORES={value or 'none'}")
     return 0
 
 

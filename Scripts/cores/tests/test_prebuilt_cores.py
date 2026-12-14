@@ -1,4 +1,6 @@
 """prebuilt_cores.py: which cores may link their prebuilt engine."""
+import contextlib
+import io
 from pathlib import Path
 import sys
 import tempfile
@@ -50,6 +52,38 @@ class NeedsSourceTests(unittest.TestCase):
 
     def test_uninitialised_submodule_is_prebuilt(self):
         self.assertIsNone(self.check(None, {"v0.1.3"}))
+
+
+class RecordedRevisionTests(unittest.TestCase):
+    def test_prefers_the_submodule_checkout(self):
+        with tempfile.TemporaryDirectory(dir=prebuilt_cores.ROOT) as directory:
+            repo = Path(directory)
+            run = lambda *a: prebuilt_cores.subprocess.run(["git", "-C", str(repo), *a], check=True,
+                                                           capture_output=True, text=True).stdout.strip()
+            run("init", "-q")
+            run("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "x")
+            head = run("rev-parse", "HEAD")
+            self.assertEqual(prebuilt_cores.recorded_revision(repo.relative_to(prebuilt_cores.ROOT)), head)
+
+
+class ShellTests(unittest.TestCase):
+    def shell(self, reason):
+        engine = Engine("Stella", "Core-Stella", "0.1.3", REVISION, Path("Cores/Stella/x"))
+        out = io.StringIO()
+        with unittest.mock.patch.object(prebuilt_cores, "parse_manifest", return_value=engine), \
+                unittest.mock.patch.object(prebuilt_cores, "release_tags", return_value=None), \
+                unittest.mock.patch.object(prebuilt_cores, "needs_source", return_value=reason), \
+                unittest.mock.patch.dict(prebuilt_cores.os.environ, {"PV_SOURCE_CORES": ""}), \
+                unittest.mock.patch.object(sys, "argv", ["prebuilt_cores.py", "--shell"]), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            prebuilt_cores.main()
+        return out.getvalue().strip()
+
+    def test_prebuilt_exports_none_so_the_manifest_reevaluates(self):
+        self.assertEqual(self.shell(None), "export PV_SOURCE_CORES=none")
+
+    def test_source_exports_the_core(self):
+        self.assertEqual(self.shell("bumped"), "export PV_SOURCE_CORES=Stella")
 
 
 if __name__ == "__main__":

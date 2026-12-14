@@ -15,6 +15,11 @@ import PackageDescription
 // (`Stella,FCEU`) compiles them from source, `none` always uses the prebuilts.
 // CI sets it from `Scripts/cores/prebuilt_cores.py`, which also falls back to
 // source when the pinned release can't be found.
+//
+// SwiftPM caches the evaluated manifest by its text and environment, not by the
+// submodule files read below. After checking out a different engine commit locally,
+// run `eval "$(Scripts/cores/prebuilt_cores.py --shell)"` (a changed PV_SOURCE_CORES
+// re-evaluates the manifest) or reset package caches, or the old choice sticks.
 
 /// Whether the prebuilt engine matches the submodule. Shared by every core's
 /// manifest; keep the copies identical.
