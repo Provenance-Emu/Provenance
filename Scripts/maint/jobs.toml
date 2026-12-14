@@ -391,6 +391,14 @@ files = ["Scripts/cores/tests/*.py", "Scripts/cores/prepare_azahar_release.py", 
 needs = ["macos", "submodules"]
 cli_only = true
 
+[jobs.prebuilt-cores]
+title = "Choose prebuilt or source core engines"
+category = "Dev workspace"
+description = "Lists the cores whose pinned Core-<Name> release is missing or was built from another submodule commit; they compile from source via PV_SOURCE_CORES."
+run = ["python3", "Scripts/cores/prebuilt_cores.py"]
+args_hint = "[--github-env] [--shell]"
+cli_only = true
+
 [jobs.script-tests]
 files = ["Scripts/ci/package-ipa.sh"]
 title = "Script and maint tests"

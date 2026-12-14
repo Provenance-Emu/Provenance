@@ -198,6 +198,11 @@ jobs:
       - name: Initialize submodules
         run: ./Scripts/ci/ci-init-submodules.sh
 
+      # Cores link their prebuilt Core-<Name> engine unless its release is missing or
+      # was built from another submodule commit; those compile from source.
+      - name: Choose prebuilt or source core engines
+        run: python3 Scripts/cores/prebuilt_cores.py --github-env
+
       # setup-xcode runs `sudo xcode-select -s`, which the self-hosted runner user
       # cannot do. On self-hosted the first step of this job selects Xcode via
       # DEVELOPER_DIR (vars.XCODE_PATH, default /Applications/Xcode.app = Xcode 27).
@@ -444,14 +449,13 @@ jobs:
           slice="${{ steps.core-keys.outputs.slice }}"
           python3 Scripts/cores/prepare_azahar_release.py "$slice"
           core=Cores/Dolphin/dolphin-ios
-          pin=$(git rev-parse "HEAD:$core")
-          # The submodule cache may contain a locally repacked XCFramework.
-          git -C "$core" restore --source="$pin" --worktree -- build/xcframework/PVlibDolphin.xcframework
+          # iCube stopped tracking build/xcframework: Tools/core/core-pin.json names the
+          # dolphin-core-<sha> release for this pin. --strict reinstalls it from the verified zip,
+          # replacing whatever the submodule cache left there.
+          python3 "$core/Tools/core/fetch_core.py" --strict
+          dsyms=$(python3 "$core/Tools/core/fetch_core.py" --download dsyms)
           dir=$(mktemp -d "$RUNNER_TEMP/dolphin-symbols.XXXXXX")
-          gh release download dolphin-core-dae5bab4f5 -R Provenance-Emu/iCube -p PVlibDolphin.dSYMs.zip -D "$dir"
-          (cd "$dir"
-          echo 'fd026365d161035b7f1c55c98bb0b8c7718a29f5b654792672f6fe618cc487fc  PVlibDolphin.dSYMs.zip' | shasum -a 256 -c -
-          ditto -x -k PVlibDolphin.dSYMs.zip .)
+          ditto -x -k "$dsyms" "$dir"
           python3 Scripts/release/check-dolphin-core.py "$slice" "$dir/PVlibDolphin.dSYMs"
           echo "PV_DOLPHIN_RELEASE_DSYMS=$dir/PVlibDolphin.dSYMs" >> "$GITHUB_ENV"
 
@@ -481,7 +485,9 @@ jobs:
           link_maps=$(mktemp -d "$RUNNER_TEMP/azahar-link-maps.XXXXXX")
           echo "AZAHAR_LINK_MAPS=$link_maps" >> "$GITHUB_ENV"
           package_flags=()
-          if [[ "${PV_STUDIO_LOCAL_CACHES:-}" == true ]]; then
+          # A core built from source drops its Core-<Name> package, so the resolved
+          # file no longer matches the graph.
+          if [[ "${PV_STUDIO_LOCAL_CACHES:-}" == true && -z "${PV_SOURCE_CORES:-}" ]]; then
             package_flags+=(-onlyUsePackageVersionsFromResolvedFile)
           fi
           xcodebuild -configuration Release "${package_flags[@]}" \
