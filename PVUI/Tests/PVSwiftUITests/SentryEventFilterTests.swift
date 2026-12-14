@@ -324,6 +324,37 @@ struct SentryEventFilterTests {
         #expect(!SentryEventFilter.shouldReport(snapshot))
     }
 
+    @Test("Drops symbolicated Dolphin ADD_RR CPU exception tagged emulating:false (ICUBE-13Z)")
+    func dropsSymbolicatedAddRRCPUExceptionAfterEmulation() {
+        // MetricKit delivered the report after emulation ended, so `emulating` is false.
+        let snapshot = SentryEventSnapshot(
+            mechanismType: "mx_cpu_exception",
+            exceptionValue: "MXCPUException totalCPUTime:90 sec totalSampledTime:164.109 sec",
+            exceptionType: "MXCPUException",
+            level: "warning",
+            transaction: nil,
+            requestURL: nil,
+            title: nil,
+            tags: ["emulating": "false"],
+            frames: [
+                SentryEventFrame(function: "thread_start", filename: nil, package: "libsystem_pthread.dylib", inApp: false),
+                SentryEventFrame(function: "_pthread_start", filename: nil, package: "libsystem_pthread.dylib", inApp: false),
+                SentryEventFrame(function: "Core::EmuThread", filename: "Core.cpp", package: "iCube", inApp: true),
+                SentryEventFrame(function: "Core::CpuThread", filename: "Core.cpp", package: "iCube", inApp: true),
+                SentryEventFrame(function: "CPU::CPUManager::Run", filename: "CPU.cpp", package: "iCube", inApp: true),
+                SentryEventFrame(function: "PowerPC::PowerPCManager::RunLoop", filename: "PowerPC.cpp", package: "iCube", inApp: true),
+                SentryEventFrame(function: "CachedInterpreter::Run", filename: "CachedInterpreter.cpp", package: "iCube", inApp: true),
+                SentryEventFrame(
+                    function: "CachedInterpreter::MicroOpHandlers::ADD_RR_body",
+                    filename: "CachedInterpreter.cpp",
+                    package: "iCube",
+                    inApp: true
+                )
+            ]
+        )
+        #expect(!SentryEventFilter.shouldReport(snapshot))
+    }
+
     @Test("Keeps emulator-host mx_cpu_exception that also runs through a PV* framework")
     func keepsEmulatorHostWithPVFrameworkCPUException() {
         let snapshot = SentryEventSnapshot(
