@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
-from unittest import mock
+import unittest.mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import prebuilt_cores
@@ -32,7 +32,7 @@ class NeedsSourceTests(unittest.TestCase):
     engine = Engine("Stella", "Core-Stella", "0.1.3", REVISION, Path("Cores/Stella/x"))
 
     def check(self, recorded, tags):
-        with mock.patch.object(prebuilt_cores, "recorded_revision", return_value=recorded):
+        with unittest.mock.patch.object(prebuilt_cores, "recorded_revision", return_value=recorded):
             return needs_source(self.engine, tags)
 
     def test_matching_release_is_prebuilt(self):
