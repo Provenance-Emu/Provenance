@@ -212,6 +212,21 @@ class CheckEmbeddedFrameworksTests(unittest.TestCase):
         with mock.patch.object(Path, "is_file", is_file):
             self.assertEqual(cef.check_app(b.app), [])
 
+    def test_rpath_search_skips_an_unreadable_earlier_candidate(self):
+        b = BundleBuilder(self.root)
+        b.main(macho(dylibs=[LAYOUT], rpaths=["@executable_path/Broken", "@executable_path/Frameworks"]))
+        b.framework(b.frameworks_dir(b.app), "PVWidgetsLayout")
+        broken = (b.app / "Broken").resolve()
+        real_is_file = Path.is_file
+
+        def is_file(path):
+            if broken in path.parents:
+                raise PermissionError(path)
+            return real_is_file(path)
+
+        with mock.patch.object(Path, "is_file", is_file):
+            self.assertEqual(cef.check_app(b.app), [])
+
     def test_shared_library_reuses_the_first_load(self):
         # A finds C through its own rpath; B links C too but has no rpath to it. dyld already
         # loaded C for A, so B's reference binds to it.

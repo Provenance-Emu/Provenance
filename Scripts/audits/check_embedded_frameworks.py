@@ -175,12 +175,19 @@ class Resolver:
                 owner_image = self.image(owner, arch)
                 for rpath in owner_image.rpaths if owner_image else []:
                     base = self._expand(rpath, executable, owner)
-                    if base is not None and (base / leaf).is_file():
+                    if base is not None and self._is_file(base / leaf):
                         yield (base / leaf).resolve()
         else:
             target = self._expand(name, executable, chain[-1])
-            if target is not None and target.is_file():
+            if target is not None and self._is_file(target):
                 yield target.resolve()
+
+    @staticmethod
+    def _is_file(path: Path) -> bool:
+        try:
+            return path.is_file()
+        except OSError:
+            return False  # unreadable: dyld can't load it either, so keep searching
 
     def check_process(self, executable: Path) -> list[str]:
         """Walk everything one process loads at launch, for each architecture it ships."""
