@@ -157,26 +157,30 @@ class Resolver:
         searching; if every candidate lacks it, the first one is returned so the caller can
         report the missing slice.
         """
-        loader = chain[-1]
+        first: Path | None = None
+        for candidate in self._candidates(name, executable, chain, arch):
+            if self.app not in candidate.parents:
+                return candidate  # reported as outside the app; never opened
+            if self.image(candidate, arch) is not None:
+                return candidate
+            first = first or candidate
+        return first
+
+    def _candidates(self, name: str, executable: Path, chain: list[Path], arch: int):
+        """Existing files dyld would try for `name`, in order, probed one at a time."""
         if name.startswith("@rpath/"):
             leaf = name[len("@rpath/"):]
-            candidates: list[Path] = []
             # dyld tries the loader's rpaths, then each image that loaded it, up to the executable.
             for owner in reversed(chain):
                 owner_image = self.image(owner, arch)
                 for rpath in owner_image.rpaths if owner_image else []:
                     base = self._expand(rpath, executable, owner)
                     if base is not None and (base / leaf).is_file():
-                        candidates.append((base / leaf).resolve())
+                        yield (base / leaf).resolve()
         else:
-            target = self._expand(name, executable, loader)
-            candidates = [target.resolve()] if target is not None and target.is_file() else []
-        for candidate in candidates:
-            if self.app not in candidate.parents:
-                return candidate  # reported as outside the app; never opened
-            if self.image(candidate, arch) is not None:
-                return candidate
-        return candidates[0] if candidates else None
+            target = self._expand(name, executable, chain[-1])
+            if target is not None and target.is_file():
+                yield target.resolve()
 
     def check_process(self, executable: Path) -> list[str]:
         """Walk everything one process loads at launch, for each architecture it ships."""
@@ -196,8 +200,10 @@ class Resolver:
         problems: list[str] = []
         seen: set[Path] = set()
         # dyld loads each @rpath install name once; a later reference reuses the image already
-        # loaded, whichever chain found it first. Walk depth-first in load-command order, as dyld
-        # does. @loader_path and @executable_path names resolve per loader, so they aren't shared.
+        # loaded, whichever chain found it first. Like dyld4's loadDependents, an image binds all
+        # of its direct dependencies before recursing into the first of them, and the recursion
+        # is depth-first in load-command order. @loader_path and @executable_path names resolve
+        # per loader, so they aren't shared.
         loaded: dict[str, Path] = {}
         stack = [[executable]]
         while stack:
