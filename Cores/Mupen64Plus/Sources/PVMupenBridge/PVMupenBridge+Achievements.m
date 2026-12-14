@@ -17,7 +17,13 @@
 #import <objc/runtime.h>
 
 // Pull in the AUDIO_INFO type definition from the Mupen64Plus audio plugin API.
+// The prebuilt Core-Mupen64Plus engine installs these under mupen64plus/; built from
+// source, they come from the submodule's header search paths.
+#if __has_include(<mupen64plus/api/m64p_types.h>)
+#import <mupen64plus/api/m64p_plugin.h>
+#else
 #import "api/m64p_plugin.h"
+#endif
 
 // AudioInfo is declared and populated in PVMupenBridge+Mupen.m.
 // It is set by MupenOpenAudio() when the audio plugin initialises.

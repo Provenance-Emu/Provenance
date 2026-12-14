@@ -24,7 +24,13 @@
  SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
+// The prebuilt Core-Mupen64Plus engine installs these under mupen64plus/; built from
+// source, they come from the submodule's header search paths.
+#if __has_include(<mupen64plus/api/m64p_types.h>)
+#import <mupen64plus/main/eventloop.h>
+#else
 #import "main/eventloop.h"
+#endif
 
 int event_set_core_defaults(void)
 {

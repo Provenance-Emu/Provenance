@@ -9,6 +9,19 @@
 #import "PVMupenBridge.h"
 @import Foundation;
 
+// The prebuilt Core-Mupen64Plus engine installs these under mupen64plus/; built from
+// source, they come from the submodule's header search paths.
+#if __has_include(<mupen64plus/api/m64p_types.h>)
+#import <mupen64plus/api/config.h>
+#import <mupen64plus/api/m64p_common.h>
+#import <mupen64plus/api/m64p_config.h>
+#import <mupen64plus/api/m64p_frontend.h>
+#import <mupen64plus/api/m64p_vidext.h>
+#import <mupen64plus/api/callbacks.h>
+#import <mupen64plus/osal/dynamiclib.h>
+#import <mupen64plus/main/version.h>
+#import <mupen64plus/plugin/plugin.h>
+#else
 #import "api/config.h"
 #import "api/m64p_common.h"
 #import "api/m64p_config.h"
@@ -18,6 +31,7 @@
 #import "osal/dynamiclib.h"
 #import "main/version.h"
 #import "plugin/plugin.h"
+#endif
 
 #define WIDTH 640
 #define HEIGHT 480

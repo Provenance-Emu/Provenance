@@ -7,7 +7,13 @@
 //
 
 #import "PVMupenBridge.h"
+// The prebuilt Core-Mupen64Plus engine installs these under mupen64plus/; built from
+// source, they come from the submodule's header search paths.
+#if __has_include(<mupen64plus/api/m64p_types.h>)
+#import <mupen64plus/plugin/plugin.h>
+#else
 #import "plugin/plugin.h"
+#endif
 
 NS_ASSUME_NONNULL_BEGIN
 

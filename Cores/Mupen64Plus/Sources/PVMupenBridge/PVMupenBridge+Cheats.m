@@ -3,8 +3,15 @@
 
 #import "PVMupenBridge+Cheats.h"
 
+// The prebuilt Core-Mupen64Plus engine installs these under mupen64plus/; built from
+// source, they come from the submodule's header search paths.
+#if __has_include(<mupen64plus/api/m64p_types.h>)
+#import <mupen64plus/api/m64p_frontend.h>
+#import <mupen64plus/api/m64p_types.h>
+#else
 #import "api/m64p_frontend.h"
 #import "api/m64p_types.h"
+#endif
 
 @import PVLogging;
 @import PVLoggingObjC;

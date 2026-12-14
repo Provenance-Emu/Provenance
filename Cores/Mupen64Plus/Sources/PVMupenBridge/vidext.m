@@ -24,8 +24,15 @@
  SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
+// The prebuilt Core-Mupen64Plus engine installs these under mupen64plus/; built from
+// source, they come from the submodule's header search paths.
+#if __has_include(<mupen64plus/api/m64p_types.h>)
+#include <mupen64plus/api/m64p_vidext.h>
+#include <mupen64plus/api/vidext.h>
+#else
 #include "api/m64p_vidext.h"
 #include "api/vidext.h"
+#endif
 #import "PVMupenBridge.h"
 #import <PVLogging/PVLogging.h>
 #import <Foundation/Foundation.h>
