@@ -37,6 +37,16 @@ class NewestReleaseTests(unittest.TestCase):
     def test_skips_a_tag_whose_release_is_not_published(self):
         self.assertEqual(self.newest({"v0.1.9"}), ("v0.1.9", (0, 1, 9)))
 
+    def test_never_asks_about_releases_at_or_below_the_pin(self):
+        asked = []
+        def assets(package, tag):
+            asked.append(tag)
+            return None if tag == "v0.1.2" else []
+        with unittest.mock.patch.object(bump_core_pins, "git", return_value=LS_REMOTE), \
+             unittest.mock.patch.object(bump_core_pins, "release_assets", side_effect=assets):
+            self.assertIsNone(bump_core_pins.newest_release("Core-SNES9x", (0, 1, 9)))
+        self.assertEqual(asked, ["v0.1.10"])
+
     def test_none_published(self):
         self.assertIsNone(self.newest(set()))
 

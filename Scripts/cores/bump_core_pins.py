@@ -57,7 +57,7 @@ def release_assets(package: str, tag: str) -> list[str] | None:
         return None
 
 
-def newest_release(package: str) -> tuple[str, tuple[int, int, int]] | None:
+def newest_release(package: str, above: tuple[int, int, int] = (0, 0, 0)) -> tuple[str, tuple[int, int, int]] | None:
     out = git("ls-remote", "--tags", "--refs", f"{ORG}/{package}.git")
     versions = [(m.group(0), tuple(int(x) for x in m.groups()))
                 for line in out.splitlines()
@@ -65,6 +65,8 @@ def newest_release(package: str) -> tuple[str, tuple[int, int, int]] | None:
     # A tag can exist before its release is published (or after publishing failed):
     # take the newest one whose release carries the XCFramework.
     for tag, version in sorted(versions, key=lambda v: v[1], reverse=True):
+        if version <= above:
+            break  # never ask about releases at or below the current pin
         assets = release_assets(package, tag)
         if assets is None:
             # A partial scan would replace the open PR with a subset of its bumps.
@@ -111,8 +113,8 @@ def main() -> int:
         engine = parse_manifest(manifest)
         if not engine:
             continue
-        newest = newest_release(engine.package)
         current = tuple(int(x) for x in engine.version.split("."))
+        newest = newest_release(engine.package, current)
         if not newest or newest[1] <= current:
             print(f"{engine.core}: {engine.package} {engine.version} is current", file=sys.stderr)
             continue
