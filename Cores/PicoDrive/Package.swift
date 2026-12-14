@@ -1,7 +1,101 @@
 // swift-tools-version:6.0
 // The swift-tools-version declares the minimum version of Swift required to build this package.
 
+import Foundation
 import PackageDescription
+
+// MARK: - Engine: prebuilt or source
+
+// The PicoDrive engine comes prebuilt from Provenance-Emu/Core-PicoDrive when that
+// release was built from the commit the `picodrive` submodule is checked out at.
+// Otherwise (a submodule bump without its release yet) it compiles from the
+// submodule, as it did before the engine moved out.
+//
+// `PV_SOURCE_CORES` overrides the choice: `all` or a comma list of core names
+// (`PicoDrive,Stella`) compiles them from source, `none` always uses the prebuilts.
+// CI sets it from `Scripts/cores/prebuilt_cores.py`, which also falls back to
+// source when the pinned release can't be found.
+//
+// SwiftPM caches the evaluated manifest by its text and environment, not by the
+// submodule files read below. After checking out a different engine commit locally,
+// run `eval "$(Scripts/cores/prebuilt_cores.py --shell)"` (it rewrites
+// PV_AUTO_SOURCE_CORES, and a changed environment re-evaluates the manifest) or reset
+// package caches, or the old choice sticks.
+
+/// Whether the prebuilt engine matches the submodule. Shared by every core's
+/// manifest; keep the copies identical.
+func prebuiltEngineIsUsable(core: String, release: (package: String, version: Version, revision: String, submodule: String)) -> Bool {
+    func list(_ name: String) -> [String] {
+        (Context.environment[name] ?? "").lowercased().split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+    }
+    // Explicit override first.
+    let forced = list("PV_SOURCE_CORES")
+    if forced.contains("none") { return true }
+    if forced.contains("all") || forced.contains(core.lowercased()) { return false }
+    // Written fresh by each `prebuilt_cores.py --shell` run (`none` when nothing needs
+    // source); it also changes the environment, which re-evaluates a cached manifest.
+    if list("PV_AUTO_SOURCE_CORES").contains(core.lowercased()) { return false }
+    // An uninitialised submodule can't be compiled, so the prebuilt is the only option.
+    let submodule = Context.packageDirectory + "/" + release.submodule
+    guard let gitDir = submoduleGitDir(submodule) else { return true }
+    return submoduleHead(gitDir: gitDir) == release.revision
+}
+
+/// The submodule's git directory: `.git` itself, or the `gitdir:` its `.git` file names.
+func submoduleGitDir(_ path: String) -> String? {
+    var isDirectory: ObjCBool = false
+    guard FileManager.default.fileExists(atPath: path + "/.git", isDirectory: &isDirectory) else { return nil }
+    if isDirectory.boolValue { return path + "/.git" }
+    guard let dotGit = try? String(contentsOfFile: path + "/.git", encoding: .utf8) else { return nil }
+    let trimmed = dotGit.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard trimmed.hasPrefix("gitdir:") else { return nil }
+    let gitDir = trimmed.dropFirst("gitdir:".count).trimmingCharacters(in: .whitespaces)
+    return gitDir.hasPrefix("/") ? gitDir : path + "/" + gitDir
+}
+
+/// The commit checked out in a git directory, following a symbolic HEAD through loose
+/// refs and packed-refs, in the git directory and in its common directory (worktrees).
+/// nil when it can't be read, which builds the engine from source.
+func submoduleHead(gitDir dir: String) -> String? {
+    func read(_ file: String) -> String? {
+        (try? String(contentsOfFile: file, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    guard let head = read(dir + "/HEAD") else { return nil }
+    guard head.hasPrefix("ref: ") else { return head }
+    let ref = String(head.dropFirst("ref: ".count))
+    var dirs = [dir]
+    if let common = read(dir + "/commondir") {
+        dirs.append(common.hasPrefix("/") ? common : dir + "/" + common)
+    }
+    for base in dirs {
+        if let sha = read(base + "/" + ref) { return sha }
+    }
+    for base in dirs {
+        for line in (read(base + "/packed-refs") ?? "").split(separator: "\n") {
+            let parts = line.split(separator: " ", maxSplits: 1)
+            if parts.count == 2, parts[1] == ref { return String(parts[0]) }
+        }
+    }
+    return nil
+}
+
+let engineRelease = (
+    package: "Core-PicoDrive",
+    version: Version(0, 1, 0),
+    revision: "d1b7c0c42d43db6a7fd0f9fd58aee2d4cc413eab",
+    submodule: "Sources/libpicodrive/picodrive"
+)
+
+let useEngineBinary = prebuiltEngineIsUsable(core: "PicoDrive", release: engineRelease)
+
+// The bridge and the Swift core `@import libpicodrive` / `import libpicodrive` in
+// both modes: the release's module map exports libretro.h and pico/pico_int.h (with
+// EMU_F68K and _USE_CZ80 defined) and links `z`; the source target's `include`
+// directory exports the same headers.
+let libpicodrive: Target.Dependency = useEngineBinary
+    ? .product(name: "libpicodrive", package: engineRelease.package)
+    : .target(name: "libpicodrive")
 
 let package = Package(
     name: "PVCorePicoDrive",
@@ -61,7 +155,7 @@ let package = Package(
                 "PVAudio",
                 "PVSupport",
                 "PVPrimitives",
-                "libpicodrive",
+                libpicodrive,
                 "PVPicoDriveBridge",
                 "PVSettings",
                 .product(name: "PVRcheevos", package: "PVRcheevos"),
@@ -97,7 +191,7 @@ let package = Package(
                 "PVSupport",
                 "PVPlists",
                 "PVObjCUtils",
-                "libpicodrive",
+                libpicodrive,
                 "PVSettings"
             ],
             publicHeadersPath: "include",
@@ -115,8 +209,25 @@ let package = Package(
         ),
 
 
-        // MARK: --------- Emulator ---------- //
+        // MARK: --------- Tests ---------- //
+        .testTarget(name: "PVPicoDriveTests",
+                    dependencies: ["PVPicoDrive"])
+    ],
+    swiftLanguageModes: [.v5, .v6],
+    cLanguageStandard: .gnu99,
+    cxxLanguageStandard: .gnucxx14
+)
 
+if useEngineBinary {
+    package.dependencies.append(
+        .package(url: "https://github.com/Provenance-Emu/\(engineRelease.package).git", exact: engineRelease.version)
+    )
+} else {
+    // MARK: --------- Emulator ---------- //
+
+    // PicoDrive compiled from the Provenance-Emu/picodrive submodule, with the
+    // unzip it bundles (Sources/unzip links into the submodule).
+    package.targets.append(contentsOf: [
             .target(
                 name: "libpicodrive",
                 dependencies: ["unzip"],
@@ -273,13 +384,6 @@ let package = Package(
                 linkerSettings: [
                     .linkedLibrary("z"),
                 ]
-            ),
-
-        // MARK: --------- Tests ---------- //
-        .testTarget(name: "PVPicoDriveTests",
-                    dependencies: ["PVPicoDrive"])
-    ],
-    swiftLanguageModes: [.v5, .v6],
-    cLanguageStandard: .gnu99,
-    cxxLanguageStandard: .gnucxx14
-)
+            )
+    ])
+}
