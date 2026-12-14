@@ -1,12 +1,9 @@
 module libgambatte {
-    header "../gambatte-core/libgambatte/include/gambatte.h"
-    header "../gambatte-core/libgambatte/include/gbint.h"
-    header "../gambatte-core/libgambatte/include/inputgetter.h"
-    header "../gambatte-core/libgambatte/include/loadres.h"
-    header "../gambatte-core/libgambatte/include/pakinfo.h"
-    header "../gambatte-core/common/resample/resampler.h"
-    header "../gambatte-core/common/resample/resamplerinfo.h"
-    header "../gambatte-core/common/transfer_ptr.h"
+    header "../libgambatte/include/gambatte.h"
+    header "../libgambatte/include/gbint.h"
+    header "../libgambatte/include/inputgetter.h"
+    header "../libgambatte/include/loadres.h"
+    header "../libgambatte/include/pakinfo.h"
 
     export *
 }

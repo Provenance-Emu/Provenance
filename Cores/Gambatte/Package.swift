@@ -7,11 +7,11 @@ import PackageDescription
 // MARK: - Engine: prebuilt or source
 
 // The Gambatte engine (libgambatte plus Gambatte's resampler) comes prebuilt from
-// Provenance-Emu/Core-Gambatte. Sources/libgambatte is a submodule of the same
-// engine, Provenance-Emu/gambatte-core on its Provenance-master branch: when its
-// checkout matches the release's revision the prebuilt is used, otherwise the
-// libgambatte target compiles it (Sources/libgambatte/gambatte-core) with the
-// resampler from its common/ directory, as the prebuilt does.
+// Provenance-Emu/Core-Gambatte. It is vendored there (Provenance's own copy, no
+// upstream fork to pin), and the copies under Sources/libgambatte and
+// Sources/libresample are not submodules, so there is no checkout to compare: the
+// prebuilt is used unless an override asks for source, and then it compiles from
+// the vendored copies, as it did before the engine moved out.
 //
 // `PV_SOURCE_CORES` overrides the choice: `all` or a comma list of core names
 // (`Gambatte,Stella`) compiles them from source, `none` always uses the prebuilts.
@@ -78,24 +78,25 @@ func submoduleHead(gitDir dir: String) -> String? {
 
 let engineRelease = (
     package: "Core-Gambatte",
-    version: Version(0, 1, 2),
-    revision: "146494fa120c692aa6b7ad383975344b3ce7f403",
-    submodule: "Sources/libgambatte/gambatte-core"
+    version: Version(0, 1, 1),
+    revision: "d2773766b598bf25800ea45ad8a425efce7f3d30",
+    submodule: "Sources/libgambatte"
 )
 
 let useEngineBinary = prebuiltEngineIsUsable(core: "Gambatte", release: engineRelease)
 
-/// The engine and its resampler are one module, prebuilt or from source.
+/// The prebuilt `libgambatte` product carries the resampler too; from source they are
+/// two targets.
 let gambatteEngine: [Target.Dependency] = useEngineBinary
     ? [.product(name: "libgambatte", package: engineRelease.package)]
-    : ["libgambatte"]
+    : ["libgambatte", "libresample"]
 
 /// From source, the bridge reads the vendored headers by search path. The prebuilt
 /// installs them under `gambatte/` (the bridge includes them with `__has_include`),
 /// and its engine.json `link` libraries go on the consuming target.
 let bridgeEngineHeaderSearchPaths: [CSetting] = useEngineBinary ? [] : [
-    .headerSearchPath("../libgambatte/gambatte-core/libgambatte/include"),
-    .headerSearchPath("../libgambatte/gambatte-core/common/resample"),
+    .headerSearchPath("../libgambatte/libgambatte/include"),
+    .headerSearchPath("../libresample/common/resample"),
 ]
 let bridgeLinkedLibraries: [LinkerSetting] = useEngineBinary ? [.linkedLibrary("c++")] : []
 
@@ -250,33 +251,51 @@ if useEngineBinary {
         .package(url: "https://github.com/Provenance-Emu/\(engineRelease.package).git", exact: engineRelease.version)
     )
 } else {
-    // MARK: ------- Engine (gambatte-core submodule) -------
+    // MARK: ------- Engine (vendored source) -------
 
     package.targets.append(contentsOf: [
         // MARK: ------- gambatte --------
         .target(
             name: "libgambatte",
-            sources: Sources.gambatte.map { "gambatte-core/libgambatte/" + $0 }
-                + Sources.resample.map { "gambatte-core/common/" + $0 },
+            dependencies: [
+                "libresample"
+            ],
+            sources: Sources.gambatte,
             packageAccess: true,
             cSettings: [
                 .define("INT_LEAST_32"),
                 .define("HAVE_STDINT_H", to: "1"),
-                // Not src/mem: its time.h would shadow <time.h>.
-                .headerSearchPath("gambatte-core/libgambatte/include"),
-                .headerSearchPath("gambatte-core/libgambatte/src"),
-                .headerSearchPath("gambatte-core/common"),
-                .headerSearchPath("gambatte-core/common/resample"),
-                .headerSearchPath("gambatte-core/common/resample/src")
+                .headerSearchPath("libgambatte/include"),
+                .headerSearchPath("libgambatte/src"),
+                .headerSearchPath("libgambatte/src/file"),
+                .headerSearchPath("libgambatte/src/men"),
+                .headerSearchPath("libgambatte/src/sound"),
+                .headerSearchPath("libgambatte/src/video"),
+                .headerSearchPath("../libresample/common"),
+                .headerSearchPath("../libresample/common/resample")
             ],
             cxxSettings: [
                 .unsafeFlags([
                     "-fno-exceptions",
                     "-fno-rtti"
                 ])
+            ]
+        ),
+        // MARK: ------- resample --------
+        .target(
+            name: "libresample",
+            sources: Sources.resample,
+            packageAccess: true,
+            cSettings: [
+                .define("HAVE_STDINT_H", to: "1"),
+                .headerSearchPath("common/"),
+                .headerSearchPath("common/resample"),
+                .headerSearchPath("common/resample/src")
+            ],
+            cxxSettings: [
             ],
             linkerSettings: [
-                .linkedLibrary("c++")
+                .unsafeFlags(["-lc++"])
             ]
         )
     ])
@@ -284,71 +303,91 @@ if useEngineBinary {
 
 enum Sources {
     static let resample: [String] = [
-        "resample/src/chainresampler.cpp",
-        "resample/src/i0.cpp",
-        "resample/src/kaiser50sinc.cpp",
-        "resample/src/kaiser70sinc.cpp",
-        "resample/src/makesinckernel.cpp",
-        "resample/src/resamplerinfo.cpp",
-        "resample/src/u48div.cpp"
+        "common/resample/src/chainresampler.cpp",
+        "common/resample/src/i0.cpp",
+        "common/resample/src/kaiser50sinc.cpp",
+        "common/resample/src/kaiser70sinc.cpp",
+        "common/resample/src/makesinckernel.cpp",
+        "common/resample/src/resamplerinfo.cpp",
+        "common/resample/src/u48div.cpp"
     ]
-
+    
     static let gambatte: [String] = [
-        "src/bitmap_font.cpp",
-        "src/cpu.cpp",
-        "src/file/crc32.cpp",
-        "src/file/file.cpp",
-        "src/gambatte.cpp",
-        "src/initstate.cpp",
-        "src/interrupter.cpp",
-        "src/interruptrequester.cpp",
-        "src/loadres.cpp",
-        "src/mem/camera.cpp",
-        "src/mem/cartridge.cpp",
-        "src/mem/huc3_chip.cpp",
-        "src/mem/infrared.cpp",
-        "src/mem/mbc/huc1.cpp",
-        "src/mem/mbc/huc3.cpp",
-        "src/mem/mbc/m161.cpp",
-        "src/mem/mbc/mbc0.cpp",
-        "src/mem/mbc/mbc1.cpp",
-        "src/mem/mbc/mbc2.cpp",
-        "src/mem/mbc/mbc3.cpp",
-        "src/mem/mbc/mbc5.cpp",
-        "src/mem/mbc/mmm01.cpp",
-        "src/mem/mbc/pocket_camera.cpp",
-        "src/mem/mbc/wisdom_tree.cpp",
-        "src/mem/memptrs.cpp",
-        "src/mem/pakinfo.cpp",
-        "src/mem/remote.cpp",
-        "src/mem/rtc.cpp",
-        "src/mem/sgb.cpp",
-        "src/mem/snes_spc/SNES_SPC.cpp",
-        "src/mem/snes_spc/SNES_SPC_misc.cpp",
-        "src/mem/snes_spc/SNES_SPC_state.cpp",
-        "src/mem/snes_spc/SPC_DSP.cpp",
-        "src/mem/snes_spc/SPC_Filter.cpp",
-        "src/mem/snes_spc/dsp.cpp",
-        "src/mem/snes_spc/spc.cpp",
-        "src/mem/time.cpp",
-        "src/memory.cpp",
-        "src/newstate.cpp",
-        "src/sound.cpp",
-        "src/sound/channel1.cpp",
-        "src/sound/channel2.cpp",
-        "src/sound/channel3.cpp",
-        "src/sound/channel4.cpp",
-        "src/sound/duty_unit.cpp",
-        "src/sound/envelope_unit.cpp",
-        "src/sound/length_counter.cpp",
-        "src/state_osd_elements.cpp",
-        "src/statesaver.cpp",
-        "src/tima.cpp",
-        "src/video.cpp",
-        "src/video/ly_counter.cpp",
-        "src/video/lyc_irq.cpp",
-        "src/video/next_m0_time.cpp",
-        "src/video/ppu.cpp",
-        "src/video/sprite_mapper.cpp"
+        "libgambatte/src/bitmap_font.cpp",
+        "libgambatte/src/cpu.cpp",
+        "libgambatte/src/file/file.cpp",
+        "libgambatte/src/gambatte.cpp",
+        "libgambatte/src/initstate.cpp",
+        "libgambatte/src/interrupter.cpp",
+        "libgambatte/src/interruptrequester.cpp",
+        "libgambatte/src/loadres.cpp",
+        "libgambatte/src/mem/cartridge.cpp",
+        "libgambatte/src/mem/memptrs.cpp",
+        "libgambatte/src/mem/pakinfo.cpp",
+        "libgambatte/src/mem/rtc.cpp",
+        "libgambatte/src/memory.cpp",
+        "libgambatte/src/sound.cpp",
+        "libgambatte/src/sound/channel1.cpp",
+        "libgambatte/src/sound/channel2.cpp",
+        "libgambatte/src/sound/channel3.cpp",
+        "libgambatte/src/sound/channel4.cpp",
+        "libgambatte/src/sound/duty_unit.cpp",
+        "libgambatte/src/sound/envelope_unit.cpp",
+        "libgambatte/src/sound/length_counter.cpp",
+        "libgambatte/src/state_osd_elements.cpp",
+        "libgambatte/src/statesaver.cpp",
+        "libgambatte/src/tima.cpp",
+        "libgambatte/src/video.cpp",
+        "libgambatte/src/video/ly_counter.cpp",
+        "libgambatte/src/video/lyc_irq.cpp",
+        "libgambatte/src/video/next_m0_time.cpp",
+        "libgambatte/src/video/ppu.cpp",
+        "libgambatte/src/video/sprite_mapper.cpp"
     ]
 }
+
+/*
+ 
+ PVGB files:
+
+ common/resample/src/chainresampler.cpp
+ common/resample/src/i0.cpp
+ common/resample/src/kaiser50sinc.cpp
+ common/resample/src/kaiser70sinc.cpp
+ common/resample/src/makesinckernel.cpp
+ common/resample/src/resamplerinfo.cpp
+ common/resample/src/u48div.cpp
+ 
+ libgambatte/src/bitmap_font.cpp
+ libgambatte/src/cpu.cpp
+ libgambatte/src/file/file.cpp
+ libgambatte/src/gambatte.cpp
+ libgambatte/src/initstate.cpp
+ libgambatte/src/interrupter.cpp
+ libgambatte/src/interruptrequester.cpp
+ libgambatte/src/loadres.cpp
+ libgambatte/src/mem/cartridge.cpp
+ libgambatte/src/mem/memptrs.cpp
+ libgambatte/src/mem/pakinfo.cpp
+ libgambatte/src/mem/rtc.cpp
+ libgambatte/src/memory.cpp
+ libgambatte/src/sound.cpp
+ libgambatte/src/sound/channel1.cpp
+ libgambatte/src/sound/channel2.cpp
+ libgambatte/src/sound/channel3.cpp
+ libgambatte/src/sound/channel4.cpp
+ libgambatte/src/sound/duty_unit.cpp
+ libgambatte/src/sound/envelope_unit.cpp
+ libgambatte/src/sound/length_counter.cpp
+ libgambatte/src/state_osd_elements.cpp
+ libgambatte/src/statesaver.cpp
+ libgambatte/src/tima.cpp
+ libgambatte/src/video.cpp
+ libgambatte/src/video/ly_counter.cpp
+ libgambatte/src/video/lyc_irq.cpp
+ libgambatte/src/video/next_m0_time.cpp
+ libgambatte/src/video/ppu.cpp
+ libgambatte/src/video/sprite_mapper.cpp
+
+
+ */
