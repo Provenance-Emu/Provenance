@@ -12,8 +12,8 @@ import unittest
 PACKAGE = Path(__file__).resolve().parents[3] / "Cores/PPSSPP"
 
 
-def dump_package(engine_only, mode=None):
-    env = dict(os.environ, PV_PPSSPP_BUILD_ENGINE=str(int(engine_only)))
+def dump_package(engine_only, mode=None, **extra):
+    env = dict(os.environ, PV_PPSSPP_BUILD_ENGINE=str(int(engine_only)), **extra)
     if mode is None:
         env.pop("PV_PPSSPP_USE_BINARY", None)
     else:
@@ -54,7 +54,8 @@ class PPSSPPEngineTests(unittest.TestCase):
     def test_testflight_consumes_pinned_remote_engine(self):
         local = next(t for t in dump_package(False, mode="1")["targets"] if t["name"] == "PPSSPPEngine")
         released = dump_package(False, mode="release")
-        self.assertEqual(dump_package(False), released)
+        # PV_PPSSPP_USE_BINARY=release, which release.sh sets for TestFlight, keeps this archive.
+        self.assertEqual(dump_package(False, mode="release", PV_SOURCE_CORES="none"), released)
         targets = {t["name"]: t for t in released["targets"]}
         binary = targets["PPSSPPEngine"]
         version = Path(local["path"]).parent.name
@@ -64,6 +65,19 @@ class PPSSPPEngineTests(unittest.TestCase):
         bridge_dependencies = targets["PVPPSSPPBridge"]["dependencies"]
         self.assertIn("PPSSPPEngine", [dep["byName"][0] for dep in bridge_dependencies if "byName" in dep])
         self.assertIn(["CRcheevos", "PVRcheevos"], [dep["product"][:2] for dep in bridge_dependencies if "product" in dep])
+
+    def test_default_links_core_ppsspp_or_falls_back_to_source(self):
+        prebuilt = dump_package(False, PV_SOURCE_CORES="none")
+        targets = {t["name"]: t for t in prebuilt["targets"]}
+        self.assertNotIn("PPSSPPEngine", targets)
+        self.assertNotIn("PVPPSSPPCore", targets)
+        products = [dep["product"][:2] for dep in targets["PVPPSSPPBridge"]["dependencies"] if "product" in dep]
+        self.assertIn(["libppsspp", "Core-PPSSPP"], products)
+        remote = [dep["sourceControl"][0] for dep in prebuilt["dependencies"] if "sourceControl" in dep]
+        core, = [dep for dep in remote if dep["identity"] == "core-ppsspp"]
+        self.assertEqual(core["requirement"], {"exact": ["0.1.0"]})
+        # Built from source, the manifest is the one PV_PPSSPP_USE_BINARY=0 gives.
+        self.assertEqual(dump_package(False, PV_SOURCE_CORES="PPSSPP"), dump_package(False, mode="0"))
 
     def test_testflight_archive_requires_its_device_slice_before_export(self):
         with tempfile.TemporaryDirectory() as directory:

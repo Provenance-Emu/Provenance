@@ -2,6 +2,91 @@
 import Foundation
 import PackageDescription
 
+// MARK: - Engine: prebuilt or source
+
+// The PPSSPP engine comes prebuilt from Provenance-Emu/Core-PPSSPP when that
+// release was built from the commit the `libretro_ppsspp` submodule is checked out
+// at. Otherwise (a submodule bump without its release yet) it compiles from the
+// submodule, as it did before the engine moved out.
+//
+// `PV_SOURCE_CORES` overrides the choice: `all` or a comma list of core names
+// (`PPSSPP,Stella`) compiles them from source, `none` always uses the prebuilts.
+// CI sets it from `Scripts/cores/prebuilt_cores.py`, which also falls back to
+// source when the pinned release can't be found. An explicit `PV_PPSSPP_USE_BINARY`
+// (`release`, `1` or `0`, below) and `PV_PPSSPP_BUILD_ENGINE=1` keep their older
+// meaning and bypass Core-PPSSPP.
+//
+// SwiftPM caches the evaluated manifest by its text and environment, not by the
+// submodule files read below. After checking out a different engine commit locally,
+// run `eval "$(Scripts/cores/prebuilt_cores.py --shell)"` (it rewrites
+// PV_AUTO_SOURCE_CORES, and a changed environment re-evaluates the manifest) or reset
+// package caches, or the old choice sticks.
+
+/// Whether the prebuilt engine matches the submodule. Shared by every core's
+/// manifest; keep the copies identical.
+func prebuiltEngineIsUsable(core: String, release: (package: String, version: Version, revision: String, submodule: String)) -> Bool {
+    func list(_ name: String) -> [String] {
+        (Context.environment[name] ?? "").lowercased().split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+    }
+    // Explicit override first.
+    let forced = list("PV_SOURCE_CORES")
+    if forced.contains("none") { return true }
+    if forced.contains("all") || forced.contains(core.lowercased()) { return false }
+    // Written fresh by each `prebuilt_cores.py --shell` run (`none` when nothing needs
+    // source); it also changes the environment, which re-evaluates a cached manifest.
+    if list("PV_AUTO_SOURCE_CORES").contains(core.lowercased()) { return false }
+    // An uninitialised submodule can't be compiled, so the prebuilt is the only option.
+    let submodule = Context.packageDirectory + "/" + release.submodule
+    guard let gitDir = submoduleGitDir(submodule) else { return true }
+    return submoduleHead(gitDir: gitDir) == release.revision
+}
+
+/// The submodule's git directory: `.git` itself, or the `gitdir:` its `.git` file names.
+func submoduleGitDir(_ path: String) -> String? {
+    var isDirectory: ObjCBool = false
+    guard FileManager.default.fileExists(atPath: path + "/.git", isDirectory: &isDirectory) else { return nil }
+    if isDirectory.boolValue { return path + "/.git" }
+    guard let dotGit = try? String(contentsOfFile: path + "/.git", encoding: .utf8) else { return nil }
+    let trimmed = dotGit.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard trimmed.hasPrefix("gitdir:") else { return nil }
+    let gitDir = trimmed.dropFirst("gitdir:".count).trimmingCharacters(in: .whitespaces)
+    return gitDir.hasPrefix("/") ? gitDir : path + "/" + gitDir
+}
+
+/// The commit checked out in a git directory, following a symbolic HEAD through loose
+/// refs and packed-refs, in the git directory and in its common directory (worktrees).
+/// nil when it can't be read, which builds the engine from source.
+func submoduleHead(gitDir dir: String) -> String? {
+    func read(_ file: String) -> String? {
+        (try? String(contentsOfFile: file, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    guard let head = read(dir + "/HEAD") else { return nil }
+    guard head.hasPrefix("ref: ") else { return head }
+    let ref = String(head.dropFirst("ref: ".count))
+    var dirs = [dir]
+    if let common = read(dir + "/commondir") {
+        dirs.append(common.hasPrefix("/") ? common : dir + "/" + common)
+    }
+    for base in dirs {
+        if let sha = read(base + "/" + ref) { return sha }
+    }
+    for base in dirs {
+        for line in (read(base + "/packed-refs") ?? "").split(separator: "\n") {
+            let parts = line.split(separator: " ", maxSplits: 1)
+            if parts.count == 2, parts[1] == ref { return String(parts[0]) }
+        }
+    }
+    return nil
+}
+
+let engineRelease = (
+    package: "Core-PPSSPP",
+    version: Version(0, 1, 0),
+    revision: "992efba2b349f56fac223dc4a83941495b35acec",
+    submodule: "libretro_ppsspp"
+)
+
 // Source membership preserves the native archive and wrapper, including local replacements.
 // The shipping bridge builds the engine from source by default and can opt in to a release archive.
 let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().path
@@ -2254,15 +2339,21 @@ let linkerSettings: [LinkerSetting] = frameworks.map { .linkedFramework($0) } + 
 ]
 // Release archives use the same target definitions as the shipping source build.
 let engineOnly = ProcessInfo.processInfo.environment["PV_PPSSPP_BUILD_ENGINE"] == "1"
-let engineRelease = "1.20.4-pv1"
-let archivePath = "SwiftPM/Artifacts/\(engineRelease)/PPSSPPEngine.xcframework"
+// An explicit PV_PPSSPP_USE_BINARY keeps the earlier choices: `release` (the PPSSPPEngine
+// archive pinned below, which Scripts/release/release.sh selects for TestFlight), `1` (a
+// local archive) or anything else (source). Unset, Core-PPSSPP is linked when it matches
+// the submodule and the engine compiles from source when it doesn't.
+let engineMode = ProcessInfo.processInfo.environment["PV_PPSSPP_USE_BINARY"]
+let useEngineBinary = !engineOnly && engineMode == nil
+    && prebuiltEngineIsUsable(core: "PPSSPP", release: engineRelease)
+let archiveRelease = "1.20.4-pv1"
+let archivePath = "SwiftPM/Artifacts/\(archiveRelease)/PPSSPPEngine.xcframework"
 let binaryEngine: Target?
-let engineMode = ProcessInfo.processInfo.environment["PV_PPSSPP_USE_BINARY"] ?? "release"
-switch engineOnly ? "0" : engineMode {
+switch engineOnly || useEngineBinary ? "0" : engineMode ?? "0" {
 case "release":
     binaryEngine = .binaryTarget(
         name: "PPSSPPEngine",
-        url: "https://github.com/Provenance-Emu/Provenance/releases/download/ppsspp-engine-\(engineRelease)/PPSSPPEngine.xcframework.zip",
+        url: "https://github.com/Provenance-Emu/Provenance/releases/download/ppsspp-engine-\(archiveRelease)/PPSSPPEngine.xcframework.zip",
         checksum: "8f09ba1c33966244b9babd62cf75bdb4447115aaa371cc50d401f2bb86f250a3"
     )
 case "1":
@@ -2270,8 +2361,16 @@ case "1":
 default:
     binaryEngine = nil
 }
-let engineTargets = binaryEngine.map { [$0] } ?? nativeTargets
-let engineDependencies: [Target.Dependency] = binaryEngine == nil ? nativeDependencies : ["PPSSPPEngine"]
+// Core-PPSSPP installs its headers under `ppsspp/`. The bridge keeps including them by
+// their source path from the submodule (it compiles the submodule's draw_text_cocoa.mm,
+// so the checkout is needed either way, and it is at the release's revision whenever the
+// prebuilt is chosen); mixing the two copies in one translation unit would define every
+// `#pragma once` header twice. The release's engine.json `link` libraries (c++, z) are
+// already in the bridge's linker settings.
+let engineTargets: [Target] = useEngineBinary ? [] : binaryEngine.map { [$0] } ?? nativeTargets
+let engineDependencies: [Target.Dependency] = useEngineBinary
+    ? [.product(name: "libppsspp", package: engineRelease.package)]
+    : binaryEngine == nil ? nativeDependencies : ["PPSSPPEngine"]
 // The engine calls rc_client directly, including when it comes from the static XCFramework.
 let bridgeDependencies: [Target.Dependency] = shared + engineDependencies + [
     "PPSSPPFFmpeg",
@@ -2293,3 +2392,9 @@ let package = engineOnly ? Package(name: "PPSSPPEngine", platforms: [.iOS(.v17),
     : Package(name: "PVCorePPSSPP", platforms: [.iOS(.v17), .tvOS(.v17)],
                       products: [.library(name: "PVPPSSPP", targets: ["PVPPSSPP"]), .library(name: "PVPPSSPP-Dynamic", type: .dynamic, targets: ["PVPPSSPP"])],
                       dependencies: dependencies, targets: engineTargets + [ffmpeg, bridge, core], swiftLanguageModes: [.v5], cLanguageStandard: .gnu11, cxxLanguageStandard: .gnucxx17)
+
+if useEngineBinary {
+    package.dependencies.append(
+        .package(url: "https://github.com/Provenance-Emu/\(engineRelease.package).git", exact: engineRelease.version)
+    )
+}
