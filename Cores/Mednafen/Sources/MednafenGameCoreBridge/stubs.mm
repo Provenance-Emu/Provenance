@@ -1,7 +1,8 @@
 #include <mednafen/types.h>
 #include <mednafen/git.h>
-#include <mednafen/mednafen-driver.h>
+// mednafen-driver.h uses MDFN_NoticeType from mednafen.h without including it.
 #include <mednafen/mednafen.h>
+#include <mednafen/mednafen-driver.h>
 //#include "thread.h"
 #ifdef PV_MEDNAFEN_PREBUILT
 @import libmednafen;
