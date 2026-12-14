@@ -25,6 +25,7 @@ on:
       - '**/Core.plist'
       - 'Scripts/audits/pbxproj_sources_allowlist.txt'
       - 'Scripts/audits/check_shipping_vs_dev.py'
+      - 'Scripts/audits/check_embedded_frameworks.py'
       - 'Tuist/ProjectDescriptionHelpers/CoreProduct.swift'
       - '.github/workflows/xcode-project-sources.yml'
   pull_request:
@@ -46,6 +47,7 @@ on:
       - '**/Core.plist'
       - 'Scripts/audits/pbxproj_sources_allowlist.txt'
       - 'Scripts/audits/check_shipping_vs_dev.py'
+      - 'Scripts/audits/check_embedded_frameworks.py'
       - 'Tuist/ProjectDescriptionHelpers/CoreProduct.swift'
       - '.github/workflows/xcode-project-sources.yml'
   workflow_dispatch:
@@ -71,6 +73,9 @@ jobs:
 
       - name: Test the checker
         run: python3 Scripts/tests/test_check_pbxproj_sources.py
+
+      - name: Test the embedded-framework check
+        run: python3 -m unittest -v Scripts/tests/test_check_embedded_frameworks.py
 
       - name: Check Xcode projects reference their sources
         run: python3 Scripts/audits/check_pbxproj_sources.py
