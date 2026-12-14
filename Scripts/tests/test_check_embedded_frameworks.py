@@ -180,6 +180,36 @@ class CheckEmbeddedFrameworksTests(unittest.TestCase):
         self.assertEqual(len(problems), 1, problems)
         self.assertIn("no slice", problems[0])
 
+    def test_rpath_search_skips_a_candidate_without_the_architecture(self):
+        b = BundleBuilder(self.root)
+        b.main(macho(dylibs=[LAYOUT], rpaths=["@executable_path/Old", "@executable_path/Frameworks"]))
+        b.framework(b.app / "Old", "PVWidgetsLayout", macho(cputype=0x01000007))
+        b.framework(b.frameworks_dir(b.app), "PVWidgetsLayout")
+        self.assertEqual(cef.check_app(b.app), [])
+
+    def test_shared_library_reuses_the_first_load(self):
+        # A finds C through its own rpath; B links C too but has no rpath to it. dyld already
+        # loaded C for A, so B's reference binds to it.
+        c = "@rpath/C.framework/C"
+        b = BundleBuilder(self.root)
+        b.main(macho(dylibs=["@rpath/A.framework/A", "@rpath/B.framework/B"],
+                     rpaths=["@executable_path/Frameworks"]))
+        frameworks = b.frameworks_dir(b.app)
+        b.framework(frameworks, "A", macho(dylibs=[c], rpaths=["@loader_path/../../Private"]))
+        b.framework(frameworks, "B", macho(dylibs=[c]))
+        b.framework(b.app / "Private", "C")
+        self.assertEqual(cef.check_app(b.app), [])
+
+    def test_missing_or_non_macho_binaries_fail(self):
+        b = BundleBuilder(self.root)
+        b.main(macho(dylibs=["@rpath/A.framework/A"], rpaths=["@executable_path/Frameworks"]))
+        b.framework(b.frameworks_dir(b.app), "A", b"#!/bin/sh\n" + b"\0" * 64)
+        appex = b.appex("Widget", macho())
+        (appex / "Widget").unlink()
+        problems = cef.check_app(b.app)
+        self.assertTrue(any("A.framework/A is not a Mach-O" in p for p in problems), problems)
+        self.assertTrue(any("Widget.appex/Widget is missing" in p for p in problems), problems)
+
     def test_loader_and_executable_path_references(self):
         b = BundleBuilder(self.root)
         b.main(macho(dylibs=["@executable_path/Frameworks/Helper.framework/Helper",

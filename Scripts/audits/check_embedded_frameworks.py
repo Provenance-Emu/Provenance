@@ -148,25 +148,39 @@ class Resolver:
         return None
 
     def resolve(self, name: str, executable: Path, chain: list[Path], arch: int) -> Path | None:
-        """Where dyld finds `name` for the image at chain[-1], or None."""
+        """Where dyld finds `name` for the image at chain[-1], or None.
+
+        dyld skips a candidate that has no slice for the process's architecture and keeps
+        searching; if every candidate lacks it, the first one is returned so the caller can
+        report the missing slice.
+        """
         loader = chain[-1]
         if name.startswith("@rpath/"):
             leaf = name[len("@rpath/"):]
+            candidates: list[Path] = []
             # dyld tries the loader's rpaths, then each image that loaded it, up to the executable.
             for owner in reversed(chain):
                 owner_image = self.image(owner, arch)
                 for rpath in owner_image.rpaths if owner_image else []:
                     base = self._expand(rpath, executable, owner)
                     if base is not None and (base / leaf).is_file():
-                        return (base / leaf).resolve()
-            return None
-        target = self._expand(name, executable, loader)
-        return target.resolve() if target is not None and target.is_file() else None
+                        candidates.append((base / leaf).resolve())
+        else:
+            target = self._expand(name, executable, loader)
+            candidates = [target.resolve()] if target is not None and target.is_file() else []
+        for candidate in candidates:
+            if self.image(candidate, arch) is not None:
+                return candidate
+        return candidates[0] if candidates else None
 
     def check_process(self, executable: Path) -> list[str]:
         """Walk everything one process loads at launch, for each architecture it ships."""
         executable = executable.resolve()
+        if not executable.is_file():
+            return [f"{self._rel(executable)} is missing"]
         archs = sorted(self.slices(executable))
+        if not archs:
+            return [f"{self._rel(executable)} is not a Mach-O binary"]
         problems: list[str] = []
         for arch in archs:
             label = f" ({CPU_NAMES.get(arch, hex(arch))})" if len(archs) > 1 else ""
@@ -176,6 +190,9 @@ class Resolver:
     def _check_arch(self, executable: Path, arch: int) -> list[str]:
         problems: list[str] = []
         seen: set[Path] = set()
+        # dyld loads each install name once; a later reference reuses the image already loaded,
+        # whichever chain found it first. Walk depth-first in load-command order, as dyld does.
+        loaded: dict[str, Path] = {}
         stack = [[executable]]
         while stack:
             chain = stack.pop()
@@ -185,13 +202,15 @@ class Resolver:
             seen.add(current)
             image = self.image(current, arch)
             if image is None:
-                if self.slices(current):
-                    problems.append(f"{self._rel(current)} has no slice for the process's architecture")
+                kind = "has no slice for the process's architecture" if self.slices(current) \
+                    else "is not a Mach-O binary"
+                problems.append(f"{self._rel(current)} {kind}")
                 continue
+            children: list[list[Path]] = []
             for name, weak in image.dylibs:
                 if is_os_library(name):
                     continue
-                found = self.resolve(name, executable, chain, arch)
+                found = loaded.get(name) or self.resolve(name, executable, chain, arch)
                 if found is None:
                     if name.startswith("@"):
                         if not weak:
@@ -200,7 +219,9 @@ class Resolver:
                 if self.app not in found.parents:
                     problems.append(f"{self._rel(current)} loads {name} from outside the app: {found}")
                     continue
-                stack.append(chain + [found])
+                loaded.setdefault(name, found)
+                children.append(chain + [found])
+            stack.extend(reversed(children))
         return problems
 
     def _rel(self, path: Path) -> str:
