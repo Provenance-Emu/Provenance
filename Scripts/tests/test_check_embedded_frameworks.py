@@ -37,7 +37,8 @@ def fat(*slices: bytes) -> bytes:
     header = struct.pack(">II", cef.FAT_MAGIC, len(slices))
     body = b""
     for data in slices:
-        header += struct.pack(">iiIII", 0x0100000C, 0, offset + len(body), len(data), 14)
+        cputype, cpusubtype = struct.unpack_from("<ii", data, 4)  # match the thin header inside
+        header += struct.pack(">iiIII", cputype, cpusubtype, offset + len(body), len(data), 14)
         body += data + b"\0" * (-len(data) % 0x4000)
     return header + b"\0" * (offset - len(header)) + body
 
@@ -179,6 +180,7 @@ class CheckEmbeddedFrameworksTests(unittest.TestCase):
         problems = cef.check_app(b.app)
         self.assertEqual(len(problems), 1, problems)
         self.assertIn("no slice", problems[0])
+        self.assertIn("(arm64)", problems[0])
 
     def test_optional_framework_for_another_architecture_is_skipped(self):
         b = BundleBuilder(self.root)

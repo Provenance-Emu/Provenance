@@ -183,7 +183,7 @@ class Resolver:
             return [f"{self._rel(executable)} is not a Mach-O binary"]
         problems: list[str] = []
         for arch in archs:
-            label = f" ({CPU_NAMES.get(arch, hex(arch))})" if len(archs) > 1 else ""
+            label = f" ({CPU_NAMES.get(arch, hex(arch))})"
             problems += [problem + label for problem in self._check_arch(executable, arch)]
         return problems
 
