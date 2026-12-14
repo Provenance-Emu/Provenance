@@ -37,6 +37,8 @@ jobs:
 
       - name: Bump to the newest Core-* releases
         id: bump
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: python3 Scripts/cores/bump_core_pins.py --github-output
 
       - name: Open or update the pull request
@@ -50,7 +52,7 @@ jobs:
           set -euo pipefail
           # Keep manual fixes on an open bot branch under the PR owner's control.
           previous=$(git ls-remote --heads origin "refs/heads/$BRANCH" | cut -f1)
-          open=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')
+          open=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
           if [[ -n "$previous" && -n "$open" ]]; then
             git fetch --quiet --depth=1 origin "$previous"
             if [[ "$(git show -s --format=%ae "$previous")" != "$BOT_EMAIL" ]]; then

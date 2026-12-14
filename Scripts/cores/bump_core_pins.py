@@ -24,6 +24,8 @@ import re
 import subprocess
 import sys
 import tempfile
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -37,12 +39,38 @@ def git(*args: str, cwd: Path = ROOT) -> str:
                           capture_output=True, text=True).stdout.strip()
 
 
+def release_assets(package: str, tag: str) -> list[str] | None:
+    """The asset names of the tag's GitHub release ([] if there is none), or None
+    when GitHub can't be asked."""
+    headers = {"Accept": "application/vnd.github+json"}
+    if token := os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN"):
+        headers["Authorization"] = f"Bearer {token}"
+    url = f"https://api.github.com/repos/Provenance-Emu/{package}/releases/tags/{tag}"
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=headers),
+                                    timeout=30) as response:
+            return [asset["name"] for asset in json.load(response).get("assets", [])]
+    except urllib.error.HTTPError as error:
+        return [] if error.code == 404 else None
+    except (urllib.error.URLError, TimeoutError, ValueError):
+        return None
+
+
 def newest_release(package: str) -> tuple[str, tuple[int, int, int]] | None:
     out = git("ls-remote", "--tags", "--refs", f"{ORG}/{package}.git")
     versions = [(m.group(0), tuple(int(x) for x in m.groups()))
                 for line in out.splitlines()
                 if (m := TAG.match(line.split("refs/tags/", 1)[-1]))]
-    return max(versions, key=lambda v: v[1]) if versions else None
+    # A tag can exist before its release is published (or after publishing failed):
+    # take the newest one whose release carries the XCFramework.
+    for tag, version in sorted(versions, key=lambda v: v[1], reverse=True):
+        assets = release_assets(package, tag)
+        if assets is None:
+            return None  # GitHub unreachable: move nothing rather than guess
+        if any(a.endswith(".xcframework.zip") for a in assets):
+            return tag, version
+        print(f"{package} {tag}: no XCFramework published yet, skipping", file=sys.stderr)
+    return None
 
 
 def release_revision(package: str, tag: str) -> str:
