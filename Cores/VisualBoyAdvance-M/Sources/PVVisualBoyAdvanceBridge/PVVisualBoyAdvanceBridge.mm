@@ -53,7 +53,23 @@
 #include <atomic>
 #include <memory>
 
-// VBA-M 2.x core (visualboyadvance-m submodule, desktop/non-libretro build).
+// VBA-M 2.x core (desktop/non-libretro build). The prebuilt Core-VisualBoyAdvance
+// engine installs its headers under visualboyadvance/; built from source, the
+// bridge finds them on the visualboyadvance-m submodule's header search paths.
+#if __has_include(<visualboyadvance/core/base/system.h>)
+#include <visualboyadvance/core/base/message.h>
+#include <visualboyadvance/core/base/sound_driver.h>
+#include <visualboyadvance/core/base/system.h>
+#include <visualboyadvance/core/gba/gba.h>
+#include <visualboyadvance/core/gba/gbaCheats.h>
+#include <visualboyadvance/core/gba/gbaEeprom.h>
+#include <visualboyadvance/core/gba/gbaFlash.h>
+#include <visualboyadvance/core/gba/gbaGlobals.h>
+#include <visualboyadvance/core/gba/gbaRtc.h>
+#include <visualboyadvance/core/gba/gbaSound.h>
+// Provenance glue compiled into the engine.
+#include <visualboyadvance/provenance/legacy_state.h>
+#else
 #include "core/base/message.h"
 #include "core/base/sound_driver.h"
 #include "core/base/system.h"
@@ -66,6 +82,7 @@
 #include "core/gba/gbaSound.h"
 // Provenance glue compiled into libvisualboyadvance.
 #include "provenance/legacy_state.h"
+#endif
 
 // ---------------------------------------------------------------------------
 // MARK: - RetroAchievements rc_client (HAVE_RCHEEVOS)
