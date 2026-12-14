@@ -1,0 +1,81 @@
+name: Update core engines
+
+# Moves every prebuilt core (Cores/*/Package.swift `engineRelease`) onto the newest
+# release of its Core-<Name> repo and opens (or updates) one pull request. The chain:
+# engine fork syncs upstream (sync-fork.yml) -> Core-<Name> bumps and releases
+# (bump-engine.yml) -> this. https://github.com/Provenance-Emu/.github/tree/main/scripts/core
+on:
+  schedule:
+    - cron: '47 */6 * * *'
+  repository_dispatch:
+    types: [core-engine-released]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-core-engines
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BRANCH: deps/core-engines
+      BOT_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # A pull request opened with the default token does not start CI.
+          token: ${{ secrets.SHARED_PACKAGES_TOKEN || github.token }}
+          ref: ${{ github.event.repository.default_branch }}
+          submodules: false
+          lfs: false
+
+      - name: Bump to the newest Core-* releases
+        id: bump
+        run: python3 Scripts/cores/bump_core_pins.py --github-output
+
+      - name: Open or update the pull request
+        if: steps.bump.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.SHARED_PACKAGES_TOKEN || github.token }}
+          SUMMARY: ${{ steps.bump.outputs.summary }}
+          DETAILS: ${{ steps.bump.outputs.details }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          # Keep manual fixes on an open bot branch under the PR owner's control.
+          previous=$(git ls-remote --heads origin "refs/heads/$BRANCH" | cut -f1)
+          open=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')
+          if [[ -n "$previous" && -n "$open" ]]; then
+            git fetch --quiet --depth=1 origin "$previous"
+            if [[ "$(git show -s --format=%ae "$previous")" != "$BOT_EMAIL" ]]; then
+              echo "Keeping the reviewed branch and its manual fixes until PR #$open closes."
+              exit 0
+            fi
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "$BOT_EMAIL"
+          git checkout -B "$BRANCH"
+          git commit --quiet -m "build(cores): $SUMMARY" -m "$DETAILS"
+          if [[ -n "$previous" ]] && git diff --quiet "$previous" HEAD 2>/dev/null; then
+            echo "The open branch already has this update."
+            exit 0
+          fi
+          git push --force origin "HEAD:refs/heads/$BRANCH"
+          {
+            echo "Core engines with a newer Core-* release than this app pins."
+            echo
+            echo "$DETAILS"
+            echo
+            echo "Opened by the \`Update core engines\` workflow; it rewrites this branch while the PR is open. Each release was built and smoke-tested in its Core repo; CI on this PR is the app-side check."
+          } > "$RUNNER_TEMP/body.md"
+          if [[ -n "$open" ]]; then
+            gh pr edit "$BRANCH" --title "[Agent] build(cores): update core engines" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr create --head "$BRANCH" --base "$BASE" --title "[Agent] build(cores): update core engines" --body-file "$RUNNER_TEMP/body.md"
+          fi
