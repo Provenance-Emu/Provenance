@@ -404,9 +404,12 @@ jobs:
         run: |
           rm -rf ./build
           mkdir -p ./build
-          # Purge stale Xcode module caches to prevent precompiled headers
+          # Purge stale per-project module caches to prevent precompiled headers
           # from masking source changes in submodules (e.g. Dolphin Config.h).
-          find ~/Library/Developer/Xcode/DerivedData -name ModuleCache.noindex -type d -exec rm -rf {} + 2>/dev/null || true
+          # -mindepth 2 spares the shared DerivedData/ModuleCache.noindex: other
+          # runners on the same Mac may be compiling against it right now. The
+          # archive below uses its own MODULE_CACHE_DIR under RUNNER_TEMP.
+          find ~/Library/Developer/Xcode/DerivedData -mindepth 2 -maxdepth 2 -name ModuleCache.noindex -type d -exec rm -rf {} + 2>/dev/null || true
 
       - name: Patch Info.plist for Alpha (bundle ID + display name)
         if: env.IS_ALPHA == 'true'
@@ -507,6 +510,7 @@ jobs:
           LD_GENERATE_MAP_FILE=YES \
           "LD_MAP_FILE_PATH=$link_maps/\$(TARGET_NAME)-\$(CURRENT_VARIANT)-\$(CURRENT_ARCH).txt" \
           SKIP_INSTALL=NO \
+          MODULE_CACHE_DIR="$RUNNER_TEMP/ModuleCache.noindex" \
           SWIFT_PACKAGE_ALLOW_WRITING_TO_DIRECTORY=${{ env.SWIFT_PACKAGE_ALLOW_WRITING_TO_DIRECTORY }} \
           DEVELOPMENT_TEAM=S32Z3HMYVQ \
           ORG_IDENTIFIER=org.provenance-emu \
