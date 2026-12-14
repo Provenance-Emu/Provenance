@@ -208,6 +208,28 @@ class CheckEmbeddedFrameworksTests(unittest.TestCase):
         b.framework(b.app / "Private", "C")
         self.assertEqual(cef.check_app(b.app), [])
 
+    def test_loader_path_names_resolve_per_loader(self):
+        # A and B each load their own Helper.dylib by the same @loader_path name; B's is missing.
+        helper = "@loader_path/Helper.dylib"
+        b = BundleBuilder(self.root)
+        b.main(macho(dylibs=["@rpath/A.framework/A", "@rpath/B.framework/B"],
+                     rpaths=["@executable_path/Frameworks"]))
+        frameworks = b.frameworks_dir(b.app)
+        b.framework(frameworks, "A", macho(dylibs=[helper]))
+        b.framework(frameworks, "B", macho(dylibs=[helper]))
+        (frameworks / "A.framework" / "Helper.dylib").write_bytes(macho())
+        problems = cef.check_app(b.app)
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn("B.framework/B links @loader_path/Helper.dylib", problems[0])
+
+    def test_outside_dependency_is_reported_without_reading_it(self):
+        b = BundleBuilder(self.root)
+        b.main(macho(dylibs=["@rpath/Outside.framework/Outside"], rpaths=["@executable_path/../Shared"]))
+        b.framework(self.root / "Shared", "Outside", struct.pack("<I", cef.MH_MAGIC_64) + b"\xff" * 60)
+        problems = cef.check_app(b.app)
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn("from outside the app", problems[0])
+
     def test_missing_or_non_macho_binaries_fail(self):
         b = BundleBuilder(self.root)
         b.main(macho(dylibs=["@rpath/A.framework/A"], rpaths=["@executable_path/Frameworks"]))

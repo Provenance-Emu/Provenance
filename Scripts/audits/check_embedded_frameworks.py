@@ -132,7 +132,10 @@ class Resolver:
 
     def slices(self, path: Path) -> dict[int, Image]:
         if path not in self._slices:
-            self._slices[path] = parse_macho(path) if path.is_file() else {}
+            try:
+                self._slices[path] = parse_macho(path) if path.is_file() else {}
+            except (OSError, ValueError, struct.error):
+                self._slices[path] = {}  # unreadable or corrupt: reported as not a Mach-O binary
         return self._slices[path]
 
     def image(self, path: Path, arch: int) -> Image | None:
@@ -169,6 +172,8 @@ class Resolver:
             target = self._expand(name, executable, loader)
             candidates = [target.resolve()] if target is not None and target.is_file() else []
         for candidate in candidates:
+            if self.app not in candidate.parents:
+                return candidate  # reported as outside the app; never opened
             if self.image(candidate, arch) is not None:
                 return candidate
         return candidates[0] if candidates else None
@@ -190,8 +195,9 @@ class Resolver:
     def _check_arch(self, executable: Path, arch: int) -> list[str]:
         problems: list[str] = []
         seen: set[Path] = set()
-        # dyld loads each install name once; a later reference reuses the image already loaded,
-        # whichever chain found it first. Walk depth-first in load-command order, as dyld does.
+        # dyld loads each @rpath install name once; a later reference reuses the image already
+        # loaded, whichever chain found it first. Walk depth-first in load-command order, as dyld
+        # does. @loader_path and @executable_path names resolve per loader, so they aren't shared.
         loaded: dict[str, Path] = {}
         stack = [[executable]]
         while stack:
@@ -210,7 +216,8 @@ class Resolver:
             for name, weak in image.dylibs:
                 if is_os_library(name):
                     continue
-                found = loaded.get(name) or self.resolve(name, executable, chain, arch)
+                shared = name.startswith("@rpath/")
+                found = (loaded.get(name) if shared else None) or self.resolve(name, executable, chain, arch)
                 if found is None:
                     if name.startswith("@"):
                         if not weak:
@@ -221,7 +228,8 @@ class Resolver:
                     continue
                 if weak and self.image(found, arch) is None:
                     continue  # dyld skips an optional library it can't load for this architecture
-                loaded.setdefault(name, found)
+                if shared:
+                    loaded.setdefault(name, found)
                 children.append(chain + [found])
             stack.extend(reversed(children))
         return problems
