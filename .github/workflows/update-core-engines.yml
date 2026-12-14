@@ -68,7 +68,12 @@ jobs:
             echo "The open branch already has this update."
             exit 0
           fi
-          git push --force origin "HEAD:refs/heads/$BRANCH"
+          # Only replace the branch as it was when checked above; a fix pushed since then wins,
+          # and the next run looks again.
+          if ! git push --force-with-lease="refs/heads/$BRANCH:$previous" origin "HEAD:refs/heads/$BRANCH"; then
+            echo "The branch moved while updating; leaving it for the next run."
+            exit 0
+          fi
           {
             echo "Core engines with a newer Core-* release than this app pins."
             echo

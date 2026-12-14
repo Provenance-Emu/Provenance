@@ -1,0 +1,84 @@
+"""bump_core_pins.py: moving prebuilt cores onto their newest Core-* release."""
+from pathlib import Path
+import sys
+import unittest
+import unittest.mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import bump_core_pins
+from prebuilt_cores import parse_manifest
+
+OLD = "829d0cb788b5c6645c6f4aa88e55fc31edd0a823"
+NEW = "fd62ac6f560d362869a5159c12431a75b0e15ab4"
+MANIFEST = f'''
+let engineRelease = (
+    package: "Core-SNES9x",
+    version: Version(0, 1, 0),
+    revision: "{OLD}",
+    submodule: "snes9x-src"
+)
+
+let useEngineBinary = prebuiltEngineIsUsable(core: "SNES9x", release: engineRelease)
+'''
+LS_REMOTE = "\n".join(f"{'a' * 40}\trefs/tags/{t}" for t in
+                      ["v0.1.0", "v0.1.9", "v0.1.10", "v0.2.0-rc1", "pv-1.63", "v0.1.2"])
+
+
+class NewestReleaseTests(unittest.TestCase):
+    def newest(self, published):
+        assets = lambda package, tag: ["libx.xcframework.zip"] if tag in published else []
+        with unittest.mock.patch.object(bump_core_pins, "git", return_value=LS_REMOTE), \
+             unittest.mock.patch.object(bump_core_pins, "release_assets", side_effect=assets):
+            return bump_core_pins.newest_release("Core-SNES9x")
+
+    def test_takes_the_highest_published_version(self):
+        self.assertEqual(self.newest({"v0.1.10", "v0.1.9"}), ("v0.1.10", (0, 1, 10)))
+
+    def test_skips_a_tag_whose_release_is_not_published(self):
+        self.assertEqual(self.newest({"v0.1.9"}), ("v0.1.9", (0, 1, 9)))
+
+    def test_none_published(self):
+        self.assertIsNone(self.newest(set()))
+
+    def test_github_unreachable_moves_nothing(self):
+        with unittest.mock.patch.object(bump_core_pins, "git", return_value=LS_REMOTE), \
+             unittest.mock.patch.object(bump_core_pins, "release_assets", return_value=None):
+            self.assertIsNone(bump_core_pins.newest_release("Core-SNES9x"))
+
+
+class ReleaseRevisionTests(unittest.TestCase):
+    def revision(self, engine_json):
+        def git(*args, cwd=None):
+            if args[0] == "show":
+                return engine_json
+            if args[0] == "rev-parse":
+                return "b" * 40
+            return ""
+        with unittest.mock.patch.object(bump_core_pins, "git", side_effect=git):
+            return bump_core_pins.release_revision("Core-X", "v0.1.1")
+
+    def test_prefers_the_engine_json_revision(self):
+        self.assertEqual(self.revision(f'{{"revision": "{NEW}"}}'), NEW)
+
+    def test_vendored_engine_takes_the_tag_parent(self):
+        self.assertEqual(self.revision('{"module": "libx"}'), "b" * 40)
+
+
+class RewriteTests(unittest.TestCase):
+    def test_moves_version_and_revision(self):
+        text = bump_core_pins.rewrite_manifest(MANIFEST, (0, 1, 12), NEW)
+        self.assertIn("version: Version(0, 1, 12)", text)
+        self.assertIn(NEW, text)
+        self.assertNotIn(OLD, text)
+        self.assertIn('submodule: "snes9x-src"', text)
+
+    def test_result_still_parses(self):
+        path = Path(bump_core_pins.ROOT / "Cores/Fake/Package.swift")
+        with unittest.mock.patch.object(Path, "read_text",
+                                        return_value=bump_core_pins.rewrite_manifest(MANIFEST, (1, 0, 0), NEW)):
+            engine = parse_manifest(path)
+        self.assertEqual((engine.version, engine.revision), ("1.0.0", NEW))
+
+
+if __name__ == "__main__":
+    unittest.main()

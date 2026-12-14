@@ -82,6 +82,17 @@ def release_revision(package: str, tag: str) -> str:
         return engine.get("revision") or git("rev-parse", "FETCH_HEAD^{commit}^", cwd=repo)
 
 
+def rewrite_manifest(text: str, version: tuple[int, int, int], revision: str) -> str:
+    """The manifest with its engineRelease moved to version and revision."""
+    block = RELEASE.search(text)
+    if not block:
+        raise ValueError("no engineRelease in manifest")
+    new_block = re.sub(r"Version\(\d+,\s*\d+,\s*\d+\)",
+                       "Version({}, {}, {})".format(*version), block.group(0), count=1)
+    new_block = new_block.replace(block.group("revision"), revision)
+    return text[:block.start()] + new_block + text[block.end():]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--dry-run", action="store_true")
@@ -105,12 +116,7 @@ def main() -> int:
         bumped.append(line)
         if args.dry_run:
             continue
-        text = manifest.read_text()
-        block = RELEASE.search(text)
-        new_block = re.sub(r"Version\(\d+,\s*\d+,\s*\d+\)",
-                           "Version({}, {}, {})".format(*version), block.group(0), count=1)
-        new_block = new_block.replace(engine.revision, revision)
-        manifest.write_text(text[:block.start()] + new_block + text[block.end():])
+        manifest.write_text(rewrite_manifest(manifest.read_text(), version, revision))
         git("add", str(manifest.relative_to(ROOT)))
         submodule = str(engine.submodule)
         if git("ls-files", "-s", "--", submodule).startswith("160000"):
