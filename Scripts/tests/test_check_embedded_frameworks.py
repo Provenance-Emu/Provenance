@@ -19,7 +19,7 @@ def _pad(raw: bytes) -> bytes:
     return raw + b"\0" * (-len(raw) % 8)
 
 
-def macho(dylibs=(), weak=(), rpaths=()) -> bytes:
+def macho(dylibs=(), weak=(), rpaths=(), cputype=0x0100000C) -> bytes:
     commands = []
     for name, cmd in [(d, cef.LC_LOAD_DYLIB) for d in dylibs] + [(d, cef.LC_LOAD_WEAK_DYLIB) for d in weak]:
         body = _pad(name.encode())
@@ -28,7 +28,7 @@ def macho(dylibs=(), weak=(), rpaths=()) -> bytes:
         body = _pad(path.encode())
         commands.append(struct.pack("<III", cef.LC_RPATH, 12 + len(body), 12) + body)
     blob = b"".join(commands)
-    header = struct.pack("<IiiIIIII", cef.MH_MAGIC_64, 0x0100000C, 0, 2, len(commands), len(blob), 0, 0)
+    header = struct.pack("<IiiIIIII", cef.MH_MAGIC_64, cputype, 0, 2, len(commands), len(blob), 0, 0)
     return header + blob
 
 
@@ -160,6 +160,25 @@ class CheckEmbeddedFrameworksTests(unittest.TestCase):
         self.assertEqual(len(cef.check_app(b.app)), 1)
         b.framework(b.frameworks_dir(b.app), "PVWidgetsLayout")
         self.assertEqual(cef.check_app(b.app), [])
+
+    def test_each_slice_resolves_with_its_own_rpaths(self):
+        # dyld loads one slice; the x86_64 slice's rpath must not rescue the arm64 one.
+        b = BundleBuilder(self.root)
+        b.main(fat(macho(dylibs=[LAYOUT], rpaths=["@executable_path/MissingFrameworks"]),
+                   macho(dylibs=[LAYOUT], rpaths=["@executable_path/Frameworks"], cputype=0x01000007)))
+        b.framework(b.frameworks_dir(b.app), "PVWidgetsLayout",
+                    fat(macho(), macho(cputype=0x01000007)))
+        problems = cef.check_app(b.app)
+        self.assertEqual(len(problems), 1, problems)
+        self.assertTrue(problems[0].endswith("(arm64)"), problems)
+
+    def test_dependency_missing_the_process_architecture(self):
+        b = BundleBuilder(self.root)
+        b.main(macho(dylibs=[LAYOUT], rpaths=["@executable_path/Frameworks"]))
+        b.framework(b.frameworks_dir(b.app), "PVWidgetsLayout", macho(cputype=0x01000007))
+        problems = cef.check_app(b.app)
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn("no slice", problems[0])
 
     def test_loader_and_executable_path_references(self):
         b = BundleBuilder(self.root)
