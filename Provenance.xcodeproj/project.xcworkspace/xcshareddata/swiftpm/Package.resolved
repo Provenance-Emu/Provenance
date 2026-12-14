@@ -55,12 +55,93 @@
       }
     },
     {
+      "identity" : "core-fceux",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/Core-FCEUX.git",
+      "state" : {
+        "revision" : "bcc8f635e1143957f256f2ad5444f2330e3d7ef2",
+        "version" : "0.1.0"
+      }
+    },
+    {
+      "identity" : "core-gambatte",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/Core-Gambatte.git",
+      "state" : {
+        "revision" : "d09d242619669c75acb8117a37eed65bfd608a16",
+        "version" : "0.1.1"
+      }
+    },
+    {
+      "identity" : "core-mednafen",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/Core-Mednafen.git",
+      "state" : {
+        "revision" : "0e5e241c34aceb974fad77be77d972d7cc53b492",
+        "version" : "0.1.1"
+      }
+    },
+    {
+      "identity" : "core-mupen64plus",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/Core-Mupen64Plus.git",
+      "state" : {
+        "revision" : "7b1d6301cdc08c0a665b34154fe17845cebdfa13",
+        "version" : "0.1.0"
+      }
+    },
+    {
+      "identity" : "core-picodrive",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/Core-PicoDrive.git",
+      "state" : {
+        "revision" : "5ad5627f74c177e9a240cd417c55dcf44db5a7ea",
+        "version" : "0.1.0"
+      }
+    },
+    {
+      "identity" : "core-ppsspp",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/Core-PPSSPP.git",
+      "state" : {
+        "revision" : "2e4c47fb1ba0f62830e8a763ef7a986508295c1f",
+        "version" : "0.1.0"
+      }
+    },
+    {
+      "identity" : "core-prosystem",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/Core-ProSystem.git",
+      "state" : {
+        "revision" : "f3c80ed7775d9100ce17aaa1704f5bb20a34677e",
+        "version" : "0.1.0"
+      }
+    },
+    {
+      "identity" : "core-snes9x",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/Core-SNES9x.git",
+      "state" : {
+        "revision" : "8a2d9cb84c6f1d40c0a9d2fef83301785fbf4ee8",
+        "version" : "0.1.0"
+      }
+    },
+    {
       "identity" : "core-stella",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/Core-Stella.git",
       "state" : {
         "revision" : "a15afa97ed1b4a340761f1bdd6de3a5e7c175859",
         "version" : "0.1.3"
+      }
+    },
+    {
+      "identity" : "core-visualboyadvance",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/Core-VisualBoyAdvance.git",
+      "state" : {
+        "revision" : "d745031e8f2de305a3cbf08ed5a5edb6d522501c",
+        "version" : "0.1.1"
       }
     },
     {
