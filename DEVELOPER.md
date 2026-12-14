@@ -414,6 +414,17 @@ Logs:
 🔍 GameAudioEngine2.swift:304 - connectNodes(): Set main mixer node output volume to 1.0
 🔍 GameAudioEngine2.swift:305 - connectNodes(): Exiting connectNodes
 
+## Custom libretro cores (flycast-jitless, virtualjaguar)
+
+A few libretro cores are custom Provenance builds that the libretro buildbot doesn't publish. `CoresRetro/RetroArch/scripts/cores.yml` marks them `local: true`. Their binaries are public release assets on [provenance-dylibs](https://github.com/Provenance-Emu/provenance-dylibs/releases/tag/latest), so a source build gets the same ones CI ships, with no token needed:
+
+```bash
+CoresRetro/RetroArch/scripts/local-dylibs.sh fetch   # downloads them into CoresRetro/RetroArch/modules/
+CoresRetro/RetroArch/scripts/local-dylibs.sh list    # shows which are present
+```
+
+Some of these cores' sources (flycast-jitless) aren't public yet; only the binaries are.
+
 ## Libretro Core Options
 
 Every libretro core runs on the thin wrapper (`PVCoreBridgeRetro/Sources/PVLibRetro/PVThinLibretroFrontend.mm` + `PVThinLibretroCore*.swift`), which loads the libretro buildbot dylib directly. There is no RetroArch runtime, so there is no `retroarch.cfg` and no `.opt` files: core options live in `UserDefaults`, written by the in-game Core Options UI.
