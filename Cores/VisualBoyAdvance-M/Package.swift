@@ -82,7 +82,7 @@ func submoduleHead(gitDir dir: String) -> String? {
 
 let engineRelease = (
     package: "Core-VisualBoyAdvance",
-    version: Version(0, 1, 0),
+    version: Version(0, 1, 1),
     revision: "7261c761014366bacf37839ca3f54d0b4e078005",
     submodule: "Sources/libvisualboyadvance/visualboyadvance-m"
 )

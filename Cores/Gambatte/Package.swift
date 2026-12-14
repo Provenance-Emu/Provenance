@@ -78,8 +78,8 @@ func submoduleHead(gitDir dir: String) -> String? {
 
 let engineRelease = (
     package: "Core-Gambatte",
-    version: Version(0, 1, 0),
-    revision: "8d13a4b6be6a9356076db668cf17bba48218b964",
+    version: Version(0, 1, 1),
+    revision: "d2773766b598bf25800ea45ad8a425efce7f3d30",
     submodule: "Sources/libgambatte"
 )
 
