@@ -1,7 +1,104 @@
 // swift-tools-version:6.0
 // The swift-tools-version declares the minimum version of Swift required to build this package.
 
+import Foundation
 import PackageDescription
+
+// MARK: - Engine: prebuilt or source
+
+// The Gambatte engine (libgambatte plus Gambatte's resampler) comes prebuilt from
+// Provenance-Emu/Core-Gambatte. It is vendored there (Provenance's own copy, no
+// upstream fork to pin), and the copies under Sources/libgambatte and
+// Sources/libresample are not submodules, so there is no checkout to compare: the
+// prebuilt is used unless an override asks for source, and then it compiles from
+// the vendored copies, as it did before the engine moved out.
+//
+// `PV_SOURCE_CORES` overrides the choice: `all` or a comma list of core names
+// (`Gambatte,Stella`) compiles them from source, `none` always uses the prebuilts.
+// CI sets it from `Scripts/cores/prebuilt_cores.py`, which also falls back to
+// source when the pinned release can't be found.
+
+/// Whether the prebuilt engine matches the submodule. Shared by every core's
+/// manifest; keep the copies identical.
+func prebuiltEngineIsUsable(core: String, release: (package: String, version: Version, revision: String, submodule: String)) -> Bool {
+    func list(_ name: String) -> [String] {
+        (Context.environment[name] ?? "").lowercased().split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+    }
+    // Explicit override first.
+    let forced = list("PV_SOURCE_CORES")
+    if forced.contains("none") { return true }
+    if forced.contains("all") || forced.contains(core.lowercased()) { return false }
+    // Written fresh by each `prebuilt_cores.py --shell` run (`none` when nothing needs
+    // source); it also changes the environment, which re-evaluates a cached manifest.
+    if list("PV_AUTO_SOURCE_CORES").contains(core.lowercased()) { return false }
+    // An uninitialised submodule can't be compiled, so the prebuilt is the only option.
+    let submodule = Context.packageDirectory + "/" + release.submodule
+    guard let gitDir = submoduleGitDir(submodule) else { return true }
+    return submoduleHead(gitDir: gitDir) == release.revision
+}
+
+/// The submodule's git directory: `.git` itself, or the `gitdir:` its `.git` file names.
+func submoduleGitDir(_ path: String) -> String? {
+    var isDirectory: ObjCBool = false
+    guard FileManager.default.fileExists(atPath: path + "/.git", isDirectory: &isDirectory) else { return nil }
+    if isDirectory.boolValue { return path + "/.git" }
+    guard let dotGit = try? String(contentsOfFile: path + "/.git", encoding: .utf8) else { return nil }
+    let trimmed = dotGit.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard trimmed.hasPrefix("gitdir:") else { return nil }
+    let gitDir = trimmed.dropFirst("gitdir:".count).trimmingCharacters(in: .whitespaces)
+    return gitDir.hasPrefix("/") ? gitDir : path + "/" + gitDir
+}
+
+/// The commit checked out in a git directory, following a symbolic HEAD through loose
+/// refs and packed-refs, in the git directory and in its common directory (worktrees).
+/// nil when it can't be read, which builds the engine from source.
+func submoduleHead(gitDir dir: String) -> String? {
+    func read(_ file: String) -> String? {
+        (try? String(contentsOfFile: file, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    guard let head = read(dir + "/HEAD") else { return nil }
+    guard head.hasPrefix("ref: ") else { return head }
+    let ref = String(head.dropFirst("ref: ".count))
+    var dirs = [dir]
+    if let common = read(dir + "/commondir") {
+        dirs.append(common.hasPrefix("/") ? common : dir + "/" + common)
+    }
+    for base in dirs {
+        if let sha = read(base + "/" + ref) { return sha }
+    }
+    for base in dirs {
+        for line in (read(base + "/packed-refs") ?? "").split(separator: "\n") {
+            let parts = line.split(separator: " ", maxSplits: 1)
+            if parts.count == 2, parts[1] == ref { return String(parts[0]) }
+        }
+    }
+    return nil
+}
+
+let engineRelease = (
+    package: "Core-Gambatte",
+    version: Version(0, 1, 0),
+    revision: "d2773766b598bf25800ea45ad8a425efce7f3d30",
+    submodule: "Sources/libgambatte"
+)
+
+let useEngineBinary = prebuiltEngineIsUsable(core: "Gambatte", release: engineRelease)
+
+/// The prebuilt `libgambatte` product carries the resampler too; from source they are
+/// two targets.
+let gambatteEngine: [Target.Dependency] = useEngineBinary
+    ? [.product(name: "libgambatte", package: engineRelease.package)]
+    : ["libgambatte", "libresample"]
+
+/// From source, the bridge reads the vendored headers by search path. The prebuilt
+/// installs them under `gambatte/` (the bridge includes them with `__has_include`),
+/// and its engine.json `link` libraries go on the consuming target.
+let bridgeEngineHeaderSearchPaths: [CSetting] = useEngineBinary ? [] : [
+    .headerSearchPath("../libgambatte/libgambatte/include"),
+    .headerSearchPath("../libresample/common/resample"),
+]
+let bridgeLinkedLibraries: [LinkerSetting] = useEngineBinary ? [.linkedLibrary("c++")] : []
 
 let package = Package(
     name: "PVCoreGambatte",
@@ -58,11 +155,9 @@ let package = Package(
                 "PVPrimitives",
                 "PVGambatteOptions",
                 "PVNetplay",
-                "libgambatte",
-                "libresample",
                 .product(name: "PVRcheevos", package: "PVRcheevos"),
                 .product(name: "PVRcheevosBridge", package: "PVRcheevosBridge"),
-            ],
+            ] + gambatteEngine,
             resources: [
                 .process("Resources/Core.plist")
             ],
@@ -88,17 +183,14 @@ let package = Package(
                 "PVAudio",
                 "PVSupport",
                 "PVGambatteOptions",
-                "libgambatte",
-                "libresample",
                 // CRcheevos provides the rc_client C API from the shared PVRcheevos package.
                 .product(name: "CRcheevos", package: "PVRcheevos"),
-            ],
+            ] + gambatteEngine,
             cSettings: [
                 .define("INT_LEAST_32"),
                 .define("HAVE_STDINT_H", to: "1"),
                 .define("HAVE_RCHEEVOS", to: "1"),
-                .headerSearchPath("../libgambatte/libgambatte/include"),
-                .headerSearchPath("../libresample/common/resample"),
+            ] + bridgeEngineHeaderSearchPaths + [
                 .unsafeFlags([
                     "-fmodules",
                     "-fcxx-modules"
@@ -108,7 +200,8 @@ let package = Package(
             ],
             swiftSettings: [
                 .interoperabilityMode(.Cxx)
-            ]
+            ],
+            linkerSettings: bridgeLinkedLibraries
         ),
         // MARK: ------- Options --------
         .target(
@@ -120,9 +213,7 @@ let package = Package(
                 "PVLogging",
                 "PVAudio",
                 "PVSupport",
-                "libgambatte",
-                "libresample"
-            ],
+            ] + gambatteEngine,
             cSettings: [
                 .unsafeFlags([
                     "-fmodules",
@@ -135,6 +226,34 @@ let package = Package(
                 .interoperabilityMode(.Cxx)
             ]
         ),
+        // MARK: ------- Tests -------
+        .testTarget(
+            name: "PVGambatteTests",
+            dependencies: [
+                "PVGambatte",
+                "PVGambatteBridge",
+                "PVGambatteOptions",
+                "PVCoreBridge",
+                "PVEmulatorCore",
+            ] + gambatteEngine,
+            resources: [],
+            swiftSettings: [
+                .interoperabilityMode(.Cxx)
+            ])
+    ],
+    swiftLanguageModes: [.v5, .v6],
+    cLanguageStandard: .c99,
+    cxxLanguageStandard: .gnucxx11
+)
+
+if useEngineBinary {
+    package.dependencies.append(
+        .package(url: "https://github.com/Provenance-Emu/\(engineRelease.package).git", exact: engineRelease.version)
+    )
+} else {
+    // MARK: ------- Engine (vendored source) -------
+
+    package.targets.append(contentsOf: [
         // MARK: ------- gambatte --------
         .target(
             name: "libgambatte",
@@ -178,28 +297,9 @@ let package = Package(
             linkerSettings: [
                 .unsafeFlags(["-lc++"])
             ]
-        ),
-        // MARK: ------- Tests -------
-        .testTarget(
-            name: "PVGambatteTests",
-            dependencies: [
-                "PVGambatte",
-                "PVGambatteBridge",
-                "PVGambatteOptions",
-                "PVCoreBridge",
-                "PVEmulatorCore",
-                "libgambatte",
-                "libresample"
-            ],
-            resources: [],
-            swiftSettings: [
-                .interoperabilityMode(.Cxx)
-            ])
-    ],
-    swiftLanguageModes: [.v5, .v6],
-    cLanguageStandard: .c99,
-    cxxLanguageStandard: .gnucxx11
-)
+        )
+    ])
+}
 
 enum Sources {
     static let resample: [String] = [
