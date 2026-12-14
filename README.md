@@ -15,6 +15,10 @@ Play retro games from 50+ classic consoles — no jailbreak required.
   <img src="https://provenance-emu.com/images/badges/altstore-badge.svg" height="44" alt="Add to AltStore">
 </a>
 &nbsp;
+<a href="sidestore://source?url=https://provenance-emu.com/apps.json">
+  <img src="https://provenance-emu.com/images/badges/sidestore-badge.svg" height="44" alt="Add to SideStore">
+</a>
+&nbsp;
 <a href="https://github.com/Provenance-Emu/Provenance/releases/latest">
   <img src="https://provenance-emu.com/images/badges/github-badge.svg" height="44" alt="Download IPA">
 </a>
@@ -226,7 +230,7 @@ No ads, no tracking, no required account — free forever when sideloaded or bui
 **1. Install**
 
 The easiest way is the **[App Store](https://apps.apple.com/us/app/provenance-app/id1596862805)**.
-For sideloading (AltStore / SideStore) or building from source, see the [Installation Guide](https://wiki.provenance-emu.com/installation-and-usage/installing-provenance).
+For sideloading, the [install page](https://provenance-emu.com/install/) has one-tap AltStore and SideStore buttons and QR codes to scan from a computer. For building from source, see the [Installation Guide](https://wiki.provenance-emu.com/installation-and-usage/installing-provenance).
 
 **2. Add your games**
 

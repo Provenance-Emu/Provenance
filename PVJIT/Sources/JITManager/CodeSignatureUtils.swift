@@ -79,20 +79,25 @@ func entitlementPlistIndicatesEnabled(_ dict: [String: Any]?, key: String) -> Bo
 /// Sideload / AltStore / enterprise installs keep this file in the app bundle; its `Entitlements` dict mirrors what was signed onto the app.
 @available(iOS 13.4, tvOS 13.4, *)
 func entitlementsFromEmbeddedMobileProvision() -> [String: Any]? {
-    guard let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision") else { return nil }
+    embeddedMobileProvisionPlist()?["Entitlements"] as? [String: Any]
+}
+
+/// The whole decoded plist of the bundle's `embedded.mobileprovision`, or `nil` when the
+/// bundle has none (App Store and TestFlight installs) or it cannot be read.
+@available(iOS 13.4, tvOS 13.4, *)
+func embeddedMobileProvisionPlist(bundle: Bundle = .main) -> [String: Any]? {
+    guard let url = bundle.url(forResource: "embedded", withExtension: "mobileprovision") else { return nil }
     guard let raw = try? Data(contentsOf: url), raw.count > 32 else { return nil }
 
     if let plistData = extractXMLPlistPayload(from: raw),
-       let top = try? PropertyListSerialization.propertyList(from: plistData, options: [], format: nil) as? [String: Any],
-       let ents = top["Entitlements"] as? [String: Any] {
-        return ents
+       let top = try? PropertyListSerialization.propertyList(from: plistData, options: [], format: nil) as? [String: Any] {
+        return top
     }
 
     if let bplistStart = firstSubdataIndex(of: Data("bplist00".utf8), in: raw) {
         let tail = raw[bplistStart...]
-        if let top = try? PropertyListSerialization.propertyList(from: Data(tail), options: [], format: nil) as? [String: Any],
-           let ents = top["Entitlements"] as? [String: Any] {
-            return ents
+        if let top = try? PropertyListSerialization.propertyList(from: Data(tail), options: [], format: nil) as? [String: Any] {
+            return top
         }
     }
 

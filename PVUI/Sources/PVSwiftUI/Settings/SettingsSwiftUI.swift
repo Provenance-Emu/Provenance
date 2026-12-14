@@ -1600,6 +1600,9 @@ private struct BuildSection: View {
                         value: viewModel.buildDate,
                         icon: .sfSymbol("calendar"),
                         showChevron: false)
+            #if canImport(JITManager)
+            SideloadStatusRows()
+            #endif
         }
     }
 }

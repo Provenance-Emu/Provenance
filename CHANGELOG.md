@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased] — 3.4.0 (in development)
 
 ### Added
+- **Sideload update and signing reminders** — Sideloaded installs read the Provenance source (`provenance-emu.com/apps.json`) and say when a newer build of their channel is out or their signature runs out within two days: as a toast at launch (at most once a day), in Settings › Build (with Open in SideStore / AltStore on iOS), and on the web server dashboard. The README gains an Add to SideStore button.
 - **TV Bezels in Portrait** — On iPhone and iPad a TV now shows around the picture in portrait as well, drawn close so the picture has nearly the whole width, with the controls over the console under it. (#3855)
 - **Log Import** — the retrowave log viewer can now import a previously exported `.txt`/`.log` file or `.zip` bundle and display it in place of live logs, with a banner to return to live logs. (#3645)
 - **AspectRatioOverride enum** — New `AspectRatioOverride` enum in `PVPrimitives` defines per-core aspect ratio overrides (Auto, 4:3, 16:9, 1:1, 8:7, Stretch) with display metadata and aspect ratio values. (#3619)

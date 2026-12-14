@@ -234,6 +234,7 @@ enum FileManagerPage {
                     <div class="label">Server Uptime</div>
                     <div class="value" id="stat-uptime">—</div>
                     <div class="sub" id="stat-version">Provenance —</div>
+                    <div class="sub" id="stat-notice" hidden></div>
                   </div>
                 </div>
                 <div class="server-url-row">
@@ -760,6 +761,9 @@ enum FileManagerPage {
                 document.getElementById('stat-uptime').textContent = fmtUptime(s.uptimeSeconds || 0);
                 document.getElementById('stat-version').textContent =
                   'Provenance ' + (s.appVersion || '?') + ' (' + (s.buildNumber || '?') + ')';
+                const notice = document.getElementById('stat-notice');
+                notice.textContent = s.appNotice || '';
+                notice.hidden = !s.appNotice;
 
                 const httpURL = s.serverURL || ('http://' + (s.ipAddress || '?') + ':' + s.httpPort + '/');
                 document.getElementById('server-url').textContent = httpURL;
