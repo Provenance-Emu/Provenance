@@ -76,7 +76,11 @@
 @import PVLoggingObjC;
 @import PVCoreBridge;
 @import PVCoreObjCBridge;
+#ifdef PV_MEDNAFEN_PREBUILT
+@import libmednafen;
+#else
 @import mednafen;
+#endif
 @import MednafenGameCoreOptions;
 
 // -------------------------------------------------------------------------

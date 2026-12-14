@@ -38,7 +38,13 @@ Validate the slice metadata and legacy API linkage with
 
 ## Engine binary releases
 
-Ordinary builds and TestFlight archives download the pinned engine release through SwiftPM and verify its SHA-256 checksum.
+By default the package links the prebuilt `libppsspp` engine from the pinned
+[Core-PPSSPP](https://github.com/Provenance-Emu/Core-PPSSPP) release, which SwiftPM downloads and
+checks against its SHA-256 checksum. When the `ppsspp` submodule is checked out at a different
+commit than that release was built from, or `PV_SOURCE_CORES` names PPSSPP, it compiles from source.
+`PV_PPSSPP_USE_BINARY` overrides this: `release` selects the older published `PPSSPPEngine`
+archive, `1` a local copy of it, and `0` the engine source.
+
 Set `PV_PPSSPP_USE_BINARY=0` in the process resolving the package to develop against local engine source. To build the static native engine for arm64 iOS,
 tvOS and both simulators, run `Scripts/cores/build_ppsspp_engine.sh`. It writes
 `build/ppsspp-engine/PPSSPPEngine.xcframework.zip` and prints its SwiftPM checksum.
@@ -49,7 +55,7 @@ source membership and local patches as well as the fork revision.
 For the v1.20.4 integration, install the matching `ppsspp-engine-1.20.4-pv1`
 archive by verifying the release checksum and extracting the bundle under
 `SwiftPM/Artifacts/1.20.4-pv1/` in this package. Set `PV_PPSSPP_USE_BINARY=1` in the process resolving the package to select that local copy.
-Unset the variable or use `PV_PPSSPP_USE_BINARY=release` to select the published binary. The bridge, wrapper, resources, shared rcheevos client,
+Use `PV_PPSSPP_USE_BINARY=release` to select the published `PPSSPPEngine` archive. The bridge, wrapper, resources, shared rcheevos client,
 FFmpeg and MoltenVK retain their normal package ownership. The bridge needs
 the matching engine headers in either mode.
 

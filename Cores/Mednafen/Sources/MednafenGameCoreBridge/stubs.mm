@@ -3,7 +3,11 @@
 #include <mednafen/mednafen-driver.h>
 #include <mednafen/mednafen.h>
 //#include "thread.h"
+#ifdef PV_MEDNAFEN_PREBUILT
+@import libmednafen;
+#else
 @import mednafen;
+#endif
 
 #include <iostream>
 #include <sys/time.h>

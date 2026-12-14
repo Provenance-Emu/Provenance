@@ -297,7 +297,10 @@ let targets: [Target] = [
         "-fcxx-exceptions",
         "-fcxx-modules",
       ]),
-    ] + engineHeaderPaths([
+    ]
+    // Selects `@import libmednafen` over the source `mednafen` module.
+    + (useEngineBinary ? [CSetting.define("PV_MEDNAFEN_PREBUILT")] : [])
+    + engineHeaderPaths([
       "../mednafen/config",
       "../mednafen/mednafen-src/include",
     ]) + CSETTINGS

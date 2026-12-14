@@ -23,7 +23,11 @@
 #include <mednafen/types.h>
 #include <mednafen/mednafen.h>
 #include <mednafen/netplay-driver.h>
+#ifdef PV_MEDNAFEN_PREBUILT
+@import libmednafen;
+#else
 @import mednafen;
+#endif
 @import PVLoggingObjC;
 @import PVCoreObjCBridge;
 
