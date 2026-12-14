@@ -16,19 +16,19 @@
 	branch = develop
 [submodule "Cores/CrabEMU"]
 	path = Cores/CrabEMU
-	url = https://github.com/Provenance-Emu/CrabEmu-Core.git
+	url = https://github.com/Provenance-Emu/Core-CrabEmu.git
 [submodule "Cores/Bliss"]
 	path = Cores/Bliss
-	url = https://github.com/Provenance-Emu/Bliss-Core.git
+	url = https://github.com/Provenance-Emu/Core-Bliss.git
 [submodule "Cores/4DO"]
 	path = Cores/4DO
-	url = https://github.com/Provenance-Emu/4DO-Core.git
+	url = https://github.com/Provenance-Emu/Core-4DO.git
 [submodule "Cores/FCEU/fceux"]
 	path = Cores/FCEU/fceux
 	url = https://github.com/Provenance-Emu/fceux.git
 [submodule "Cores/ep128emu/ep128emu-core"]
 	path = Cores/ep128emu/ep128emu-core
-	url = https://github.com/Provenance-Emu/ep128emu-core.git
+	url = https://github.com/Provenance-Emu/Core-ep128emu.git
 [submodule "Cores/fmsx/fmsx-libretro"]
 	path = Cores/fmsx/fmsx-libretro
 	url = https://github.com/Provenance-Emu/fmsx-libretro.git
