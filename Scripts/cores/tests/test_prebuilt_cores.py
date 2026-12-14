@@ -80,18 +80,32 @@ class ShellTests(unittest.TestCase):
         return out.getvalue().strip()
 
     def test_prebuilt_exports_none_so_the_manifest_reevaluates(self):
-        self.assertEqual(self.shell(None), "export PV_SOURCE_CORES=none")
-
-    def test_a_previous_none_does_not_stick(self):
-        self.assertEqual(self.shell("bumped", env="none"), "export PV_SOURCE_CORES=Stella")
-
-    def test_values_are_shell_quoted(self):
-        self.assertEqual(self.shell(None, env="Stella, $(touch x)"),
-                         "export PV_SOURCE_CORES='Stella,$(touch x)'")
+        self.assertEqual(self.shell(None), "export PV_AUTO_SOURCE_CORES=none")
 
     def test_source_exports_the_core(self):
-        self.assertEqual(self.shell("bumped"), "export PV_SOURCE_CORES=Stella")
+        self.assertEqual(self.shell("bumped"), "export PV_AUTO_SOURCE_CORES=Stella")
 
+    def test_switching_back_drops_the_earlier_choice(self):
+        with unittest.mock.patch.dict(prebuilt_cores.os.environ, {"PV_AUTO_SOURCE_CORES": "Stella"}):
+            self.assertEqual(self.shell(None), "export PV_AUTO_SOURCE_CORES=none")
+
+    def test_explicit_none_stays_authoritative(self):
+        self.assertEqual(self.shell("bumped", env="none"), "export PV_AUTO_SOURCE_CORES=none")
+
+    def test_explicit_cores_are_not_repeated(self):
+        self.assertEqual(self.shell("bumped", env="Stella"), "export PV_AUTO_SOURCE_CORES=none")
+
+    def test_values_are_shell_quoted(self):
+        engine = Engine("Bad Name", "Core-X", "0.1.0", REVISION, Path("Cores/X/x"))
+        with unittest.mock.patch.object(prebuilt_cores, "parse_manifest", return_value=engine):
+            out = io.StringIO()
+            with unittest.mock.patch.object(prebuilt_cores, "release_tags", return_value=None), \
+                    unittest.mock.patch.object(prebuilt_cores, "needs_source", return_value="x"), \
+                    unittest.mock.patch.dict(prebuilt_cores.os.environ, {"PV_SOURCE_CORES": ""}), \
+                    unittest.mock.patch.object(sys, "argv", ["prebuilt_cores.py", "--shell"]), \
+                    contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+                prebuilt_cores.main()
+        self.assertEqual(out.getvalue().strip(), "export PV_AUTO_SOURCE_CORES='Bad Name'")
 
 if __name__ == "__main__":
     unittest.main()

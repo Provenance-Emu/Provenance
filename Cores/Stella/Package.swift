@@ -18,18 +18,24 @@ import PackageDescription
 //
 // SwiftPM caches the evaluated manifest by its text and environment, not by the
 // submodule files read below. After checking out a different engine commit locally,
-// run `eval "$(Scripts/cores/prebuilt_cores.py --shell)"` (a changed PV_SOURCE_CORES
-// re-evaluates the manifest) or reset package caches, or the old choice sticks.
+// run `eval "$(Scripts/cores/prebuilt_cores.py --shell)"` (it rewrites
+// PV_AUTO_SOURCE_CORES, and a changed environment re-evaluates the manifest) or reset
+// package caches, or the old choice sticks.
 
 /// Whether the prebuilt engine matches the submodule. Shared by every core's
 /// manifest; keep the copies identical.
 func prebuiltEngineIsUsable(core: String, release: (package: String, version: Version, revision: String, submodule: String)) -> Bool {
-    let forced = (Context.environment["PV_SOURCE_CORES"] ?? "")
-        .lowercased()
-        .split(separator: ",")
-        .map { $0.trimmingCharacters(in: .whitespaces) }
+    func list(_ name: String) -> [String] {
+        (Context.environment[name] ?? "").lowercased().split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+    }
+    // Explicit override first.
+    let forced = list("PV_SOURCE_CORES")
     if forced.contains("none") { return true }
     if forced.contains("all") || forced.contains(core.lowercased()) { return false }
+    // Written fresh by each `prebuilt_cores.py --shell` run (`none` when nothing needs
+    // source); it also changes the environment, which re-evaluates a cached manifest.
+    if list("PV_AUTO_SOURCE_CORES").contains(core.lowercased()) { return false }
     // An uninitialised submodule can't be compiled, so the prebuilt is the only option.
     let submodule = Context.packageDirectory + "/" + release.submodule
     guard let gitDir = submoduleGitDir(submodule) else { return true }

@@ -108,12 +108,13 @@ def main() -> int:
 
     engines = [e for p in sorted(ROOT.glob("Cores/*/Package.swift"))
                if (e := parse_manifest(p))]
-    # Kept from the environment: cores asked for by name, or `all`. `none` is dropped,
-    # since it is what --shell exports when nothing needs source, and keeping it would
-    # pin every core to its prebuilt on the next run.
-    existing = [c.strip() for c in os.environ.get("PV_SOURCE_CORES", "").split(",")
-                if c.strip() and c.strip().lower() != "none"]
+    # The explicit override (PV_SOURCE_CORES) is kept as given. PV_AUTO_SOURCE_CORES,
+    # this script's own earlier --shell output, is ignored and recomputed.
+    existing = [c.strip() for c in os.environ.get("PV_SOURCE_CORES", "").split(",") if c.strip()]
     forced = {c.lower() for c in existing}
+    if "none" in forced:
+        print("PV_SOURCE_CORES=none: every core uses its prebuilt", file=sys.stderr)
+        engines = []
     source: list[str] = []
     for engine in engines:
         if "all" in forced or engine.core.lower() in forced:
@@ -132,9 +133,10 @@ def main() -> int:
         with open(os.environ["GITHUB_ENV"], "a") as env:
             env.write(f"PV_SOURCE_CORES={value}\n")
     if args.shell:
-        # Always a value: SwiftPM keys its manifest cache on the environment, not on the
-        # submodule checkout, so a changed value is what re-evaluates the manifests.
-        print(f"export PV_SOURCE_CORES={shlex.quote(value or 'none')}")
+        # Only the detected cores, replaced on every run, and always a value: SwiftPM keys
+        # its manifest cache on the environment, not on the submodule checkout, so a
+        # changed value is what re-evaluates the manifests. PV_SOURCE_CORES is left alone.
+        print(f"export PV_AUTO_SOURCE_CORES={shlex.quote(','.join(dict.fromkeys(source)) or 'none')}")
     return 0
 
 
