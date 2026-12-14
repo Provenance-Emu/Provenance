@@ -40,10 +40,11 @@ class NewestReleaseTests(unittest.TestCase):
     def test_none_published(self):
         self.assertIsNone(self.newest(set()))
 
-    def test_github_unreachable_moves_nothing(self):
+    def test_github_unreachable_stops_the_scan(self):
         with unittest.mock.patch.object(bump_core_pins, "git", return_value=LS_REMOTE), \
              unittest.mock.patch.object(bump_core_pins, "release_assets", return_value=None):
-            self.assertIsNone(bump_core_pins.newest_release("Core-SNES9x"))
+            with self.assertRaises(LookupError):
+                bump_core_pins.newest_release("Core-SNES9x")
 
 
 class ReleaseRevisionTests(unittest.TestCase):
@@ -59,6 +60,10 @@ class ReleaseRevisionTests(unittest.TestCase):
 
     def test_prefers_the_engine_json_revision(self):
         self.assertEqual(self.revision(f'{{"revision": "{NEW}"}}'), NEW)
+
+    def test_rejects_a_revision_that_is_not_a_hash(self):
+        with self.assertRaises(ValueError):
+            self.revision('{"revision": "\\") + evil + (\\""}')
 
     def test_vendored_engine_takes_the_tag_parent(self):
         self.assertEqual(self.revision('{"module": "libx"}'), "b" * 40)

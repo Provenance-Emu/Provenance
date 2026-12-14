@@ -66,7 +66,8 @@ def newest_release(package: str) -> tuple[str, tuple[int, int, int]] | None:
     for tag, version in sorted(versions, key=lambda v: v[1], reverse=True):
         assets = release_assets(package, tag)
         if assets is None:
-            return None  # GitHub unreachable: move nothing rather than guess
+            # A partial scan would replace the open PR with a subset of its bumps.
+            raise LookupError(f"could not read the {package} {tag} release from GitHub")
         if any(a.endswith(".xcframework.zip") for a in assets):
             return tag, version
         print(f"{package} {tag}: no XCFramework published yet, skipping", file=sys.stderr)
@@ -79,7 +80,10 @@ def release_revision(package: str, tag: str) -> str:
         git("init", "-q", cwd=repo)
         git("fetch", "-q", "--depth=2", f"{ORG}/{package}.git", f"refs/tags/{tag}", cwd=repo)
         engine = json.loads(git("show", "FETCH_HEAD:engine.json", cwd=repo))
-        return engine.get("revision") or git("rev-parse", "FETCH_HEAD^{commit}^", cwd=repo)
+        revision = engine.get("revision") or git("rev-parse", "FETCH_HEAD^{commit}^", cwd=repo)
+    if not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{40}", revision):
+        raise ValueError(f"{package} {tag}: revision {revision!r} is not a commit hash")
+    return revision
 
 
 def rewrite_manifest(text: str, version: tuple[int, int, int], revision: str) -> str:
