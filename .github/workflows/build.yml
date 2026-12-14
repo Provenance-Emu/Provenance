@@ -198,6 +198,11 @@ jobs:
       - name: Initialize submodules
         run: ./Scripts/ci/ci-init-submodules.sh
 
+      # Cores link their prebuilt Core-<Name> engine unless its release is missing or
+      # was built from another submodule commit; those compile from source.
+      - name: Choose prebuilt or source core engines
+        run: python3 Scripts/cores/prebuilt_cores.py --github-env
+
       # setup-xcode runs `sudo xcode-select -s`, which the self-hosted runner user
       # cannot do. On self-hosted the first step of this job selects Xcode via
       # DEVELOPER_DIR (vars.XCODE_PATH, default /Applications/Xcode.app = Xcode 27).
@@ -481,7 +486,9 @@ jobs:
           link_maps=$(mktemp -d "$RUNNER_TEMP/azahar-link-maps.XXXXXX")
           echo "AZAHAR_LINK_MAPS=$link_maps" >> "$GITHUB_ENV"
           package_flags=()
-          if [[ "${PV_STUDIO_LOCAL_CACHES:-}" == true ]]; then
+          # A core built from source drops its Core-<Name> package, so the resolved
+          # file no longer matches the graph.
+          if [[ "${PV_STUDIO_LOCAL_CACHES:-}" == true && -z "${PV_SOURCE_CORES:-}" ]]; then
             package_flags+=(-onlyUsePackageVersionsFromResolvedFile)
           fi
           xcodebuild -configuration Release "${package_flags[@]}" \

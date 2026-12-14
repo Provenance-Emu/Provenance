@@ -1,7 +1,219 @@
 // swift-tools-version:6.0
 // The swift-tools-version declares the minimum version of Swift required to build this package.
 
+import Foundation
 import PackageDescription
+
+// MARK: - Engine: prebuilt or source
+
+// The Stella engine comes prebuilt from Provenance-Emu/Core-Stella when that
+// release was built from the commit the `stella` submodule is checked out at.
+// Otherwise (a submodule bump without its release yet) it compiles from the
+// submodule, as it did before the engine moved out.
+//
+// `PV_SOURCE_CORES` overrides the choice: `all` or a comma list of core names
+// (`Stella,FCEU`) compiles them from source, `none` always uses the prebuilts.
+// CI sets it from `Scripts/cores/prebuilt_cores.py`, which also falls back to
+// source when the pinned release can't be found.
+
+/// Whether the prebuilt engine matches the submodule. Shared by every core's
+/// manifest; keep the copies identical.
+func prebuiltEngineIsUsable(core: String, release: (package: String, version: Version, revision: String, submodule: String)) -> Bool {
+    let forced = (Context.environment["PV_SOURCE_CORES"] ?? "")
+        .lowercased()
+        .split(separator: ",")
+        .map { $0.trimmingCharacters(in: .whitespaces) }
+    if forced.contains("none") { return true }
+    if forced.contains("all") || forced.contains(core.lowercased()) { return false }
+    // An uninitialised submodule can't be compiled, so the prebuilt is the only option.
+    let submodule = Context.packageDirectory + "/" + release.submodule
+    guard let dotGit = try? String(contentsOfFile: submodule + "/.git", encoding: .utf8) else { return true }
+    return submoduleHead(submodule, dotGit: dotGit) == release.revision
+}
+
+/// The commit a submodule is checked out at, read from its git directory.
+func submoduleHead(_ path: String, dotGit: String) -> String? {
+    let trimmed = dotGit.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard trimmed.hasPrefix("gitdir:") else { return nil }
+    let gitDir = trimmed.dropFirst("gitdir:".count).trimmingCharacters(in: .whitespaces)
+    let dir = gitDir.hasPrefix("/") ? gitDir : path + "/" + gitDir
+    guard let head = try? String(contentsOfFile: dir + "/HEAD", encoding: .utf8)
+        .trimmingCharacters(in: .whitespacesAndNewlines) else { return nil }
+    guard head.hasPrefix("ref: ") else { return head }
+    let ref = String(head.dropFirst("ref: ".count))
+    if let sha = try? String(contentsOfFile: dir + "/" + ref, encoding: .utf8) {
+        return sha.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    return nil
+}
+
+let engineRelease = (
+    package: "Core-Stella",
+    version: Version(0, 1, 3),
+    revision: "829d0cb788b5c6645c6f4aa88e55fc31edd0a823",
+    submodule: "Sources/libstella/stella"
+)
+
+let useEngineBinary = prebuiltEngineIsUsable(core: "Stella", release: engineRelease)
+
+let libstella: Target.Dependency = useEngineBinary
+    ? .product(name: "libstella", package: engineRelease.package)
+    : .target(name: "libstella")
+
+/// Stella core sources: the SOURCES_CXX list of
+/// stella/src/os/libretro/Makefile.common, relative to Sources/libstella.
+let stellaCoreSources: [String] = [
+    "stella/src/os/libretro/libretro.cxx",
+    "stella/src/os/libretro/FSNodeLIBRETRO.cxx",
+    "stella/src/os/libretro/StellaLIBRETRO.cxx",
+    "stella/src/common/AudioQueue.cxx",
+    "stella/src/common/AudioSettings.cxx",
+    "stella/src/common/Base.cxx",
+    "stella/src/common/Bezel.cxx",
+    "stella/src/common/DevSettingsHandler.cxx",
+    "stella/src/common/FpsMeter.cxx",
+    "stella/src/common/FSNodeZIP.cxx",
+    "stella/src/common/JoyMap.cxx",
+    "stella/src/common/KeyMap.cxx",
+    "stella/src/common/Logger.cxx",
+    "stella/src/common/MouseControl.cxx",
+    "stella/src/common/PaletteHandler.cxx",
+    "stella/src/common/PhosphorHandler.cxx",
+    "stella/src/common/PhysicalJoystick.cxx",
+    "stella/src/common/PJoystickHandler.cxx",
+    "stella/src/common/PKeyboardHandler.cxx",
+    "stella/src/common/RewindManager.cxx",
+    "stella/src/common/StaggeredLogger.cxx",
+    "stella/src/common/StateManager.cxx",
+    "stella/src/common/TimerManager.cxx",
+    "stella/src/common/VideoModeHandler.cxx",
+    "stella/src/common/tv_filters/AtariNTSC.cxx",
+    "stella/src/common/tv_filters/NTSCFilter.cxx",
+    "stella/src/common/repository/CompositeKeyValueRepository.cxx",
+    "stella/src/common/repository/CompositeKVRJsonAdapter.cxx",
+    "stella/src/common/repository/KeyValueRepositoryConfigfile.cxx",
+    "stella/src/common/repository/KeyValueRepositoryJsonFile.cxx",
+    "stella/src/common/repository/KeyValueRepositoryPropertyFile.cxx",
+    "stella/src/emucore/AtariVox.cxx",
+    "stella/src/emucore/Booster.cxx",
+    "stella/src/emucore/Cart.cxx",
+    "stella/src/emucore/CartCreator.cxx",
+    "stella/src/emucore/CartDetector.cxx",
+    "stella/src/emucore/CartEnhanced.cxx",
+    "stella/src/emucore/Cart03E0.cxx",
+    "stella/src/emucore/Cart0840.cxx",
+    "stella/src/emucore/Cart0FA0.cxx",
+    "stella/src/emucore/Cart2K.cxx",
+    "stella/src/emucore/Cart3E.cxx",
+    "stella/src/emucore/Cart3EPlus.cxx",
+    "stella/src/emucore/Cart3EX.cxx",
+    "stella/src/emucore/Cart3F.cxx",
+    "stella/src/emucore/Cart4A50.cxx",
+    "stella/src/emucore/Cart4K.cxx",
+    "stella/src/emucore/Cart4KSC.cxx",
+    "stella/src/emucore/CartAR.cxx",
+    "stella/src/emucore/CartARM.cxx",
+    "stella/src/emucore/CartBF.cxx",
+    "stella/src/emucore/CartBFSC.cxx",
+    "stella/src/emucore/CartBUS.cxx",
+    "stella/src/emucore/CartCDF.cxx",
+    "stella/src/emucore/CartCM.cxx",
+    "stella/src/emucore/CartCTY.cxx",
+    "stella/src/emucore/CartCV.cxx",
+    "stella/src/emucore/CartDevCard.cxx",
+    "stella/src/emucore/CartDF.cxx",
+    "stella/src/emucore/CartDFSC.cxx",
+    "stella/src/emucore/CartDPC.cxx",
+    "stella/src/emucore/CartDPCPlus.cxx",
+    "stella/src/emucore/CartE0.cxx",
+    "stella/src/emucore/CartE7.cxx",
+    "stella/src/emucore/CartEF.cxx",
+    "stella/src/emucore/CartEFF.cxx",
+    "stella/src/emucore/CartEFSC.cxx",
+    "stella/src/emucore/CartELF.cxx",
+    "stella/src/emucore/CartF0.cxx",
+    "stella/src/emucore/CartF4.cxx",
+    "stella/src/emucore/CartF4SC.cxx",
+    "stella/src/emucore/CartF6.cxx",
+    "stella/src/emucore/CartF6SC.cxx",
+    "stella/src/emucore/CartF8.cxx",
+    "stella/src/emucore/CartF8SC.cxx",
+    "stella/src/emucore/CartFA2.cxx",
+    "stella/src/emucore/CartFA.cxx",
+    "stella/src/emucore/CartFC.cxx",
+    "stella/src/emucore/CartFE.cxx",
+    "stella/src/emucore/CartGL.cxx",
+    "stella/src/emucore/CartJANE.cxx",
+    "stella/src/emucore/CartMDM.cxx",
+    "stella/src/emucore/CartMVC.cxx",
+    "stella/src/emucore/CartSB.cxx",
+    "stella/src/emucore/CartTVBoy.cxx",
+    "stella/src/emucore/CartUA.cxx",
+    "stella/src/emucore/CartWD.cxx",
+    "stella/src/emucore/CartWF8.cxx",
+    "stella/src/emucore/CartX07.cxx",
+    "stella/src/emucore/CompuMate.cxx",
+    "stella/src/emucore/CompuMateCassette.cxx",
+    "stella/src/emucore/Console.cxx",
+    "stella/src/emucore/Control.cxx",
+    "stella/src/emucore/ControllerDetector.cxx",
+    "stella/src/emucore/CortexM0.cxx",
+    "stella/src/emucore/DispatchResult.cxx",
+    "stella/src/emucore/Driving.cxx",
+    "stella/src/emucore/EmulationTiming.cxx",
+    "stella/src/emucore/EmulationWorker.cxx",
+    "stella/src/emucore/EventHandler.cxx",
+    "stella/src/emucore/FBSurface.cxx",
+    "stella/src/emucore/FrameBuffer.cxx",
+    "stella/src/emucore/FBMessageHandler.cxx",
+    "stella/src/emucore/FSNode.cxx",
+    "stella/src/emucore/Genesis.cxx",
+    "stella/src/emucore/GlobalKeyHandler.cxx",
+    "stella/src/emucore/Joy2BPlus.cxx",
+    "stella/src/emucore/Joystick.cxx",
+    "stella/src/emucore/Keyboard.cxx",
+    "stella/src/emucore/KidVid.cxx",
+    "stella/src/emucore/Lightgun.cxx",
+    "stella/src/emucore/M6502.cxx",
+    "stella/src/emucore/M6532.cxx",
+    "stella/src/emucore/MD5.cxx",
+    "stella/src/emucore/MindLink.cxx",
+    "stella/src/emucore/OSystem.cxx",
+    "stella/src/emucore/Paddles.cxx",
+    "stella/src/emucore/PlusROM.cxx",
+    "stella/src/emucore/PointingDevice.cxx",
+    "stella/src/emucore/Props.cxx",
+    "stella/src/emucore/PropsSet.cxx",
+    "stella/src/emucore/QuadTari.cxx",
+    "stella/src/emucore/SaveKey.cxx",
+    "stella/src/emucore/Serializer.cxx",
+    "stella/src/emucore/Settings.cxx",
+    "stella/src/emucore/Switches.cxx",
+    "stella/src/emucore/System.cxx",
+    "stella/src/emucore/Thumbulator.cxx",
+    "stella/src/emucore/elf/BusTransactionQueue.cxx",
+    "stella/src/emucore/elf/ElfEnvironment.cxx",
+    "stella/src/emucore/elf/ElfLinker.cxx",
+    "stella/src/emucore/elf/ElfParser.cxx",
+    "stella/src/emucore/elf/ElfUtil.cxx",
+    "stella/src/emucore/elf/VcsLib.cxx",
+    "stella/src/emucore/tia/AudioChannel.cxx",
+    "stella/src/emucore/tia/Audio.cxx",
+    "stella/src/emucore/tia/Background.cxx",
+    "stella/src/emucore/tia/Ball.cxx",
+    "stella/src/emucore/tia/DrawCounterDecodes.cxx",
+    "stella/src/emucore/tia/frame-manager/AbstractFrameManager.cxx",
+    "stella/src/emucore/tia/frame-manager/FrameLayoutDetector.cxx",
+    "stella/src/emucore/tia/frame-manager/FrameManager.cxx",
+    "stella/src/emucore/tia/frame-manager/JitterEmulation.cxx",
+    "stella/src/emucore/tia/LatchedInput.cxx",
+    "stella/src/emucore/tia/Missile.cxx",
+    "stella/src/emucore/tia/AnalogReadout.cxx",
+    "stella/src/emucore/tia/Player.cxx",
+    "stella/src/emucore/tia/Playfield.cxx",
+    "stella/src/emucore/TIASurface.cxx",
+    "stella/src/emucore/tia/TIA.cxx",
+]
 
 let package = Package(
     name: "PVCoreStella",
@@ -28,7 +240,6 @@ let package = Package(
             targets: ["PVStella"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/Provenance-Emu/Core-Stella.git", exact: "0.1.3"),
         .package(path: "../../PVCoreBridge"),
         .package(path: "../../PVCoreObjCBridge"),
         .package(path: "../../PVPlists"),
@@ -58,7 +269,7 @@ let package = Package(
                 "PVAudio",
                 "PVSupport",
                 "PVPrimitives",
-                .product(name: "libstella", package: "Core-Stella"),
+                libstella,
                 "PVStellaCPP",
                 "PVStellaBridge",
                 .product(name: "PVRcheevos", package: "PVRcheevos"),
@@ -104,7 +315,7 @@ let package = Package(
                 "PVPlists",
                 "PVObjCUtils",
                 "PVStellaCPP",
-                .product(name: "libstella", package: "Core-Stella"),
+                libstella,
                 .product(name: "CRcheevos", package: "PVRcheevos"),
             ],
             publicHeadersPath: "include",
@@ -145,7 +356,7 @@ let package = Package(
                 "PVLogging",
                 "PVAudio",
                 "PVSupport",
-                .product(name: "libstella", package: "Core-Stella"),
+                libstella,
             ],
             publicHeadersPath: "./",
             cSettings: [
@@ -181,3 +392,72 @@ let package = Package(
     cLanguageStandard: .gnu99,
     cxxLanguageStandard: .gnucxx17
 )
+
+if useEngineBinary {
+    package.dependencies.append(
+        .package(url: "https://github.com/Provenance-Emu/\(engineRelease.package).git", exact: engineRelease.version)
+    )
+} else {
+    // Stella's emulation core, compiled from the Provenance-Emu/stella
+    // submodule (branch Provenance-master, tracking stella-emu master).
+    // The file list, include paths and defines mirror upstream's libretro
+    // build (stella/src/os/libretro/Makefile.common and Makefile), so the
+    // SDL/Qt GUI, debugger and cheat dialogs are never compiled. When
+    // bumping the submodule, re-sync `stellaCoreSources` with that file.
+    package.targets.append(
+        .target(
+            name: "libstella",
+            // Only `sources` is compiled; these are excluded so SwiftPM does not
+            // pick up the desktop frontends' .lproj/.xcodeproj as resources.
+            exclude: [
+                "stella/debian",
+                "stella/docs",
+                "stella/test",
+                "stella/src/debugger",
+                "stella/src/gui",
+                "stella/src/tools",
+                "stella/src/os/macos",
+                "stella/src/os/unix",
+                "stella/src/os/windows",
+                "stella/src/os/libretro/jni",
+            ],
+            sources: stellaCoreSources,
+            publicHeadersPath: "include",
+            packageAccess: true,
+            cxxSettings: [
+                .define("__LIB_RETRO__"),
+                .define("SOUND_SUPPORT"),
+                .define("HAVE_STDINT_H"),
+                .headerSearchPath("stella/src"),
+                .headerSearchPath("stella/src/os/libretro"),
+                .headerSearchPath("stella/src/emucore"),
+                .headerSearchPath("stella/src/emucore/elf"),
+                .headerSearchPath("stella/src/emucore/tia"),
+                .headerSearchPath("stella/src/common"),
+                .headerSearchPath("stella/src/common/audio"),
+                .headerSearchPath("stella/src/common/tv_filters"),
+                .headerSearchPath("stella/src/common/repository/sqlite"),
+                .headerSearchPath("stella/src/lib"),
+                .headerSearchPath("stella/src/lib/sqlite"),
+                .unsafeFlags([
+                    // Upstream needs C++23 (#elifdef, `using enum`). Kept local to
+                    // this target: the bridge only sees the C libretro.h API, so it
+                    // and the Swift interop stay on the package-wide standard.
+                    "-std=gnu++23",
+                    // Debug builds define DEBUG=1, which collides with the
+                    // `Logger::Level::DEBUG` enumerator in common/Logger.hxx.
+                    "-UDEBUG",
+                    "-fno-rtti",
+                    // Keep the C++ surface (nlohmann::json, sqlite wrappers,
+                    // template instantiations) out of the dylib's export table.
+                    // dyld coalesces exported weak symbols across images, and
+                    // RealmSwift exports its own nlohmann::json instantiations
+                    // (Scripts/audits/check_weak_exports.py). The bridge links
+                    // this target into the same image, so hidden is enough.
+                    "-fvisibility=hidden",
+                    "-fvisibility-inlines-hidden",
+                ])
+            ]
+        )
+    )
+}

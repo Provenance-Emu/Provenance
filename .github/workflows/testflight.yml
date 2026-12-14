@@ -180,6 +180,11 @@ jobs:
       - name: Initialize submodules
         run: ./Scripts/ci/ci-init-submodules.sh
 
+      # Cores link their prebuilt Core-<Name> engine unless its release is missing or
+      # was built from another submodule commit; those compile from source.
+      - name: Choose prebuilt or source core engines
+        run: python3 Scripts/cores/prebuilt_cores.py --github-env
+
       # Cores marked `local: true` in cores.yml live in the private
       # provenance-dylibs release store, not on the libretro buildbot. Without
       # this step the archive only contains them if the Actions cache happens to
