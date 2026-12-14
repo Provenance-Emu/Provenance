@@ -219,6 +219,8 @@ class Resolver:
                 if self.app not in found.parents:
                     problems.append(f"{self._rel(current)} loads {name} from outside the app: {found}")
                     continue
+                if weak and self.image(found, arch) is None:
+                    continue  # dyld skips an optional library it can't load for this architecture
                 loaded.setdefault(name, found)
                 children.append(chain + [found])
             stack.extend(reversed(children))

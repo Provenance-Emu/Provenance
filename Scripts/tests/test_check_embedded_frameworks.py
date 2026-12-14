@@ -180,6 +180,12 @@ class CheckEmbeddedFrameworksTests(unittest.TestCase):
         self.assertEqual(len(problems), 1, problems)
         self.assertIn("no slice", problems[0])
 
+    def test_optional_framework_for_another_architecture_is_skipped(self):
+        b = BundleBuilder(self.root)
+        b.main(macho(weak=[LAYOUT], rpaths=["@executable_path/Frameworks"]))
+        b.framework(b.frameworks_dir(b.app), "PVWidgetsLayout", macho(cputype=0x01000007))
+        self.assertEqual(cef.check_app(b.app), [])
+
     def test_rpath_search_skips_a_candidate_without_the_architecture(self):
         b = BundleBuilder(self.root)
         b.main(macho(dylibs=[LAYOUT], rpaths=["@executable_path/Old", "@executable_path/Frameworks"]))
