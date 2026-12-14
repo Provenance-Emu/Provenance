@@ -359,6 +359,13 @@ run = ["python3", "Scripts/audits/check_weak_exports.py"]
 args_hint = "<Foo.app | Frameworks dir> [--advisory]"
 needs = ["macos"]
 
+[jobs.embedded-frameworks]
+title = "Frameworks every process can load"
+category = "Audits"
+description = "Fails when the app or an extension in an archive links an @rpath/@executable_path/@loader_path library the bundle doesn't ship (the PVWidgetsLayout widget crash, Sentry PROVENANCE-2A3). Runs in release.sh and build.yml after archiving."
+run = ["python3", "Scripts/audits/check_embedded_frameworks.py"]
+args_hint = "<Foo.app | Foo.xcarchive>"
+
 [jobs.binary-scan]
 title = "Inspect built frameworks and dylibs"
 category = "Audits"
@@ -399,6 +406,7 @@ run = """python3 Scripts/tests/test_check_pbxproj_sources.py \
   && python3 Scripts/tests/test_build_failure_logs.py \
   && python3 Scripts/tests/test_capture_device_screenshots.py \
   && python3 Scripts/tests/test_audit_controls.py \
+  && python3 Scripts/tests/test_check_embedded_frameworks.py \
   && python3 -m unittest discover -s Scripts/maint -p 'test_*.py' \
   && python3 -m unittest discover -s Scripts/cores/tests -p 'test_*.py' \
   && bash Scripts/tests/test-get-modules-validation.sh \

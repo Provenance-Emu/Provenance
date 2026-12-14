@@ -387,6 +387,9 @@ do_archive() {
     fi
     $DRY_RUN || [[ -d "$archive" ]] || err "Archive not found: $archive (run without --no-build)"
     run python3 "$PROJECT_DIR/Scripts/cores/check_framework_versions.py" "$archive"
+    # The app and every extension must find each @rpath framework they link inside the
+    # bundle; a missing one makes dyld kill the widget at launch (Sentry PROVENANCE-2A3).
+    run python3 "$PROJECT_DIR/Scripts/audits/check_embedded_frameworks.py" "$archive"
     if ! $NO_BUILD; then
         run python3 "$PROJECT_DIR/Scripts/cores/prepare_azahar_release.py" "$core_slice" --verify-link "$archive" "$azahar_maps"
     fi
