@@ -17,6 +17,20 @@ import AppKit
 import CoreImage
 #endif
 
+// MARK: - App notice
+
+public extension PVHostedWebServer {
+    /// One line the dashboard shows under the version, such as an available update or a
+    /// signature about to run out. The app sets it; `nil` hides the line.
+    static var appNotice: String? {
+        get { appNoticeLock.withLock { storedAppNotice } }
+        set { appNoticeLock.withLock { storedAppNotice = newValue } }
+    }
+}
+
+private let appNoticeLock = NSLock()
+nonisolated(unsafe) private var storedAppNotice: String?
+
 // MARK: - Routes
 
 extension PVHostedWebServer {
@@ -100,6 +114,7 @@ private extension PVHostedWebServer {
         return [
             "appVersion": (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "?",
             "buildNumber": (Bundle.main.infoDictionary?["CFBundleVersion"] as? String) ?? "?",
+            "appNotice": Self.appNotice ?? "",
             "hostname": ProcessInfo.processInfo.hostName,
             "ipAddress": engine.ipAddress ?? "",
             "httpPort": port,

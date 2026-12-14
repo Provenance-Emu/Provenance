@@ -200,6 +200,17 @@ final class PVHostedWebServerRouteTests: LiveServerTestCase {
         XCTAssertEqual(directories.first { $0["name"] as? String == "ROMs" }?["fileCount"] as? Int, 1)
     }
 
+    func testStatsCarryTheAppNotice() async throws {
+        defer { PVHostedWebServer.appNotice = nil }
+        PVHostedWebServer.appNotice = "Update available: 3.4.1"
+        let stats = try object(try await send("GET", "/stats").body)
+        XCTAssertEqual(stats["appNotice"] as? String, "Update available: 3.4.1")
+
+        PVHostedWebServer.appNotice = nil
+        let cleared = try object(try await send("GET", "/stats").body)
+        XCTAssertEqual(cleared["appNotice"] as? String, "")
+    }
+
     func testQRCodeIsAPNG() async throws {
         let result = try await send("GET", "/qr.png?text=http%3A%2F%2Fexample%2F")
         XCTAssertEqual(result.status, 200)

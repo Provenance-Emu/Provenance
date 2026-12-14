@@ -113,6 +113,10 @@ struct MainView: View {
             ILOG("MainView: Appeared")
             appServices.installLibraryNotificationHandlersIfNeeded()
         }
+        #if canImport(JITManager)
+        // Sideloaded installs only: a newer build in the source, or a signature about to run out.
+        .task { await SideloadUpdateService.shared.refreshAndRemind() }
+        #endif
         #if !os(tvOS)
         // The stored library folder could not be opened this launch (D9): offer re-pick or App storage.
         .modifier(LibraryFolderUnavailableAlert())
