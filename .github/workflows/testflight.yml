@@ -354,14 +354,13 @@ jobs:
         run: |
           set -euo pipefail
           core=Cores/Dolphin/dolphin-ios
-          pin=$(git rev-parse "HEAD:$core")
-          # The submodule cache may contain a locally repacked XCFramework.
-          git -C "$core" restore --source="$pin" --worktree -- build/xcframework/PVlibDolphin.xcframework
+          # iCube stopped tracking build/xcframework: Tools/core/core-pin.json names the
+          # dolphin-core-<sha> release for this pin. --strict reinstalls it from the verified zip,
+          # replacing whatever the submodule cache left there.
+          python3 "$core/Tools/core/fetch_core.py" --strict
+          dsyms=$(python3 "$core/Tools/core/fetch_core.py" --download dsyms)
           dir=$(mktemp -d "$RUNNER_TEMP/dolphin-symbols.XXXXXX")
-          gh release download dolphin-core-dae5bab4f5 -R Provenance-Emu/iCube -p PVlibDolphin.dSYMs.zip -D "$dir"
-          cd "$dir"
-          echo 'fd026365d161035b7f1c55c98bb0b8c7718a29f5b654792672f6fe618cc487fc  PVlibDolphin.dSYMs.zip' | shasum -a 256 -c -
-          ditto -x -k PVlibDolphin.dSYMs.zip .
+          ditto -x -k "$dsyms" "$dir"
           echo "PV_DOLPHIN_RELEASE_DSYMS=$dir/PVlibDolphin.dSYMs" >> "$GITHUB_ENV"
 
       - name: Archive and upload
