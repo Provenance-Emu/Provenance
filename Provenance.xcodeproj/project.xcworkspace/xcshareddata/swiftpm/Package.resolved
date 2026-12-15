@@ -59,8 +59,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/Core-FCEUX.git",
       "state" : {
-        "revision" : "bcc8f635e1143957f256f2ad5444f2330e3d7ef2",
-        "version" : "0.1.0"
+        "revision" : "18f7ac18024fcb02e74dde98b2840ef9e49426a7",
+        "version" : "0.1.1"
       }
     },
     {
