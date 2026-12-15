@@ -50,13 +50,26 @@ public final class PVCore: RealmSwift.Object, Identifiable {
         // class of their own: PVCoreFactory instantiates PVThinLibretroCore for them. Such a
         // core is available when its libretro dylib is bundled — Lite builds register the
         // whole RetroArch core list but ship no dylibs.
-        if principleClass.contains("RetroArch") || principleClass.contains("LibRetro") || principleClass == "PVRetroArchCoreBridge" {
+        if Self.runsOnThinLibretro(principleClass: principleClass) {
             let bundled = Self.isBundledLibretroCore(identifier)
             DLOG("Class: \(principleClass) not loaded — \(identifier) \(bundled ? "available via PVThinLibretroCore" : "has no bundled dylib")")
             return bundled
         }
         DLOG("Class: nil for \(principleClass)")
         return false
+    }
+
+    /// Whether `principleClass` is a RetroArch-family registry key, which
+    /// `PVCoreFactory` runs on `PVThinLibretroCore`.
+    static func runsOnThinLibretro(principleClass: String) -> Bool {
+        principleClass.contains("RetroArch") || principleClass.contains("LibRetro") || principleClass == "PVRetroArchCoreBridge"
+    }
+
+    /// Whether the library should list a launcher entry that starts this core with no game.
+    /// The thin libretro wrapper always hands `retro_load_game` a file path, so its cores
+    /// can't start without content yet (#4007).
+    public var canLaunchWithoutContent: Bool {
+        contentless && hasCoreClass && !Self.runsOnThinLibretro(principleClass: principleClass)
     }
 
     // Reverse links
