@@ -33,6 +33,13 @@ from prebuilt_cores import ORG, RELEASE, ROOT, parse_manifest  # noqa: E402
 
 TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 
+# Packages whose newer releases the app must not take automatically, and why.
+# Their pins move only by hand.
+HELD = {
+    "Core-Gambatte": "the app keeps the 2014 engine so old native states load; "
+                     "releases from 0.1.2 on carry gambatte-core, whose API the bridge does not use",
+}
+
 
 def git(*args: str, cwd: Path = ROOT) -> str:
     return subprocess.run(["git", *args], cwd=cwd, check=True,
@@ -112,6 +119,10 @@ def main() -> int:
     for manifest in sorted(ROOT.glob("Cores/*/Package.swift")):
         engine = parse_manifest(manifest)
         if not engine:
+            continue
+        if engine.package in HELD:
+            print(f"{engine.core}: {engine.package} held at {engine.version}: {HELD[engine.package]}",
+                  file=sys.stderr)
             continue
         current = tuple(int(x) for x in engine.version.split("."))
         newest = newest_release(engine.package, current)
