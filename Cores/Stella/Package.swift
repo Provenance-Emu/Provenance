@@ -82,7 +82,7 @@ func submoduleHead(gitDir dir: String) -> String? {
 
 let engineRelease = (
     package: "Core-Stella",
-    version: Version(0, 1, 3),
+    version: Version(0, 1, 6),
     revision: "829d0cb788b5c6645c6f4aa88e55fc31edd0a823",
     submodule: "Sources/libstella/stella"
 )
