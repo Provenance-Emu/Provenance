@@ -44,3 +44,12 @@ for s in dmg cgb; do
 done
 echo "old engine after 180 frames vs converted state after 60 more (counter at C000):"
 PYTHONPATH="$HERE" python3 -c "from state import parse; print(parse('ref180.gqs')[1]['wram'][0], parse('dmg_after.gqs')[1]['wram'][0])"
+
+echo "incomplete old states must be refused:"
+for drop in pc wram rtcbase; do
+  PYTHONPATH="$HERE" python3 "$HERE/damage.py" dmg_v1.gqs dmg_no_$drop.gqs -$drop
+  if ./new_tool dmg.gb dmg_no_$drop.gqs x.gqs y.gqs 1; then echo "FAIL: converted without $drop"; exit 1; fi
+done
+PYTHONPATH="$HERE" python3 "$HERE/damage.py" dmg_v1.gqs dmg_wram_only.gqs wram
+if ./new_tool dmg.gb dmg_wram_only.gqs x.gqs y.gqs 1; then echo "FAIL: converted a state with only wram"; exit 1; fi
+echo PASS

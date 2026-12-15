@@ -71,4 +71,15 @@ struct GambatteSaveStateMigrationTests {
             try await core.loadState(fromFileAtPath: damaged.path)
         }
     }
+
+    /// The old engine wrote every record each time, so a state that lacks one is
+    /// damaged and must not be filled in from the running game.
+    @Test(arguments: ["dmg_v1_no_pc", "dmg_v1_wram_only"])
+    func incompleteStateIsRefused(name: String) async throws {
+        let core = try loadedCore(rom: "dmg")
+        let path = try fixture(name, "gqs").path
+        await #expect(throws: SaveStateMigrationError.self) {
+            try await core.loadState(fromFileAtPath: path)
+        }
+    }
 }

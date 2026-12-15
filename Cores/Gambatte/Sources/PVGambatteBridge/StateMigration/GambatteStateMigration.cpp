@@ -213,6 +213,34 @@ void convertClock(std::vector<Record> const &legacy, long long now,
     if (s) out["rtcls"] = encode(number(*s), 1);
 }
 
+// Every record the old engine's state saver writes, in its (sorted) order. It writes
+// all of them every time, so a state missing any of them is damaged, and the
+// converter must not fill the gap from the running game.
+char const *const legacyRecords[] = {
+    "a", "b", "bgatrb", "bgnatrb", "bgntw", "bgp", "bgtw", "c", "c1mastr", "c2mastr",
+    "c3mastr", "c4mastr", "cc", "csprite", "d", "dmadst", "dmasrc", "dut1ctr", "dut1hi",
+    "dut1pos", "dut2ctr", "dut2hi", "dut2pos", "e", "edM0tim", "endx", "env1ctr",
+    "env1vol", "env2ctr", "env2vol", "env4ctr", "env4vol", "f", "h", "halt", "hdma",
+    "hram", "ime", "l", "lcdsirq", "ldivup", "len1ctr", "len1val", "len2ctr", "len2val",
+    "len3ctr", "len3val", "len4ctr", "len4val", "lfsrctr", "lfsrreg", "lodmaup",
+    "ltimaup", "lwavrdt", "lyc", "m0lyc", "m0time", "minintt", "nm0irq", "nr10", "nr13",
+    "nr14", "nr23", "nr24", "nr33", "nr34", "nr44", "nsprite", "objp", "odmapos",
+    "oldwy", "pc", "ppur0", "ppur1", "ppustat", "rambank", "rambmod", "rombank",
+    "rtcbase", "rtcdh", "rtcdl", "rtch", "rtchalt", "rtclld", "rtcm", "rtcs", "serialt",
+    "skip", "sp", "spattr", "spbyte0", "spbyte1", "sposbuf", "spszbuf", "spucntr",
+    "sram", "sramon", "swpcntr", "swpneg", "swpshdw", "tmatime", "unhaltt", "vcycles",
+    "vram", "wavectr", "wavepos", "waveram", "wavsmpl", "wemastr", "windraw", "winypos",
+    "wram", "wscx", "xpos",
+};
+
+bool hasAllLegacyRecords(std::vector<Record> const &records) {
+    for (std::size_t i = 0; i < sizeof legacyRecords / sizeof legacyRecords[0]; ++i) {
+        if (!find(records, legacyRecords[i]))
+            return false;
+    }
+    return true;
+}
+
 MigrationResult failure(std::string const &error) {
     MigrationResult result;
     result.ok = false;
@@ -241,7 +269,7 @@ MigrationResult convertLegacyState(unsigned char const *legacy, std::size_t lega
         return failure("Gambatte couldn't prepare the game to convert this save state.");
 
     ParsedState old;
-    if (!parseState(legacy, legacySize, 2, old))
+    if (!parseState(legacy, legacySize, 2, old) || !hasAllLegacyRecords(old.records))
         return failure("This save state is damaged or incomplete.");
     ParsedState current;
     if (!parseState(templ, templSize, 3, current))

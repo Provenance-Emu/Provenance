@@ -14,4 +14,8 @@ loads it there and runs 60 frames (`new_tool`). `check.py` compares the register
 memory before and after conversion, and the script compares the count with the
 previous engine running the same 60 frames.
 
+Last, `damage.py` writes copies of the old state with a record missing, and the
+script checks that the converter refuses each one. The `dmg_v1_no_pc` and
+`dmg_v1_wram_only` fixtures were made the same way.
+
 The fixtures in `../PVGambatteTests/Resources/StateMigration` came from this script.
