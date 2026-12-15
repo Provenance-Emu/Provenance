@@ -113,8 +113,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/Core-PPSSPP.git",
       "state" : {
-        "revision" : "b082ad74557307960165854e555bb4f4115fcfe4",
-        "version" : "0.1.1"
+        "revision" : "5b4a6b63b157ca7dc7d8c71902b5a8e2312f2b8a",
+        "version" : "0.1.2"
       }
     },
     {
@@ -140,8 +140,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/Core-Stella.git",
       "state" : {
-        "revision" : "e37ad929ad034aa971102dde2d99dda8601a6fe7",
-        "version" : "0.1.6"
+        "revision" : "9c82ee54a6623dd8706d350ddcfaf28a41c23e9c",
+        "version" : "0.1.7"
       }
     },
     {

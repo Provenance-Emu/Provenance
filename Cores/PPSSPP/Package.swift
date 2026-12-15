@@ -82,7 +82,7 @@ func submoduleHead(gitDir dir: String) -> String? {
 
 let engineRelease = (
     package: "Core-PPSSPP",
-    version: Version(0, 1, 1),
+    version: Version(0, 1, 2),
     revision: "992efba2b349f56fac223dc4a83941495b35acec",
     submodule: "libretro_ppsspp"
 )
