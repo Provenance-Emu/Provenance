@@ -95,8 +95,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/Core-PicoDrive.git",
       "state" : {
-        "revision" : "5ad5627f74c177e9a240cd417c55dcf44db5a7ea",
-        "version" : "0.1.0"
+        "revision" : "59b77088b59f79eec69e35e618c0585eaeae08cd",
+        "version" : "0.1.1"
       }
     },
     {
@@ -140,8 +140,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/Core-VisualBoyAdvance.git",
       "state" : {
-        "revision" : "d745031e8f2de305a3cbf08ed5a5edb6d522501c",
-        "version" : "0.1.1"
+        "revision" : "e73db8d03f956d96cd4ec9477c15fa33684aeadf",
+        "version" : "0.1.2"
       }
     },
     {
