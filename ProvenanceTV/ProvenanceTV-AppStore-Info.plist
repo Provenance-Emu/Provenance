@@ -1230,6 +1230,7 @@
 					<string>cue</string>
 					<string>m3u</string>
 					<string>cdi</string>
+					<string>chd</string>
 				</array>
 				<key>public.mime-type</key>
 				<array>
