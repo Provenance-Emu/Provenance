@@ -100,3 +100,7 @@
 	path = Cores/Azahar/azahar
 	url = https://github.com/Provenance-Emu/azahar.git
 	branch = provenance
+[submodule "Cores/Gambatte/Sources/libgambatte/gambatte"]
+	path = Cores/Gambatte/Sources/libgambatte/gambatte
+	url = https://github.com/Provenance-Emu/gambatte-core.git
+	branch = Provenance-master
