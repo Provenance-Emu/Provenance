@@ -54,8 +54,12 @@ struct GambatteSaveStateMigrationTests {
     @Test func colourStateInAMonochromeGameIsRefused() async throws {
         let core = try loadedCore(rom: "dmg")
         let path = try fixture("cgb_v1", "gqs").path
-        await #expect(throws: SaveStateMigrationError.self) {
+        do {
             try await core.loadState(fromFileAtPath: path)
+            Issue.record("A colour state loaded in a monochrome game")
+        } catch let error as SaveStateMigrationError {
+            // The player must be told how to retry, not just that the layout differs.
+            #expect(error.localizedDescription.contains("Turn off Force DMG Mode"))
         }
     }
 
