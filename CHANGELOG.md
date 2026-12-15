@@ -269,6 +269,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **Jaguar CD .chd files** — iOS and tvOS now offer to open Jaguar CD `.chd` files in Provenance; the app's file type declarations were missing the extension. (#4013)
+- **Core names in the library** — Libretro cores such as Opera and PalmOS no longer show as games under RetroArch, since the libretro wrapper can't start them without a game yet. (#4010)
 - **Ci** — isolate PVLibrary test caches by dependency graph (#3953)
 - verify native cores in unsigned device archives (#3934)
 - **Online Cheats Hidden for a Day After Opening Offline** — A cheat lookup made with no network was remembered as "no cheats" for 24 hours. (#3868)
