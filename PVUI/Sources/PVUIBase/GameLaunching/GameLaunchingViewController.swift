@@ -1277,6 +1277,9 @@ extension GameLaunchingViewController where Self: UIViewController {
 
                 // A state from an older engine that couldn't be converted gets the
                 // plain message alone; its failure reason is only for logs.
+                if error is SaveStateMigrationError {
+                    ELOG("Save state conversion failed: \(description) \(reason ?? "")")
+                }
                 let msg = error is SaveStateMigrationError
                     ? "This save state couldn't be loaded. \(description)"
                     : "Failed to load save state: \(description) \(reason ?? "")"

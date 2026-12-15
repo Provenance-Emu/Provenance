@@ -175,9 +175,22 @@ public extension PVEmulatorViewController {
             // paused until the warning is answered, and `completion` runs after the alert
             // has given controller input back, so its input state is the one that stays.
             if error is SaveStateMigrationError {
+                if let reason = (error as NSError).localizedFailureReason {
+                    ELOG("Save state conversion failed: \(reason)")
+                }
                 if self.view.window != nil {
-                    presentWarning("This save state couldn't be loaded. \(message)",
-                                   source: self.view, completion: completion)
+                    // `completion` also runs if the warning is taken down unanswered,
+                    // so the game never stays paused behind a vanished alert, unless
+                    // the alert went because the player is quitting.
+                    let warningText = "This save state couldn't be loaded. \(message)"
+                    WLOG(warningText)
+                    var alert = PVAlert(title: Bundle.module.localized("Warning"), message: warningText,
+                                        type: .warning, actions: [.ok(completion)])
+                    alert.onDismissedWithoutAnswer = { [weak self] in
+                        guard let self, !self.isQuitting, self.core.isOn else { return }
+                        completion()
+                    }
+                    present(alert)
                 } else {
                     completion()
                 }

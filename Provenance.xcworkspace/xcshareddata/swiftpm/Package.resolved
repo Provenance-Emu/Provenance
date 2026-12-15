@@ -68,8 +68,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/Core-Gambatte.git",
       "state" : {
-        "revision" : "d09d242619669c75acb8117a37eed65bfd608a16",
-        "version" : "0.1.1"
+        "revision" : "fc84f3406be02d77f7f6635c87648bd562f64ce2",
+        "version" : "0.2.0"
       }
     },
     {
