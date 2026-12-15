@@ -19,7 +19,11 @@
 #import <GLUT/GLUT.h>
 #endif
 
+#if __has_include(<libtgbdual/libretro.h>)
+#include <libtgbdual/libretro.h>
+#else
 #include "libretro.h"
+#endif
 
 #define TGBDUAL_PIXEL_TYPE       GL_UNSIGNED_SHORT_5_6_5
 #define TGBDUAL_PIXEL_FORMAT     GL_RGB

@@ -136,7 +136,6 @@ static uint8_t temp[0x10000];
 int16 soundbuffer[3068];
 static uint32_t bitmap_data_[720 * 576];
 
-static bool restart_eq = false;
 
 static char g_rom_dir[256];
 static char g_rom_name[256];
@@ -534,22 +533,42 @@ void osd_input_update(void)
   }
 }
 
-static void draw_cursor(int16_t x, int16_t y, uint8_t color)
+/* genesisplus_config.h selects 32-bit rendering; the pixel format negotiation
+ * and the cursor colours below assume it. */
+#ifndef USE_32BPP_RENDERING
+#error "This front end only supports USE_32BPP_RENDERING"
+#endif
+typedef uint32_t cursor_pixel_t;
+#define CURSOR_WHITE 0xffffff
+#define CURSOR_BLUE  0x0000ff
+#define CURSOR_RED   0xff0000
+
+static void draw_cursor(int16_t x, int16_t y, cursor_pixel_t color)
 {
    int i;
+   cursor_pixel_t *ptr;
+   int stride = bitmap.pitch / sizeof(cursor_pixel_t);
 
-   /* crosshair center position */   
-   uint8_t *ptr = (uint8_t *)bitmap.data + ((bitmap.viewport.y + y) * bitmap.width) + x + bitmap.viewport.x;
-
-   /* default crosshair dimension */
-   int x_start = x - 3;
-   int x_end  = x + 3;
-   int y_start = y - 3;
-   int y_end = y + 3;
+   int x_start, x_end, y_start, y_end;
 
    /* off-screen? */
-   if ( x < 0 && y < 0 )
+   if (x < 0 && y < 0)
       return;
+
+   /* keep the center on the last drawable pixel so edge aims still show the crosshair */
+   if (x < -bitmap.viewport.x) x = -bitmap.viewport.x;
+   if (x >= (bitmap.viewport.w + bitmap.viewport.x)) x = bitmap.viewport.w + bitmap.viewport.x - 1;
+   if (y < -bitmap.viewport.y) y = -bitmap.viewport.y;
+   if (y >= (bitmap.viewport.h + bitmap.viewport.y)) y = bitmap.viewport.h + bitmap.viewport.y - 1;
+
+   /* default crosshair dimension */
+   x_start = x - 3;
+   x_end   = x + 3;
+   y_start = y - 3;
+   y_end   = y + 3;
+
+   /* crosshair center position */
+   ptr = (cursor_pixel_t *)bitmap.data + ((bitmap.viewport.y + y) * stride) + x + bitmap.viewport.x;
 
    /* framebuffer limits */
    if (x_start < -bitmap.viewport.x) x_start = -bitmap.viewport.x;
@@ -559,9 +578,9 @@ static void draw_cursor(int16_t x, int16_t y, uint8_t color)
 
    /* draw crosshair */
    for (i = (x_start - x); i <= (x_end - x); i++)
-      ptr[i] = (i & 1) ? color : 0xffff;
+      ptr[i] = (i & 1) ? color : CURSOR_WHITE;
    for (i = (y_start - y); i <= (y_end - y); i++)
-      ptr[i * bitmap.width] = (i & 1) ? color : 0xffff;
+      ptr[i * stride] = (i & 1) ? color : CURSOR_WHITE;
 }
 
 static void init_bitmap(void)
@@ -1878,7 +1897,8 @@ static bool disk_set_image_index(unsigned int index)
 
   if (index >= disk_count)
   {
-    cdd.loaded = 0;
+    /* no disc selected: close the inserted one's files */
+    cdd_unload();
     return true;
   }
 
@@ -1901,41 +1921,51 @@ static unsigned int disk_get_num_images(void)
 
 static bool disk_replace_image_index(unsigned index, const struct retro_game_info *info)
 {
+  unsigned i;
+
   if (system_hw != SYSTEM_MCD)
     return false;
 
   if (index >= disk_count)
     return false;
 
-  if (disk_info[index] != NULL)
-    free(disk_info[index]);
-
-  disk_info[index] = NULL;
-
   if (info != NULL)
   {
+    char *path;
+
     if (info->path == NULL)
       return false;
 
-    disk_info[index] = strdup(info->path);
+    path = strdup(info->path);
+    if (path == NULL)
+      return false;
 
-    if (index == disk_index)
+    free(disk_info[index]);
+    disk_info[index] = path;
+
+    /* reload only the disc that is actually inserted */
+    if (index == disk_index && cdd.loaded)
       return disk_set_image_index(index);
+
+    return true;
   }
-  else
+
+  /* remove the entry and close the gap */
+  free(disk_info[index]);
+  for (i = index; i + 1 < disk_count; i++)
+    disk_info[i] = disk_info[i + 1];
+  disk_info[disk_count - 1] = NULL;
+  disk_count--;
+
+  if (index < disk_index)
+    disk_index--;
+  else if (index == disk_index)
   {
-    int i = index;
-
-    while (i < (disk_count-1))
-    {
-      disk_info[i]   = disk_info[i+1];
-      disk_info[i+1] = NULL;
-    }
-
-    disk_count--;
-
-    if (index < disk_index)
-      disk_index--;
+    /* the selected disc is gone: close its files and leave the tray empty */
+    cdd_unload();
+    if (cdd.status != CD_OPEN)
+      cdd.status = NO_DISC;
+    disk_index = disk_count;
   }
 
   return true;
@@ -1972,49 +2002,6 @@ unsigned retro_api_version(void) { return RETRO_API_VERSION; }
 void retro_set_environment(retro_environment_t cb)
 {
    struct retro_vfs_interface_info vfs_iface_info;
-   static const struct retro_variable vars[] = {
-      { "genesis_plus_gx_system_hw", "System hardware; auto|sg-1000|sg-1000 II|mark-III|master system|master system II|game gear|mega drive / genesis" },
-      { "genesis_plus_gx_region_detect", "System region; auto|ntsc-u|pal|ntsc-j" },
-      { "genesis_plus_gx_force_dtack", "System lockups; enabled|disabled" },
-      { "genesis_plus_gx_bios", "System bootrom; disabled|enabled" },
-      { "genesis_plus_gx_bram", "CD System BRAM; per bios|per game" },
-      { "genesis_plus_gx_addr_error", "68k address error; enabled|disabled" },
-      { "genesis_plus_gx_lock_on", "Cartridge lock-on; disabled|game genie|action replay (pro)|sonic & knuckles" },
-      { "genesis_plus_gx_ym2413", "Master System FM (YM2413); auto|disabled|enabled" },
-#ifdef HAVE_OPLL_CORE
-      { "genesis_plus_gx_ym2413_core", "Master System FM (YM2413) core; mame|nuked" },
-#endif
-#ifdef HAVE_YM3438_CORE
-      { "genesis_plus_gx_ym2612", "Mega Drive / Genesis FM; mame (ym2612)|mame (asic ym3438)|mame (enhanced ym3438)|nuked (ym2612)|nuked (ym3438)" },
-#else
-      { "genesis_plus_gx_ym2612", "Mega Drive / Genesis FM; mame (ym2612)|mame (asic ym3438)|mame (enhanced ym3438)" },
-#endif
-
-      { "genesis_plus_gx_sound_output", "Sound output; stereo|mono" },
-      { "genesis_plus_gx_audio_filter", "Audio filter; disabled|low-pass" },
-      { "genesis_plus_gx_lowpass_range", "Low-pass filter %; 60|65|70|75|80|85|90|95|5|10|15|20|25|30|35|40|45|50|55"},
-      
-      #if HAVE_EQ     
-      { "genesis_plus_gx_audio_eq_low",  "EQ Low;  100|0|5|10|15|20|25|30|35|40|45|50|55|60|65|70|75|80|85|90|95" },
-      { "genesis_plus_gx_audio_eq_mid",  "EQ Mid;  100|0|5|10|15|20|25|30|35|40|45|50|55|60|65|70|75|80|85|90|95" },
-      { "genesis_plus_gx_audio_eq_high", "EQ High; 100|0|5|10|15|20|25|30|35|40|45|50|55|60|65|70|75|80|85|90|95" },
-      #endif
-      
-      { "genesis_plus_gx_blargg_ntsc_filter", "Blargg NTSC filter; disabled|monochrome|composite|svideo|rgb" },
-      { "genesis_plus_gx_lcd_filter", "LCD Ghosting filter; disabled|enabled" },
-      { "genesis_plus_gx_overscan", "Borders; disabled|top/bottom|left/right|full" },
-      { "genesis_plus_gx_gg_extra", "Game Gear extended screen; disabled|enabled" },
-      { "genesis_plus_gx_aspect_ratio", "Core-provided aspect ratio; auto|NTSC PAR|PAL PAR" },
-      { "genesis_plus_gx_render", "Interlaced mode 2 output; single field|double field" },
-      { "genesis_plus_gx_gun_cursor", "Show Lightgun crosshair; disabled|enabled" },
-      { "genesis_plus_gx_invert_mouse", "Invert Mouse Y-axis; disabled|enabled" },
-#ifdef HAVE_OVERCLOCK
-      { "genesis_plus_gx_overclock", "CPU speed; 100%|125%|150%|175%|200%" },
-#endif
-      { "genesis_plus_gx_no_sprite_limit", "Remove per-line sprite limit; disabled|enabled" },
-      { NULL, NULL },
-   };
-
    static const struct retro_controller_description port_1[] = {
       { "Joypad Auto", RETRO_DEVICE_JOYPAD },
       { "Joypad Port Empty", RETRO_DEVICE_NONE },
@@ -2170,7 +2157,6 @@ void retro_set_environment(retro_environment_t cb)
    };
 
    environ_cb = cb;
-   cb(RETRO_ENVIRONMENT_SET_VARIABLES, (void*)vars);
    cb(RETRO_ENVIRONMENT_SET_CONTROLLER_INFO, (void*)ports);
    cb(RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS, (void*)desc);
 
@@ -2301,6 +2287,20 @@ void retro_cheat_set(unsigned index, bool enabled, const char *code)
 	apply_cheats();
 }
 
+#define M3U_LINE_MAX 4096
+
+static bool m3u_path_is_absolute(const char *path)
+{
+#if defined(_WIN32)
+   /* "C:\\dir" is absolute; "C:disc.cue" is relative to that drive's current directory */
+   if (path[0] && path[1] == ':' && (path[2] == '\\' || path[2] == '/'))
+      return true;
+   if (path[0] == '\\')
+      return true;
+#endif
+   return path[0] == '/';
+}
+
 bool retro_load_game(const struct retro_game_info *info)
 {
    int i;
@@ -2317,16 +2317,22 @@ bool retro_load_game(const struct retro_game_info *info)
    if (!info->path)
       return false;
 
-#ifdef FRONTEND_SUPPORTS_RGB565
+#ifdef USE_32BPP_RENDERING
    {
-      unsigned rgb565 = RETRO_PIXEL_FORMAT_RGB565;
-      if(environ_cb(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT, &rgb565))
-        fprintf(stderr, "Frontend supports RGB565 - will use that instead of XRGB1555.\n");
+      enum retro_pixel_format format = RETRO_PIXEL_FORMAT_XRGB8888;
+      if (!environ_cb(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT, &format))
+      {
+         fprintf(stderr, "Frontend does not support XRGB8888, which this build renders.\n");
+         return false;
+      }
    }
 #endif
 
-   sms_ntsc = calloc(1, sizeof(sms_ntsc_t));
-   md_ntsc  = calloc(1, sizeof(md_ntsc_t));
+   /* allocated once and reused across loads; freed in retro_unload_game() */
+   if (sms_ntsc == NULL)
+      sms_ntsc = calloc(1, sizeof(sms_ntsc_t));
+   if (md_ntsc == NULL)
+      md_ntsc  = calloc(1, sizeof(md_ntsc_t));
     
    init_bitmap();
    /* NOTE: config_default() is deliberately NOT called here. It runs once from
@@ -2408,13 +2414,29 @@ bool retro_load_game(const struct retro_game_info *info)
       if (fd)
       {
          int len;
-         char linebuf[512];
-         while ((fgets(linebuf, 512, fd) != NULL) && (disk_count < MAX_DISKS))
+         char linebuf[M3U_LINE_MAX];
+         while ((fgets(linebuf, sizeof(linebuf), fd) != NULL) && (disk_count < MAX_DISKS))
          {
+            len = strlen(linebuf);
+
+            /* a full buffer without a newline: the entry fits only if the line ends right here */
+            if (len == (int)sizeof(linebuf) - 1 && linebuf[len-1] != '\n')
+            {
+               int c = fgetc(fd);
+               if (c == '\r')
+                  c = fgetc(fd);
+               if (c != EOF && c != '\n')
+               {
+                  /* reject an entry too long for the buffer instead of splitting it */
+                  while ((c = fgetc(fd)) != EOF && c != '\n');
+                  fprintf(stderr, "Skipping M3U entry longer than %d characters\n", (int)sizeof(linebuf) - 1);
+                  continue;
+               }
+            }
+
             /* skip commented lines */
             if (linebuf[0] != '#')
             {
-               len = strlen(linebuf);
                if (len > 0)
                {
                   /* remove end-of-line character */
@@ -2435,12 +2457,23 @@ bool retro_load_game(const struct retro_game_info *info)
                   if (!len)
                      continue;
 
-                  /* append file path to disk image file name */
-                  disk_info[disk_count] = malloc(strlen(g_rom_dir) + len + 2);
+                  if (m3u_path_is_absolute(linebuf))
+                  {
+                     /* absolute entries are used as written */
+                     disk_info[disk_count] = strdup(linebuf);
+                  }
+                  else
+                  {
+                     /* relative entries are resolved against the playlist's directory */
+                     size_t size = strlen(g_rom_dir) + len + 2;
+                     disk_info[disk_count] = malloc(size);
+                     if (disk_info[disk_count] != NULL)
+                        snprintf(disk_info[disk_count], size, "%s%c%s", g_rom_dir, slash, linebuf);
+                  }
+
                   if (disk_info[disk_count] != NULL)
                   {
                      /* add file to disk interface */
-                     sprintf(disk_info[disk_count], "%s%c%s", g_rom_dir, slash, linebuf);
                      disk_count++;
                    //  if (log_cb)
                        fprintf(stderr, "Disk #%d added from M3U file list: %s\n", disk_count, disk_info[disk_count-1]);
@@ -2566,14 +2599,10 @@ void retro_unload_game(void)
       bram_save();
 
    audio_shutdown();
-#if defined(USE_NTSC)
-    free(md_ntsc);
-    free(sms_ntsc);
-#endif
-//   if (md_ntsc)
-//      free(md_ntsc);
-//   if (sms_ntsc)
-//      free(sms_ntsc);
+   free(md_ntsc);
+   md_ntsc = NULL;
+   free(sms_ntsc);
+   sms_ntsc = NULL;
 }
 
 unsigned retro_get_region(void) { return vdp_pal ? RETRO_REGION_PAL : RETRO_REGION_NTSC; }
@@ -2620,6 +2649,9 @@ size_t retro_get_memory_size(unsigned id)
             return (i+1);
           }
         }
+
+        /* all 0xff: either untouched or erased by the game, which must still be saved */
+        return 0x10000;
       }
       case RETRO_MEMORY_SYSTEM_RAM:
          if (system_hw == SYSTEM_SMS || system_hw == SYSTEM_SMS2 || system_hw == SYSTEM_GG || system_hw == SYSTEM_GGMS)
@@ -2675,7 +2707,6 @@ void retro_reset(void)
 
 void retro_run(void) 
 {
-   bool updated = false;
    is_running = true;
 
 #ifdef HAVE_OVERCLOCK
@@ -2720,36 +2751,26 @@ void retro_run(void)
    {
       if (input.system[0] == SYSTEM_LIGHTPHASER)
       {
-         draw_cursor(input.analog[0][0], input.analog[0][1], 0x001f);
+         draw_cursor(input.analog[0][0], input.analog[0][1], CURSOR_BLUE);
       }
       else if (input.dev[4] == DEVICE_LIGHTGUN)
       {
-         draw_cursor(input.analog[4][0], input.analog[4][1], 0x001f);
+         draw_cursor(input.analog[4][0], input.analog[4][1], CURSOR_BLUE);
       }
 
       if (input.system[1] == SYSTEM_LIGHTPHASER)
       {
-         draw_cursor(input.analog[4][0], input.analog[4][1], 0xf800);
+         draw_cursor(input.analog[4][0], input.analog[4][1], CURSOR_RED);
       }
       else if (input.dev[5] == DEVICE_LIGHTGUN)
       {
-         draw_cursor(input.analog[5][0], input.analog[5][1], 0xf800);
+         draw_cursor(input.analog[5][0], input.analog[5][1], CURSOR_RED);
       }
    }
 
-   video_cb(bitmap.data, vwidth, vheight, 720 * 2);
+   video_cb(bitmap.data, vwidth, vheight, bitmap.pitch);
    audio_cb(soundbuffer, audio_update(soundbuffer));
 
-   environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE, &updated);
-   if (updated)
-   {
-//      check_variables();
-      if (restart_eq)
-      {
-         audio_set_equalizer();
-         restart_eq = false;
-      }
-   }
 }
 
 #undef  CHUNKSIZE

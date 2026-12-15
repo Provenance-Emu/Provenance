@@ -49,6 +49,7 @@
 
 /* Provenance frontend glue: mirrors upstream libretro/osd.h (Genesis-Plus-GX
  * 939ce4f) but uses plain stdio instead of libretro-common file streams. */
+#include "genesisplus_config.h"
 #include <stdio.h>
 #include <stdint.h>
 #include <stdlib.h>

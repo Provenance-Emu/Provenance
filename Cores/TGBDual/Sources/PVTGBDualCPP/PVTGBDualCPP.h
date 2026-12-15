@@ -10,7 +10,11 @@
 
 #import <Foundation/Foundation.h>
 
+#if __has_include(<libtgbdual/libtgbdual.h>)
+#include <libtgbdual/libtgbdual.h>
+#else
 #include <libtgbdual.h>
+#endif
 
 #define TGBDUAL_PITCH_SHIFT  1
 #define NUMBER_OF_PADS       2

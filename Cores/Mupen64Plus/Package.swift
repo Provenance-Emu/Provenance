@@ -84,7 +84,7 @@ func submoduleHead(gitDir dir: String) -> String? {
 
 let engineRelease = (
     package: "Core-Mupen64Plus",
-    version: Version(0, 1, 2),
+    version: Version(0, 1, 3),
     revision: "e8ac73c224cafd7b6a643c68cf9f9f298ba93754",
     submodule: "Sources/Plugins/Core/Core"
 )
