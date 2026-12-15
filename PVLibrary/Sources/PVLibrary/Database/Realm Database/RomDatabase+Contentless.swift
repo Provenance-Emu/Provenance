@@ -32,13 +32,14 @@ public extension RomDatabase {
 
         let realm = try await Realm()
 
-        /// Get all contentless cores. Only those that can launch get a game: the
-        /// retired RetroArch launcher (`com.provenance.core.retroarch`) has no
-        /// runtime any more, and Lite builds register libretro cores whose
-        /// dylibs they don't ship.
+        /// Get all contentless cores. Only those that can launch with no game get one:
+        /// the retired RetroArch launcher (`com.provenance.core.retroarch`) has no
+        /// runtime any more, Lite builds register libretro cores whose dylibs they
+        /// don't ship, and the thin libretro wrapper can't boot a core without
+        /// content yet (#4007).
         let allContentlessCores = realm.objects(PVCore.self).filter("contentless == true")
-        let contentlessCores = allContentlessCores.filter { $0.hasCoreClass }
-        let unlaunchableIDs = allContentlessCores.filter { !$0.hasCoreClass }.map(\.identifier)
+        let contentlessCores = allContentlessCores.filter { $0.canLaunchWithoutContent }
+        let unlaunchableIDs = allContentlessCores.filter { !$0.canLaunchWithoutContent }.map(\.identifier)
         ILOG("Found \(contentlessCores.count) contentless cores: \(contentlessCores.map(\.identifier).joined(separator: ", "))")
 
         /// Create array to hold new games that need to be added
