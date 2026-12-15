@@ -206,7 +206,6 @@ let package = Package(
             targets: ["PVGenesis"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/Provenance-Emu/\(engineRelease.package).git", exact: engineRelease.version),
         .package(path: "../../PVCoreBridge"),
         .package(path: "../../PVCoreObjCBridge"),
         .package(path: "../../PVEmulatorCore"),
@@ -228,6 +227,14 @@ let package = Package(
     cLanguageStandard: .gnu11,
     cxxLanguageStandard: .gnucxx14
 )
+
+// Only a prebuilt build needs the release, so a source build (the fallback when the
+// release can't be found) resolves without it.
+if useEngineBinary {
+    package.dependencies.append(
+        .package(url: "https://github.com/Provenance-Emu/\(engineRelease.package).git", exact: engineRelease.version)
+    )
+}
 
 /// Preprocessor defines copied from Config.xcconfig and PVGenesis.xcodeproj OTHER_CFLAGS.
 enum GenesisSettings {
