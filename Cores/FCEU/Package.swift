@@ -82,8 +82,8 @@ func submoduleHead(gitDir dir: String) -> String? {
 
 let engineRelease = (
     package: "Core-FCEUX",
-    version: Version(0, 1, 0),
-    revision: "f83a4f3fe36fb86161d1c80ecbc8e6cddf290fe4",
+    version: Version(0, 1, 1),
+    revision: "abc93c7806c9842027356c97aa3cb048f7e77e6a",
     submodule: "fceux"
 )
 

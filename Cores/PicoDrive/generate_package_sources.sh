@@ -88,6 +88,14 @@ find "$LIBPICO_DIR/platform/common" -maxdepth 1 -name "mp3*.c" | sort | \
     awk '{ printf "                    \"%s\",\n", $0 }'
 echo ""
 
+echo "// ---- platform/common/ogg.c and the bundled Tremor decoder (USE_TREMOR) ----"
+printf "                    \"picodrive/platform/common/ogg.c\",\n"
+for f in bitwise block codebook floor0 floor1 framing info mapping0 mdct \
+         registry res012 sharedbook synthesis vorbisfile window; do
+    printf "                    \"picodrive/platform/common/tremor/%s.c\",\n" "$f"
+done
+echo ""
+
 echo "// ---- platform/libretro/libretro.c ----"
 printf "                    \"picodrive/platform/libretro/libretro.c\",\n"
 echo ""
