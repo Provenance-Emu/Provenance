@@ -50,8 +50,55 @@ public extension PVEmulatorViewController {
         })
     }
 
+    /// Loads `state` into the running core.
+    ///
+    /// - Parameter resumeAfterLoad: Set by callers that close the pause menu and
+    ///   start the load once it has closed. The menu closes with emulation still
+    ///   paused so the core is never stepping during the load, and that pause
+    ///   belongs to the menu, not the player, so the game resumes once the load is
+    ///   over, or once the load is refused. Other callers keep the pause state the
+    ///   game had before the load.
     @MainActor
-    public func loadSaveState(_ state: PVSaveState) async -> Bool {
+    public func loadSaveState(_ state: PVSaveState, resumeAfterLoad: Bool = false) async -> Bool {
+        // For a load the pause menu started, every exit before the load starts gives
+        // the menu's pause back. An exit that shows an alert gives it back when the
+        // alert closes instead, and a load that starts gives it back when it ends.
+        var menuPauseHandledElsewhere = !resumeAfterLoad
+        defer {
+            if !menuPauseHandledElsewhere {
+                releasePauseMenuLoadPause()
+            }
+        }
+
+        // The pause menu starts its load after it has closed, and the player may
+        // have quit in that time.
+        guard !isQuitting, core.isOn else { return false }
+
+        // One load at a time: a second request while one is running is refused, and
+        // the running load keeps the core paused until it ends. A refused pause-menu
+        // load leaves its pause for the running load to give back.
+        guard beginSaveStateLoad() else {
+            WLOG("A save state is already loading. Ignoring this request.")
+            if resumeAfterLoad {
+                menuLoadPauseReleaseDeferred = true
+                menuPauseHandledElsewhere = true
+            }
+            return false
+        }
+        // Runs before the menu-pause release above, so that release sees the slot free.
+        defer { endSaveStateLoad() }
+        if resumeAfterLoad {
+            saveStateLoadHoldsPause = true
+        }
+
+        // The pause menu waits for its dismissal before loading, and sync can delete
+        // the record in that time.
+        guard !state.isInvalidated else {
+            WLOG("Save state was deleted before it could be loaded.")
+            return false
+        }
+        let saveStateID = state.id
+
         guard core.supportsSaveStates else {
             WLOG("Core \(core.description) doesn't support save states.")
             return false
@@ -59,10 +106,9 @@ public extension PVEmulatorViewController {
 
         // RetroAchievements hardcore mode disallows save-state loads.
         if achievementsBlocksSaveStateLoad() {
-            presentError(
-                "Save state loading is disabled in RetroAchievements Hardcore Mode.",
-                source: view
-            )
+            menuPauseHandledElsewhere = true
+            presentLoadRefusal("Save state loading is disabled in RetroAchievements Hardcore Mode.",
+                               isError: true, releasesMenuPause: resumeAfterLoad)
             return false
         }
 
@@ -70,8 +116,14 @@ public extension PVEmulatorViewController {
             ELOG("Realm() failed")
             return false
         }
+        guard !state.isInvalidated else {
+            WLOG("Save state was deleted before it could be loaded.")
+            return false
+        }
         guard let core = realm.object(ofType: PVCore.self, forPrimaryKey: core.coreIdentifier) else {
-            presentError("No core in database with id \(self.core.coreIdentifier ?? "null")", source: self.view)
+            menuPauseHandledElsewhere = true
+            presentLoadRefusal("No core in database with id \(self.core.coreIdentifier ?? "null")",
+                               isError: true, releasesMenuPause: resumeAfterLoad)
             return false
         }
 
@@ -84,7 +136,8 @@ public extension PVEmulatorViewController {
                 Save State is not valid
                 Please try another save state
                 """
-            presentWarning(message, source: self.view, completion: {})
+            menuPauseHandledElsewhere = true
+            presentLoadRefusal(message, isError: false, releasesMenuPause: resumeAfterLoad)
             return false
         }
 
@@ -116,9 +169,9 @@ public extension PVEmulatorViewController {
             guard shouldLoad else {
                 return false
             }
+            // The player may have quit while the prompt was up.
+            guard !isQuitting, self.core.isOn else { return false }
         }
-
-        let saveStateID = state.id
 
         do {
             try RomDatabase.sharedInstance.writeTransaction {
@@ -148,11 +201,23 @@ public extension PVEmulatorViewController {
         if !wasPausedBeforeLoad {
             self.core.setPauseEmulation(true)
         }
+        saveStateLoadHoldsPause = true
+
+        // From here on `completion` gives the pause menu's pause back.
+        menuPauseHandledElsewhere = true
 
         let completion = {
-            // If the core was already paused going into the load, leave it paused.
-            // Otherwise resume it and dismiss the menu.
+            // The load is over, so it no longer holds the core paused.
+            self.isLoadingSaveState = false
+            self.saveStateLoadHoldsPause = false
+            if resumeAfterLoad {
+                // The pause was the menu's, and that menu has closed. Resume unless
+                // something else holds a pause. This also sets where controller input goes.
+                self.releasePauseMenuLoadPause()
+                return
+            }
             if wasPausedBeforeLoad {
+                // A pause from before the load is the player's, so the load doesn't lift it.
                 self.core.setPauseEmulation(true)
             } else {
                 self.core.setPauseEmulation(false)
@@ -179,18 +244,19 @@ public extension PVEmulatorViewController {
                     ELOG("Save state conversion failed: \(reason)")
                 }
                 if self.view.window != nil {
-                    // `completion` also runs if the warning is taken down unanswered,
-                    // so the game never stays paused behind a vanished alert, unless
-                    // the alert went because the player is quitting.
+                    // The load keeps its slot and its pause until the warning closes.
+                    // `completion` also runs if the warning goes unanswered, so the game
+                    // never stays paused behind a vanished alert, unless the alert went
+                    // because the player is quitting.
                     let warningText = "This save state couldn't be loaded. \(message)"
                     WLOG(warningText)
-                    var alert = PVAlert(title: Bundle.module.localized("Warning"), message: warningText,
-                                        type: .warning, actions: [.ok(completion)])
-                    alert.onDismissedWithoutAnswer = { [weak self] in
-                        guard let self, !self.isQuitting, self.core.isOn else { return }
+                    let answered = await presentAlertAndWait { answer in
+                        PVAlert(title: Bundle.module.localized("Warning"), message: warningText,
+                                type: .warning, actions: [.ok({ answer(true) })])
+                    }
+                    if answered != nil || (!self.isQuitting && self.core.isOn) {
                         completion()
                     }
-                    present(alert)
                 } else {
                     completion()
                 }
@@ -224,45 +290,29 @@ public extension PVEmulatorViewController {
             /// and restore whatever state we had immediately after the user chooses.
             enableControllerInput(true)
 
-            let resetGame = await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
-                var resumed = false
-
-                func resumeOnce(_ value: Bool) {
-                    guard !resumed else { return }
-                    resumed = true
-                    continuation.resume(returning: value)
-                }
-
-                Task { @MainActor in
-                    // Fallback in case the alert fails to present or never calls its actions.
-                    try? await Task.sleep(nanoseconds: 5_000_000_000)
-                    if !resumed {
-                        WLOG("Save-state error alert did not complete in time. Continuing without reset.")
-                        completion()
-                        resumeOnce(false)
-                    }
-                }
-
-                self.presentMessage(
-                    alertMessage,
+            // nil when the alert was taken down without an answer.
+            let resetGame = await presentAlertAndWait { answer in
+                PVAlert(
                     title: "Save State Load Failed",
-                    source: self.view,
-                    secondaryActionTitle: "Continue",
-                    secondaryActionStyle: .cancel,
-                    secondaryCompletion: {
-                        completion()
-                        resumeOnce(false)
-                    },
-                    defaultActionTitle: "Reset Game",
-                    defaultActionStyle: .destructive,
-                    completion: {
-                        resumeOnce(true)
-                    }
+                    message: alertMessage,
+                    actions: [
+                        PVAlertAction("Reset Game", role: .destructive, handler: { answer(true) }),
+                        PVAlertAction("Continue", role: .cancel, handler: { answer(false) })
+                    ]
                 )
             }
-            if resetGame {
+            switch resetGame {
+            case true?:
                 self.core.resetEmulation()
                 completion()
+            case false?:
+                completion()
+            case nil:
+                // Gone without an answer: carry on without a reset, unless the alert
+                // went because the player is quitting.
+                if !self.isQuitting, self.core.isOn {
+                    completion()
+                }
             }
             return false
         }
@@ -332,5 +382,118 @@ public extension PVEmulatorViewController {
                 }
             }
         }
+    }
+
+    /// Takes the one-load-at-a-time slot. False when another load holds it.
+    @MainActor
+    internal func beginSaveStateLoad() -> Bool {
+        guard !isLoadingSaveState else { return false }
+        isLoadingSaveState = true
+        return true
+    }
+
+    /// Frees the load slot, and gives back the pause of a pause-menu load that was
+    /// refused while this load ran.
+    @MainActor
+    internal func endSaveStateLoad() {
+        isLoadingSaveState = false
+        saveStateLoadHoldsPause = false
+        guard menuLoadPauseReleaseDeferred else { return }
+        menuLoadPauseReleaseDeferred = false
+        releasePauseMenuLoadPause()
+    }
+
+    /// Shows the alert `makeAlert` builds and waits for it to close. Returns what its
+    /// actions passed to `answer`, or nil if it closed unanswered or never appeared.
+    @MainActor
+    private func presentAlertAndWait(_ makeAlert: (_ answer: @escaping (Bool) -> Void) -> PVAlert) async -> Bool? {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Bool?, Never>) in
+            var resumed = false
+
+            func resumeOnce(_ value: Bool?) {
+                guard !resumed else { return }
+                resumed = true
+                continuation.resume(returning: value)
+            }
+
+            var alert = makeAlert { resumeOnce($0) }
+            alert.onDismissedWithoutAnswer = { resumeOnce(nil) }
+            let alertID = alert.id
+
+            Task { @MainActor in
+                // Fallback in case the alert never gets on screen. An alert that is
+                // showing waits for the player's answer, with the game still paused.
+                try? await Task.sleep(nanoseconds: 5_000_000_000)
+                // Only an alert still waiting in the queue never appeared. One that
+                // was answered may still be animating away, and its answer stands.
+                if !resumed && PVAlertCenter.shared.isQueued(alertID: alertID) {
+                    WLOG("Save state alert did not appear in time. Continuing.")
+                    // Takes the alert out of the queue, which answers nil.
+                    PVAlertCenter.shared.dismiss(alertID: alertID)
+                    resumeOnce(nil)
+                }
+            }
+
+            self.present(alert)
+        }
+    }
+
+    /// Gives back the pause that the pause menu left for a load it started, unless
+    /// something else now wants the game paused.
+    @MainActor
+    private func releasePauseMenuLoadPause() {
+        guard !isQuitting, core.isOn else { return }
+        // A menu or prompt that holds a pause also keeps its controller input.
+        // Coming back to the foreground resumes the game if nothing else holds it.
+        guard !SaveStateLoadPause.menuLoadStaysPaused(
+            menuShowing: isShowingMenu,
+            clipPromptShowing: isClipBufferingPromptPresented,
+            appActive: UIApplication.shared.applicationState == .active,
+            anotherLoadRunning: isLoadingSaveState
+        ) else { return }
+        core.setPauseEmulation(false)
+        // Hand controller input back to the game.
+        enableControllerInput(false)
+    }
+
+    /// Shows why a save state won't load. For a load the pause menu started, the
+    /// menu's pause is given back once the alert closes, answered or not.
+    @MainActor
+    private func presentLoadRefusal(_ message: String, isError: Bool, releasesMenuPause: Bool) {
+        if isError { ELOG(message) } else { WLOG(message) }
+        let release: () -> Void = { [weak self] in
+            guard releasesMenuPause else { return }
+            self?.releasePauseMenuLoadPause()
+        }
+        var alert = PVAlert(
+            title: Bundle.module.localized(isError ? "Error" : "Warning"),
+            message: message,
+            type: isError ? .error : .warning,
+            actions: [.ok(release)]
+        )
+        alert.onDismissedWithoutAnswer = release
+        present(alert)
+        guard releasesMenuPause else { return }
+        // If the alert can't get on screen, don't leave the game paused behind it.
+        let alertID = alert.id
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 5_000_000_000)
+            if PVAlertCenter.shared.isQueued(alertID: alertID) {
+                WLOG("Save state alert did not appear in time. Resuming the game.")
+                // Takes the alert out of the queue, which runs `release`.
+                PVAlertCenter.shared.dismiss(alertID: alertID)
+            }
+        }
+    }
+}
+
+/// The pause decision at the end of a load the pause menu started, kept apart so it can be tested.
+enum SaveStateLoadPause {
+    /// The menu that started the load has closed, so its pause is over. The game stays
+    /// paused only if something else holds a pause: a menu or the clips prompt that
+    /// opened since, the app being in the background, or another load still running.
+    static func menuLoadStaysPaused(menuShowing: Bool, clipPromptShowing: Bool,
+                                    appActive: Bool, anotherLoadRunning: Bool) -> Bool {
+        menuShowing || clipPromptShowing || !appActive || anotherLoadRunning
     }
 }

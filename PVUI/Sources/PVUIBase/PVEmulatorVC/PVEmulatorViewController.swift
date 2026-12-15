@@ -339,6 +339,21 @@ final class PVEmulatorViewController: PVEmulatorViewControllerRootClass, Emulato
     /// The first-run clips prompt owns a pause independently of the skin-loading timer and menu.
     var isClipBufferingPromptPresented = false
 
+    /// True while a save state load runs (`loadSaveState` or `quickload`), until any
+    /// alert it shows has closed. A second load is refused, and a finishing
+    /// pause-menu load doesn't resume the game under it. Use `beginSaveStateLoad()`
+    /// and `endSaveStateLoad()` to take and free it.
+    var isLoadingSaveState = false
+
+    /// True while a running load wants the core paused: a load the pause menu
+    /// started, from the start, and any load once it has paused the core for the
+    /// read. Coming back to the foreground leaves the game paused while it is set.
+    var saveStateLoadHoldsPause = false
+
+    /// Set when a pause-menu load was refused because another load was running.
+    /// That load gives the menu's pause back when it ends.
+    var menuLoadPauseReleaseDeferred = false
+
     public var isShowingMenu: Bool = false {
         didSet {
             // Single authoritative pause toggle to avoid conflicting calls
@@ -3672,10 +3687,11 @@ extension PVEmulatorViewController {
                 // while the autosave is still encoding the screenshot and writing
                 // the state. Applying a stale `true` here re-paused a running game
                 // with no menu on screen: "frozen video after Control Center".
-                self.core.setPauseEmulation(self.isShowingMenu)
+                self.core.setPauseEmulation(self.isShowingMenu || self.saveStateLoadHoldsPause)
             }
         } else {
-            core.setPauseEmulation(isShowingMenu)
+            // A running save state load, or the alert it is showing, keeps the game paused.
+            core.setPauseEmulation(isShowingMenu || saveStateLoadHoldsPause)
         }
 
         do {
