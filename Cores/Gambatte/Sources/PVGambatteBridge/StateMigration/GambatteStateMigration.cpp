@@ -217,32 +217,46 @@ void convertClock(std::vector<Record> const &legacy, long long now,
     if (s) out["rtcls"] = encode(number(*s), 1);
 }
 
-// Every record the old engine's state saver writes, in its (sorted) order. It writes
-// all of them every time, so a state missing any of them is damaged, and the
-// converter must not fill the gap from the running game.
-char const *const legacyRecords[] = {
-    "a", "b", "bgatrb", "bgnatrb", "bgntw", "bgp", "bgtw", "c", "c1mastr", "c2mastr",
-    "c3mastr", "c4mastr", "cc", "csprite", "d", "dmadst", "dmasrc", "dut1ctr", "dut1hi",
-    "dut1pos", "dut2ctr", "dut2hi", "dut2pos", "e", "edM0tim", "endx", "env1ctr",
-    "env1vol", "env2ctr", "env2vol", "env4ctr", "env4vol", "f", "h", "halt", "hdma",
-    "hram", "ime", "l", "lcdsirq", "ldivup", "len1ctr", "len1val", "len2ctr", "len2val",
-    "len3ctr", "len3val", "len4ctr", "len4val", "lfsrctr", "lfsrreg", "lodmaup",
-    "ltimaup", "lwavrdt", "lyc", "m0lyc", "m0time", "minintt", "nm0irq", "nr10", "nr13",
-    "nr14", "nr23", "nr24", "nr33", "nr34", "nr44", "nsprite", "objp", "odmapos",
-    "oldwy", "pc", "ppur0", "ppur1", "ppustat", "rambank", "rambmod", "rombank",
-    "rtcbase", "rtcdh", "rtcdl", "rtch", "rtchalt", "rtclld", "rtcm", "rtcs", "serialt",
-    "skip", "sp", "spattr", "spbyte0", "spbyte1", "sposbuf", "spszbuf", "spucntr",
-    "sram", "sramon", "swpcntr", "swpneg", "swpshdw", "tmatime", "unhaltt", "vcycles",
-    "vram", "wavectr", "wavepos", "waveram", "wavsmpl", "wemastr", "windraw", "winypos",
-    "wram", "wscx", "xpos",
+// Every record the old engine's state saver writes, in its (sorted) order, with the
+// payload size it always writes (0 for cartridge RAM and work RAM, whose sizes depend on
+// the cartridge and the colour mode). It writes all of them every time, so a state
+// missing any of them, or with one of another size, is damaged, and the converter must
+// not fill the gap from the running game or read a wrong-sized value as a number.
+struct LegacyRecord {
+    char const *label;
+    std::size_t size;
+};
+LegacyRecord const legacyRecords[] = {
+    {"a", 1}, {"b", 1}, {"bgatrb", 1}, {"bgnatrb", 1}, {"bgntw", 2}, {"bgp", 64}, {"bgtw", 2},
+    {"c", 1}, {"c1mastr", 1}, {"c2mastr", 1}, {"c3mastr", 1}, {"c4mastr", 1}, {"cc", 4},
+    {"csprite", 1}, {"d", 1}, {"dmadst", 2}, {"dmasrc", 2}, {"dut1ctr", 4}, {"dut1hi", 1},
+    {"dut1pos", 1}, {"dut2ctr", 4}, {"dut2hi", 1}, {"dut2pos", 1}, {"e", 1}, {"edM0tim", 4},
+    {"endx", 1}, {"env1ctr", 4}, {"env1vol", 1}, {"env2ctr", 4}, {"env2vol", 1},
+    {"env4ctr", 4}, {"env4vol", 1}, {"f", 1}, {"h", 1}, {"halt", 1}, {"hdma", 1},
+    {"hram", 512}, {"ime", 1}, {"l", 1}, {"lcdsirq", 1}, {"ldivup", 4}, {"len1ctr", 4},
+    {"len1val", 2}, {"len2ctr", 4}, {"len2val", 2}, {"len3ctr", 4}, {"len3val", 2},
+    {"len4ctr", 4}, {"len4val", 2}, {"lfsrctr", 4}, {"lfsrreg", 2}, {"lodmaup", 4},
+    {"ltimaup", 4}, {"lwavrdt", 4}, {"lyc", 1}, {"m0lyc", 1}, {"m0time", 2}, {"minintt", 4},
+    {"nm0irq", 2}, {"nr10", 1}, {"nr13", 1}, {"nr14", 1}, {"nr23", 1}, {"nr24", 1},
+    {"nr33", 1}, {"nr34", 1}, {"nr44", 1}, {"nsprite", 1}, {"objp", 64}, {"odmapos", 1},
+    {"oldwy", 1}, {"pc", 2}, {"ppur0", 1}, {"ppur1", 1}, {"ppustat", 1}, {"rambank", 1},
+    {"rambmod", 1}, {"rombank", 2}, {"rtcbase", 4}, {"rtcdh", 1}, {"rtcdl", 1}, {"rtch", 1},
+    {"rtchalt", 4}, {"rtclld", 1}, {"rtcm", 1}, {"rtcs", 1}, {"serialt", 4}, {"skip", 1},
+    {"sp", 2}, {"spattr", 10}, {"spbyte0", 10}, {"spbyte1", 10}, {"sposbuf", 80},
+    {"spszbuf", 40}, {"spucntr", 4}, {"sram", 0}, {"sramon", 1}, {"swpcntr", 4}, {"swpneg", 1},
+    {"swpshdw", 2}, {"tmatime", 4}, {"unhaltt", 4}, {"vcycles", 4}, {"vram", 16384},
+    {"wavectr", 4}, {"wavepos", 1}, {"waveram", 16}, {"wavsmpl", 1}, {"wemastr", 1},
+    {"windraw", 1}, {"winypos", 1}, {"wram", 0}, {"wscx", 1}, {"xpos", 1},
 };
 
 bool hasAllLegacyRecords(std::vector<Record> const &records) {
     for (std::size_t i = 0; i < sizeof legacyRecords / sizeof legacyRecords[0]; ++i) {
-        if (!find(records, legacyRecords[i]))
+        Record const *record = find(records, legacyRecords[i].label);
+        if (!record || (legacyRecords[i].size && record->payload.size() != legacyRecords[i].size))
             return false;
     }
-    return true;
+    Record const *wram = find(records, "wram");
+    return wram->payload.size() == 0x2000 || wram->payload.size() == 0x8000;
 }
 
 MigrationResult failure(std::string const &error) {

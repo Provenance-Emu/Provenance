@@ -15,8 +15,13 @@ loads it there and runs 60 frames (`new_tool`). `check.py` compares the register
 memory before and after conversion, and the script compares the count with the
 previous engine running the same 60 frames.
 
-Last, `damage.py` writes copies of the old state with a record missing, or with
-2000 tiny extra records, and the script checks that the converter refuses each one. The `dmg_v1_no_pc` and
-`dmg_v1_wram_only` fixtures were made the same way.
+Then `damage.py` writes damaged copies of the old state (a record missing, only
+`wram`, 2000 tiny extra records, a one-byte program counter), and the script checks that
+the converter itself refuses each one. The `dmg_v1_no_pc`, `dmg_v1_wram_only` and
+`dmg_v1_short_pc` fixtures were made the same way.
+
+Last, it converts the old state at known times after its clock's base time (1 day
+2:03:04, day 300, past the 512-day wrap, and a halted clock) and checks the clock
+registers gambatte-core gets. Every run starts from a fresh `build` folder.
 
 The fixtures in `../PVGambatteTests/Resources/StateMigration` came from this script.

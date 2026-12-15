@@ -14,6 +14,8 @@ set -e
 OLD=$(cd "$1" && pwd); NEW=$(cd "$2" && pwd)
 HERE=$(cd "$(dirname "$0")" && pwd)
 MIG=$HERE/../../Sources/PVGambatteBridge/StateMigration
+# A fresh build every run, so no object from an earlier checkout ends up in an engine.
+rm -rf ./build
 B=$PWD/build; mkdir -p "$B/old" "$B/new"; cd "$B"
 
 for f in $(cd "$OLD/libgambatte/libgambatte/src" && find . -name '*.cpp' ! -name '*zip*' | sed 's,^./,,'); do
@@ -55,13 +57,36 @@ print('$s', ref, got)
 sys.exit(0 if ref == got else 1)" || { echo "FAIL: $s counter differs"; exit 1; }
 done
 
-echo "incomplete old states must be refused:"
+# The converter itself must refuse (exit 2, with its message), not the engine after it.
+refused() {
+  rc=0; out=$(./new_tool dmg.gb "$1" x.gqs y.gqs 0) || rc=$?
+  [ $rc -eq 2 ] && echo "$out" | grep -q "damaged or incomplete" \
+    || { echo "FAIL: $1 was not refused by the converter (exit $rc: $out)"; exit 1; }
+}
+echo "incomplete or damaged old states must be refused:"
 for drop in pc wram rtcbase; do
   PYTHONPATH="$HERE" python3 "$HERE/damage.py" dmg_v1.gqs dmg_no_$drop.gqs -$drop
-  if ./new_tool dmg.gb dmg_no_$drop.gqs x.gqs y.gqs 1; then echo "FAIL: converted without $drop"; exit 1; fi
+  refused dmg_no_$drop.gqs
 done
 PYTHONPATH="$HERE" python3 "$HERE/damage.py" dmg_v1.gqs dmg_wram_only.gqs wram
-if ./new_tool dmg.gb dmg_wram_only.gqs x.gqs y.gqs 1; then echo "FAIL: converted a state with only wram"; exit 1; fi
+refused dmg_wram_only.gqs
 PYTHONPATH="$HERE" python3 "$HERE/damage.py" dmg_v1.gqs dmg_padded.gqs +2000
-if ./new_tool dmg.gb dmg_padded.gqs x.gqs y.gqs 1; then echo "FAIL: converted a state with 2000 extra records"; exit 1; fi
+refused dmg_padded.gqs
+PYTHONPATH="$HERE" python3 "$HERE/damage.py" dmg_v1.gqs dmg_short_pc.gqs pc/1  # one-byte program counter
+refused dmg_short_pc.gqs
+
+# Clock: convert at a known time after the old state's base time and check the
+# running registers: d h m s and the day-high byte (0x80 carry, 0x40 halted, bit 0 day 8).
+echo "clock conversion:"
+base=$(PYTHONPATH="$HERE" python3 -c "from state import parse, num; print(num(parse('dmg_v1.gqs')[1]['rtcbase']))")
+clock() {  # state, seconds after base, expected "dh dl h m s"
+  ./new_tool dmg.gb "$1" clk.gqs y.gqs 0 x $((base + $2)) >/dev/null || { echo "FAIL: clock $1 +$2 did not convert"; exit 1; }
+  got=$(PYTHONPATH="$HERE" python3 -c "from state import parse, num; r = parse('clk.gqs')[1]; print(*[num(r[k]) for k in ['rtcdh', 'rtcdl', 'rtch', 'rtcm', 'rtcs']])")
+  [ "$got" = "$3" ] && echo "  +$2: $got" || { echo "FAIL: clock +$2 gave $got, expected $3"; exit 1; }
+}
+clock dmg_v1.gqs 93784 "0 1 2 3 4"                  # 1 day 2:03:04
+clock dmg_v1.gqs $((300 * 86400)) "1 44 0 0 0"       # day 300 sets bit 0 of day-high
+clock dmg_v1.gqs $((513 * 86400 + 5)) "128 1 0 0 5"  # past 512 days: wraps and sets the carry
+PYTHONPATH="$HERE" python3 "$HERE/damage.py" dmg_v1.gqs dmg_halted.gqs rtcdh=64 rtchalt=$((base + 3661))
+clock dmg_halted.gqs 999999 "64 0 1 1 1"             # halted: stopped at 1:01:01, whatever the time now
 echo PASS
