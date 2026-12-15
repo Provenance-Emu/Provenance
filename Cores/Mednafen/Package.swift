@@ -82,7 +82,7 @@ func submoduleHead(gitDir dir: String) -> String? {
 
 let engineRelease = (
   package: "Core-Mednafen",
-  version: Version(0, 1, 1),
+  version: Version(0, 1, 2),
   revision: "a28173736f623f74d1e9951b30ca5581bbe91e81",
   submodule: "Sources/mednafen/mednafen-src"
 )
