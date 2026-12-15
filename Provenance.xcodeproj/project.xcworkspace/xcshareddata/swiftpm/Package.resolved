@@ -86,8 +86,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/Core-Mednafen.git",
       "state" : {
-        "revision" : "ac09f0131fc2998767ba623bd23ce121e4595b9a",
-        "version" : "0.1.2"
+        "revision" : "e30815d7f802e3e9c4ffd4acf221f294c3601fc1",
+        "version" : "0.1.3"
       }
     },
     {
