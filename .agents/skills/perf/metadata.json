@@ -1,0 +1,11 @@
+{
+  "version": "1.1.0",
+  "organization": "Revyl",
+  "date": "December 2026",
+  "abstract": "Measures one iOS or Android flow on a Revyl cloud device with the revyl CLI and compares it with a baseline build on the same device model: relaunch time net of the CLI round trip, CPU, peak memory and FPS from Revyl's finalized performance capture, and the network calls the flow makes. A metric regresses only past both a relative and an absolute threshold the person can set, and only once it reproduces. The run ends with one verdict, a table of numbers with deltas, the session links, and what wasn't measured.",
+  "references": [
+    "https://docs.revyl.com",
+    "https://developer.android.com/topic/performance/vitals",
+    "https://developer.apple.com/documentation/xcode/improving-your-app-s-performance"
+  ]
+}

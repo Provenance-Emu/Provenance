@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "name": "revyl-cli-import-tests",
+  "cli_version": "v0.2.213",
+  "files": {
+    "SKILL.md": "be576241fcb4de65ecc2daeadd52030f4a5f1fdfa8c8ceddff97b4650ecb1ffb",
+    "agents/openai.yaml": "3100c90aebff5bb3c3d165329437bedb918701825fe8e9bb7e61c27cada78433",
+    "references/manual-cases.md": "3945c44f3dd9788b17aa293c7dfc2577ca44b4ff8942bde164fc484a57605ae5",
+    "references/mobile-automation.md": "a2070a910a6800e74b0f87f526cc70817b9e2d61377a0c0ee66d5e6a489bdda4",
+    "references/web-e2e.md": "c05c00dbaaaf11c1a30f0958d4456bcbbbd3a67bbe32187627200a29cf4dae6b"
+  }
+}

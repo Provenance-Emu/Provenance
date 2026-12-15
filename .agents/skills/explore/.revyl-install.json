@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "name": "explore",
+  "cli_version": "v0.2.213",
+  "files": {
+    "SKILL.md": "5149e94510399d12f78c62eb759baa992095cc3b3608fa46ba779b27950dfbf5",
+    "metadata.json": "6e141dff5f52f9ddfa480b13a486562822bdd3d04d2ead806018a65128cfdc41",
+    "references/classify.md": "9a5999f4cb782e3fa01fb098cb278caf993c0e12750a5a58910ad9965a7bf253",
+    "references/reading-results.md": "de4d0086f53813842146e5299ab7bd3a84be40f0856841e18b7871f23fe2bb3d",
+    "references/report.md": "a706ecee33f4cf7ed4f5500a493ee339bcb6a881751af104a327f49e02396fc2",
+    "references/revyl-artifact.md": "b50a6162087dedb798f35f707ed57051ccd8b2fe76978e17bb88e1d60393557d",
+    "references/run-script.md": "952c0f4027bf1fa078b8113cc32fc52b53707422607b4becd418b94bc330c7b0"
+  },
+  "source": "RevylAI/revstack@v0.1.1"
+}

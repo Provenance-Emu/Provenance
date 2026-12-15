@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "name": "chaos",
+  "cli_version": "v0.2.213",
+  "files": {
+    "SKILL.md": "fb0c99e83be86f5298229534cb1087154ee8e97618497f7442f274d6b9a68fe3",
+    "metadata.json": "fee9a0845aedd272e8edacb0923de179ce18fe31dbf4a4cf9affe1e62be0ad15",
+    "references/harness.md": "d81ec58942e163866198e55dc71a6d151ac0709e9a568cd5b9af23d428637be1",
+    "references/probes.md": "cfc3835f3db42c5348ba66b9c50ca9f01b6b31f99104a87b222102baa5e1ef74",
+    "references/report.md": "d53798611509b396ff098b334e749337b13975bc8dc64bd3913b9a37a3b17ccf",
+    "references/revyl-artifact.md": "b50a6162087dedb798f35f707ed57051ccd8b2fe76978e17bb88e1d60393557d",
+    "references/run-script.md": "768045df6ff5421c13fffe1d2768ece0e9966ce458bc355df1f77e3e5586a469"
+  },
+  "source": "RevylAI/revstack@v0.1.1"
+}

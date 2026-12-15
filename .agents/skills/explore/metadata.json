@@ -1,0 +1,9 @@
+{
+  "version": "1.1.0",
+  "organization": "Revyl",
+  "date": "December 2026",
+  "abstract": "Runs one bounded Revyl exploration of an iOS, Android or web build with the revyl CLI (one explorer and ten minutes by default, cancelled if it overruns) and reads the resulting map from the Atlas. It returns the screens and flows found, crashes, dead ends, screens the build has but the run couldn't reach, and suspicious states, each with a screenshot it has read. A crash is confirmed once in a short session. The run ends with one verdict, the exploration and session links, and what wasn't covered.",
+  "references": [
+    "https://docs.revyl.com"
+  ]
+}

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Revyl CLI"
+  short_description: "Run, test and verify apps on Revyl cloud devices"
+policy:
+  allow_implicit_invocation: true

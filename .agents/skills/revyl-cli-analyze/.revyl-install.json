@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "name": "revyl-cli-analyze",
+  "cli_version": "v0.2.213",
+  "files": {
+    "SKILL.md": "bb1af0f3ee4225a4d668afe7c26415b989964ab28498909f9d6ae51f83679476",
+    "agents/openai.yaml": "aa37db5f75367f4d888b280b1ce3d2abd2ccec6915044cb4b7bd16ebf921c9a8"
+  }
+}

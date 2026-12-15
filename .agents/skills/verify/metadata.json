@@ -1,0 +1,11 @@
+{
+  "version": "1.2.0",
+  "organization": "Revyl",
+  "date": "December 2026",
+  "abstract": "End-to-end verification of the current change on Revyl, or of a URL or app the user names. Reads the diff, picks a cloud browser, iOS simulator, Android emulator or cloud Mac, writes 1 to 4 user-visible checks, drives one bounded session step by step with the revyl CLI, and ends with one PASS, FAIL or INCONCLUSIVE verdict, the session link and what was checked.",
+  "references": [
+    "https://docs.revyl.com",
+    "https://docs.revyl.com/cli",
+    "https://github.com/RevylAI/revyl-cli"
+  ]
+}

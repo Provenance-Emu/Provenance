@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "name": "revyl-cli-create",
+  "cli_version": "v0.2.213",
+  "files": {
+    "SKILL.md": "7e8b6ff8e229faf9db12453dca6bd4ad8d8290397f614841925d2e8d95dcffe6",
+    "agents/openai.yaml": "bac20062f2f326a546c36a5be23a9db4075a92ad72854616cc3bf2f254242867"
+  }
+}

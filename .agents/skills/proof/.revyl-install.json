@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "name": "proof",
+  "cli_version": "v0.2.213",
+  "files": {
+    "SKILL.md": "2cb602f2f5a6405a317b940a100fcdb99c0ae008936b580b5fb5735119faa9bb",
+    "metadata.json": "37d102f1f22189671f0679813272a4c145b00416747ce939c5331dc216d13de0",
+    "references/collect.md": "00ecf151f1cd42e3452e510bffe620581c4dc23768c9debdda60b8b2645dabc4",
+    "references/page.md": "e1c7671812adad91d332fa51d157c4b88f56d177d5d45a21b40a6277369c1913",
+    "references/plan.md": "fdf382fd2889e481077aff7d32db280ff44fa80af37cd760f8516803ec5451f8",
+    "references/redaction.md": "9c91621ad870c73cb6b86f211e9e49dcd85affec3655a5c7e116aaa9c4014417",
+    "references/revyl-artifact.md": "b50a6162087dedb798f35f707ed57051ccd8b2fe76978e17bb88e1d60393557d"
+  },
+  "source": "RevylAI/revstack@v0.1.1"
+}

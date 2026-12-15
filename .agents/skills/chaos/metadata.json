@@ -1,0 +1,11 @@
+{
+  "version": "1.2.0",
+  "organization": "Revyl",
+  "date": "December 2026",
+  "abstract": "Adversarial, user-level end-to-end testing of one flow on a Revyl cloud browser, iOS simulator or Android emulator, driven step by step with the revyl CLI. By default it reads the current change, picks the riskiest user flow the diff touches and aims the attacks at what changed; a named flow is attacked as asked. Pins the flow's invariants and a tripwire for paid work, runs 5 to 8 attack themes (double and slow re-clicks, reload and back mid-operation, closing the tab or killing the app, rotation, permissions, bad input, stale links), judges each from the server's state, deletes its own prefixed test data, and ends with one PASS, FAIL or INCONCLUSIVE verdict, the session link and a findings table rated S1 to S4.",
+  "references": [
+    "https://docs.revyl.com",
+    "https://docs.revyl.com/cli",
+    "https://github.com/RevylAI/revyl-cli"
+  ]
+}

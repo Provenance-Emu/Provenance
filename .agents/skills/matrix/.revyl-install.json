@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "matrix",
+  "cli_version": "v0.2.213",
+  "files": {
+    "SKILL.md": "8c7f65f808667d3030d9c3e56fd554180ee0c8243199a6520e07afb0439eb6ff",
+    "metadata.json": "0fbee38a81c40a0a257e105dfe3e96889a467cb76c84e834fae4f0795e0306fe",
+    "references/axes.md": "787818d0175f30ef9a1626a402205d7bb0390792875dfcba72c90a5817ca1e32",
+    "references/cell-script.md": "db8d16fee076e45efb8f55b43caa0e6fa8abeb7d9d6f6eaad564218113d093a9",
+    "references/report.md": "e536c4781a8097ed78b5d30ebed4a5732bb0bb29d4086507b29efe5a827c7f96",
+    "references/revyl-artifact.md": "b50a6162087dedb798f35f707ed57051ccd8b2fe76978e17bb88e1d60393557d"
+  },
+  "source": "RevylAI/revstack@v0.1.1"
+}

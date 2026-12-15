@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "perf",
+  "cli_version": "v0.2.213",
+  "files": {
+    "SKILL.md": "31ba328d78f216bb07433522fda912bab44fe323c6a7dfc67d3b3476d8052465",
+    "metadata.json": "cabd7c3ca2a8549c6382a493c46f18926a171cb69b08828a7b7e49fd6f3b0c8c",
+    "references/measure-script.md": "f5defb0f889d10cbe487b766fc3fd95c9a394e90b0a564fc99ee6909eaf8b70a",
+    "references/metrics.md": "623ce677071daa0bf9e1e1b8747671e04530ea340f882b95ebdbc427e8b3fd97",
+    "references/report.md": "8d52bf6de30df04cfe1b4ca4958e24d562989d9c834d2edc204f0fb4eb556215",
+    "references/revyl-artifact.md": "b50a6162087dedb798f35f707ed57051ccd8b2fe76978e17bb88e1d60393557d"
+  },
+  "source": "RevylAI/revstack@v0.1.1"
+}

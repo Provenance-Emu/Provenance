@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "name": "revyl-cli-cross-platform-review",
+  "cli_version": "v0.2.213",
+  "files": {
+    "SKILL.md": "6010befd7b9a1151a16a4b2cc0e095c8b7866fb954388a6ddceb423ec989c69d",
+    "agents/openai.yaml": "2b52fe38b35cadd6a523d560035979c67842830b89fb3a7ac2a87b03a6a35f24"
+  }
+}

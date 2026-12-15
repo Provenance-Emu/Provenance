@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "name": "repro",
+  "cli_version": "v0.2.213",
+  "files": {
+    "SKILL.md": "4609c25c76ac805e63b54d3d7df9607bc43ddb966201b342eb0644ccc0a4668a",
+    "metadata.json": "49f563053bb93bc7d3fce03f498538b0c8423f67e7d2d0ab29e520b35c068053",
+    "references/evidence.md": "a2e908637c3a743a330b5c90dc7c5ba8be9c0aa3bf77825881e1534e460be7c7",
+    "references/reading-reports.md": "eb170b1b1e09f51a31baf345a315110f9d4fd1c0a61110da6930f729477caccf",
+    "references/revyl-artifact.md": "b50a6162087dedb798f35f707ed57051ccd8b2fe76978e17bb88e1d60393557d",
+    "references/run-script.md": "f0a6d8e31b32128ff64ef86de926693ab0ddc80f5eb61e52a2abe25562f48596",
+    "references/variations.md": "e73d6bb55a23a9a3e8d8ab8cd0ff3d4bdc1d0277e9c83737558590d1fd933dc1"
+  },
+  "source": "RevylAI/revstack@v0.1.1"
+}

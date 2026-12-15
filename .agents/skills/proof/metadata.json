@@ -1,0 +1,11 @@
+{
+  "version": "1.2.0",
+  "organization": "Revyl",
+  "date": "December 2026",
+  "abstract": "The top-level prove-my-change command. Reads the current change, plans which revstack skills it needs (/verify always, plus /chaos, /repro, /matrix, /perf or /explore when the diff calls for them), states the plan and a device-minute budget before anything billed, runs each skill by its own instructions one session at a time while reusing finished runs of the same change, and publishes one proof page as a Revyl artifact in the person's organization, with a Markdown summary for the pull request. The page leads with an overall PASS, FAIL or INCONCLUSIVE verdict, binds every number to read-only queries on the session reports, passes revyl artifact check before it is pushed, falls back to a self-contained HTML page with inlined screenshots when the CLI or backend can't take artifacts, masks emails, tokens, signed links and private hosts, lists what wasn't covered, and never upgrades a verdict.",
+  "references": [
+    "https://docs.revyl.com",
+    "https://docs.revyl.com/cli",
+    "https://github.com/RevylAI/revyl-cli"
+  ]
+}

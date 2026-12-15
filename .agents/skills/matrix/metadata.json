@@ -1,0 +1,12 @@
+{
+  "version": "1.1.0",
+  "organization": "Revyl",
+  "date": "December 2026",
+  "abstract": "Runs one iOS or Android flow across a bounded matrix of Revyl cloud devices with the revyl CLI: device models and OS versions, light and dark, large text, landscape, and accessibility settings such as increase contrast, bold text and reduce motion, each set before the app opens. At most 8 cells, one session at a time, each bounded and stopped. Every cell is checked against a baseline cell, and the run ends with one verdict, a grid of per-cell verdicts and screenshots, the session links, and the cells that failed.",
+  "references": [
+    "https://docs.revyl.com",
+    "https://developer.apple.com/design/human-interface-guidelines/typography",
+    "https://developer.android.com/guide/topics/ui/accessibility",
+    "https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "name": "revyl-mcp-dev-loop",
+  "cli_version": "v0.2.213",
+  "files": {
+    "SKILL.md": "556cc477b566065da09e9f764915637775316ec0d76732636380128821c5bab7",
+    "agents/openai.yaml": "438ef590f90883a8bfe6ad2c6a27f8ace810e9bdd33d3228aa32906d50ebeadf"
+  }
+}

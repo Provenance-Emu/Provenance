@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "name": "verify",
+  "cli_version": "v0.2.213",
+  "files": {
+    "SKILL.md": "12e9932036488077dfca4b4a44c90f529030685e62cc3b735aeb8b0bd72e63af",
+    "metadata.json": "c82827a64f3dc15123b5d6a22ba535ba5a4d828b9cda60fafd0268c61868aa00",
+    "references/revyl-artifact.md": "b50a6162087dedb798f35f707ed57051ccd8b2fe76978e17bb88e1d60393557d"
+  },
+  "source": "RevylAI/revstack@v0.1.1"
+}

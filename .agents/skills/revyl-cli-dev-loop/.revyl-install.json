@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "name": "revyl-cli-dev-loop",
+  "cli_version": "v0.2.213",
+  "files": {
+    "SKILL.md": "6d938183662458351cc0d1beb018baa171920e2f4a5a768cd305582565fe7a23",
+    "agents/openai.yaml": "f5a4adebb2752f95c8cc1add51e6a8ffca7791943c9ddb975656d5de4173d81b"
+  }
+}

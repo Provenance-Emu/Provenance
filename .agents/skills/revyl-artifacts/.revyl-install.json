@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "name": "revyl-artifacts",
+  "cli_version": "v0.2.213",
+  "files": {
+    "SKILL.md": "4bc695a550e20decd2c4188e544b6033e89eee4b69166eccbf92ab33fcb991cc",
+    "references/rv-action.md": "e0dc3d0ad3a301de6996b3006c7128e07efdd73fe22d342e6992ea8c91428bd5",
+    "references/rv-chart.md": "7426bf7164df90a8f6d591c59c2ad122dde07626b9e4076bca069f8a7c80f663",
+    "references/rv-compare.md": "ed2f1055cf5ea779e78969529c6bc4f186bf61430762615f74e2c52895311392",
+    "references/rv-diagram.md": "1b4a82cb71ea18cd484283dffd8a1feab88112f9ea7b4ade385a821a0a8226b7",
+    "references/rv-finding.md": "9f7eafb5783570bd837385dd7237caaefa761e21e9f17ac00d890e5faa8ab496",
+    "references/rv-flow.md": "7220d1d197e902ff7209047bcbe04057d223755b2eac2b4f5e3a065150a4a15d",
+    "references/rv-image.md": "56edfbc44839cc541164e3d30b2d96cb869648851e85803b588517cf29decfb9",
+    "references/rv-issue.md": "0a03edbe3d3d8c7566fcd602886461f6289fedcc1e8f14c2a80afd02188186ed",
+    "references/rv-mock.md": "4c36cf96c3c808fe88967e3eb4e5298a3bd5e9808f012571a776ab52cd7c9a36",
+    "references/rv-region.md": "059ed548a5b70b16111027a77296e51a9fdf06ce9dd58ed37d11fcc38d9e279d",
+    "references/rv-screen.md": "8cbafc7599fd6f9c42bf4ef4414b027b999a8acce9c4b2297c9c26927bc4e540",
+    "references/rv-stat.md": "962f8c591453d2406970e789c229b457c3a08aaf4ab88c083b95e769ab0afce7",
+    "references/rv-step.md": "14116b8d2764fed1568e631770e893b845d5776e3a7ac6d1a06056a96fce5ef6",
+    "references/rv-table.md": "62c46197c0ed2f7330ce8dcce2cc2358e4ab6f5b954fa8f643b7e11299cd8cd2",
+    "references/rv-value.md": "8293221064421f811c83f58e338c9b8d913cbcc9ef7dca3089176626455d1883",
+    "references/rv-zoom.md": "8e35a598d68e35f56691b48f99eccc2e2d89da3ebd67d40f22af791ed56691cf"
+  }
+}

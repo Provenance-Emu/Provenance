@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "name": "revyl-cli-atlas-review",
+  "cli_version": "v0.2.213",
+  "files": {
+    "SKILL.md": "522f38889a155d332bf93c152deb9ee0fd199869eb85da542a7758a39c17fc00",
+    "agents/openai.yaml": "4268478cb15a6b8d66064b21c22201f63b13b369c3c5cbb36c8b4d1abf368804"
+  }
+}

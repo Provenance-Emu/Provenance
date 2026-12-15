@@ -1,0 +1,10 @@
+{
+  "version": "1.1.0",
+  "organization": "Revyl",
+  "date": "December 2026",
+  "abstract": "Reproduces a bug report (an issue, a chat message, steps or a failed test run) on a Revyl cloud browser, iOS simulator, Android emulator or cloud Mac with the revyl CLI. Covers turning a report into a checkable claim, proving the environment runs the code in question, one bounded session with a dry run and smoke test first, a recording and the logs and network requests around the failure, watching the screen over time, at most three one-change variations, cleanup, and a REPRODUCED, NOT REPRODUCED or INCONCLUSIVE verdict with minimal steps.",
+  "references": [
+    "https://docs.revyl.com",
+    "https://github.com/RevylAI/revyl-cli"
+  ]
+}
