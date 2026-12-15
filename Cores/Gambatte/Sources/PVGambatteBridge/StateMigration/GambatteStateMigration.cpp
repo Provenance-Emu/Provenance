@@ -303,7 +303,7 @@ MigrationResult convertLegacyState(unsigned char const *legacy, std::size_t lega
     bool const newCgb = (current.header[2] & modeCgb) != 0;
     if (oldCgb != newCgb) {
         return failure(oldCgb
-            ? "This save state was made in Game Boy Color mode. Turn off Force DMG Mode, close and reopen the game, then load this save state again."
+            ? "This save state was made in Game Boy Color mode. If this game has colour, turn off Force DMG Mode, close and reopen the game, then load this save state again."
             : "This save state was made in original Game Boy mode. Turn on Force DMG Mode, close and reopen the game, then load this save state again.");
     }
 

@@ -180,12 +180,16 @@ public extension PVEmulatorViewController {
                 }
                 if self.view.window != nil {
                     // `completion` also runs if the warning is taken down unanswered,
-                    // so the game never stays paused behind a vanished alert.
-                    let message = "This save state couldn't be loaded. \(message)"
-                    WLOG(message)
-                    var alert = PVAlert(title: Bundle.module.localized("Warning"), message: message,
+                    // so the game never stays paused behind a vanished alert, unless
+                    // the alert went because the player is quitting.
+                    let warningText = "This save state couldn't be loaded. \(message)"
+                    WLOG(warningText)
+                    var alert = PVAlert(title: Bundle.module.localized("Warning"), message: warningText,
                                         type: .warning, actions: [.ok(completion)])
-                    alert.onDismissedWithoutAnswer = completion
+                    alert.onDismissedWithoutAnswer = { [weak self] in
+                        guard let self, !self.isQuitting, self.core.isOn else { return }
+                        completion()
+                    }
                     present(alert)
                 } else {
                     completion()
