@@ -251,6 +251,53 @@ struct SentryEventFilterTests {
         #expect(!SentryEventFilter.shouldReport(snapshot))
     }
 
+    @Test("Drops tagged Dolphin CachedInterpreter CPU exception from the iCube binary (ICUBE-CV)")
+    func dropsTaggedICubeCachedInterpreterCPUException() {
+        // On-device MetricKit shape of ICUBE-CV while a game is running: two unsymbolicated
+        // frames (the iCube main executable over `thread_start`) and the `emulating` tag.
+        let snapshot = SentryEventSnapshot(
+            mechanismType: "mx_cpu_exception",
+            exceptionValue: "MXCPUException totalCPUTime:90 sec totalSampledTime:135.49 sec",
+            exceptionType: "MXCPUException",
+            level: "warning",
+            transaction: "EmuContainerViewController",
+            requestURL: nil,
+            title: nil,
+            tags: ["emulating": "true", "jit": "none", "gfx_backend": "Metal"],
+            frames: [
+                SentryEventFrame(function: nil, filename: nil, package: "libsystem_pthread.dylib", inApp: false),
+                SentryEventFrame(function: nil, filename: nil, package: "iCube", inApp: true)
+            ]
+        )
+        #expect(!SentryEventFilter.shouldReport(snapshot))
+    }
+
+    @Test("Drops untagged two-frame Dolphin CPU exception from the iCube binary (ICUBE-CV)")
+    func dropsUntaggedTwoFrameICubeCPUException() {
+        // Most ICUBE-CV events arrive on a later launch without the `emulating` tag; the
+        // emulator-host binary check alone must drop them.
+        let snapshot = SentryEventSnapshot(
+            mechanismType: "mx_cpu_exception",
+            exceptionValue: "MXCPUException totalCPUTime:90 sec totalSampledTime:135.49 sec",
+            exceptionType: "MXCPUException",
+            level: "warning",
+            transaction: nil,
+            requestURL: nil,
+            title: nil,
+            tags: [:],
+            frames: [
+                SentryEventFrame(function: nil, filename: nil, package: "libsystem_pthread.dylib", inApp: false),
+                SentryEventFrame(
+                    function: nil,
+                    filename: nil,
+                    package: "/private/var/containers/Bundle/Application/UUID/iCube.app/iCube",
+                    inApp: true
+                )
+            ]
+        )
+        #expect(!SentryEventFilter.shouldReport(snapshot))
+    }
+
     @Test("Drops symbolicated Dolphin CachedInterpreter CPU exception (ICUBE-AP)")
     func dropsSymbolicatedCachedInterpreterCPUException() {
         let snapshot = SentryEventSnapshot(
