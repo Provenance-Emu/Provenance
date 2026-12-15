@@ -236,7 +236,11 @@ let package = Package(
                 "PVCoreBridge",
                 "PVEmulatorCore",
             ] + gambatteEngine,
-            resources: [],
+            resources: [
+                // Test ROMs and save states from the previous Gambatte engine,
+                // made by Tests/StateMigrationHarness.
+                .copy("Resources/StateMigration")
+            ],
             swiftSettings: [
                 .interoperabilityMode(.Cxx)
             ])

@@ -168,6 +168,21 @@ public extension PVEmulatorViewController {
         } catch {
             let message = error.localizedDescription
             ELOG("Save state load failed: \(message)")
+
+            // The state couldn't be converted from an older format of this core. That
+            // happens before the core reads anything, so the game is unchanged: warn
+            // and carry on, with no reset offer. As with the alert below, the game stays
+            // paused until the warning is answered, and `completion` runs after the alert
+            // has given controller input back, so its input state is the one that stays.
+            if error is SaveStateMigrationError {
+                if self.view.window != nil {
+                    presentWarning("This save state couldn't be loaded. \(message)",
+                                   source: self.view, completion: completion)
+                } else {
+                    completion()
+                }
+                return false
+            }
             // Offer the user a choice: attempt to reset, or continue with potentially
             // corrupted emulator state. This is especially important for cores like PicoDrive
             // where a failed load can leave the core in an inconsistent state.
