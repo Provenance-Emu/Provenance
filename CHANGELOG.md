@@ -268,6 +268,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Skins** — wire std.consoleSwitches on Atari 2600, 7800 and 5200
 
 ### Fixed
+- **Jaguar CD .chd files** — iOS and tvOS now offer to open Jaguar CD `.chd` files in Provenance; the app's file type declarations were missing the extension. (#4013)
 - **Ci** — isolate PVLibrary test caches by dependency graph (#3953)
 - verify native cores in unsigned device archives (#3934)
 - **Online Cheats Hidden for a Day After Opening Offline** — A cheat lookup made with no network was remembered as "no cheats" for 24 hours. (#3868)
