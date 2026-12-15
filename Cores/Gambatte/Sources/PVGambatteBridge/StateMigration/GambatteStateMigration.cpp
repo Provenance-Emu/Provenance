@@ -22,7 +22,6 @@
 
 #include "GambatteStateMigration.h"
 
-#include <cstring>
 #include <map>
 
 namespace pvgb {

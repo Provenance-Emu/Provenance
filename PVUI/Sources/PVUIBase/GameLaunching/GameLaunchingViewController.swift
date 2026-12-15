@@ -11,6 +11,7 @@ import RealmSwift
 import PVLibrary
 import PVPrimitives
 import PVCoreLoader
+import PVCoreBridge
 import RxSwift
 import RxRealm
 import PVPlists
@@ -1274,7 +1275,11 @@ extension GameLaunchingViewController where Self: UIViewController {
                 let description = error.localizedDescription
                 let reason = (error as NSError).localizedFailureReason
 
-                let msg = "Failed to load save state: \(description) \(reason ?? "")"
+                // A state from an older engine that couldn't be converted gets the
+                // plain message alone; its failure reason is only for logs.
+                let msg = error is SaveStateMigrationError
+                    ? "This save state couldn't be loaded. \(description)"
+                    : "Failed to load save state: \(description) \(reason ?? "")"
                 // Present on the on-screen emulator VC and hand it controller input for the
                 // alert's lifetime, as the version-mismatch confirm above does. On tvOS only
                 // the emulator's GCEventViewController can route the remote to an alert;

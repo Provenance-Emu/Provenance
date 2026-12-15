@@ -64,6 +64,17 @@ final class SaveStateMigrationTests: XCTestCase {
         XCTAssertEqual(try SaveStateMigrator.migrate(Data([1]), for: core), Data([3, 0xCC]))
     }
 
+    func testSkipsALongerStepThatLeadsNowhere() throws {
+        // 1→3 has no onward step to 4, so the route goes 1→2→4.
+        let core = FakeCore(current: 4)
+        core.saveStateMigrations = [
+            FakeCore.step(1, 3, marker: 0xCC),
+            FakeCore.step(1, 2, marker: 0xAA),
+            FakeCore.step(2, 4, marker: 0xBB),
+        ]
+        XCTAssertEqual(try SaveStateMigrator.migrate(Data([1]), for: core), Data([4, 0xAA, 0xBB]))
+    }
+
     func testIgnoresStepsPastTheCurrentFormat() throws {
         let core = FakeCore(current: 2)
         core.saveStateMigrations = [FakeCore.step(1, 3, marker: 0xCC), FakeCore.step(1, 2, marker: 0xAA)]

@@ -17,6 +17,8 @@ public struct SaveStateMigration {
     /// Rewrites the state. Throw to refuse it; the error's message is shown to the player.
     public let migrate: (Data) throws -> Data
 
+    /// Makes a step from `fromVersion` to `toVersion`. `toVersion` must be greater
+    /// than `fromVersion`, so that chained steps always move forward.
     public init(from fromVersion: Int, to toVersion: Int, migrate: @escaping (Data) throws -> Data) {
         precondition(toVersion > fromVersion, "A save-state migration must move to a newer format")
         self.fromVersion = fromVersion
@@ -55,7 +57,11 @@ public enum SaveStateMigrationError: LocalizedError, Equatable {
     case migrationFailed(from: Int, to: Int, reason: String)
     /// A converter wrote something that isn't in the format it promised.
     case unexpectedResult(expected: Int, found: Int?)
+    /// The state converted, but the converted copy couldn't be saved for loading,
+    /// for example because the device is out of space.
+    case couldNotSaveConvertedState(reason: String)
 
+    /// The message shown to the player: why the state can't be loaded, in plain words.
     public var errorDescription: String? {
         switch self {
         case .newerFormat:
@@ -66,9 +72,12 @@ public enum SaveStateMigrationError: LocalizedError, Equatable {
             return reason
         case .unexpectedResult:
             return "This save state couldn't be converted for this version of the core."
+        case .couldNotSaveConvertedState:
+            return "Provenance couldn't save the converted copy of this save state. Free up some space and try again."
         }
     }
 
+    /// The technical detail, for logs: which formats were involved.
     public var failureReason: String? {
         switch self {
         case let .newerFormat(version, supported):
@@ -79,6 +88,8 @@ public enum SaveStateMigrationError: LocalizedError, Equatable {
             return "Converting save state format \(from) to \(to) failed."
         case let .unexpectedResult(expected, found):
             return "Expected save state format \(expected), got \(found.map(String.init) ?? "an unknown format")."
+        case let .couldNotSaveConvertedState(reason):
+            return reason
         }
     }
 }
@@ -92,22 +103,18 @@ public enum SaveStateMigrator {
     ///   already in the current format, or the core doesn't recognise it.
     public static func migrate(_ data: Data, for core: SaveStateFormatMigrating) throws -> Data? {
         let current = core.saveStateFormatVersion
-        guard var version = core.saveStateFormatVersion(of: data), version != current else {
+        guard let version = core.saveStateFormatVersion(of: data), version != current else {
             return nil
         }
         guard version < current else {
             throw SaveStateMigrationError.newerFormat(version: version, supported: current)
         }
 
-        let migrations = core.saveStateMigrations
+        guard let steps = route(from: version, to: current, using: core.saveStateMigrations) else {
+            throw SaveStateMigrationError.noMigration(from: version, to: current)
+        }
         var state = data
-        while version < current {
-            // The step that goes furthest without passing the current format.
-            guard let step = migrations
-                .filter({ $0.fromVersion == version && $0.toVersion <= current })
-                .max(by: { $0.toVersion < $1.toVersion }) else {
-                throw SaveStateMigrationError.noMigration(from: version, to: current)
-            }
+        for step in steps {
             do {
                 state = try step.migrate(state)
             } catch let error as SaveStateMigrationError {
@@ -120,9 +127,23 @@ public enum SaveStateMigrator {
             guard found == step.toVersion else {
                 throw SaveStateMigrationError.unexpectedResult(expected: step.toVersion, found: found)
             }
-            version = step.toVersion
         }
         return state
+    }
+
+    /// The steps that bring `version` up to `target`, or nil when the core has no way
+    /// there. Longer steps are tried first, but only where the rest of the way exists.
+    static func route(from version: Int, to target: Int, using migrations: [SaveStateMigration]) -> [SaveStateMigration]? {
+        if version == target { return [] }
+        let candidates = migrations
+            .filter { $0.fromVersion == version && $0.toVersion <= target }
+            .sorted { $0.toVersion > $1.toVersion }
+        for step in candidates {
+            if let rest = route(from: step.toVersion, to: target, using: migrations) {
+                return [step] + rest
+            }
+        }
+        return nil
     }
 
     /// A save state ready for the core to load.
@@ -154,7 +175,11 @@ public enum SaveStateMigrator {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("migrated-\(UUID().uuidString)")
             .appendingPathExtension((path as NSString).pathExtension)
-        try converted.write(to: url, options: .atomic)
+        do {
+            try converted.write(to: url, options: .atomic)
+        } catch {
+            throw SaveStateMigrationError.couldNotSaveConvertedState(reason: error.localizedDescription)
+        }
         return LoadableState(path: url.path, temporaryURL: url)
     }
 }

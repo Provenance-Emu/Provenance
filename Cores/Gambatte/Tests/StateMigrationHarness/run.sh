@@ -10,7 +10,8 @@
 # Needs g++ and python3. Builds into ./build, writes fresh fixtures there, converts
 # them and runs the result in gambatte-core.
 set -e
-OLD=$1; NEW=$2
+[ -d "$1" ] && [ -d "$2" ] || { echo "usage: run.sh OLD_GAMBATTE_SOURCES NEW_GAMBATTE_CORE"; exit 1; }
+OLD=$(cd "$1" && pwd); NEW=$(cd "$2" && pwd)
 HERE=$(cd "$(dirname "$0")" && pwd)
 MIG=$HERE/../../Sources/PVGambatteBridge/StateMigration
 B=$PWD/build; mkdir -p "$B/old" "$B/new"; cd "$B"
@@ -37,13 +38,20 @@ g++ -std=gnu++11 -Wall -O1 -DHAVE_STDINT_H=1 -I"$NEW/libgambatte/include" -I"$MI
 
 python3 "$HERE/makerom.py" dmg.gb; python3 "$HERE/makerom.py" cgb.gb cgb
 ./old_tool dmg.gb dmg_v1.gqs 120; ./old_tool cgb.gb cgb_v1.gqs 120
-./old_tool dmg.gb ref180.gqs 180
+./old_tool dmg.gb dmg_ref180.gqs 180; ./old_tool cgb.gb cgb_ref180.gqs 180
 for s in dmg cgb; do
   ./new_tool $s.gb ${s}_v1.gqs ${s}_conv.gqs ${s}_after.gqs 60
   PYTHONPATH="$HERE" python3 "$HERE/check.py" ${s}_v1.gqs ${s}_conv.gqs ${s}_after.gqs
 done
 echo "old engine after 180 frames vs converted state after 60 more (counter at C000):"
-PYTHONPATH="$HERE" python3 -c "from state import parse; print(parse('ref180.gqs')[1]['wram'][0], parse('dmg_after.gqs')[1]['wram'][0])"
+for s in dmg cgb; do
+  PYTHONPATH="$HERE" python3 -c "
+import sys
+from state import parse
+ref, got = parse('${s}_ref180.gqs')[1]['wram'][0], parse('${s}_after.gqs')[1]['wram'][0]
+print('$s', ref, got)
+sys.exit(0 if ref == got else 1)" || { echo "FAIL: $s counter differs"; exit 1; }
+done
 
 echo "incomplete old states must be refused:"
 for drop in pc wram rtcbase; do
