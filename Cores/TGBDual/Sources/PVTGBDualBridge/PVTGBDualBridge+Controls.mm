@@ -8,7 +8,11 @@
 
 #import "PVTGBDualBridge+Controls.h"
 @import PVTGBDualCPP;
+#if __has_include(<libtgbdual/libretro.h>)
+#include <libtgbdual/libretro.h>
+#else
 #include "libretro.h"
+#endif
 
 @implementation PVTGBDualBridge (Controls)
 

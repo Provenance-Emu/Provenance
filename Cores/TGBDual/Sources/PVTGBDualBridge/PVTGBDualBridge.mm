@@ -18,7 +18,11 @@
 
 #define GET_CURRENT_OR_RETURN(...) __strong __typeof__(_current) current = _current; if(current == nil) return __VA_ARGS__;
 
+#if __has_include(<libtgbdual/libretro.h>)
+#include <libtgbdual/libretro.h>
+#else
 #include "libretro.h"
+#endif
 @import Foundation;
 @import PVAudio;
 

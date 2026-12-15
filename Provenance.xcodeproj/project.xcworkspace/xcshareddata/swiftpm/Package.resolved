@@ -145,6 +145,15 @@
       }
     },
     {
+      "identity" : "core-tgbdual",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/Core-TGBDual.git",
+      "state" : {
+        "revision" : "0c524dcd7911ff12d2285e6b4712ec22e574b313",
+        "version" : "0.1.0"
+      }
+    },
+    {
       "identity" : "core-visualboyadvance",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/Core-VisualBoyAdvance.git",
