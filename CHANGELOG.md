@@ -12,7 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased] — 3.4.0 (in development)
 
 ### Added
-- **Sideload update and signing reminders** — Sideloaded installs read the Provenance source (`provenance-emu.com/apps.json`) and say when a newer build of their channel is out or their signature runs out within two days: as a toast at launch (at most once a day), in Settings › Build (with Open in SideStore / AltStore on iOS), and on the web server dashboard. The README gains an Add to SideStore button.
+- **PicoDrive Ogg Vorbis CD audio** — Source builds include upstream's Ogg Vorbis decoder (bundled Tremor) for Sega CD audio tracks (#4002)
+- bring native PPSSPP v1.20.4 to iOS and tvOS (#3933)
 - **TV Bezels in Portrait** — On iPhone and iPad a TV now shows around the picture in portrait as well, drawn close so the picture has nearly the whole width, with the controls over the console under it. (#3855)
 - **Log Import** — the retrowave log viewer can now import a previously exported `.txt`/`.log` file or `.zip` bundle and display it in place of live logs, with a banner to return to live logs. (#3645)
 - **AspectRatioOverride enum** — New `AspectRatioOverride` enum in `PVPrimitives` defines per-core aspect ratio overrides (Auto, 4:3, 16:9, 1:1, 8:7, Stretch) with display metadata and aspect ratio values. (#3619)
@@ -245,6 +246,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **TIC-80 keyboard support** — TIC-80 fantasy computer now shows the virtual keyboard automatically on launch, via both the RetroArch and thin-libretro core paths (`requiresKeyboard = true`) (#2645)
 - **Vulkan→Metal bridge (PVThinLibretroFrontend)** — Implemented `thin_vulkan_set_command_buffers` (submits VkCommandBuffers to the MoltenVK queue via `vkQueueSubmit`), `thin_vulkan_set_signal_semaphore` (stores signal semaphore for queue submit), `thin_vulkan_wait_sync_index` (drains queue via `vkQueueWaitIdle`), and `thin_vulkan_set_image` (exports MTLTexture from the rendered VkImage via `vkGetMTLTextureMVK` / `vkExportMetalObjectsEXT` and forwards it to the Metal presenter) (#2624)
 - **Drag & Drop Import** — ROM files and zip archives can be dragged directly into the game library from the Files app, AirDrop, and other file providers using `NSItemProvider` (#2136)
+- **Sideload update and signing reminders** — Sideloaded installs read the Provenance source (`provenance-emu.com/apps.json`) and say when a newer build of their channel is out or their signature runs out within two days: as a toast at launch (at most once a day), in Settings › Build (with Open in SideStore / AltStore on iOS), and on the web server dashboard. The README gains an Add to SideStore button.
 - **Missing game files come back by themselves**: when a game's file is gone (Apple TV clears the library's cache when it needs space, and iCloud keeps no copy of large games), starting the game looks for it on your paired nearby libraries (Provenance, iCube, iFly) and saved content servers, asks once, copies it back and starts it. **Always Allow** skips the question next time (Settings › Library › Restore Missing Games Without Asking). If only a different version of the game is found, Provenance asks before using it; saves, screenshots and play statistics stay with the game either way. A game's menu has **Restore Missing File** for doing this without starting it. Nearby Libraries, Share This Library and content servers no longer need a feature flag.
 - **Nearby Libraries in the library**: with the `nearbyLibraries` flag on, the iOS side menu has a Nearby Libraries row and the TV sidebar a Nearby item, so libraries shared on this Wi-Fi are reachable from the library, not only from Settings › Library. Turning the flag on or off now starts or stops a saved Share This Library at once, and a remote feature-flag file no longer switches off bundled flags it doesn't list.
 - **Content servers**: Settings › Library › Nearby Libraries › Content Servers adds a Provenance emulator-content-server by address and sign-in. Its libraries browse and copy like a nearby device: only systems this device plays, ROMs only, resumable with checksums. Provenance keeps a read-only sign-in token in the Keychain and never stores the password. Behind the `nearbyLibraries` feature flag.
@@ -260,8 +262,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Auto-Apply Metadata on Rename Setting** — new `autoApplyMetadataOnRename` user preference (default: off) that controls whether Provenance automatically fetches metadata when the user renames an unmatched game.
 - **RetroArch dylib update checker** — `check-dylib-updates.sh` queries the buildbot for the latest nightly date, reports when a newer snapshot is available, and can auto-bump `cores.yml` with `--update`.
 - **Staleness warning** — `get-modules.sh` now emits a build-time warning when `pinned_date` is more than 30 days old, prompting developers to run the update checker.
+- move library sharing to ContinuityKit 2.0
+- add a Full-Size Room Light setting that applies at once
+- run Room Light's ambient passes at the size the light needs
+- **Skins** — wire std.consoleSwitches on Atari 2600, 7800 and 5200
 
 ### Fixed
+- **Ci** — isolate PVLibrary test caches by dependency graph (#3953)
+- verify native cores in unsigned device archives (#3934)
 - **Online Cheats Hidden for a Day After Opening Offline** — A cheat lookup made with no network was remembered as "no cheats" for 24 hours. (#3868)
 - **Network Play focus on Apple TV** — Buttons and filter chips on the Network Play screens use the same focus highlight and theme colours as the rest of the app. (#3867)
 - **Portrait TV Under the Notch** — A portrait TV started at the very top of the screen, under the notch or Dynamic Island; it now starts below it. (#3855)
@@ -532,8 +540,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Web Server Rename Checks the Source File** — Renaming or moving a file through the web uploader or WebDAV validated only the new name, so a hidden file could be renamed into a visible one and then downloaded
 - **Arcade pause menu tiles for players 3 and 4** — MAME, FBNeo, CPS-1 and CPS-2 games now show Insert Coin, Start and Select tiles for all four players (two on CPS-3), whether or not a controller is connected for that player
 - **Apple TV Arcade Controls** — Keep Insert Coin, Start, and Select visible for every slot in four-player arcade games, even with full controllers connected
+- copy from a browsed device as the app it was browsed in
+- preserve sharing preference when browsing nearby libraries
+- grant library access per app on a trusted device
+- address review findings on the Continuity v2 library host
+- serialize library sharing startup and listener recovery
+- type the Nearby peer source as any LibrarySource
+- keep URL.appendingRoute for the content server source
+- reuse pending bezel artwork when room light quality changes
+- take an unknown pass scale from SkinKit's binary framework
+- **Skins** — redraw console switches after a core action
+- **Skins** — draw the 7800 difficulty switches where the core has them
+- synchronize shader registry access across concurrent previews
+- propagate shader encode failures to callers and validators
+- guard iOS-only APIs in the standalone UITesting target
 
 ### Changed
+- **FCEUX, PicoDrive and VBA-M engines** — Updated to current upstream code with Provenance's patches (#4002)
+- **VBA-M save states** — New GBA save states use the upstream version 12 format; version 10 and 11 states, and 1.8 states, still load (#4002)
+- auto-update license manifest (#3942)
 - **mGBA Updated** — The Game Boy Advance and Game Boy core moves to the latest mGBA (0.11 development, November 2026), with audio resampling fixes and BIOS decompression fixes. Existing save states still load (#3883)
 - **FCEU (NES) core updated to FCEUX 2.8.0** — Brings upstream crash fixes for malformed iNES, UNIF and IPS files, small CHR-RAM carts and mapper 218. Existing save states still load; on VRC7 games (Lagrange Point) the FM sound state of an older save state is not restored. (#3881)
 - **Cheats Menu Finds Cheats by Itself** — Opening the cheats menu for a game now lists your saved cheats together with the cheats known for that game from the built-in database and from online sources, which are fetched in the background. Select a cheat to switch it on; nothing is switched on for you. The separate search and download screen is gone, and Refresh checks online again. (#3868)
@@ -634,8 +659,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   risk from bare lock/unlock; removes ObjC runtime sync overhead on render threads (#2808, Part of #1681)
 - **WhatsNew** — Moved release notes from hardcoded Swift to `whats-new.json` metadata file;
   agents can add new releases by editing JSON only
+- **Skins** — name the semantic inputs once and rewrap long comments
+- retire in-tree PVHashing after public release
+- retire in-tree PVLogging after public release
+- use shared handoff staging and inbox discovery
+- use the shared Metal renderer in Provenance and shader tools
+- use the shared GamepadKit keyboard layouts
 
 ### CI / Infrastructure
+- **Deps** — refresh compatible Swift package resolutions (#3982)
+- **Deps** — update the SWCompression fork to 1.1.0 (#3981)
+- adopt released Dolphin core for drawable-aware Auto resolution (#3943)
+- route PPSSPP releases to the Studio gha runner (#3931)
 - **Reproducible dylib builds** — `cores.yml` now has a `pinned_date` field that locks all RetroArch buildbot dylib downloads to a specific nightly snapshot, preventing silent upstream regressions and core-version churn across CI/developer machines (#3226)
 - **Mupen64Plus XcodeGen support** — Added `project.yml` for the Mupen64Plus core package to enable Xcode project regeneration via `xcodegen generate` alongside the existing SPM `Package.swift` build path, supporting both build paths side-by-side (#2856)
 - **Selective IPA Builds** — PR builds only for external contributors or opt-in via
@@ -645,6 +680,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   fix and rebase cycles
 - **GitHub Issue Relationships** — Agent instructions updated to wire sub-issues and
   blocked-by relationships via API when creating epics and sub-tasks
+- align the RxSwift floor with RxRealm 6.1.1
+- **Deps** — bump RxRealm to 6.1.1
+- resolve SkinKit 0.17.0 and PVSlangRuntime 1.1.0
+- resolve PVSlangRuntime 1.1.0 in PVShaders
+- isolate Coreless build products by package graph
+- register the device framework archive check
+- adopt the core wrappers verified with PVLogging 1.0.1
+- refresh the standalone core package graphs for PVLogging 1.0.1
+- resolve PVLogging 1.0.1 in the consumer lockfiles
+- require PVLogging with App Store version metadata
+- validate embedded framework versions before export
+- allow patch-compatible PVLogging releases in library consumers
+- align the browser test project with the shared app packages
+- use the corrected PVLookup 1.2.1 binary release
+- refresh the app and test project package graphs
+- verify frozen workspace and library package resolution
+- resolve core Xcode packages against the shared binaries
+- adopt the verified CrabEMU package graph
+- refresh the RetroArch bridge package resolution
+- refresh seventeen Apple package graphs for prebuilt hashing
+- resolve lower-tier packages against binary PVHashing
+- update 4DO and Bliss to their public logging integrations
+- adopt published PVHashing 1.0.0 binaries in app locks
+- refresh frozen theme and support package resolutions
+- include swift-log in remaining PVLogging consumer locks
+- resolve swift-log for the PVPatreon package
+- pin verified public PVLogging 1.0.0 in consumer lockfiles
+- pin the verified handoff transport release
+- bind Xcode logging products to their public package
+- update generated dependency lists for the public libraries
+- consume the shared hashing package from PVPrimitives
+- resolve the shared logging package in Provenance and its cores
+- isolate Coreless build products from obsolete source modules
+- retain the existing shader toolchain dependency versions
+- pin the published Metal runtime across Provenance consumers
+- compile the shader validation process driver only on macOS
+- **Deps** — GamepadKit 0.4.0, PVLibrarySnapshot 1.1.0
+- refresh the standalone UITesting lockfile
 
 ### Skins
 - **Data-driven native resolution registry** — Replaced hardcoded Swift enum with a JSON-backed registry so new system resolutions can be added without source changes (#3153)
@@ -748,84 +821,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Copilot + Claude review loop** — Agent context and auto-fix triggers for PR reviews (#b94e2248)
 - **CI optimization** — Concurrency groups, alpha releases, agent PR smoke builds (#7ca84d3, #95801f8)
 - **SPM validation script** — Agent validation CI for standalone module builds (#dcedb27)
-
-### Added
-- move library sharing to ContinuityKit 2.0
-- add a Full-Size Room Light setting that applies at once
-- run Room Light's ambient passes at the size the light needs
-- **Skins** — wire std.consoleSwitches on Atari 2600, 7800 and 5200
-- bring native PPSSPP v1.20.4 to iOS and tvOS (#3933)
-
-### Fixed
-- copy from a browsed device as the app it was browsed in
-- preserve sharing preference when browsing nearby libraries
-- grant library access per app on a trusted device
-- address review findings on the Continuity v2 library host
-- serialize library sharing startup and listener recovery
-- type the Nearby peer source as any LibrarySource
-- keep URL.appendingRoute for the content server source
-- reuse pending bezel artwork when room light quality changes
-- take an unknown pass scale from SkinKit's binary framework
-- **Skins** — redraw console switches after a core action
-- **Skins** — draw the 7800 difficulty switches where the core has them
-- **Ci** — isolate PVLibrary test caches by dependency graph (#3953)
-- synchronize shader registry access across concurrent previews
-- propagate shader encode failures to callers and validators
-- verify native cores in unsigned device archives (#3934)
-- guard iOS-only APIs in the standalone UITesting target
-
-### Changed
-- **Skins** — name the semantic inputs once and rewrap long comments
-- retire in-tree PVHashing after public release
-- retire in-tree PVLogging after public release
-- use shared handoff staging and inbox discovery
-- use the shared Metal renderer in Provenance and shader tools
-- use the shared GamepadKit keyboard layouts
-- auto-update license manifest (#3942)
-
-### CI / Infrastructure
-- **Deps** — refresh compatible Swift package resolutions (#3982)
-- **Deps** — update the SWCompression fork to 1.1.0 (#3981)
-- align the RxSwift floor with RxRealm 6.1.1
-- **Deps** — bump RxRealm to 6.1.1
-- resolve SkinKit 0.17.0 and PVSlangRuntime 1.1.0
-- resolve PVSlangRuntime 1.1.0 in PVShaders
-- isolate Coreless build products by package graph
-- register the device framework archive check
-- adopt the core wrappers verified with PVLogging 1.0.1
-- refresh the standalone core package graphs for PVLogging 1.0.1
-- resolve PVLogging 1.0.1 in the consumer lockfiles
-- require PVLogging with App Store version metadata
-- validate embedded framework versions before export
-- allow patch-compatible PVLogging releases in library consumers
-- align the browser test project with the shared app packages
-- use the corrected PVLookup 1.2.1 binary release
-- refresh the app and test project package graphs
-- verify frozen workspace and library package resolution
-- resolve core Xcode packages against the shared binaries
-- adopt the verified CrabEMU package graph
-- refresh the RetroArch bridge package resolution
-- refresh seventeen Apple package graphs for prebuilt hashing
-- resolve lower-tier packages against binary PVHashing
-- update 4DO and Bliss to their public logging integrations
-- adopt published PVHashing 1.0.0 binaries in app locks
-- refresh frozen theme and support package resolutions
-- include swift-log in remaining PVLogging consumer locks
-- resolve swift-log for the PVPatreon package
-- pin verified public PVLogging 1.0.0 in consumer lockfiles
-- pin the verified handoff transport release
-- bind Xcode logging products to their public package
-- update generated dependency lists for the public libraries
-- consume the shared hashing package from PVPrimitives
-- resolve the shared logging package in Provenance and its cores
-- isolate Coreless build products from obsolete source modules
-- retain the existing shader toolchain dependency versions
-- pin the published Metal runtime across Provenance consumers
-- compile the shader validation process driver only on macOS
-- **Deps** — GamepadKit 0.4.0, PVLibrarySnapshot 1.1.0
-- adopt released Dolphin core for drawable-aware Auto resolution (#3943)
-- route PPSSPP releases to the Studio gha runner (#3931)
-- refresh the standalone UITesting lockfile
 
 ## [3.0.6] - 2025-03-16
 
