@@ -256,6 +256,16 @@ public extension PVEmualatorControllerProtocol {
         // share no lock — this is the default path on iOS+tvOS). loadSaveState() pauses
         // for exactly this reason; quickload bypassed it. Restore prior state on every
         // exit path via defer.
+        // Share loadSaveState()'s one-load-at-a-time slot, so neither load restores a
+        // pause snapshot taken while the other held the core.
+        let loadSlotOwner = self as? PVEmulatorViewController
+        if let loadSlotOwner, !loadSlotOwner.beginSaveStateLoad() {
+            WLOG("A save state is already loading. Ignoring quick load.")
+            throw SaveStateError.ineligibleError
+        }
+        // Declared first, so it runs after the pause is restored below.
+        defer { loadSlotOwner?.endSaveStateLoad() }
+
         let wasPausedBeforeLoad = core.isEmulationPaused
         if !wasPausedBeforeLoad { core.setPauseEmulation(true) }
         defer { core.setPauseEmulation(wasPausedBeforeLoad) }
