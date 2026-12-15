@@ -100,10 +100,6 @@ class RewriteTests(unittest.TestCase):
         self.assertEqual((engine.version, engine.revision), ("1.0.0", NEW))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class HeldPackageTests(unittest.TestCase):
     def test_a_held_package_is_never_bumped(self):
         gambatte = bump_core_pins.ROOT / "Cores" / "Gambatte" / "Package.swift"
@@ -115,3 +111,7 @@ class HeldPackageTests(unittest.TestCase):
                                         side_effect=AssertionError("asked GitHub")), \
              unittest.mock.patch.object(sys, "argv", ["bump_core_pins.py", "--dry-run"]):
             self.assertEqual(bump_core_pins.main(), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

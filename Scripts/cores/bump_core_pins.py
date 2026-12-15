@@ -37,7 +37,7 @@ TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 # Their pins move only by hand.
 HELD = {
     "Core-Gambatte": "the app keeps the 2014 engine so old native states load; "
-                     "releases from 0.1.2 on carry gambatte-core, whose API the bridge does not use",
+                     "releases after 0.1.1 carry gambatte-core, whose API the bridge does not use",
 }
 
 
