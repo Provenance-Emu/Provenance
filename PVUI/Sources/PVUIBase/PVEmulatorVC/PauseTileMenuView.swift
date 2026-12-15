@@ -650,9 +650,12 @@ struct PauseTileMenuView: View {
         case "loadState":
             guard let game = emulatorVC.game, !game.isInvalidated,
                   let mostRecent = game.saveStates.sorted(byKeyPath: "date", ascending: false).first else { return }
-            dismissAction(false)
-            Task { @MainActor [weak emulatorVC = emulatorVC] in
-                await emulatorVC?.loadSaveState(mostRecent, resumeAfterLoad: true)
+            // Start the load only once the menu has closed and set its pause, so the
+            // menu's dismissal can't pause the game again after the load resumes it.
+            dismissForSubSheetThen { [weak emulatorVC = emulatorVC] in
+                Task { @MainActor in
+                    await emulatorVC?.loadSaveState(mostRecent, resumeAfterLoad: true)
+                }
             }
         case "browseSaves":
             showingSaveStateBrowser = true
@@ -2035,9 +2038,11 @@ struct PauseTileMenuView: View {
             PauseMenuSaveStateBrowserView(emulatorVC: emulatorVC) { stateToLoad in
                 showingSaveStateBrowser = false
                 guard let state = stateToLoad else { return }
-                dismissAction(false)
-                Task { @MainActor [weak emulatorVC = emulatorVC] in
-                    await emulatorVC?.loadSaveState(state, resumeAfterLoad: true)
+                // As for the Load State tile: load once the menu has closed.
+                dismissForSubSheetThen { [weak emulatorVC = emulatorVC] in
+                    Task { @MainActor in
+                        await emulatorVC?.loadSaveState(state, resumeAfterLoad: true)
+                    }
                 }
             }
         }

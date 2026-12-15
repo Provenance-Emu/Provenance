@@ -199,6 +199,11 @@ public final class PVAlertCenter {
 
     public var isPresenting: Bool { current != nil }
 
+    /// True while the alert with `alertID` is on screen, as opposed to queued or gone.
+    public func isShowing(alertID: PVAlert.ID) -> Bool {
+        current != nil && currentAlert?.id == alertID
+    }
+
     /// Shows `alert` from `presenter` (or the topmost view controller), after any alert already showing.
     public func present(_ alert: PVAlert, from presenter: UIViewController? = nil) {
         DLOG("Queue alert: \(alert.title)")
