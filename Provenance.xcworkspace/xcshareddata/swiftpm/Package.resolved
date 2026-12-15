@@ -131,8 +131,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/Core-SNES9x.git",
       "state" : {
-        "revision" : "14dfcd9636c3a23f265722718b0e2030944d5e31",
-        "version" : "0.1.1"
+        "revision" : "7b33a6a68a876baf78db33084c5d186c4aadcace",
+        "version" : "0.1.2"
       }
     },
     {
