@@ -2,6 +2,7 @@
 import json
 import os
 import plistlib
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -75,7 +76,10 @@ class PPSSPPEngineTests(unittest.TestCase):
         self.assertIn(["libppsspp", "Core-PPSSPP"], products)
         remote = [dep["sourceControl"][0] for dep in prebuilt["dependencies"] if "sourceControl" in dep]
         core, = [dep for dep in remote if dep["identity"] == "core-ppsspp"]
-        self.assertEqual(core["requirement"], {"exact": ["0.1.0"]})
+        # The pin is whatever engineRelease names, so bumping it doesn't break this test.
+        pinned = re.search(r"version:\s*Version\((\d+),\s*(\d+),\s*(\d+)\)",
+                           (PACKAGE / "Package.swift").read_text())
+        self.assertEqual(core["requirement"], {"exact": [".".join(pinned.groups())]})
         # Built from source, the manifest is the one PV_PPSSPP_USE_BINARY=0 gives.
         self.assertEqual(dump_package(False, PV_SOURCE_CORES="PPSSPP"), dump_package(False, mode="0"))
 
