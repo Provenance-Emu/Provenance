@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+"""Move every prebuilt core onto the newest release of its Core-<Name> repo.
+
+For each core whose Package.swift declares `let engineRelease = (...)`, finds the
+newest vX.Y.Z tag of Provenance-Emu/<package>, and when it is newer rewrites the
+manifest's version and revision and moves the engine submodule's gitlink to that
+revision, so prebuilt_cores.py and the manifest both accept the release.
+
+The revision is engine.json `revision` at the tag (an engine fork's commit), or,
+for a vendored engine without one, the Core repo commit the release was cut from
+(the tag's parent: the release commit only stamps Package.swift).
+
+    python3 Scripts/cores/bump_core_pins.py            # rewrite and stage
+    python3 Scripts/cores/bump_core_pins.py --dry-run  # report only
+    --github-output  append changed=true|false and summary=<one line> to $GITHUB_OUTPUT
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from prebuilt_cores import ORG, RELEASE, ROOT, parse_manifest  # noqa: E402
+
+TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
+
+
+def git(*args: str, cwd: Path = ROOT) -> str:
+    return subprocess.run(["git", *args], cwd=cwd, check=True,
+                          capture_output=True, text=True).stdout.strip()
+
+
+def release_assets(package: str, tag: str) -> list[str] | None:
+    """The asset names of the tag's GitHub release ([] if there is none), or None
+    when GitHub can't be asked."""
+    headers = {"Accept": "application/vnd.github+json"}
+    if token := os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN"):
+        headers["Authorization"] = f"Bearer {token}"
+    url = f"https://api.github.com/repos/Provenance-Emu/{package}/releases/tags/{tag}"
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=headers),
+                                    timeout=30) as response:
+            return [asset["name"] for asset in json.load(response).get("assets", [])
+                    if asset.get("state", "uploaded") == "uploaded"]
+    except urllib.error.HTTPError as error:
+        return [] if error.code == 404 else None
+    except (urllib.error.URLError, TimeoutError, ValueError):
+        return None
+
+
+def newest_release(package: str, above: tuple[int, int, int] = (0, 0, 0)) -> tuple[str, tuple[int, int, int]] | None:
+    out = git("ls-remote", "--tags", "--refs", f"{ORG}/{package}.git")
+    versions = [(m.group(0), tuple(int(x) for x in m.groups()))
+                for line in out.splitlines()
+                if (m := TAG.match(line.split("refs/tags/", 1)[-1]))]
+    # A tag can exist before its release is published (or after publishing failed):
+    # take the newest one whose release carries the XCFramework.
+    for tag, version in sorted(versions, key=lambda v: v[1], reverse=True):
+        if version <= above:
+            break  # never ask about releases at or below the current pin
+        assets = release_assets(package, tag)
+        if assets is None:
+            # A partial scan would replace the open PR with a subset of its bumps.
+            raise LookupError(f"could not read the {package} {tag} release from GitHub")
+        if any(a.endswith(".xcframework.zip") for a in assets):
+            return tag, version
+        print(f"{package} {tag}: no XCFramework published yet, skipping", file=sys.stderr)
+    return None
+
+
+def release_revision(package: str, tag: str) -> str:
+    with tempfile.TemporaryDirectory() as tmp:
+        repo = Path(tmp)
+        git("init", "-q", cwd=repo)
+        git("fetch", "-q", "--depth=2", f"{ORG}/{package}.git", f"refs/tags/{tag}", cwd=repo)
+        engine = json.loads(git("show", "FETCH_HEAD:engine.json", cwd=repo))
+        # Only a vendored engine (no `revision` key at all) is pinned to the Core repo itself.
+        revision = (engine["revision"] if "revision" in engine
+                    else git("rev-parse", "FETCH_HEAD^{commit}^", cwd=repo))
+    if not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{40}", revision):
+        raise ValueError(f"{package} {tag}: revision {revision!r} is not a commit hash")
+    return revision
+
+
+def rewrite_manifest(text: str, version: tuple[int, int, int], revision: str) -> str:
+    """The manifest with its engineRelease moved to version and revision."""
+    block = RELEASE.search(text)
+    if not block:
+        raise ValueError("no engineRelease in manifest")
+    new_block = re.sub(r"Version\(\d+,\s*\d+,\s*\d+\)",
+                       "Version({}, {}, {})".format(*version), block.group(0), count=1)
+    new_block = new_block.replace(block.group("revision"), revision)
+    return text[:block.start()] + new_block + text[block.end():]
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--github-output", action="store_true")
+    args = parser.parse_args()
+
+    bumped: list[str] = []
+    for manifest in sorted(ROOT.glob("Cores/*/Package.swift")):
+        engine = parse_manifest(manifest)
+        if not engine:
+            continue
+        current = tuple(int(x) for x in engine.version.split("."))
+        newest = newest_release(engine.package, current)
+        if not newest or newest[1] <= current:
+            print(f"{engine.core}: {engine.package} {engine.version} is current", file=sys.stderr)
+            continue
+        tag, version = newest
+        revision = release_revision(engine.package, tag)
+        line = f"{engine.core}: {engine.package} {engine.version} -> {tag[1:]} ({revision[:7]})"
+        print(line, file=sys.stderr)
+        bumped.append(line)
+        if args.dry_run:
+            continue
+        manifest.write_text(rewrite_manifest(manifest.read_text(), version, revision))
+        git("add", str(manifest.relative_to(ROOT)))
+        submodule = str(engine.submodule)
+        if git("ls-files", "-s", "--", submodule).startswith("160000"):
+            git("update-index", "--cacheinfo", f"160000,{revision},{submodule}")
+        else:
+            print(f"::warning::{submodule} is not a submodule; only the manifest moved",
+                  file=sys.stderr)
+
+    if args.github_output:
+        with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+            out.write(f"changed={'true' if bumped else 'false'}\n")
+            out.write("summary=" + "; ".join(b.split(" (")[0] for b in bumped) + "\n")
+            out.write("details<<EOF\n" + "\n".join(f"- {b}" for b in bumped) + "\nEOF\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
