@@ -559,4 +559,27 @@ struct SentryEventFilterTests {
             #expect(!SentryEventFilter.shouldReport(snapshot))
         }
     }
+
+    @Test("Drops Dolphin interpreter NI_madd_msub CPU exception from iCube (ICUBE-3T)")
+    func dropsInterpreterMaddMsubCPUException() {
+        let frames = [
+            SentryEventFrame(function: "thread_start", filename: nil, package: "libsystem_pthread.dylib", inApp: false),
+            SentryEventFrame(function: "NI_madd_msub<T>", filename: nil, package: "iCube", inApp: true)
+        ]
+        let tagVariants: [[String: String]] = [["emulating": "true", "jit": "none"], [:]]
+        for tags in tagVariants {
+            let snapshot = SentryEventSnapshot(
+                mechanismType: "mx_cpu_exception",
+                exceptionValue: "MXCPUException totalCPUTime:90.003 sec totalSampledTime:106.574 sec",
+                exceptionType: "MXCPUException",
+                level: "warning",
+                transaction: "EmuContainerViewController",
+                requestURL: nil,
+                title: nil,
+                tags: tags,
+                frames: frames
+            )
+            #expect(!SentryEventFilter.shouldReport(snapshot))
+        }
+    }
 }
