@@ -134,8 +134,8 @@
     {
       "name": "Gambatte",
       "identifier": "com.provenance.core.gambatte",
-      "projectURL": "https://github.com/sinamas/gambatte",
-      "version": "0.5.0",
+      "projectURL": "https://github.com/Provenance-Emu/gambatte-core",
+      "version": "0.5.0-core.d11e2ff",
       "license": "GPL-2.0-or-later",
       "licenseURL": "https://github.com/sinamas/gambatte",
       "copyrightHolder": [
