@@ -1,7 +1,103 @@
 // swift-tools-version: 6.0
 // The swift-tools-version declares the minimum version of Swift required to build this package.
 
+import Foundation
 import PackageDescription
+
+// MARK: - Engine: prebuilt or source
+
+// The Mupen64Plus core library (mupen64plus-core) comes prebuilt from
+// Provenance-Emu/Core-Mupen64Plus when that release was built from the commit the
+// `Sources/Plugins/Core/Core` submodule is checked out at. Otherwise (a submodule
+// bump without its release yet) it compiles from the submodule as PVMupen64PlusCore,
+// as it did before the engine moved out. The plugins (video, RSP) always compile
+// here, and still read the core's api/ headers from that submodule.
+//
+// `PV_SOURCE_CORES` overrides the choice: `all` or a comma list of core names
+// (`Mupen64Plus,Stella`) compiles them from source, `none` always uses the prebuilts.
+// CI sets it from `Scripts/cores/prebuilt_cores.py`, which also falls back to
+// source when the pinned release can't be found.
+//
+// SwiftPM caches the evaluated manifest by its text and environment, not by the
+// submodule files read below. After checking out a different engine commit locally,
+// run `eval "$(Scripts/cores/prebuilt_cores.py --shell)"` (it rewrites
+// PV_AUTO_SOURCE_CORES, and a changed environment re-evaluates the manifest) or reset
+// package caches, or the old choice sticks.
+
+/// Whether the prebuilt engine matches the submodule. Shared by every core's
+/// manifest; keep the copies identical.
+func prebuiltEngineIsUsable(core: String, release: (package: String, version: Version, revision: String, submodule: String)) -> Bool {
+    func list(_ name: String) -> [String] {
+        (Context.environment[name] ?? "").lowercased().split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+    }
+    // Explicit override first.
+    let forced = list("PV_SOURCE_CORES")
+    if forced.contains("none") { return true }
+    if forced.contains("all") || forced.contains(core.lowercased()) { return false }
+    // Written fresh by each `prebuilt_cores.py --shell` run (`none` when nothing needs
+    // source); it also changes the environment, which re-evaluates a cached manifest.
+    if list("PV_AUTO_SOURCE_CORES").contains(core.lowercased()) { return false }
+    // An uninitialised submodule can't be compiled, so the prebuilt is the only option.
+    let submodule = Context.packageDirectory + "/" + release.submodule
+    guard let gitDir = submoduleGitDir(submodule) else { return true }
+    return submoduleHead(gitDir: gitDir) == release.revision
+}
+
+/// The submodule's git directory: `.git` itself, or the `gitdir:` its `.git` file names.
+func submoduleGitDir(_ path: String) -> String? {
+    var isDirectory: ObjCBool = false
+    guard FileManager.default.fileExists(atPath: path + "/.git", isDirectory: &isDirectory) else { return nil }
+    if isDirectory.boolValue { return path + "/.git" }
+    guard let dotGit = try? String(contentsOfFile: path + "/.git", encoding: .utf8) else { return nil }
+    let trimmed = dotGit.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard trimmed.hasPrefix("gitdir:") else { return nil }
+    let gitDir = trimmed.dropFirst("gitdir:".count).trimmingCharacters(in: .whitespaces)
+    return gitDir.hasPrefix("/") ? gitDir : path + "/" + gitDir
+}
+
+/// The commit checked out in a git directory, following a symbolic HEAD through loose
+/// refs and packed-refs, in the git directory and in its common directory (worktrees).
+/// nil when it can't be read, which builds the engine from source.
+func submoduleHead(gitDir dir: String) -> String? {
+    func read(_ file: String) -> String? {
+        (try? String(contentsOfFile: file, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    guard let head = read(dir + "/HEAD") else { return nil }
+    guard head.hasPrefix("ref: ") else { return head }
+    let ref = String(head.dropFirst("ref: ".count))
+    var dirs = [dir]
+    if let common = read(dir + "/commondir") {
+        dirs.append(common.hasPrefix("/") ? common : dir + "/" + common)
+    }
+    for base in dirs {
+        if let sha = read(base + "/" + ref) { return sha }
+    }
+    for base in dirs {
+        for line in (read(base + "/packed-refs") ?? "").split(separator: "\n") {
+            let parts = line.split(separator: " ", maxSplits: 1)
+            if parts.count == 2, parts[1] == ref { return String(parts[0]) }
+        }
+    }
+    return nil
+}
+
+let engineRelease = (
+    package: "Core-Mupen64Plus",
+    version: Version(0, 1, 2),
+    revision: "e8ac73c224cafd7b6a643c68cf9f9f298ba93754",
+    submodule: "Sources/Plugins/Core/Core"
+)
+
+let useEngineBinary = prebuiltEngineIsUsable(core: "Mupen64Plus", release: engineRelease)
+
+/// The core library: the release's `libmupen64plus` product, or PVMupen64PlusCore
+/// compiled from the submodule. The app side (PVMupenBridge, and the SDL target's
+/// SDLStubs.m) defines the host symbols either way: new_vi, event_*, VidExt_*,
+/// OverrideVideoFunctions, ScreenshotRomOpen, TakeScreenshot and SDL_*.
+let mupenCore: Target.Dependency = useEngineBinary
+    ? .product(name: "libmupen64plus", package: engineRelease.package)
+    : .target(name: "PVMupen64PlusCore")
 
 let sharedCSettings: [CSetting] = [
     .define("__unix__"),
@@ -137,7 +233,7 @@ let pvMupenDeps: [Target.Dependency] = [
     .product(name: "Defaults", package: "Defaults"),   // imported directly; its generic subscript is not re-exported by PVSettings' link
     "PVSupport",
     "PVMupenBridge",
-    "PVMupen64PlusCore",
+    mupenCore,
     .product(name: "CRcheevos", package: "PVRcheevos"),
     .product(name: "PVRcheevos", package: "PVRcheevos"),
     .product(name: "PVRcheevosBridge", package: "PVRcheevosBridge"),
@@ -157,7 +253,9 @@ let pvMupenResources: [Resource] = [
     .copy("Resources/mupencheat.txt"),
 ]
 
-let pvMupenExtraCSettings: [CSetting] = [
+// The prebuilt engine's headers sit under `mupen64plus/` (the bridge includes them with
+// `__has_include`); from source, they are read from the submodule by search path.
+let pvMupenExtraCSettings: [CSetting] = useEngineBinary ? [] : [
     .headerSearchPath("../Plugins/Core/Core/src/"),
 ]
 let pvMupenCSettings: [CSetting] = pvMupenExtraCSettings + sharedCSettings
@@ -187,7 +285,7 @@ let pvMupenBridgeDeps: [Target.Dependency] = [
     "PVObjCUtils",
     "PVPlists",
     "PVSupport",
-    "PVMupen64PlusCore",
+    mupenCore,
 //                "PVMupen64PlusRspHLE",
 //                "PVMupen64PlusVideoGlideN64",
 //                "PVMupen64PlusVideoRice",
@@ -197,7 +295,10 @@ let pvMupenBridgeDeps: [Target.Dependency] = [
 
     
     
-let pvMupenBridgeExtraCSettings: [CSetting] = [
+let pvMupenBridgeExtraCSettings: [CSetting] = useEngineBinary ? [
+    // m64p_frontend.h only declares CoreDoCommand & co. as prototypes with this set.
+    .define("M64P_CORE_PROTOTYPES", to: "1"),
+] : [
     .headerSearchPath("../Plugins/Core/Core/src/"),
     .headerSearchPath("../Plugins/Core/Core/src/api"),
     .headerSearchPath("../Plugins/Core/Core/subprojects/md5/"),
@@ -208,10 +309,14 @@ let pvMupenBridgeExtraCSettings: [CSetting] = [
 ]
 let pvMupenBridgeCSettings: [CSetting] = sharedCSettings + pvMupenBridgeExtraCSettings
 
+// The prebuilt engine's engine.json `link` libraries.
+let pvMupenBridgeLinkerSettings: [LinkerSetting] = useEngineBinary ? [.linkedLibrary("z")] : []
+
 let pvMupenBridgeTarget: Target = .target(
     name: "PVMupenBridge",
     dependencies: pvMupenBridgeDeps,
-    cSettings: pvMupenBridgeCSettings
+    cSettings: pvMupenBridgeCSettings,
+    linkerSettings: pvMupenBridgeLinkerSettings
 )
 
     
@@ -812,7 +917,6 @@ let pvMupenTestsTarget: Target = .testTarget(
 let packageTargets: [Target] = [
     pvMupenTarget,
     pvMupenBridgeTarget,
-    pvMupen64PlusCoreTarget,
     videoRiceTarget,
     rspHLETarget,
     rspCXD4Target,
@@ -836,3 +940,11 @@ let package = Package(
     cLanguageStandard: .gnu99,
     cxxLanguageStandard: .gnucxx11
 )
+
+if useEngineBinary {
+    package.dependencies.append(
+        .package(url: "https://github.com/Provenance-Emu/\(engineRelease.package).git", exact: engineRelease.version)
+    )
+} else {
+    package.targets.append(pvMupen64PlusCoreTarget)
+}

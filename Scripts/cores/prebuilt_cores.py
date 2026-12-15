@@ -19,11 +19,14 @@ which every core manifest reads.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import shlex
 import subprocess
 import sys
+import urllib.error
+import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -85,12 +88,37 @@ def release_tags(package: str) -> set[str] | None:
             for line in result.stdout.splitlines() if "refs/tags/" in line}
 
 
-def needs_source(engine: Engine, tags: set[str] | None) -> str | None:
+def release_assets(package: str, version: str) -> list[str] | None:
+    """The asset names of the package's release, or None when GitHub can't be asked.
+
+    A tag can exist before its XCFramework is uploaded (or after an upload failed), so
+    the tag alone doesn't prove the binary target will download."""
+    headers = {"Accept": "application/vnd.github+json"}
+    if token := os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN"):
+        headers["Authorization"] = f"Bearer {token}"
+    for tag in (f"v{version}", version):
+        url = f"https://api.github.com/repos/Provenance-Emu/{package}/releases/tags/{tag}"
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=headers),
+                                        timeout=30) as response:
+                return [asset["name"] for asset in json.load(response).get("assets", [])]
+        except urllib.error.HTTPError as error:
+            if error.code != 404:
+                return None  # rate limit or outage: same as offline
+        except (urllib.error.URLError, TimeoutError, ValueError):
+            return None
+    return []  # a tag with no release has no binary
+
+
+def needs_source(engine: Engine, tags: set[str] | None,
+                 assets: list[str] | None = None) -> str | None:
     """Why the core must compile from source, or None if the prebuilt is usable."""
     revision = recorded_revision(engine.submodule)
     if revision and revision != engine.revision:
         return (f"submodule {engine.submodule} is at {revision[:7]} but "
                 f"{engine.package} {engine.version} was built from {engine.revision[:7]}")
+    if assets is not None and not any(a.endswith(".xcframework.zip") for a in assets):
+        return f"{engine.package} {engine.version} has no XCFramework uploaded"
     if tags is None:
         return None  # offline: trust the pin, resolution will say if it's missing
     if engine.version not in tags and f"v{engine.version}" not in tags:
@@ -122,6 +150,8 @@ def main() -> int:
             continue
         # The tag lookup is network: only when the checkout matches the release.
         reason = needs_source(engine, None) or needs_source(engine, release_tags(engine.package))
+        if not reason:
+            reason = needs_source(engine, None, release_assets(engine.package, engine.version))
         if reason:
             source.append(engine.core)
             print(f"::warning::{engine.core} compiles from source: {reason}", file=sys.stderr)

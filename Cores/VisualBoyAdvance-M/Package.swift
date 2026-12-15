@@ -1,7 +1,97 @@
 // swift-tools-version:6.0
 // The swift-tools-version declares the minimum version of Swift required to build this package.
 
+import Foundation
 import PackageDescription
+
+// MARK: - Engine: prebuilt or source
+
+// The VBA-M engine comes prebuilt from Provenance-Emu/Core-VisualBoyAdvance when
+// that release was built from the commit the `visualboyadvance-m` submodule is
+// checked out at. Otherwise (a submodule bump without its release yet) it compiles
+// from the submodule, as it did before the engine moved out.
+//
+// `PV_SOURCE_CORES` overrides the choice: `all` or a comma list of core names
+// (`VisualBoyAdvance-M,Stella`) compiles them from source, `none` always uses the
+// prebuilts. CI sets it from `Scripts/cores/prebuilt_cores.py`, which also falls back
+// to source when the pinned release can't be found.
+//
+// SwiftPM caches the evaluated manifest by its text and environment, not by the
+// submodule files read below. After checking out a different engine commit locally,
+// run `eval "$(Scripts/cores/prebuilt_cores.py --shell)"` (it rewrites
+// PV_AUTO_SOURCE_CORES, and a changed environment re-evaluates the manifest) or reset
+// package caches, or the old choice sticks.
+
+/// Whether the prebuilt engine matches the submodule. Shared by every core's
+/// manifest; keep the copies identical.
+func prebuiltEngineIsUsable(core: String, release: (package: String, version: Version, revision: String, submodule: String)) -> Bool {
+    func list(_ name: String) -> [String] {
+        (Context.environment[name] ?? "").lowercased().split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+    }
+    // Explicit override first.
+    let forced = list("PV_SOURCE_CORES")
+    if forced.contains("none") { return true }
+    if forced.contains("all") || forced.contains(core.lowercased()) { return false }
+    // Written fresh by each `prebuilt_cores.py --shell` run (`none` when nothing needs
+    // source); it also changes the environment, which re-evaluates a cached manifest.
+    if list("PV_AUTO_SOURCE_CORES").contains(core.lowercased()) { return false }
+    // An uninitialised submodule can't be compiled, so the prebuilt is the only option.
+    let submodule = Context.packageDirectory + "/" + release.submodule
+    guard let gitDir = submoduleGitDir(submodule) else { return true }
+    return submoduleHead(gitDir: gitDir) == release.revision
+}
+
+/// The submodule's git directory: `.git` itself, or the `gitdir:` its `.git` file names.
+func submoduleGitDir(_ path: String) -> String? {
+    var isDirectory: ObjCBool = false
+    guard FileManager.default.fileExists(atPath: path + "/.git", isDirectory: &isDirectory) else { return nil }
+    if isDirectory.boolValue { return path + "/.git" }
+    guard let dotGit = try? String(contentsOfFile: path + "/.git", encoding: .utf8) else { return nil }
+    let trimmed = dotGit.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard trimmed.hasPrefix("gitdir:") else { return nil }
+    let gitDir = trimmed.dropFirst("gitdir:".count).trimmingCharacters(in: .whitespaces)
+    return gitDir.hasPrefix("/") ? gitDir : path + "/" + gitDir
+}
+
+/// The commit checked out in a git directory, following a symbolic HEAD through loose
+/// refs and packed-refs, in the git directory and in its common directory (worktrees).
+/// nil when it can't be read, which builds the engine from source.
+func submoduleHead(gitDir dir: String) -> String? {
+    func read(_ file: String) -> String? {
+        (try? String(contentsOfFile: file, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    guard let head = read(dir + "/HEAD") else { return nil }
+    guard head.hasPrefix("ref: ") else { return head }
+    let ref = String(head.dropFirst("ref: ".count))
+    var dirs = [dir]
+    if let common = read(dir + "/commondir") {
+        dirs.append(common.hasPrefix("/") ? common : dir + "/" + common)
+    }
+    for base in dirs {
+        if let sha = read(base + "/" + ref) { return sha }
+    }
+    for base in dirs {
+        for line in (read(base + "/packed-refs") ?? "").split(separator: "\n") {
+            let parts = line.split(separator: " ", maxSplits: 1)
+            if parts.count == 2, parts[1] == ref { return String(parts[0]) }
+        }
+    }
+    return nil
+}
+
+let engineRelease = (
+    package: "Core-VisualBoyAdvance",
+    version: Version(0, 1, 1),
+    revision: "7261c761014366bacf37839ca3f54d0b4e078005",
+    submodule: "Sources/libvisualboyadvance/visualboyadvance-m"
+)
+
+let useEngineBinary = prebuiltEngineIsUsable(core: "VisualBoyAdvance-M", release: engineRelease)
+
+let libvisualboyadvance: Target.Dependency = useEngineBinary
+    ? .product(name: "libvisualboyadvance", package: engineRelease.package)
+    : .target(name: "libvisualboyadvance")
 
 /// VBA-M core sources compiled from the Provenance-Emu/visualboyadvance-m
 /// submodule (branch Provenance-master, tag v2.2.3), relative to
@@ -70,6 +160,21 @@ let vbamCXXDefines: [CXXSetting] = [
     .define("TILED_RENDERING"),
 ]
 
+/// The prebuilt engine's headers sit under `visualboyadvance/` (the bridge includes
+/// them with `__has_include`), and its engine.json `link` libraries go on the bridge,
+/// which includes the C++ headers instead of importing the module. From source, the
+/// bridge reads the submodule's headers by search path.
+let bridgeCHeaderSearchPaths: [CSetting] = useEngineBinary ? [] : [
+    .headerSearchPath("../libvisualboyadvance/visualboyadvance-m/src"),
+]
+let bridgeCXXHeaderSearchPaths: [CXXSetting] = useEngineBinary ? [] : [
+    .headerSearchPath("../libvisualboyadvance/visualboyadvance-m/src"),
+    .headerSearchPath("../libvisualboyadvance"),
+]
+let bridgeLinkedLibraries: [LinkerSetting] = useEngineBinary
+    ? [.linkedLibrary("c++"), .linkedLibrary("z")]
+    : []
+
 let package = Package(
     name: "PVCoreVisualBoyAdvance",
     platforms: [
@@ -119,7 +224,7 @@ let package = Package(
                 "PVPrimitives",
                 "PVVisualBoyAdvanceBridge",
                 "PVVisualBoyAdvanceOptions",
-                "libvisualboyadvance",
+                libvisualboyadvance,
                 .product(name: "PVRcheevos", package: "PVRcheevos"),
                 .product(name: "PVRcheevosBridge", package: "PVRcheevosBridge"),
             ],
@@ -143,7 +248,7 @@ let package = Package(
                 "PVPlists",
                 "PVObjCUtils",
                 "PVVisualBoyAdvanceOptions",
-                "libvisualboyadvance",
+                libvisualboyadvance,
                 .product(name: "CRcheevos", package: "PVRcheevos"),
             ],
             resources: [
@@ -151,20 +256,18 @@ let package = Package(
             ],
             cSettings: vbamCDefines + [
                 .define("HAVE_RCHEEVOS", to: "1"),
-                .headerSearchPath("../libvisualboyadvance/visualboyadvance-m/src"),
-            ],
+            ] + bridgeCHeaderSearchPaths,
             cxxSettings: vbamCXXDefines + [
                 .unsafeFlags([
                     "-fmodules",
                     "-fcxx-modules"
                 ]),
                 .define("HAVE_RCHEEVOS", to: "1"),
-                .headerSearchPath("../libvisualboyadvance/visualboyadvance-m/src"),
-                .headerSearchPath("../libvisualboyadvance"),
-            ],
+            ] + bridgeCXXHeaderSearchPaths,
             swiftSettings: [
                 .interoperabilityMode(.Cxx)
-            ]
+            ],
+            linkerSettings: bridgeLinkedLibraries
         ),
         // MARK: --------- Options -----------
         .target(
@@ -177,6 +280,26 @@ let package = Package(
                 "PVObjCUtils",
             ]
         ),
+        // MARK: --------- Tests -----------
+        .testTarget(
+            name: "PVVisualBoyAdvanceTests",
+            dependencies: ["PVVisualBoyAdvance"],
+            swiftSettings: [
+                .interoperabilityMode(.Cxx)
+            ]
+        )
+    ],
+    swiftLanguageModes: [.v5, .v6],
+    cLanguageStandard: .c99,
+    cxxLanguageStandard: .gnucxx17
+)
+
+if useEngineBinary {
+    package.dependencies.append(
+        .package(url: "https://github.com/Provenance-Emu/\(engineRelease.package).git", exact: engineRelease.version)
+    )
+} else {
+    package.targets.append(
         // MARK: --------- libvisualboyadvance -----------
         // VBA-M 2.2.3 core from the visualboyadvance-m submodule; see
         // `vbamCoreSources`. Only `sources` is compiled; the excludes keep
@@ -216,17 +339,6 @@ let package = Package(
             linkerSettings: [
                 .linkedLibrary("z"),
             ]
-        ),
-        // MARK: --------- Tests -----------
-        .testTarget(
-            name: "PVVisualBoyAdvanceTests",
-            dependencies: ["PVVisualBoyAdvance"],
-            swiftSettings: [
-                .interoperabilityMode(.Cxx)
-            ]
         )
-    ],
-    swiftLanguageModes: [.v5, .v6],
-    cLanguageStandard: .c99,
-    cxxLanguageStandard: .gnucxx17
-)
+    )
+}

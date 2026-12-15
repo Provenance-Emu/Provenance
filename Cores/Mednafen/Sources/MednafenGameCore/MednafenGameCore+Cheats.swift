@@ -5,7 +5,15 @@ import PVLogging
 import PVLoggingObjC
 import MednafenGameCoreC
 import MednafenGameCoreBridge
+#if canImport(mednafen)
+#if canImport(libmednafen)
+import libmednafen
+#else
 import mednafen
+#endif
+#else
+import libmednafen  // the prebuilt engine (Core-Mednafen)
+#endif
 
 class CppString {
     private var cppStringPtr: UnsafeMutableRawPointer

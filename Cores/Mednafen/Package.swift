@@ -1,7 +1,115 @@
 // swift-tools-version: 6.0
 // The swift-tools-version declares the minimum version of Swift required to build this package.
 
+import Foundation
 import PackageDescription
+
+// MARK: - Engine: prebuilt or source
+
+// The Mednafen engine comes prebuilt from Provenance-Emu/Core-Mednafen when that
+// release was built from the commit the `mednafen-src` submodule is checked out at.
+// Otherwise (a submodule bump without its release yet) it compiles from the
+// submodule, as it did before the engine moved out.
+//
+// `PV_SOURCE_CORES` overrides the choice: `all` or a comma list of core names
+// (`Mednafen,Stella`) compiles them from source, `none` always uses the prebuilts.
+// CI sets it from `Scripts/cores/prebuilt_cores.py`, which also falls back to
+// source when the pinned release can't be found.
+//
+// SwiftPM caches the evaluated manifest by its text and environment, not by the
+// submodule files read below. After checking out a different engine commit locally,
+// run `eval "$(Scripts/cores/prebuilt_cores.py --shell)"` (it rewrites
+// PV_AUTO_SOURCE_CORES, and a changed environment re-evaluates the manifest) or reset
+// package caches, or the old choice sticks.
+
+/// Whether the prebuilt engine matches the submodule. Shared by every core's
+/// manifest; keep the copies identical.
+func prebuiltEngineIsUsable(core: String, release: (package: String, version: Version, revision: String, submodule: String)) -> Bool {
+    func list(_ name: String) -> [String] {
+        (Context.environment[name] ?? "").lowercased().split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+    }
+    // Explicit override first.
+    let forced = list("PV_SOURCE_CORES")
+    if forced.contains("none") { return true }
+    if forced.contains("all") || forced.contains(core.lowercased()) { return false }
+    // Written fresh by each `prebuilt_cores.py --shell` run (`none` when nothing needs
+    // source); it also changes the environment, which re-evaluates a cached manifest.
+    if list("PV_AUTO_SOURCE_CORES").contains(core.lowercased()) { return false }
+    // An uninitialised submodule can't be compiled, so the prebuilt is the only option.
+    let submodule = Context.packageDirectory + "/" + release.submodule
+    guard let gitDir = submoduleGitDir(submodule) else { return true }
+    return submoduleHead(gitDir: gitDir) == release.revision
+}
+
+/// The submodule's git directory: `.git` itself, or the `gitdir:` its `.git` file names.
+func submoduleGitDir(_ path: String) -> String? {
+    var isDirectory: ObjCBool = false
+    guard FileManager.default.fileExists(atPath: path + "/.git", isDirectory: &isDirectory) else { return nil }
+    if isDirectory.boolValue { return path + "/.git" }
+    guard let dotGit = try? String(contentsOfFile: path + "/.git", encoding: .utf8) else { return nil }
+    let trimmed = dotGit.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard trimmed.hasPrefix("gitdir:") else { return nil }
+    let gitDir = trimmed.dropFirst("gitdir:".count).trimmingCharacters(in: .whitespaces)
+    return gitDir.hasPrefix("/") ? gitDir : path + "/" + gitDir
+}
+
+/// The commit checked out in a git directory, following a symbolic HEAD through loose
+/// refs and packed-refs, in the git directory and in its common directory (worktrees).
+/// nil when it can't be read, which builds the engine from source.
+func submoduleHead(gitDir dir: String) -> String? {
+    func read(_ file: String) -> String? {
+        (try? String(contentsOfFile: file, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    guard let head = read(dir + "/HEAD") else { return nil }
+    guard head.hasPrefix("ref: ") else { return head }
+    let ref = String(head.dropFirst("ref: ".count))
+    var dirs = [dir]
+    if let common = read(dir + "/commondir") {
+        dirs.append(common.hasPrefix("/") ? common : dir + "/" + common)
+    }
+    for base in dirs {
+        if let sha = read(base + "/" + ref) { return sha }
+    }
+    for base in dirs {
+        for line in (read(base + "/packed-refs") ?? "").split(separator: "\n") {
+            let parts = line.split(separator: " ", maxSplits: 1)
+            if parts.count == 2, parts[1] == ref { return String(parts[0]) }
+        }
+    }
+    return nil
+}
+
+let engineRelease = (
+  package: "Core-Mednafen",
+  version: Version(0, 1, 1),
+  revision: "a28173736f623f74d1e9951b30ca5581bbe91e81",
+  submodule: "Sources/mednafen/mednafen-src"
+)
+
+let useEngineBinary = prebuiltEngineIsUsable(core: "Mednafen", release: engineRelease)
+
+/// The engine the wrappers build against: the `libmednafen` binary, or the
+/// `mednafen` target compiled from the submodule.
+let mednafenEngine: Target.Dependency =
+  useEngineBinary
+  ? .product(name: "libmednafen", package: engineRelease.package)
+  : .target(name: "mednafen")
+
+/// Where the wrappers find `<mednafen/...>` and `config.h` when the engine compiles
+/// from source. The binary ships its own headers (with its own `config.h`) under
+/// `mednafen/`, so these paths must not shadow them.
+func engineHeaderPaths(_ paths: [String]) -> [CSetting] {
+  useEngineBinary ? [] : paths.map { .headerSearchPath($0) }
+}
+
+/// C++ consumers include the binary's headers rather than importing its module, so
+/// its module map's `link` lines don't apply: link engine.json's `link` libraries here.
+/// From source, the `mednafen` target links them itself.
+let engineLinkerSettings: [LinkerSetting] =
+  useEngineBinary
+  ? [.linkedLibrary("c++"), .linkedLibrary("z"), .linkedLibrary("iconv")]
+  : []
 
 /// Note: See Mednafen's `configure.ac` for information
 /// on various flags and what they do
@@ -153,15 +261,15 @@ let targets: [Target] = [
       .product(name: "PVRcheevos", package: "PVRcheevos"),
       .product(name: "PVRcheevosBridge", package: "PVRcheevosBridge"),
       "PVSupport",
-      "mednafen",
+      mednafenEngine,
     ],
     resources: [
       .process("Resources/Core.plist")
     ],
-    cSettings: [
-      .headerSearchPath("../mednafen/config"),
-      .headerSearchPath("../mednafen/mednafen-src/include"),
-    ] + CSETTINGS,
+    cSettings: engineHeaderPaths([
+      "../mednafen/config",
+      "../mednafen/mednafen-src/include",
+    ]) + CSETTINGS,
     swiftSettings: [.interoperabilityMode(.Cxx)],
     plugins: [
       .plugin(name: "SwiftGenPlugin", package: "SwiftGenPlugin")
@@ -182,16 +290,20 @@ let targets: [Target] = [
       "PVPlists",
       "PVSettings",
       "PVSupport",
-      "mednafen",
+      mednafenEngine,
     ],
     cSettings: [
       .unsafeFlags([
         "-fcxx-exceptions",
         "-fcxx-modules",
       ]),
-      .headerSearchPath("../mednafen/config"),
-      .headerSearchPath("../mednafen/mednafen-src/include"),
-    ] + CSETTINGS
+    ]
+    // Selects `@import libmednafen` over the source `mednafen` module.
+    + (useEngineBinary ? [CSetting.define("PV_MEDNAFEN_PREBUILT")] : [])
+    + engineHeaderPaths([
+      "../mednafen/config",
+      "../mednafen/mednafen-src/include",
+    ]) + CSETTINGS
   ),
   // MARK: --------- Options ------------ //
   .target(
@@ -206,7 +318,7 @@ let targets: [Target] = [
       "PVPlists",
       "PVSettings",
       "PVSupport",
-      "mednafen",
+      mednafenEngine,
     ]
   ),
   // MARK: --------- MednafenRcheevosObjC ------------ //
@@ -228,7 +340,7 @@ let targets: [Target] = [
   .target(
     name: "MednafenGameCoreC",
     dependencies: [
-      "mednafen"
+      mednafenEngine
     ],
     cSettings: [
       .unsafeFlags([
@@ -236,9 +348,11 @@ let targets: [Target] = [
       ]),
       .headerSearchPath("./include"),
       .headerSearchPath("./include/MednafenGameCoreC"),
-      .headerSearchPath("../mednafen/config"),
-      .headerSearchPath("../mednafen/mednafen-src/include"),
-    ] + CSETTINGS
+    ] + engineHeaderPaths([
+      "../mednafen/config",
+      "../mednafen/mednafen-src/include",
+    ]) + CSETTINGS,
+    linkerSettings: engineLinkerSettings
   ),
   // MARK: --------- Mednafen ------------ //
   .target(
@@ -629,10 +743,10 @@ let targets: [Target] = [
     dependencies: ["MednafenGameCore", "MednafenGameCoreBridge", "mednafen-server"],
     // Importing the bridge builds the `mednafen` Clang module, which needs the
     // same defines and header paths as the core.
-    cSettings: [
-      .headerSearchPath("../../Sources/mednafen/config"),
-      .headerSearchPath("../../Sources/mednafen/mednafen-src/include"),
-    ] + CSETTINGS,
+    cSettings: engineHeaderPaths([
+      "../../Sources/mednafen/config",
+      "../../Sources/mednafen/mednafen-src/include",
+    ]) + CSETTINGS,
     swiftSettings: [.interoperabilityMode(.Cxx)]
   ),
   // MARK: --------- MednafenGameCore C Tests ------------ //
@@ -700,14 +814,31 @@ let package = Package(
     .package(path: "../../PVRcheevos"),
     .package(name: "PVRcheevosBridge", path: "../../PVRcheevosBridge"),
     .package(url: "https://github.com/Provenance-Emu/SwiftGenPlugin.git", from: "1.1.3"),
-    .package(url: "https://github.com/OlehKulykov/PLzmaSDK.git",
-             revision: "1.2.5"),
   ],
-  targets: targets,
+  targets: useEngineBinary ? targets.filter { !isEngineTarget($0) } : targets,
   swiftLanguageModes: [.v5, .v6],
   cLanguageStandard: .gnu99,
   cxxLanguageStandard: .gnucxx11
 )
+
+/// The targets that compile the engine: everything built from the submodules
+/// (`Sources/mednafen/`, `ThirdParty/libchdr`). The prebuilt replaces all of them;
+/// the wrappers and `mednafen-server` always compile here.
+func isEngineTarget(_ target: Target) -> Bool {
+  guard let path = target.path else { return false }
+  return path.hasPrefix("Sources/mednafen/") || path.hasPrefix("ThirdParty/")
+}
+
+if useEngineBinary {
+  package.dependencies.append(
+    .package(url: "https://github.com/Provenance-Emu/\(engineRelease.package).git", exact: engineRelease.version)
+  )
+} else {
+  // libchdr's LZMA dependency; the prebuilt engine carries its own.
+  package.dependencies.append(
+    .package(url: "https://github.com/OlehKulykov/PLzmaSDK.git", revision: "1.2.5")
+  )
+}
 
 enum Sources {}
 extension Sources {

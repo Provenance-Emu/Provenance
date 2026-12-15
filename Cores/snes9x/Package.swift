@@ -1,7 +1,97 @@
 // swift-tools-version:6.0
 // The swift-tools-version declares the minimum version of Swift required to build this package.
 
+import Foundation
 import PackageDescription
+
+// MARK: - Engine: prebuilt or source
+
+// The Snes9x engine comes prebuilt from Provenance-Emu/Core-SNES9x when that
+// release was built from the commit the `snes9x-src` submodule is checked out at.
+// Otherwise (a submodule bump without its release yet) it compiles from the
+// submodule, as it did before the engine moved out.
+//
+// `PV_SOURCE_CORES` overrides the choice: `all` or a comma list of core names
+// (`SNES9x,Stella`) compiles them from source, `none` always uses the prebuilts.
+// CI sets it from `Scripts/cores/prebuilt_cores.py`, which also falls back to
+// source when the pinned release can't be found.
+//
+// SwiftPM caches the evaluated manifest by its text and environment, not by the
+// submodule files read below. After checking out a different engine commit locally,
+// run `eval "$(Scripts/cores/prebuilt_cores.py --shell)"` (it rewrites
+// PV_AUTO_SOURCE_CORES, and a changed environment re-evaluates the manifest) or reset
+// package caches, or the old choice sticks.
+
+/// Whether the prebuilt engine matches the submodule. Shared by every core's
+/// manifest; keep the copies identical.
+func prebuiltEngineIsUsable(core: String, release: (package: String, version: Version, revision: String, submodule: String)) -> Bool {
+    func list(_ name: String) -> [String] {
+        (Context.environment[name] ?? "").lowercased().split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+    }
+    // Explicit override first.
+    let forced = list("PV_SOURCE_CORES")
+    if forced.contains("none") { return true }
+    if forced.contains("all") || forced.contains(core.lowercased()) { return false }
+    // Written fresh by each `prebuilt_cores.py --shell` run (`none` when nothing needs
+    // source); it also changes the environment, which re-evaluates a cached manifest.
+    if list("PV_AUTO_SOURCE_CORES").contains(core.lowercased()) { return false }
+    // An uninitialised submodule can't be compiled, so the prebuilt is the only option.
+    let submodule = Context.packageDirectory + "/" + release.submodule
+    guard let gitDir = submoduleGitDir(submodule) else { return true }
+    return submoduleHead(gitDir: gitDir) == release.revision
+}
+
+/// The submodule's git directory: `.git` itself, or the `gitdir:` its `.git` file names.
+func submoduleGitDir(_ path: String) -> String? {
+    var isDirectory: ObjCBool = false
+    guard FileManager.default.fileExists(atPath: path + "/.git", isDirectory: &isDirectory) else { return nil }
+    if isDirectory.boolValue { return path + "/.git" }
+    guard let dotGit = try? String(contentsOfFile: path + "/.git", encoding: .utf8) else { return nil }
+    let trimmed = dotGit.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard trimmed.hasPrefix("gitdir:") else { return nil }
+    let gitDir = trimmed.dropFirst("gitdir:".count).trimmingCharacters(in: .whitespaces)
+    return gitDir.hasPrefix("/") ? gitDir : path + "/" + gitDir
+}
+
+/// The commit checked out in a git directory, following a symbolic HEAD through loose
+/// refs and packed-refs, in the git directory and in its common directory (worktrees).
+/// nil when it can't be read, which builds the engine from source.
+func submoduleHead(gitDir dir: String) -> String? {
+    func read(_ file: String) -> String? {
+        (try? String(contentsOfFile: file, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    guard let head = read(dir + "/HEAD") else { return nil }
+    guard head.hasPrefix("ref: ") else { return head }
+    let ref = String(head.dropFirst("ref: ".count))
+    var dirs = [dir]
+    if let common = read(dir + "/commondir") {
+        dirs.append(common.hasPrefix("/") ? common : dir + "/" + common)
+    }
+    for base in dirs {
+        if let sha = read(base + "/" + ref) { return sha }
+    }
+    for base in dirs {
+        for line in (read(base + "/packed-refs") ?? "").split(separator: "\n") {
+            let parts = line.split(separator: " ", maxSplits: 1)
+            if parts.count == 2, parts[1] == ref { return String(parts[0]) }
+        }
+    }
+    return nil
+}
+
+let engineRelease = (
+    package: "Core-SNES9x",
+    version: Version(0, 1, 0),
+    revision: "1d000c1062029cf707085c8e1d765e63d9bb1867",
+    submodule: "snes9x-src"
+)
+
+let useEngineBinary = prebuiltEngineIsUsable(core: "SNES9x", release: engineRelease)
+
+let libsnes9x: Target.Dependency = useEngineBinary
+    ? .product(name: "libsnes9x", package: engineRelease.package)
+    : .target(name: "libsnes9x")
 
 /// Snes9x core sources: the 51 files PVSNES9x.xcodeproj's `snes9x` target compiles,
 /// relative to `snes9x-src`. Everything else in that directory (GUI ports, desktop
@@ -68,6 +158,14 @@ let snes9xHeaderSearchPaths: [CXXSetting] = [
     .headerSearchPath("../snes9x-src/apu/bapu"),
 ]
 
+/// The prebuilt engine's headers sit under `libsnes9x/` (the bridge includes them with
+/// `__has_include`), and its engine.json `link` libraries go on the consuming target.
+/// From source, the bridge reads the submodule's headers by search path.
+let bridgeHeaderSearchPaths: [CXXSetting] = useEngineBinary ? [] : snes9xHeaderSearchPaths
+let bridgeLinkedLibraries: [LinkerSetting] = useEngineBinary
+    ? [.linkedLibrary("c++"), .linkedLibrary("z")]
+    : [.linkedLibrary("z")]
+
 let package = Package(
     name: "PVCoreSNES9x",
     platforms: [
@@ -122,7 +220,7 @@ let package = Package(
                 "PVPlists",
                 "PVPrimitives",
                 "PVSNES9xBridge",
-                "libsnes9x",
+                libsnes9x,
                 .product(name: "PVRcheevos", package: "PVRcheevos"),
                 .product(name: "PVRcheevosBridge", package: "PVRcheevosBridge"),
             ],
@@ -162,7 +260,7 @@ let package = Package(
                 "PVAudio",
                 "PVSupport",
                 "PVObjCUtils",
-                "libsnes9x",
+                libsnes9x,
             ],
             path: "PVSNES",
             exclude: [
@@ -181,16 +279,23 @@ let package = Package(
                 "SNES/SNESOESupport.mm",
             ],
             publicHeadersPath: "SNES",
-            cxxSettings: snes9xHeaderSearchPaths + [
+            cxxSettings: bridgeHeaderSearchPaths + [
                 .unsafeFlags(["-fmodules", "-fcxx-modules"]),
             ],
-            linkerSettings: [
-                .linkedLibrary("z"),
-            ]
+            linkerSettings: bridgeLinkedLibraries
         ),
+    ],
+    swiftLanguageModes: [.v5],
+    cLanguageStandard: .gnu17,
+    cxxLanguageStandard: .gnucxx20
+)
 
-        // MARK: ------- Emulator ---------
-
+if useEngineBinary {
+    package.dependencies.append(
+        .package(url: "https://github.com/Provenance-Emu/\(engineRelease.package).git", exact: engineRelease.version)
+    )
+} else {
+    package.targets.append(
         // Snes9x, compiled from the Provenance-Emu/snes9x submodule. The file list and
         // include paths mirror the `snes9x` target of PVSNES9x.xcodeproj.
         .target(
@@ -224,9 +329,6 @@ let package = Package(
             linkerSettings: [
                 .linkedLibrary("z"),
             ]
-        ),
-    ],
-    swiftLanguageModes: [.v5],
-    cLanguageStandard: .gnu17,
-    cxxLanguageStandard: .gnucxx20
-)
+        )
+    )
+}

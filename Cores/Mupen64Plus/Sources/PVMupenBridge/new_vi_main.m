@@ -26,9 +26,16 @@
 
 #import "PVMupenBridge.h"
 // Ambigous main
+// The prebuilt Core-Mupen64Plus engine installs these under mupen64plus/; built from
+// source, they come from the submodule's header search paths.
+#if __has_include(<mupen64plus/api/m64p_types.h>)
+#import <mupen64plus/main/main.h>
+#import <mupen64plus/main/cheat.h>
+#else
 #import "../Plugins/Core/Core/src/main/main.h"
 //#import "main.h"
 #import "main/cheat.h"
+#endif
 
 void new_vi(void)
 {

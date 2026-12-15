@@ -1,7 +1,97 @@
 // swift-tools-version:5.10
 // The swift-tools-version declares the minimum version of Swift required to build this package.
 
+import Foundation
 import PackageDescription
+
+// MARK: - Engine: prebuilt or source
+
+// The FCEUX engine comes prebuilt from Provenance-Emu/Core-FCEUX when that
+// release was built from the commit the `fceux` submodule is checked out at.
+// Otherwise (a submodule bump without its release yet) it compiles from the
+// submodule, as it did before the engine moved out.
+//
+// `PV_SOURCE_CORES` overrides the choice: `all` or a comma list of core names
+// (`Stella,FCEU`) compiles them from source, `none` always uses the prebuilts.
+// CI sets it from `Scripts/cores/prebuilt_cores.py`, which also falls back to
+// source when the pinned release can't be found.
+//
+// SwiftPM caches the evaluated manifest by its text and environment, not by the
+// submodule files read below. After checking out a different engine commit locally,
+// run `eval "$(Scripts/cores/prebuilt_cores.py --shell)"` (it rewrites
+// PV_AUTO_SOURCE_CORES, and a changed environment re-evaluates the manifest) or reset
+// package caches, or the old choice sticks.
+
+/// Whether the prebuilt engine matches the submodule. Shared by every core's
+/// manifest; keep the copies identical.
+func prebuiltEngineIsUsable(core: String, release: (package: String, version: Version, revision: String, submodule: String)) -> Bool {
+    func list(_ name: String) -> [String] {
+        (Context.environment[name] ?? "").lowercased().split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+    }
+    // Explicit override first.
+    let forced = list("PV_SOURCE_CORES")
+    if forced.contains("none") { return true }
+    if forced.contains("all") || forced.contains(core.lowercased()) { return false }
+    // Written fresh by each `prebuilt_cores.py --shell` run (`none` when nothing needs
+    // source); it also changes the environment, which re-evaluates a cached manifest.
+    if list("PV_AUTO_SOURCE_CORES").contains(core.lowercased()) { return false }
+    // An uninitialised submodule can't be compiled, so the prebuilt is the only option.
+    let submodule = Context.packageDirectory + "/" + release.submodule
+    guard let gitDir = submoduleGitDir(submodule) else { return true }
+    return submoduleHead(gitDir: gitDir) == release.revision
+}
+
+/// The submodule's git directory: `.git` itself, or the `gitdir:` its `.git` file names.
+func submoduleGitDir(_ path: String) -> String? {
+    var isDirectory: ObjCBool = false
+    guard FileManager.default.fileExists(atPath: path + "/.git", isDirectory: &isDirectory) else { return nil }
+    if isDirectory.boolValue { return path + "/.git" }
+    guard let dotGit = try? String(contentsOfFile: path + "/.git", encoding: .utf8) else { return nil }
+    let trimmed = dotGit.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard trimmed.hasPrefix("gitdir:") else { return nil }
+    let gitDir = trimmed.dropFirst("gitdir:".count).trimmingCharacters(in: .whitespaces)
+    return gitDir.hasPrefix("/") ? gitDir : path + "/" + gitDir
+}
+
+/// The commit checked out in a git directory, following a symbolic HEAD through loose
+/// refs and packed-refs, in the git directory and in its common directory (worktrees).
+/// nil when it can't be read, which builds the engine from source.
+func submoduleHead(gitDir dir: String) -> String? {
+    func read(_ file: String) -> String? {
+        (try? String(contentsOfFile: file, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    guard let head = read(dir + "/HEAD") else { return nil }
+    guard head.hasPrefix("ref: ") else { return head }
+    let ref = String(head.dropFirst("ref: ".count))
+    var dirs = [dir]
+    if let common = read(dir + "/commondir") {
+        dirs.append(common.hasPrefix("/") ? common : dir + "/" + common)
+    }
+    for base in dirs {
+        if let sha = read(base + "/" + ref) { return sha }
+    }
+    for base in dirs {
+        for line in (read(base + "/packed-refs") ?? "").split(separator: "\n") {
+            let parts = line.split(separator: " ", maxSplits: 1)
+            if parts.count == 2, parts[1] == ref { return String(parts[0]) }
+        }
+    }
+    return nil
+}
+
+let engineRelease = (
+    package: "Core-FCEUX",
+    version: Version(0, 1, 0),
+    revision: "f83a4f3fe36fb86161d1c80ecbc8e6cddf290fe4",
+    submodule: "fceux"
+)
+
+let useEngineBinary = prebuiltEngineIsUsable(core: "FCEU", release: engineRelease)
+
+let libfceu: Target.Dependency = useEngineBinary
+    ? .product(name: "libfceux", package: engineRelease.package)
+    : .target(name: "libfceu")
 
 /// FCEUX core sources, relative to the package root (target `libfceu`).
 /// Mirrors the Sources phase of the `fceux` static-library target in
@@ -255,25 +345,36 @@ let fceuxCoreSources: [String] = [
 ]
 
 /// Settings shared by every target that includes fceux headers (the pbxproj's project-level OTHER_CFLAGS
-/// plus BuildFlags.xcconfig's HEADER_SEARCH_PATHS). `root` is the fceux submodule path relative to the target.
-func cSettings(root: String) -> [CSetting] {
-    [
+/// plus BuildFlags.xcconfig's HEADER_SEARCH_PATHS). `root` is the fceux submodule path relative to the target;
+/// nil with the prebuilt engine, whose headers come from the release as `<fceux/...>`.
+func cSettings(root: String?) -> [CSetting] {
+    var settings: [CSetting] = [
         .define("HAVE_ASPRINTF"),
         .define("PSS_STYLE", to: "1"),
         .define("LSB_FIRST"),
-        .headerSearchPath("\(root)/src"),
-        .headerSearchPath("\(root)/src/drivers"),
     ]
+    if let root {
+        settings += [
+            .headerSearchPath("\(root)/src"),
+            .headerSearchPath("\(root)/src/drivers"),
+        ]
+    }
+    return settings
 }
 
-func cxxSettings(root: String) -> [CXXSetting] {
-    [
+func cxxSettings(root: String?) -> [CXXSetting] {
+    var settings: [CXXSetting] = [
         .define("HAVE_ASPRINTF"),
         .define("PSS_STYLE", to: "1"),
         .define("LSB_FIRST"),
-        .headerSearchPath("\(root)/src"),
-        .headerSearchPath("\(root)/src/drivers"),
     ]
+    if let root {
+        settings += [
+            .headerSearchPath("\(root)/src"),
+            .headerSearchPath("\(root)/src/drivers"),
+        ]
+    }
+    return settings
 }
 
 let package = Package(
@@ -352,7 +453,7 @@ let package = Package(
                 "PVCoreObjCBridge",
                 "PVSupport",
                 "PVObjCUtils",
-                "libfceu",
+                libfceu,
             ],
             path: ".",
             sources: [
@@ -360,13 +461,28 @@ let package = Package(
                 "PVFCEUEmulatorCore+Controls.mm",
             ],
             publicHeadersPath: "include",
-            cSettings: cSettings(root: "fceux"),
-            cxxSettings: cxxSettings(root: "fceux") + [
+            cSettings: cSettings(root: useEngineBinary ? nil : "fceux"),
+            cxxSettings: cxxSettings(root: useEngineBinary ? nil : "fceux") + [
                 .unsafeFlags(["-fmodules", "-fcxx-modules", "-Wno-write-strings"]),
-            ]
+            ],
+            // The prebuilt engine's `link` libraries (Core-FCEUX engine.json). The bridge
+            // includes its headers rather than importing the module, so the module map's
+            // link lines don't apply.
+            linkerSettings: useEngineBinary ? [.linkedLibrary("c++"), .linkedLibrary("z")] : nil
         ),
+    ],
+    swiftLanguageVersions: [.v5],
+    cLanguageStandard: .gnu99,
+    cxxLanguageStandard: .gnucxx17
+)
 
-        // MARK: ------- Emulator ---------
+if useEngineBinary {
+    package.dependencies.append(
+        .package(url: "https://github.com/Provenance-Emu/\(engineRelease.package).git", exact: engineRelease.version)
+    )
+} else {
+    // MARK: ------- Emulator ---------
+    package.targets.append(
         .target(
             name: "libfceu",
             path: ".",
@@ -383,9 +499,6 @@ let package = Package(
                 // Driver declarations for fceu.cpp; see PVFCEU/Shims/PVFCEUDriver.h.
                 .unsafeFlags(["-w", "-Wno-write-strings", "-include", "PVFCEUDriver.h"]),
             ]
-        ),
-    ],
-    swiftLanguageVersions: [.v5],
-    cLanguageStandard: .gnu99,
-    cxxLanguageStandard: .gnucxx17
-)
+        )
+    )
+}

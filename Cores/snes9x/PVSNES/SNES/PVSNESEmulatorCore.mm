@@ -46,6 +46,22 @@
 #endif
 
 #include <atomic>
+// The prebuilt Core-SNES9x engine installs its headers under libsnes9x/; built from
+// source, the bridge finds them on the submodule's header search paths.
+#if __has_include(<libsnes9x/snes9x.h>)
+#include <libsnes9x/snes9x.h>
+#include <libsnes9x/memmap.h>
+#include <libsnes9x/pixform.h>
+#include <libsnes9x/gfx.h>
+#include <libsnes9x/display.h>
+#include <libsnes9x/ppu.h>
+#include <libsnes9x/apu/apu.h>
+#include <libsnes9x/controls.h>
+#include <libsnes9x/snapshot.h>
+#include <libsnes9x/screenshot.h>
+#include <libsnes9x/cheats.h>
+#include <libsnes9x/crosshairs.h>
+#else
 #include "snes9x.h"
 #include "memmap.h"
 #include "pixform.h"
@@ -58,6 +74,7 @@
 #include "screenshot.h"
 #include "cheats.h"
 #include "crosshairs.h"
+#endif
 
 // Defined in upstream cheats2.cpp but not declared in cheats.h.
 bool S9xGameGenieToRaw(const std::string &code, uint32 &address, uint8 &byte);

@@ -47,6 +47,12 @@ class NeedsSourceTests(unittest.TestCase):
     def test_missing_release_needs_source(self):
         self.assertIn("no release 0.1.3", self.check(REVISION, {"v0.1.2"}))
 
+    def test_tag_without_binary_needs_source(self):
+        with unittest.mock.patch.object(prebuilt_cores, "recorded_revision", return_value=REVISION):
+            self.assertIn("no XCFramework", needs_source(self.engine, None, ["checksum.txt"]))
+            self.assertIsNone(needs_source(self.engine, None, ["libstella.xcframework.zip"]))
+            self.assertIsNone(needs_source(self.engine, None, None))
+
     def test_offline_trusts_the_pin(self):
         self.assertIsNone(self.check(REVISION, None))
 

@@ -45,8 +45,15 @@
 
 #import "PVSNESEmulatorCore.h"
 
+// The prebuilt Core-SNES9x engine installs its headers under libsnes9x/; built from
+// source, the bridge finds them on the submodule's header search paths.
+#if __has_include(<libsnes9x/snes9x.h>)
+#include <libsnes9x/snes9x.h> // port.h integer types (uint8, int16, ...) that controls.h needs
+#include <libsnes9x/controls.h>
+#else
 #include "snes9x.h" // port.h integer types (uint8, int16, ...) that controls.h needs
 #include "controls.h"
+#endif
 
 // ── snes9x screen dimensions ─────────────────────────────────────────────────
 static const double kSNESScreenWidth  = 256.0;

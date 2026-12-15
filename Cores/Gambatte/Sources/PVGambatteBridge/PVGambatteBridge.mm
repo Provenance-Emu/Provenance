@@ -42,8 +42,16 @@
 #endif
 
 @import PVGambatteOptions;
+// The prebuilt Core-Gambatte engine installs its headers under gambatte/, resampler
+// included; built from source, the engine and resampler are two modules.
+#if __has_include(<gambatte/gambatte.h>)
+#include <gambatte/gambatte.h>
+#include <gambatte/resample/resampler.h>
+#include <gambatte/resample/resamplerinfo.h>
+#else
 @import libgambatte;
 @import libresample;
+#endif
 //#include "gambatte.h"
 //#include "resamplerinfo.h"
 //#include "resampler.h"

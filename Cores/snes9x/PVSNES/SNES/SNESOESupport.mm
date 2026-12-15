@@ -27,6 +27,21 @@
 
 #include <Foundation/Foundation.h>
 #import <PVLogging/PVLoggingObjC.h>
+// The prebuilt Core-SNES9x engine installs its headers under libsnes9x/; built from
+// source, the bridge finds them on the submodule's header search paths.
+#if __has_include(<libsnes9x/snes9x.h>)
+#include <libsnes9x/snes9x.h>
+#include <libsnes9x/memmap.h>
+#include <libsnes9x/gfx.h>
+#include <libsnes9x/display.h>
+#include <libsnes9x/ppu.h>
+#include <libsnes9x/conffile.h>
+#include <libsnes9x/apu/apu.h>
+#include <libsnes9x/controls.h>
+#include <libsnes9x/movie.h>
+#include <libsnes9x/screenshot.h>
+#include <libsnes9x/fscompat.h>
+#else
 #include "snes9x.h"
 #include "memmap.h"
 #include "gfx.h"
@@ -38,6 +53,7 @@
 #include "movie.h"
 #include "screenshot.h"
 #include "fscompat.h"
+#endif
 
 // _splitpath/_makepath, S9xBasename and S9xGetFilename are provided by
 // upstream's fscompat.cpp; this file only supplies the port hooks.

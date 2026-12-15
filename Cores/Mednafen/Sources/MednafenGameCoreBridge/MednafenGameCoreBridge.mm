@@ -31,7 +31,11 @@
 
 @import MednafenGameCoreC;
 @import MednafenGameCoreOptions;
+#ifdef PV_MEDNAFEN_PREBUILT
+@import libmednafen;
+#else
 @import mednafen;
+#endif
 
 #if !TARGET_OS_MACCATALYST && !TARGET_OS_OSX
 #import <OpenGLES/gltypes.h>

@@ -12,7 +12,11 @@
 @import MednafenGameCoreC;
 @import MednafenGameCoreOptions;
 @import PVSettings;
+#ifdef PV_MEDNAFEN_PREBUILT
+@import libmednafen;
+#else
 @import mednafen;
+#endif
 
 @implementation MednafenGameCoreBridge (Controls)
 

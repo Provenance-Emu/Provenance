@@ -92,6 +92,11 @@ jobs:
             git clone --depth 1 https://github.com/ZipArchive/ZipArchive.git Dependencies/ZipArchive
           fi
 
+      # Cores link their prebuilt Core-<Name> engine unless its release is missing or
+      # was built from another submodule commit; those compile from source.
+      - name: Choose prebuilt or source core engines
+        run: python3 Scripts/cores/prebuilt_cores.py --github-env
+
       # PVLookup's databases (~175 MB, pinned by sha256 in Scripts/lookup/databases.lock.json) are
       # assets on Provenance-Emu/PVLookup releases. The app targets' "Embed lookup databases" phase
       # copies them into the bundle; fetching here first fails a bad download as its own step.

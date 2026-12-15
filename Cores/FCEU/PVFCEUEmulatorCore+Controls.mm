@@ -12,7 +12,11 @@
 @import PVCoreObjCBridge;
 
 
+#if __has_include(<fceux/fceu.h>)
+#include <fceux/fceu.h>
+#else
 #include "fceux/src/fceu.h"
+#endif
 //#include "fceux/src/driver.h"
 //#include "fceux/src/input.h"
 //#include "fceux/src/sound.h"
