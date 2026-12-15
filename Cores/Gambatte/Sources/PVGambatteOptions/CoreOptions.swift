@@ -11,11 +11,6 @@ import PVSupport
 import PVEmulatorCore
 import PVCoreBridge
 import PVLogging
-import libgambatte
-// The prebuilt Core-Gambatte engine folds the resampler into libgambatte.
-#if canImport(libresample)
-import libresample
-#endif
 
 @objc public class PVGBEmulatorCoreOptions: NSObject, CoreOptions {
     public static var options: [CoreOption] {
