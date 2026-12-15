@@ -35,7 +35,6 @@ TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 # Packages whose newer releases the app must not take automatically, and why.
 # Their pins move only by hand. Remove an entry once the app is ready for the
 # newer releases (for Gambatte: the bridge moves to the gambatte-core API).
-# Their pins move only by hand.
 HELD = {
     "Core-Gambatte": "the app keeps the 2014 engine so old native states load; "
                      "releases after 0.1.1 carry gambatte-core, whose API the bridge does not use",
