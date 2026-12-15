@@ -77,7 +77,7 @@ func submoduleHead(gitDir dir: String) -> String? {
 
 let engineRelease = (
     package: "Core-ProSystem",
-    version: Version(0, 1, 0),
+    version: Version(0, 1, 1),
     revision: "76fb4a829bc51b6f0de5a1ed2f00cfb7c0074eba",
     submodule: "Sources/libprosystem/ProSystem"
 )
