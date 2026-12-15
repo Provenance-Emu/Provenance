@@ -43,15 +43,17 @@
 
 @import PVGambatteOptions;
 // The prebuilt Core-Gambatte engine installs its headers under gambatte/, resampler
-// included; built from source, the engine and resampler are two modules.
+// included; built from the gambatte-core submodule, they are on the search path.
 #if __has_include(<gambatte/gambatte.h>)
 #include <gambatte/gambatte.h>
 #include <gambatte/resample/resampler.h>
 #include <gambatte/resample/resamplerinfo.h>
 #else
-@import libgambatte;
-@import libresample;
+#include "gambatte.h"
+#include "resampler.h"
+#include "resamplerinfo.h"
 #endif
+#include <fstream>
 //#include "gambatte.h"
 //#include "resamplerinfo.h"
 //#include "resampler.h"
@@ -299,20 +301,34 @@ static __weak PVGBEmulatorCoreBridge *_current;
 #endif
 }
 
-class GetInput : public gambatte::InputGetter
+// gambatte-core asks for input through a plain function. The context is unused: the
+// bridge reaches the running core through _current.
+static unsigned GetInput(void *)
 {
-public:
-    unsigned operator()()
+    __strong PVGBEmulatorCoreBridge *strongCurrent = _current;
+    if (strongCurrent.controller1)
     {
-        __strong PVGBEmulatorCoreBridge *strongCurrent = _current;
-        if (strongCurrent.controller1)
-        {
-            [strongCurrent updateControllers];
-        }
-
-        return gb_pad[0];
+        [strongCurrent updateControllers];
     }
-} static GetInput;
+
+    return gb_pad[0];
+}
+
+// The bits the input function returns. gambatte-core no longer names them.
+enum GBInputBit : unsigned {
+    GBInputA = 0x01, GBInputB = 0x02, GBInputSelect = 0x04, GBInputStart = 0x08,
+    GBInputRight = 0x10, GBInputLeft = 0x20, GBInputUp = 0x40, GBInputDown = 0x80
+};
+
+// Whether the cartridge header (byte 0x143) says the game supports the Game Boy
+// Color. gambatte-core leaves that choice to the frontend.
+static bool romSupportsCGB(NSString *path)
+{
+    std::ifstream rom([path fileSystemRepresentation], std::ios::binary);
+    if (!rom.seekg(0x143)) return false;
+    const int flag = rom.get();
+    return flag != EOF && (flag & 0x80);
+}
 
 - (instancetype) init {
     if((self = [super init])) {
@@ -350,7 +366,7 @@ public:
     gb.setSaveDir([[batterySavesDirectory path] UTF8String]);
 
     // Set input state callback
-    gb.setInputGetter(&GetInput);
+    gb.setInputGetter(&GetInput, NULL);
 
     // Setup resampler
     double fps = 4194304.0 / 70224.0;
@@ -365,9 +381,11 @@ public:
     double outSampleRate = inSampleRate * mul / div;
     sampleRate = outSampleRate; // 47994.326636
 
-    unsigned loadFlags = 0;
-    if ([PVGBEmulatorCoreOptions forceDMG]) {
-        loadFlags |= gambatte::GB::FORCE_DMG;
+    // No boot ROM is loaded, so boot straight into the game. Colour games run in CGB
+    // mode unless the Force DMG option is on.
+    unsigned loadFlags = gambatte::GB::NO_BIOS;
+    if (![PVGBEmulatorCoreOptions forceDMG] && romSupportsCGB(path)) {
+        loadFlags |= gambatte::GB::CGB_MODE;
     }
 
     if (gb.load([path UTF8String], loadFlags) != 0) {
@@ -440,7 +458,7 @@ public:
     
 - (void)resetEmulation
 {
-    gb.reset();
+    gb.reset(0);
 }
 
 - (void)stopEmulation
@@ -574,7 +592,7 @@ public:
 
 # pragma mark - Input
 
-const int GBMap[] = {gambatte::InputGetter::UP, gambatte::InputGetter::DOWN, gambatte::InputGetter::LEFT, gambatte::InputGetter::RIGHT, gambatte::InputGetter::A, gambatte::InputGetter::B, gambatte::InputGetter::START, gambatte::InputGetter::SELECT};
+const int GBMap[] = {GBInputUp, GBInputDown, GBInputLeft, GBInputRight, GBInputA, GBInputB, GBInputStart, GBInputSelect};
 - (void)didPushGBButton:(PVGBButton)button forPlayer:(NSInteger)player
 {
     gb_pad[0] |= GBMap[button];
