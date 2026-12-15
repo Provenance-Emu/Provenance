@@ -268,6 +268,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Skins** — wire std.consoleSwitches on Atari 2600, 7800 and 5200
 
 ### Fixed
+- **Loading a save state from the pause menu** — The game now resumes after the load instead of staying paused with no menu showing. (#4023)
+- **Gambatte save state conversion** — A reset can no longer change the game while an old save state is being converted, and the game no longer stays paused if the conversion warning closes without an answer. (#4021)
 - **Jaguar CD .chd files** — iOS and tvOS now offer to open Jaguar CD `.chd` files in Provenance; the app's file type declarations were missing the extension. (#4013)
 - **Core names in the library** — Libretro cores such as Opera and PalmOS no longer show as games under RetroArch, since the libretro wrapper can't start them without a game yet. (#4010)
 - **Ci** — isolate PVLibrary test caches by dependency graph (#3953)
