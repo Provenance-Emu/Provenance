@@ -339,6 +339,10 @@ final class PVEmulatorViewController: PVEmulatorViewControllerRootClass, Emulato
     /// The first-run clips prompt owns a pause independently of the skin-loading timer and menu.
     var isClipBufferingPromptPresented = false
 
+    /// True while `loadSaveState` is running, so a second load waits its turn and
+    /// a finishing pause-menu load doesn't resume the game under it.
+    var isLoadingSaveState = false
+
     public var isShowingMenu: Bool = false {
         didSet {
             // Single authoritative pause toggle to avoid conflicting calls

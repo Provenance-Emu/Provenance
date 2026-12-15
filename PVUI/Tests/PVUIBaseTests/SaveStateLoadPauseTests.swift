@@ -3,16 +3,30 @@ import XCTest
 
 /// The pause decision when a save state load started from the pause menu ends or is refused.
 final class SaveStateLoadPauseTests: XCTestCase {
+    private func staysPaused(menu: Bool = false, clipPrompt: Bool = false,
+                             appActive: Bool = true, anotherLoad: Bool = false) -> Bool {
+        SaveStateLoadPause.menuLoadStaysPaused(menuShowing: menu, clipPromptShowing: clipPrompt,
+                                               appActive: appActive, anotherLoadRunning: anotherLoad)
+    }
+
     func testGameResumesWhenNothingElseHoldsAPause() {
-        XCTAssertFalse(SaveStateLoadPause.menuLoadStaysPaused(menuShowing: false, clipPromptShowing: false))
+        XCTAssertFalse(staysPaused())
     }
 
     func testMenuOpenedDuringTheLoadKeepsTheGamePaused() {
-        XCTAssertTrue(SaveStateLoadPause.menuLoadStaysPaused(menuShowing: true, clipPromptShowing: false))
+        XCTAssertTrue(staysPaused(menu: true))
     }
 
     func testClipsPromptKeepsTheGamePaused() {
-        XCTAssertTrue(SaveStateLoadPause.menuLoadStaysPaused(menuShowing: false, clipPromptShowing: true))
-        XCTAssertTrue(SaveStateLoadPause.menuLoadStaysPaused(menuShowing: true, clipPromptShowing: true))
+        XCTAssertTrue(staysPaused(clipPrompt: true))
+        XCTAssertTrue(staysPaused(menu: true, clipPrompt: true))
+    }
+
+    func testBackgroundedAppKeepsTheGamePaused() {
+        XCTAssertTrue(staysPaused(appActive: false))
+    }
+
+    func testAnotherRunningLoadKeepsTheGamePaused() {
+        XCTAssertTrue(staysPaused(anotherLoad: true))
     }
 }

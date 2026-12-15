@@ -70,6 +70,23 @@ public extension PVEmulatorViewController {
             }
         }
 
+        // One load at a time: a second request while one is running is refused, and
+        // the running load keeps the core paused until it ends.
+        guard !isLoadingSaveState else {
+            WLOG("A save state is already loading. Ignoring this request.")
+            return false
+        }
+        isLoadingSaveState = true
+        defer { isLoadingSaveState = false }
+
+        // The pause menu waits for its dismissal before loading, and sync can delete
+        // the record in that time.
+        guard !state.isInvalidated else {
+            WLOG("Save state was deleted before it could be loaded.")
+            return false
+        }
+        let saveStateID = state.id
+
         guard core.supportsSaveStates else {
             WLOG("Core \(core.description) doesn't support save states.")
             return false
@@ -85,6 +102,10 @@ public extension PVEmulatorViewController {
 
         guard let realm = try? await Realm() else {
             ELOG("Realm() failed")
+            return false
+        }
+        guard !state.isInvalidated else {
+            WLOG("Save state was deleted before it could be loaded.")
             return false
         }
         guard let core = realm.object(ofType: PVCore.self, forPrimaryKey: core.coreIdentifier) else {
@@ -138,8 +159,6 @@ public extension PVEmulatorViewController {
             }
         }
 
-        let saveStateID = state.id
-
         do {
             try RomDatabase.sharedInstance.writeTransaction {
                 let r = RomDatabase.sharedInstance.realm
@@ -173,11 +192,15 @@ public extension PVEmulatorViewController {
         menuPauseHandledElsewhere = true
 
         let completion = {
+            // The load is over, so it no longer holds the core paused.
+            self.isLoadingSaveState = false
             if resumeAfterLoad {
-                // The pause was the menu's, and that menu has closed. Resume unless a
-                // menu or prompt opened since, which keeps its own pause.
+                // The pause was the menu's, and that menu has closed. Resume unless
+                // something else holds a pause. This also sets where controller input goes.
                 self.releasePauseMenuLoadPause()
-            } else if wasPausedBeforeLoad {
+                return
+            }
+            if wasPausedBeforeLoad {
                 // The core was already paused going into the load: leave it paused.
                 self.core.setPauseEmulation(true)
             } else {
@@ -275,7 +298,9 @@ public extension PVEmulatorViewController {
                     // Fallback in case the alert never gets on screen. An alert that is
                     // showing waits for the player's answer, with the game still paused.
                     try? await Task.sleep(nanoseconds: 5_000_000_000)
-                    if !resumed && !PVAlertCenter.shared.isShowing(alertID: alertID) {
+                    // Only an alert still waiting in the queue never appeared. One that
+                    // was answered may still be animating away, and its answer stands.
+                    if !resumed && PVAlertCenter.shared.isQueued(alertID: alertID) {
                         WLOG("Save-state error alert did not appear in time. Continuing without reset.")
                         // Takes the alert out of the queue, which answers nil.
                         PVAlertCenter.shared.dismiss(alertID: alertID)
@@ -373,11 +398,17 @@ public extension PVEmulatorViewController {
     @MainActor
     private func releasePauseMenuLoadPause() {
         guard !isQuitting, core.isOn else { return }
+        // A menu or prompt that holds a pause also keeps its controller input.
+        // Coming back to the foreground resumes the game if nothing else holds it.
         guard !SaveStateLoadPause.menuLoadStaysPaused(
             menuShowing: isShowingMenu,
-            clipPromptShowing: isClipBufferingPromptPresented
+            clipPromptShowing: isClipBufferingPromptPresented,
+            appActive: UIApplication.shared.applicationState == .active,
+            anotherLoadRunning: isLoadingSaveState
         ) else { return }
         core.setPauseEmulation(false)
+        // Hand controller input back to the game.
+        enableControllerInput(false)
     }
 
     /// Shows why a save state won't load. For a load the pause menu started, the
@@ -397,14 +428,27 @@ public extension PVEmulatorViewController {
         )
         alert.onDismissedWithoutAnswer = release
         present(alert)
+        guard releasesMenuPause else { return }
+        // If the alert can't get on screen, don't leave the game paused behind it.
+        let alertID = alert.id
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 5_000_000_000)
+            if PVAlertCenter.shared.isQueued(alertID: alertID) {
+                WLOG("Save state alert did not appear in time. Resuming the game.")
+                // Takes the alert out of the queue, which runs `release`.
+                PVAlertCenter.shared.dismiss(alertID: alertID)
+            }
+        }
     }
 }
 
 /// The pause decision at the end of a load the pause menu started, kept apart so it can be tested.
 enum SaveStateLoadPause {
     /// The menu that started the load has closed, so its pause is over. The game stays
-    /// paused only if a menu or the clips prompt opened since, since each holds its own pause.
-    static func menuLoadStaysPaused(menuShowing: Bool, clipPromptShowing: Bool) -> Bool {
-        menuShowing || clipPromptShowing
+    /// paused only if something else holds a pause: a menu or the clips prompt that
+    /// opened since, the app being in the background, or another load still running.
+    static func menuLoadStaysPaused(menuShowing: Bool, clipPromptShowing: Bool,
+                                    appActive: Bool, anotherLoadRunning: Bool) -> Bool {
+        menuShowing || clipPromptShowing || !appActive || anotherLoadRunning
     }
 }
