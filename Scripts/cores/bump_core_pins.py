@@ -32,7 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from prebuilt_cores import ORG, RELEASE, ROOT, parse_manifest  # noqa: E402
 
 TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
-
+# Packages whose newer releases the app must not take automatically, and why.
 # Their pins move only by hand. Remove an entry once the app is ready for the
 # newer releases (for Gambatte: the bridge moves to the gambatte-core API).
 # Their pins move only by hand.
