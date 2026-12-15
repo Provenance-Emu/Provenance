@@ -61,10 +61,7 @@ struct SentryBootstrapTask: BootstrapTask {
             options.failedRequestStatusCodes = [HttpStatusCodeRange(min: 400, max: 499)]
 
             // Drop MetricKit / HTTP noise that is expected or non-actionable — see SentryEventFilter.
-            options.beforeSend = { event in
-                let snapshot = SentryEventSnapshot.fromSentryEvent(event)
-                return SentryEventFilter.shouldReport(snapshot) ? event : nil
-            }
+            options.beforeSend = SentryEventFilter.beforeSend
 
             // App hang detection (separate from signal-based crash handler).
             // Off in Simulator / DEBUG / XCTest runs, where Xcode Stop, debugger

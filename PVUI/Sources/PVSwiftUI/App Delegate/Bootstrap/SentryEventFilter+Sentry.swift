@@ -12,7 +12,7 @@ import Sentry
 
 extension SentryEventSnapshot {
     /// Builds a testable snapshot from a Sentry event inside `beforeSend`.
-    static func fromSentryEvent(_ event: Event) -> SentryEventSnapshot {
+    public static func fromSentryEvent(_ event: Event) -> SentryEventSnapshot {
         let exception = event.exceptions?.first
         let mechanismType = exception?.mechanism?.type
         let frames: [SentryEventFrame] = (exception?.stacktrace?.frames ?? []).map { frame in
@@ -57,6 +57,17 @@ extension SentryEventSnapshot {
         case .fatal: return "fatal"
         @unknown default: return "unknown"
         }
+    }
+}
+
+extension SentryEventFilter {
+    /// Drop-in `SentryOptions.beforeSend` handler shared by every app that ships Sentry
+    /// (Provenance, and the single-core iCube / iFly apps whose own Sentry setup must use
+    /// it too, or expected emulator MetricKit reports such as ICUBE-13Y get uploaded).
+    ///
+    ///     options.beforeSend = SentryEventFilter.beforeSend
+    public static func beforeSend(_ event: Event) -> Event? {
+        shouldReport(SentryEventSnapshot.fromSentryEvent(event)) ? event : nil
     }
 }
 #endif
