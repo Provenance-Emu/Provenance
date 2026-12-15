@@ -61,6 +61,7 @@ struct SentryBootstrapTask: BootstrapTask {
             options.failedRequestStatusCodes = [HttpStatusCodeRange(min: 400, max: 499)]
 
             // Drop MetricKit / HTTP noise that is expected or non-actionable — see SentryEventFilter.
+            // iCube / iFly must install the same hook in their own `SentrySDK.start`.
             options.beforeSend = SentryEventFilter.beforeSend
 
             // App hang detection (separate from signal-based crash handler).
