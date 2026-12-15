@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
 # Builds a tiny 32 KiB Game Boy test ROM: MBC3 with clock, RAM and battery.
 # The program counts up at C000 forever and copies the count to VRAM, cartridge RAM and HRAM.
+# Options after the file name: "cgb" for a colour game, "noram" for a plain ROM-only cartridge
+# with no cartridge RAM or clock (most games).
 import sys
-cgb = len(sys.argv) > 2 and sys.argv[2] == "cgb"
+cgb = "cgb" in sys.argv[2:]
+noram = "noram" in sys.argv[2:]
 rom = bytearray(0x8000)
 logo = bytes.fromhex("CEED6666CC0D000B03730083000C000D0008111F8889000EDCCC6EE6DDDDD999BBBB67636E0EECCCDDDC999FBBB9333E")
 rom[0x100:0x104] = bytes([0x00, 0xC3, 0x50, 0x01])
 rom[0x104:0x134] = logo
 rom[0x134:0x13F] = b"PVSTATETEST"
 rom[0x143] = 0x80 if cgb else 0x00
-rom[0x147] = 0x10  # MBC3 + TIMER + RAM + BATTERY
+rom[0x147] = 0x00 if noram else 0x10  # ROM only, or MBC3 + TIMER + RAM + BATTERY
 rom[0x148] = 0x00
-rom[0x149] = 0x02  # 8 KiB RAM
+rom[0x149] = 0x00 if noram else 0x02  # no RAM, or 8 KiB RAM
 x = 0
 for i in range(0x134, 0x14D):
     x = (x - rom[i] - 1) & 0xFF

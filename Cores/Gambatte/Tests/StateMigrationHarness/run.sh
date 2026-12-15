@@ -37,14 +37,16 @@ g++ -std=gnu++11 -w -O1 -DHAVE_STDINT_H -I"$OLD/libgambatte/libgambatte/include"
 g++ -std=gnu++11 -Wall -O1 -DHAVE_STDINT_H=1 -I"$NEW/libgambatte/include" -I"$MIG" "$HERE/new_tool.cpp" "$MIG/GambatteStateMigration.cpp" libnew.a -lz -o new_tool
 
 python3 "$HERE/makerom.py" dmg.gb; python3 "$HERE/makerom.py" cgb.gb cgb
-./old_tool dmg.gb dmg_v1.gqs 120; ./old_tool cgb.gb cgb_v1.gqs 120
-./old_tool dmg.gb dmg_ref180.gqs 180; ./old_tool cgb.gb cgb_ref180.gqs 180
-for s in dmg cgb; do
+python3 "$HERE/makerom.py" noram.gb noram  # no cartridge RAM, like most games
+for s in dmg cgb noram; do
+  ./old_tool $s.gb ${s}_v1.gqs 120; ./old_tool $s.gb ${s}_ref180.gqs 180
+done
+for s in dmg cgb noram; do
   ./new_tool $s.gb ${s}_v1.gqs ${s}_conv.gqs ${s}_after.gqs 60
   PYTHONPATH="$HERE" python3 "$HERE/check.py" ${s}_v1.gqs ${s}_conv.gqs ${s}_after.gqs
 done
 echo "old engine after 180 frames vs converted state after 60 more (counter at C000):"
-for s in dmg cgb; do
+for s in dmg cgb noram; do
   PYTHONPATH="$HERE" python3 -c "
 import sys
 from state import parse
@@ -60,4 +62,6 @@ for drop in pc wram rtcbase; do
 done
 PYTHONPATH="$HERE" python3 "$HERE/damage.py" dmg_v1.gqs dmg_wram_only.gqs wram
 if ./new_tool dmg.gb dmg_wram_only.gqs x.gqs y.gqs 1; then echo "FAIL: converted a state with only wram"; exit 1; fi
+PYTHONPATH="$HERE" python3 "$HERE/damage.py" dmg_v1.gqs dmg_padded.gqs +2000
+if ./new_tool dmg.gb dmg_padded.gqs x.gqs y.gqs 1; then echo "FAIL: converted a state with 2000 extra records"; exit 1; fi
 echo PASS

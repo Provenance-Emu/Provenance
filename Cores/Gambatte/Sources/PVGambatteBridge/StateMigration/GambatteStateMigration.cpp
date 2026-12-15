@@ -33,6 +33,9 @@ unsigned char const modeCgb = 1;
 
 // The largest state either engine writes is a few hundred KiB.
 std::size_t const maxStateSize = 8 * 1024 * 1024;
+/// Far more records than either format has (about 120 and 200), so a damaged save made of
+/// thousands of tiny records is refused before the label lookups get slow.
+std::size_t const maxRecords = 1024;
 std::size_t const maxLabelSize = 32;
 
 struct Record {
@@ -101,6 +104,8 @@ bool parseState(unsigned char const *data, std::size_t size, std::size_t headerS
         unsigned long payloadSize = 0;
         if (!reader.label(record.label) || !reader.u24(payloadSize)
                 || !reader.bytes(payloadSize, record.payload))
+            return false;
+        if (out.records.size() == maxRecords)
             return false;
         out.records.push_back(record);
     }
@@ -284,8 +289,8 @@ MigrationResult convertLegacyState(unsigned char const *legacy, std::size_t lega
     bool const newCgb = (current.header[2] & modeCgb) != 0;
     if (oldCgb != newCgb) {
         return failure(oldCgb
-            ? "This save state was made in Game Boy Color mode. Turn off Force DMG Mode and load it again."
-            : "This save state was made in original Game Boy mode. Turn on Force DMG Mode and load it again.");
+            ? "This save state was made in Game Boy Color mode. Turn off Force DMG Mode, close and reopen the game, then load this save state again."
+            : "This save state was made in original Game Boy mode. Turn on Force DMG Mode, close and reopen the game, then load this save state again.");
     }
 
     std::map<std::string, std::vector<unsigned char> > replacements;
@@ -315,11 +320,14 @@ MigrationResult convertLegacyState(unsigned char const *legacy, std::size_t lega
         if (replaced != replacements.end()) {
             payload = replaced->second;
         } else if (isZeroed(record.label)) {
-            payload = encode(0, record.payload.size() ? record.payload.size() : 1);
+            payload = encode(0, record.payload.size());
         } else if (fromOld) {
-            bool const isNumber = record.payload.size() <= 4 && fromOld->payload.size() <= 4;
+            // Numbers are 1 to 4 bytes. An empty record is a block of memory the game
+            // doesn't have (cartridge RAM on most cartridges) and has to stay empty.
+            bool const isNumber = !record.payload.empty() && record.payload.size() <= 4
+                && fromOld->payload.size() <= 4;
             if (isNumber) {
-                payload = encode(number(*fromOld), record.payload.size() ? record.payload.size() : 1);
+                payload = encode(number(*fromOld), record.payload.size());
             } else if (fromOld->payload.size() == record.payload.size()) {
                 payload = fromOld->payload;
             } else {

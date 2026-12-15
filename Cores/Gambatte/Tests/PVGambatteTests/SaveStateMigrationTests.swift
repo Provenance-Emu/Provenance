@@ -39,7 +39,7 @@ struct GambatteSaveStateMigrationTests {
         #expect(core.saveStateFormatVersion(of: converted) == 2)
     }
 
-    @Test(arguments: zip(["dmg", "cgb"], [UInt8(236), UInt8(28)]))
+    @Test(arguments: zip(["dmg", "cgb", "noram"], [UInt8(236), UInt8(28), UInt8(236)]))
     func oldStateLoadsThroughTheCore(rom: String, counter: UInt8) async throws {
         let core = try loadedCore(rom: rom)
         let path = try fixture("\(rom)_v1", "gqs").path
