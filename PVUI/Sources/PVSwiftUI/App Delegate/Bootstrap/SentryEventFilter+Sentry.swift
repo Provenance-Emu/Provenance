@@ -10,16 +10,6 @@ import Foundation
 #if canImport(Sentry)
 import Sentry
 
-extension SentryEventFilter {
-    /// Sentry `beforeSend` hook shared by every app that starts the SDK (Provenance and the
-    /// single-core apps iCube and iFly), so expected emulator MetricKit noise such as Dolphin's
-    /// CachedInterpreter CPU exceptions is dropped in all of them (ICUBE-13Z).
-    /// Returns the event unchanged when it should be reported, or `nil` to drop it.
-    public static func beforeSend(_ event: Event) -> Event? {
-        shouldReport(SentryEventSnapshot.fromSentryEvent(event)) ? event : nil
-    }
-}
-
 extension SentryEventSnapshot {
     /// Builds a testable snapshot from a Sentry event inside `beforeSend`.
     public static func fromSentryEvent(_ event: Event) -> SentryEventSnapshot {
