@@ -1,7 +1,95 @@
 // swift-tools-version:6.0
 // The swift-tools-version declares the minimum version of Swift required to build this package.
 
+import Foundation
 import PackageDescription
+
+// MARK: - Engine: prebuilt or source
+
+// The Genesis Plus GX engine (with Provenance's libretro front and libchdr) comes
+// prebuilt from Provenance-Emu/Core-Gen-Plus-GX, built from Provenance-Emu/Genesis-Plus-GX.
+// Sources/libgenesisplus/Genesis-Plus-GX is a submodule of that fork: the prebuilt is
+// used while the submodule is at the commit the release was built from (or isn't
+// checked out), and the engine compiles from the submodule otherwise. The libretro
+// front and other/osd.h here are the same files the release builds.
+//
+// `PV_SOURCE_CORES` overrides the choice: `all` or a comma list of core names
+// (`Genesis-Plus-GX,Stella`) compiles them from source, `none` always uses the
+// prebuilts. CI sets it from `Scripts/cores/prebuilt_cores.py`, which also falls back
+// to source when the pinned release can't be found.
+
+/// Whether the prebuilt engine matches the submodule. Shared by every core's
+/// manifest; keep the copies identical.
+func prebuiltEngineIsUsable(core: String, release: (package: String, version: Version, revision: String, submodule: String)) -> Bool {
+    func list(_ name: String) -> [String] {
+        (Context.environment[name] ?? "").lowercased().split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+    }
+    // Explicit override first.
+    let forced = list("PV_SOURCE_CORES")
+    if forced.contains("none") { return true }
+    if forced.contains("all") || forced.contains(core.lowercased()) { return false }
+    // Written fresh by each `prebuilt_cores.py --shell` run (`none` when nothing needs
+    // source); it also changes the environment, which re-evaluates a cached manifest.
+    if list("PV_AUTO_SOURCE_CORES").contains(core.lowercased()) { return false }
+    // An uninitialised submodule can't be compiled, so the prebuilt is the only option.
+    let submodule = Context.packageDirectory + "/" + release.submodule
+    guard let gitDir = submoduleGitDir(submodule) else { return true }
+    return submoduleHead(gitDir: gitDir) == release.revision
+}
+
+/// The submodule's git directory: `.git` itself, or the `gitdir:` its `.git` file names.
+func submoduleGitDir(_ path: String) -> String? {
+    var isDirectory: ObjCBool = false
+    guard FileManager.default.fileExists(atPath: path + "/.git", isDirectory: &isDirectory) else { return nil }
+    if isDirectory.boolValue { return path + "/.git" }
+    guard let dotGit = try? String(contentsOfFile: path + "/.git", encoding: .utf8) else { return nil }
+    let trimmed = dotGit.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard trimmed.hasPrefix("gitdir:") else { return nil }
+    let gitDir = trimmed.dropFirst("gitdir:".count).trimmingCharacters(in: .whitespaces)
+    return gitDir.hasPrefix("/") ? gitDir : path + "/" + gitDir
+}
+
+/// The commit checked out in a git directory, following a symbolic HEAD through loose
+/// refs and packed-refs, in the git directory and in its common directory (worktrees).
+/// nil when it can't be read, which builds the engine from source.
+func submoduleHead(gitDir dir: String) -> String? {
+    func read(_ file: String) -> String? {
+        (try? String(contentsOfFile: file, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    guard let head = read(dir + "/HEAD") else { return nil }
+    guard head.hasPrefix("ref: ") else { return head }
+    let ref = String(head.dropFirst("ref: ".count))
+    var dirs = [dir]
+    if let common = read(dir + "/commondir") {
+        dirs.append(common.hasPrefix("/") ? common : dir + "/" + common)
+    }
+    for base in dirs {
+        if let sha = read(base + "/" + ref) { return sha }
+    }
+    for base in dirs {
+        for line in (read(base + "/packed-refs") ?? "").split(separator: "\n") {
+            let parts = line.split(separator: " ", maxSplits: 1)
+            if parts.count == 2, parts[1] == ref { return String(parts[0]) }
+        }
+    }
+    return nil
+}
+
+let engineRelease = (
+    package: "Core-Gen-Plus-GX",
+    version: Version(0, 1, 0),
+    revision: "240228c3518d3c25625dd63a9b01e235cef281c7",
+    submodule: "Sources/libgenesisplus/Genesis-Plus-GX"
+)
+
+let useEngineBinary = prebuiltEngineIsUsable(core: "Genesis-Plus-GX", release: engineRelease)
+
+/// The prebuilt `libgenesisplus` product is a module of the same name, so the bridge's
+/// `@import libgenesisplus` works either way.
+let genesisEngine: [Target.Dependency] = useEngineBinary
+    ? [.product(name: "libgenesisplus", package: engineRelease.package)]
+    : ["libgenesisplus"]
 
 // Targets and their settings are built up as typed constants: one giant `Package(...)`
 // literal with inline `+` concatenations made the manifest type-check time out.
@@ -41,12 +129,18 @@ let bridgeExtraSettings: [CSetting] = [
     // The bridge picks `@import libgenesisplus` over the framework's -Swift.h.
     .define("SWIFT_MODULE", to: "1"),
     .define("HAVE_COCOATOUCH", to: "1"),
+]
+/// From source, the bridge reads the engine's headers by search path. The prebuilt
+/// installs them under `libgenesisplus/` (the bridge includes them with `__has_include`).
+let bridgeEngineHeaderSearchPaths: [CSetting] = useEngineBinary ? [] : [
     .headerSearchPath("../libgenesisplus/libretro"),
     .headerSearchPath("../libgenesisplus/other"),
-]
+] + GenesisSettings.headerPaths(prefix: "../libgenesisplus/")
 let bridgeSettings: [CSetting] = GenesisSettings.defines
     + bridgeExtraSettings
-    + GenesisSettings.headerPaths(prefix: "../libgenesisplus/")
+    + bridgeEngineHeaderSearchPaths
+/// The prebuilt's engine.json `link` libraries go on the consuming target.
+let bridgeLinkedLibraries: [LinkerSetting] = useEngineBinary ? [.linkedLibrary("z")] : []
 
 let bridgeTarget: Target = .target(
     name: "PVCoreGenesisPlusBridge",
@@ -58,10 +152,10 @@ let bridgeTarget: Target = .target(
         "PVObjCUtils",
         "PVLogging",
         "PVAudio",
-        "libgenesisplus"
-    ],
+    ] + genesisEngine,
     publicHeadersPath: "include",
-    cSettings: bridgeSettings
+    cSettings: bridgeSettings,
+    linkerSettings: bridgeLinkedLibraries
 )
 
 // MARK: ------- libgenesisplus --------
@@ -112,6 +206,7 @@ let package = Package(
             targets: ["PVGenesis"]),
     ],
     dependencies: [
+        .package(url: "https://github.com/Provenance-Emu/\(engineRelease.package).git", exact: engineRelease.version),
         .package(path: "../../PVCoreBridge"),
         .package(path: "../../PVCoreObjCBridge"),
         .package(path: "../../PVEmulatorCore"),
@@ -128,7 +223,7 @@ let package = Package(
         .package(url: "https://github.com/Provenance-Emu/SwiftGenPlugin.git", from: "1.1.3"),
 
     ],
-    targets: [coreTarget, bridgeTarget, libgenesisTarget],
+    targets: [coreTarget, bridgeTarget] + (useEngineBinary ? [] : [libgenesisTarget]),
     swiftLanguageVersions: [.v5], // v6 strict concurrency rejects the options table (nonisolated static state)
     cLanguageStandard: .gnu11,
     cxxLanguageStandard: .gnucxx14

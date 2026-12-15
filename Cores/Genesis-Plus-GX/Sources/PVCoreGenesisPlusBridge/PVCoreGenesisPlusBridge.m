@@ -36,7 +36,13 @@
 #endif
 
 
+// The prebuilt installs the engine's headers under libgenesisplus/; from source,
+// libretro/ is on the search path.
+#if __has_include(<libgenesisplus/libretro.h>)
+#include <libgenesisplus/libretro.h>
+#else
 #include "libretro.h"
+#endif
 
 //#include "shared.h"
 //#include "state.h"

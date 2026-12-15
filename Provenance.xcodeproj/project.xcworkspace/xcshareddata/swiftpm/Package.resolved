@@ -73,6 +73,15 @@
       }
     },
     {
+      "identity" : "core-gen-plus-gx",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/Core-Gen-Plus-GX.git",
+      "state" : {
+        "revision" : "80552c9ecf154dd239a95dd68150ff480a9c522c",
+        "version" : "0.1.0"
+      }
+    },
+    {
       "identity" : "core-mednafen",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/Core-Mednafen.git",
