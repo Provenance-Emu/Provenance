@@ -50,8 +50,18 @@ public extension PVEmulatorViewController {
         })
     }
 
+    /// Loads `state` into the running core.
+    ///
+    /// - Parameter resumeAfterLoad: Set by callers that close the pause menu just
+    ///   before loading. They close it with emulation still paused so the core is
+    ///   never stepping during the load, and that pause belongs to the menu, not the
+    ///   player, so the game resumes once the load is over. Other callers keep the
+    ///   pause state the game had before the load.
     @MainActor
-    public func loadSaveState(_ state: PVSaveState) async -> Bool {
+    public func loadSaveState(_ state: PVSaveState, resumeAfterLoad: Bool = false) async -> Bool {
+        if resumeAfterLoad {
+            await waitForMenuDismissal()
+        }
         guard core.supportsSaveStates else {
             WLOG("Core \(core.description) doesn't support save states.")
             return false
@@ -150,9 +160,10 @@ public extension PVEmulatorViewController {
         }
 
         let completion = {
-            // If the core was already paused going into the load, leave it paused.
-            // Otherwise resume it and dismiss the menu.
-            if wasPausedBeforeLoad {
+            // If the core was already paused going into the load, leave it paused,
+            // unless that pause was the pause menu's. Otherwise resume it and
+            // dismiss the menu.
+            if wasPausedBeforeLoad && !resumeAfterLoad {
                 self.core.setPauseEmulation(true)
             } else {
                 self.core.setPauseEmulation(false)
@@ -331,6 +342,21 @@ public extension PVEmulatorViewController {
                     presentError("Unable to convert autosave to new format: \(error.localizedDescription)", source: self.view)
                 }
             }
+        }
+    }
+
+    /// Waits for a pause menu that is closing to finish closing. Its dismissal
+    /// sets the core's pause state when the animation ends, so a load that
+    /// resumed the game before then would be paused again with no menu showing.
+    @MainActor
+    private func waitForMenuDismissal() async {
+        var waited = 0
+        while isShowingMenu, waited < 40 {
+            try? await Task.sleep(nanoseconds: 50_000_000)
+            waited += 1
+        }
+        if isShowingMenu {
+            WLOG("Pause menu still showing after 2 seconds. Loading the save state anyway.")
         }
     }
 }

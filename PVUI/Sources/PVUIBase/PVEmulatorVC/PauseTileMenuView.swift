@@ -652,7 +652,7 @@ struct PauseTileMenuView: View {
                   let mostRecent = game.saveStates.sorted(byKeyPath: "date", ascending: false).first else { return }
             dismissAction(false)
             Task { @MainActor [weak emulatorVC = emulatorVC] in
-                await emulatorVC?.loadSaveState(mostRecent)
+                await emulatorVC?.loadSaveState(mostRecent, resumeAfterLoad: true)
             }
         case "browseSaves":
             showingSaveStateBrowser = true
@@ -2037,7 +2037,7 @@ struct PauseTileMenuView: View {
                 guard let state = stateToLoad else { return }
                 dismissAction(false)
                 Task { @MainActor [weak emulatorVC = emulatorVC] in
-                    await emulatorVC?.loadSaveState(state)
+                    await emulatorVC?.loadSaveState(state, resumeAfterLoad: true)
                 }
             }
         }
