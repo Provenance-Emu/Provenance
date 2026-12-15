@@ -77,8 +77,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/Core-Mednafen.git",
       "state" : {
-        "revision" : "0e5e241c34aceb974fad77be77d972d7cc53b492",
-        "version" : "0.1.1"
+        "revision" : "ac09f0131fc2998767ba623bd23ce121e4595b9a",
+        "version" : "0.1.2"
       }
     },
     {
@@ -95,8 +95,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/Core-PicoDrive.git",
       "state" : {
-        "revision" : "59b77088b59f79eec69e35e618c0585eaeae08cd",
-        "version" : "0.1.1"
+        "revision" : "654d4cd46fe707c1aa0b291843ca5bdb11ba2fac",
+        "version" : "0.1.2"
       }
     },
     {
@@ -104,8 +104,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/Core-PPSSPP.git",
       "state" : {
-        "revision" : "2e4c47fb1ba0f62830e8a763ef7a986508295c1f",
-        "version" : "0.1.0"
+        "revision" : "b082ad74557307960165854e555bb4f4115fcfe4",
+        "version" : "0.1.1"
       }
     },
     {
@@ -122,8 +122,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/Core-SNES9x.git",
       "state" : {
-        "revision" : "8a2d9cb84c6f1d40c0a9d2fef83301785fbf4ee8",
-        "version" : "0.1.0"
+        "revision" : "14dfcd9636c3a23f265722718b0e2030944d5e31",
+        "version" : "0.1.1"
       }
     },
     {

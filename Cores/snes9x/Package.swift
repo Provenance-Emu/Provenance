@@ -82,8 +82,8 @@ func submoduleHead(gitDir dir: String) -> String? {
 
 let engineRelease = (
     package: "Core-SNES9x",
-    version: Version(0, 1, 0),
-    revision: "1d000c1062029cf707085c8e1d765e63d9bb1867",
+    version: Version(0, 1, 1),
+    revision: "fd62ac6f560d362869a5159c12431a75b0e15ab4",
     submodule: "snes9x-src"
 )
 
