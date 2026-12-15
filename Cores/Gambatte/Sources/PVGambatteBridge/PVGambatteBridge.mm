@@ -54,6 +54,8 @@
 #include "resamplerinfo.h"
 #endif
 #include <fstream>
+#include <ctime>
+#include "StateMigration/GambatteStateMigration.h"
 //#include "gambatte.h"
 //#include "resamplerinfo.h"
 //#include "resampler.h"
@@ -587,6 +589,40 @@ static bool romSupportsCGB(NSString *path)
             }
 		}
 		return success;
+    }
+}
+
++ (NSInteger)saveStateFormatVersionOfData:(NSData *)data
+{
+    return pvgb::stateFormatVersion(static_cast<unsigned char const *>(data.bytes), data.length);
+}
+
+- (nullable NSData *)convertLegacySaveState:(NSData *)data error:(NSError **)error
+{
+    @synchronized(self) {
+        // gambatte-core's own state for the game that is running supplies the
+        // records the previous engine didn't have.
+        std::vector<char> templ(gb.saveState(nil, 0, (char *)nil));
+        if (templ.empty() || gb.saveState(nil, 0, &templ[0]) != templ.size()) {
+            templ.clear();
+        }
+        pvgb::MigrationResult result = pvgb::convertLegacyState(
+            static_cast<unsigned char const *>(data.bytes), data.length,
+            templ.empty() ? nullptr : reinterpret_cast<unsigned char const *>(&templ[0]), templ.size(),
+            static_cast<long long>(std::time(nullptr)));
+        if (!result.ok) {
+            if (error) {
+                NSString *reason = [NSString stringWithUTF8String:result.error.c_str()];
+                *error = [NSError errorWithDomain:CoreError.PVEmulatorCoreErrorDomain
+                                             code:PVEmulatorCoreErrorCodeCouldNotLoadState
+                                         userInfo:@{
+                                             NSLocalizedDescriptionKey: @"Couldn't convert this save state.",
+                                             NSLocalizedFailureReasonErrorKey: reason ?: @"",
+                                         }];
+            }
+            return nil;
+        }
+        return [NSData dataWithBytes:result.data.data() length:result.data.size()];
     }
 }
 

@@ -1,0 +1,319 @@
+//
+//  GambatteStateMigration.cpp
+//  PVGambatteBridge
+//
+//  Both engines write a state as a header, a thumbnail (24-bit big-endian size, then
+//  pixels) and a list of records: a NUL-terminated label, a 24-bit big-endian payload
+//  size, then the payload. Numbers are big-endian, 1, 2 or 4 bytes; blocks of memory
+//  are raw bytes. gambatte-core kept the old engine's labels, so most records copy
+//  across unchanged. The differences handled here:
+//
+//  - Header: `00 01` becomes `FF 02 <mode>`. gambatte-core refuses a state whose mode
+//    byte (bit 0 Game Boy Color, bit 3 Super Game Boy) isn't the running game's, and
+//    the old engine's work RAM size records which mode it ran in (32 KiB in colour
+//    mode, 8 KiB otherwise).
+//  - The cartridge clock: the old engine stored a Unix base time (`rtcbase`, `rtchalt`)
+//    and the latched registers; gambatte-core stores running counters plus separate
+//    latch registers.
+//  - Records gambatte-core added are taken from a state the running core saves for the
+//    same game, or set where that core's value would be wrong for the old state (the
+//    prefetched opcode belongs to the old program counter, for one).
+//
+
+#include "GambatteStateMigration.h"
+
+#include <cstring>
+#include <map>
+
+namespace pvgb {
+
+namespace {
+
+// gambatte-core's LoadFlag bits that go into the mode byte.
+unsigned char const modeCgb = 1;
+
+// The largest state either engine writes is a few hundred KiB.
+std::size_t const maxStateSize = 8 * 1024 * 1024;
+std::size_t const maxLabelSize = 32;
+
+struct Record {
+    std::string label;
+    std::vector<unsigned char> payload;
+};
+
+struct ParsedState {
+    std::vector<unsigned char> header;
+    std::vector<unsigned char> thumbnail;
+    std::vector<Record> records;
+};
+
+class Reader {
+public:
+    Reader(unsigned char const *data, std::size_t size) : data_(data), size_(size), pos_(0) {}
+
+    bool atEnd() const { return pos_ == size_; }
+
+    bool bytes(std::size_t count, std::vector<unsigned char> &out) {
+        if (count > size_ - pos_)
+            return false;
+        out.assign(data_ + pos_, data_ + pos_ + count);
+        pos_ += count;
+        return true;
+    }
+
+    bool u24(unsigned long &out) {
+        if (size_ - pos_ < 3)
+            return false;
+        out = static_cast<unsigned long>(data_[pos_]) << 16
+            | static_cast<unsigned long>(data_[pos_ + 1]) << 8
+            | data_[pos_ + 2];
+        pos_ += 3;
+        return true;
+    }
+
+    bool label(std::string &out) {
+        out.clear();
+        while (pos_ < size_ && out.size() <= maxLabelSize) {
+            char const c = static_cast<char>(data_[pos_++]);
+            if (c == '\0')
+                return !out.empty();
+            out.push_back(c);
+        }
+        return false;
+    }
+
+private:
+    unsigned char const *data_;
+    std::size_t size_;
+    std::size_t pos_;
+};
+
+bool parseState(unsigned char const *data, std::size_t size, std::size_t headerSize,
+                ParsedState &out) {
+    if (!data || size > maxStateSize)
+        return false;
+    Reader reader(data, size);
+    unsigned long thumbnailSize = 0;
+    if (!reader.bytes(headerSize, out.header) || !reader.u24(thumbnailSize)
+            || !reader.bytes(thumbnailSize, out.thumbnail))
+        return false;
+    while (!reader.atEnd()) {
+        Record record;
+        unsigned long payloadSize = 0;
+        if (!reader.label(record.label) || !reader.u24(payloadSize)
+                || !reader.bytes(payloadSize, record.payload))
+            return false;
+        out.records.push_back(record);
+    }
+    return true;
+}
+
+Record const *find(std::vector<Record> const &records, char const *label) {
+    for (std::size_t i = 0; i < records.size(); ++i) {
+        if (records[i].label == label)
+            return &records[i];
+    }
+    return 0;
+}
+
+/// A number record's value, read the way both engines read them: the last four bytes
+/// of a longer payload, big-endian.
+unsigned long number(Record const &record) {
+    std::vector<unsigned char> const &p = record.payload;
+    std::size_t const start = p.size() > 4 ? p.size() - 4 : 0;
+    unsigned long value = 0;
+    for (std::size_t i = start; i < p.size(); ++i)
+        value = value << 8 | p[i];
+    return value;
+}
+
+/// Big-endian payload of `size` bytes, the width gambatte-core writes for that record.
+std::vector<unsigned char> encode(unsigned long value, std::size_t size) {
+    std::vector<unsigned char> out(size);
+    for (std::size_t i = size; i--;) {
+        out[i] = value & 0xFF;
+        value >>= 8;
+    }
+    return out;
+}
+
+void put24(std::vector<unsigned char> &out, std::size_t value) {
+    out.push_back(value >> 16 & 0xFF);
+    out.push_back(value >> 8 & 0xFF);
+    out.push_back(value & 0xFF);
+}
+
+/// Records gambatte-core added whose value must not come from the running core,
+/// because it describes that core's moment rather than the old state's. Zero is what a
+/// freshly booted machine holds for each of them.
+char const *const zeroedRecords[] = {
+    "op", "fetched",     // the opcode prefetched at the running core's program counter
+    "lcbusup",           // last cartridge bus access, a cycle time
+    "hlthdma",           // HDMA pending across HALT
+    "bios", "stopped",   // the boot ROM is never mapped; STOP isn't in the old state
+    "ramflag",
+    "spucntl",           // sound update phase
+    "env1clk", "env2clk", "env4clk",
+    "timesec",           // non-zero would reset the clock from a seconds count
+    "rtcc",              // sub-second clock cycles
+};
+
+bool isZeroed(std::string const &label) {
+    for (std::size_t i = 0; i < sizeof zeroedRecords / sizeof zeroedRecords[0]; ++i) {
+        if (label == zeroedRecords[i])
+            return true;
+    }
+    return false;
+}
+
+/// The cartridge clock as gambatte-core stores it, from the old engine's base time.
+/// Mirrors the old engine's own latch (Rtc::doLatch): the counter is the time since
+/// the base, frozen at `rtchalt` while the halt bit (0x40 of the day-high register)
+/// is set, and past 511 days it wraps and sets the carry bit (0x80).
+void convertClock(std::vector<Record> const &legacy, long long now,
+                  std::map<std::string, std::vector<unsigned char> > &out) {
+    Record const *base = find(legacy, "rtcbase");
+    Record const *halt = find(legacy, "rtchalt");
+    Record const *dh = find(legacy, "rtcdh");
+    Record const *dl = find(legacy, "rtcdl");
+    Record const *h = find(legacy, "rtch");
+    Record const *m = find(legacy, "rtcm");
+    Record const *s = find(legacy, "rtcs");
+    // No base time: the cartridge has no clock, or it never ran. Keep the running
+    // core's values.
+    if (!base || !dh || !number(*base))
+        return;
+
+    unsigned long const oldDh = number(*dh);
+    long long const stoppedAt = oldDh & 0x40 && halt ? static_cast<long long>(number(*halt)) : now;
+    long long elapsed = stoppedAt - static_cast<long long>(number(*base));
+    if (elapsed < 0)
+        elapsed = 0;
+    unsigned long dayHigh = oldDh & 0xC0;
+    long long const wrap = 0x200LL * 86400;
+    if (elapsed >= wrap) {
+        elapsed %= wrap;
+        dayHigh |= 0x80;
+    }
+    long long const days = elapsed / 86400;
+    dayHigh |= days >> 8 & 1;
+
+    out["rtcdh"] = encode(dayHigh, 1);
+    out["rtcdl"] = encode(days & 0xFF, 1);
+    out["rtch"] = encode(elapsed / 3600 % 24, 1);
+    out["rtcm"] = encode(elapsed / 60 % 60, 1);
+    out["rtcs"] = encode(elapsed % 60, 1);
+
+    // The old engine's data registers only changed on a latch, so they are the
+    // latched values a game reads.
+    out["rtcldh"] = encode(oldDh, 1);
+    if (dl) out["rtcldl"] = encode(number(*dl), 1);
+    if (h) out["rtclh"] = encode(number(*h), 1);
+    if (m) out["rtclm"] = encode(number(*m), 1);
+    if (s) out["rtcls"] = encode(number(*s), 1);
+}
+
+MigrationResult failure(std::string const &error) {
+    MigrationResult result;
+    result.ok = false;
+    result.error = error;
+    return result;
+}
+
+} // namespace
+
+int stateFormatVersion(unsigned char const *data, std::size_t size) {
+    if (!data || size < 2)
+        return stateFormatUnknown;
+    if (data[0] == 0x00 && data[1] == 0x01)
+        return stateFormatLegacy;
+    if (data[0] == 0xFF && size >= 3)
+        return data[1];
+    return stateFormatUnknown;
+}
+
+MigrationResult convertLegacyState(unsigned char const *legacy, std::size_t legacySize,
+                                   unsigned char const *templ, std::size_t templSize,
+                                   long long now) {
+    if (stateFormatVersion(legacy, legacySize) != stateFormatLegacy)
+        return failure("This isn't a save state from the previous Gambatte engine.");
+    if (stateFormatVersion(templ, templSize) != stateFormatCore)
+        return failure("Gambatte couldn't prepare the game to convert this save state.");
+
+    ParsedState old;
+    if (!parseState(legacy, legacySize, 2, old))
+        return failure("This save state is damaged or incomplete.");
+    ParsedState current;
+    if (!parseState(templ, templSize, 3, current))
+        return failure("Gambatte couldn't prepare the game to convert this save state.");
+
+    // Colour mode. The old engine sized work RAM by it: 8 banks of 4 KiB in colour
+    // mode, 2 otherwise.
+    Record const *oldWram = find(old.records, "wram");
+    Record const *newWram = find(current.records, "wram");
+    if (!oldWram || !newWram)
+        return failure("This save state is damaged or incomplete.");
+    bool const oldCgb = oldWram->payload.size() == 0x8000;
+    bool const newCgb = (current.header[2] & modeCgb) != 0;
+    if (oldCgb != newCgb) {
+        return failure(oldCgb
+            ? "This save state was made in Game Boy Color mode. Turn off Force DMG Mode and load it again."
+            : "This save state was made in original Game Boy mode. Turn on Force DMG Mode and load it again.");
+    }
+
+    std::map<std::string, std::vector<unsigned char> > replacements;
+    convertClock(old.records, now, replacements);
+
+    std::vector<unsigned char> out;
+    out.reserve(templSize + legacySize);
+    out.push_back(0xFF);
+    out.push_back(stateFormatCore);
+    out.push_back(current.header[2]);
+
+    // The old thumbnail, when it has the size gambatte-core expects.
+    std::vector<unsigned char> const &thumbnail =
+        old.thumbnail.size() == current.thumbnail.size() || current.thumbnail.empty()
+            ? old.thumbnail : current.thumbnail;
+    put24(out, thumbnail.size());
+    out.insert(out.end(), thumbnail.begin(), thumbnail.end());
+
+    // gambatte-core's records, in its order.
+    for (std::size_t i = 0; i < current.records.size(); ++i) {
+        Record const &record = current.records[i];
+        std::vector<unsigned char> payload = record.payload;
+
+        std::map<std::string, std::vector<unsigned char> >::const_iterator replaced =
+            replacements.find(record.label);
+        Record const *fromOld = find(old.records, record.label.c_str());
+        if (replaced != replacements.end()) {
+            payload = replaced->second;
+        } else if (isZeroed(record.label)) {
+            payload = encode(0, record.payload.size() ? record.payload.size() : 1);
+        } else if (fromOld) {
+            bool const isNumber = record.payload.size() <= 4 && fromOld->payload.size() <= 4;
+            if (isNumber) {
+                payload = encode(number(*fromOld), record.payload.size() ? record.payload.size() : 1);
+            } else if (fromOld->payload.size() == record.payload.size()) {
+                payload = fromOld->payload;
+            } else {
+                // A block of memory of a different size means a different layout (or,
+                // for cartridge RAM, a different cartridge). gambatte-core would load
+                // part of it over the running game's memory, so refuse.
+                return failure("This save state doesn't match this game's memory layout ("
+                    + record.label + ").");
+            }
+        }
+
+        out.insert(out.end(), record.label.begin(), record.label.end());
+        out.push_back(0);
+        put24(out, payload.size());
+        out.insert(out.end(), payload.begin(), payload.end());
+    }
+
+    MigrationResult result;
+    result.ok = true;
+    result.data.swap(out);
+    return result;
+}
+
+} // namespace pvgb

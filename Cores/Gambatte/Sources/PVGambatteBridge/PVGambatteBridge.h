@@ -105,6 +105,16 @@ NS_HEADER_AUDIT_BEGIN(nullability, sendability)
 /// ObjC categories.
 @property (nonatomic, copy, nullable) void (^frameCompletedHandler)(void);
 
+/// The format of a Gambatte save state: 1 for the engine Provenance used before
+/// gambatte-core, 2 for gambatte-core, 0 when it isn't a Gambatte state.
++ (NSInteger)saveStateFormatVersionOfData:(NSData *)data;
+
+/// Converts a save state from the previous engine into gambatte-core's format, for
+/// the game that is loaded now. Returns nil, with an error that says why, when the
+/// state can't be converted. Declared in the main @interface: SwiftPM can drop
+/// ObjC categories.
+- (nullable NSData *)convertLegacySaveState:(NSData *)data error:(NSError **)error;
+
 @end
 
 /// Achievement event callbacks, invoked from rc_client event handler.
