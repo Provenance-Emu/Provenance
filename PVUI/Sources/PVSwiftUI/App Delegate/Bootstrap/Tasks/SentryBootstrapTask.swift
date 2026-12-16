@@ -81,8 +81,10 @@ struct SentryBootstrapTask: BootstrapTask {
             options.enableAutoSessionTracking = true
             options.maxBreadcrumbs = 100
 
-            // Attachments for diagnostics
-            options.attachScreenshot = true
+            // Attachments for diagnostics. No screenshots: the SDK renders and masks them on the
+            // main thread, and that render is the main-thread stack of the 5 to 10 second hangs in
+            // PROVENANCE-2AP, 2AQ and 2AT (Apple TV at 4K).
+            options.attachScreenshot = false
             options.attachViewHierarchy = true
 
             // Release info
