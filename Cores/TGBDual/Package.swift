@@ -77,8 +77,8 @@ func submoduleHead(gitDir dir: String) -> String? {
 
 let engineRelease = (
     package: "Core-TGBDual",
-    version: Version(0, 1, 0),
-    revision: "59e4d8b87825e9d49ee91d97a63ddf6ced8019d4",
+    version: Version(0, 1, 1),
+    revision: "e146fadf0e70d5f36f13d1568ae3072b294008d5",
     submodule: "Sources/libtgbdual/tgbdual-emulator"
 )
 

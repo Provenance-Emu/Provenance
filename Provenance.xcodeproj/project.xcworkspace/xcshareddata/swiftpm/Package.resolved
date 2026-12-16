@@ -91,6 +91,15 @@
       }
     },
     {
+      "identity" : "core-mgba",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/Core-mGBA.git",
+      "state" : {
+        "revision" : "61c8eaa82a470b127df83e45ad4c1aaa59f87961",
+        "version" : "0.9.0"
+      }
+    },
+    {
       "identity" : "core-mupen64plus",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/Core-Mupen64Plus.git",
@@ -149,8 +158,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/Core-TGBDual.git",
       "state" : {
-        "revision" : "0c524dcd7911ff12d2285e6b4712ec22e574b313",
-        "version" : "0.1.0"
+        "revision" : "69319b92759b431500b363aa14497a0cd587ca68",
+        "version" : "0.1.1"
       }
     },
     {
