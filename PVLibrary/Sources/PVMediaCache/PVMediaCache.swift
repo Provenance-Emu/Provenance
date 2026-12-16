@@ -75,23 +75,31 @@ public enum MediaCacheError: Error {
 ///
 /// The closure returns the **raw cache keys**, NOT their md5 hashes;
 /// `trimDiskCache` will hash them when comparing against on-disk filenames.
+///
+/// The closure returns `nil` when it could not look the keys up (for example
+/// the database failed to open). That is different from an empty set, which
+/// means the lookup worked and nothing is protected. Callers must not delete
+/// anything on `nil`.
 public final class PVMediaCacheProtectedKeysRegistry: @unchecked Sendable {
     public static let shared = PVMediaCacheProtectedKeysRegistry()
 
+    /// Returns the raw protected cache keys, or `nil` if they could not be looked up.
+    public typealias Provider = @Sendable () -> Set<String>?
+
     private let lock = NSLock()
-    private var _provider: (@Sendable () -> Set<String>)?
+    private var _provider: Provider?
 
     private init() {}
 
     /// Register the provider. Pass `nil` to clear it.
-    public func setProvider(_ provider: (@Sendable () -> Set<String>)?) {
+    public func setProvider(_ provider: Provider?) {
         lock.lock()
         defer { lock.unlock() }
         _provider = provider
     }
 
     /// Snapshot the current provider (for invocation outside the lock).
-    public func currentProvider() -> (@Sendable () -> Set<String>)? {
+    public func currentProvider() -> Provider? {
         lock.lock()
         defer { lock.unlock() }
         return _provider
@@ -351,24 +359,6 @@ public final class PVMediaCache: NSObject, Sendable {
         }
     }
 
-    @objc
-    public class func empty() throws {
-        DLOG("Emptying Cache")
-
-        DispatchQueue.global(qos: .utility).async {
-            let cachePath = self.cachePath.path
-            if FileManager.default.fileExists(atPath: cachePath) {
-                try? FileManager.default.removeItem(atPath: cachePath)
-            }
-
-            Task { @MainActor in
-                memCache.removeAllObjects()
-                ILOG("Cache emptied")
-                NotificationCenter.default.post(name: NSNotification.Name.PVMediaCacheWasEmptied, object: nil)
-            }
-        }
-    }
-
     // MARK: - Memory cache keys
 
     /// Memory-cache key for a decode variant of `keyHash`.
@@ -470,26 +460,20 @@ public final class PVMediaCache: NSObject, Sendable {
     /// prevents user-uploaded custom artwork (`PVGame.customArtworkURL`)
     /// from being deleted.
     ///
-    /// If no provider is registered (or the snapshot fails), we bail out
-    /// without trimming rather than risk deletion of user content.
+    /// If no provider is registered, or the provider could not look the keys
+    /// up, we bail out without trimming rather than risk deletion of user content.
     public func trimDiskCache() {
         Task.detached(priority: .background) {
             let fileManager = FileManager.default
             let cachePath = PVMediaCache.cachePath
 
             // Build the protected hash set first. If we can't, do not delete anything.
-            guard let provider = PVMediaCacheProtectedKeysRegistry.shared.currentProvider() else {
-                DLOG("trimDiskCache: no protected-keys provider registered, skipping trim")
+            // Provider returns raw keys; they are hashed to match on-disk filenames.
+            let provider = PVMediaCacheProtectedKeysRegistry.shared.currentProvider()
+            guard let protectedHashes = PVMediaCache.protectedCacheFileNames(from: provider) else {
+                DLOG("trimDiskCache: protected keys unavailable, skipping trim")
                 return
             }
-
-            let protectedHashes: Set<String>
-            // Provider returns raw keys; we hash them to match on-disk filenames.
-            let protectedKeys = provider()
-            protectedHashes = Set(protectedKeys.lazy.compactMap { key -> String? in
-                guard !key.isEmpty else { return nil }
-                return key.md5Hash
-            })
             DLOG("trimDiskCache: protecting \(protectedHashes.count) custom-artwork files from deletion")
 
             do {
