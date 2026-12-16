@@ -113,7 +113,7 @@ enum SessionPerformanceTags {
 
     /// - Parameters:
     ///   - videoSettings: app-wide video settings (filter, scaling, smoothing) when play began; each also becomes a `cfg.` tag.
-    ///   - videoSettingsChanged: one of them was different when play ended.
+    ///   - videoSettingsChanged: one of them differed from the start at some point during play.
     ///   - coreOptionsAtStart: the core's own option values when play began; they enter the fingerprint only.
     ///   - coreOptionsAtEnd: the same read when play ended (nil if it could not be read).
     ///   - thermalPeak: highest `ProcessInfo.ThermalState.rawValue` seen while sampling.

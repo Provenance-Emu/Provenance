@@ -31,6 +31,8 @@ public final class SessionPerformanceReportFeature: EmulatorSessionFeature {
     private var accumulator = SessionPerformanceAccumulator()
     private var coreOptionsAtStart: [String: String] = [:]
     private var videoSettingsAtStart: [String: String] = [:]
+    /// Sticky: a video setting differed from the start on at least one tick, even if it was put back later.
+    private var videoSettingsChanged = false
     private var isPaused = false
     private var thermalPeak = ProcessInfo.ThermalState.nominal.rawValue
     private var sawLowPower = false
@@ -129,6 +131,11 @@ public final class SessionPerformanceReportFeature: EmulatorSessionFeature {
             endMeasurement()
             return
         }
+        // Checked on every tick, paused ones included: a setting changed in the pause menu and put
+        // back before the session ends still means part of the session ran under other settings.
+        if !videoSettingsChanged, Self.videoSettings() != videoSettingsAtStart {
+            videoSettingsChanged = true
+        }
         let core = host.core
         guard Self.shouldSample(isPaused: isPaused, isRunning: core.isRunning,
                                 isSpeedModified: core.isSpeedModified, isQuitting: host.isQuitting) else { return }
@@ -153,7 +160,7 @@ public final class SessionPerformanceReportFeature: EmulatorSessionFeature {
             core: core.coreIdentifier,
             renderer: Self.rendererLabel(rendersToOpenGL: core.rendersToOpenGL, rendersToVulkan: core.rendersToVulkan),
             videoSettings: videoSettingsAtStart,
-            videoSettingsChanged: Self.videoSettings() != videoSettingsAtStart,
+            videoSettingsChanged: videoSettingsChanged || Self.videoSettings() != videoSettingsAtStart,
             coreOptionsAtStart: coreOptionsAtStart,
             coreOptionsAtEnd: Self.coreOptionValues(of: core),
             thermalPeak: thermalPeak,
