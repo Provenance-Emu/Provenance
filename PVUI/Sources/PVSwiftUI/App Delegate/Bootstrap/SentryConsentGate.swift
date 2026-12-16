@@ -41,6 +41,15 @@ class SentryConsentGateURLProtocol: URLProtocol {
         request
     }
 
+    /// Cancels uploads that began while sharing was still on. The gate is asked only when a
+    /// request starts, so one already on the wire would otherwise finish after the opt-out.
+    /// The session stays usable, and Sentry keeps a cancelled report in its cache.
+    static func cancelUploadsInFlight(in session: URLSession = gatedSession) {
+        session.getAllTasks { tasks in
+            tasks.forEach { $0.cancel() }
+        }
+    }
+
     override func startLoading() {
         client?.urlProtocol(self, didFailWithError: URLError(.dataNotAllowed))
     }
