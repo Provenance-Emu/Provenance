@@ -268,6 +268,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Skins** — wire std.consoleSwitches on Atari 2600, 7800 and 5200
 
 ### Fixed
+- **Cue sheets with unquoted track names** — `FILE track01.bin BINARY` lines are now read, so the tracks are found and imported with their cue sheet (#4037)
+- **Playlists that are not UTF-8** — an `.m3u` saved as Windows-1252 or Latin-1 is now read instead of being skipped (#4037)
+- **Switch packages taken for patches** — a `.nsp` file is no longer filed under Patches by the importer (#4037)
+- **Move-and-overwrite could delete the only copy** — moving a file onto itself, or from a source that is gone, no longer removes the file at the destination (#4037)
 - **Loading a save state from the pause menu** — The game now resumes after the load instead of staying paused with no menu showing. (#4023)
 - **Gambatte save state conversion** — A reset can no longer change the game while an old save state is being converted, and the game no longer stays paused if the conversion warning closes without an answer. (#4021)
 - **Jaguar CD .chd files** — iOS and tvOS now offer to open Jaguar CD `.chd` files in Provenance; the app's file type declarations were missing the extension. (#4013)
@@ -558,6 +562,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - synchronize shader registry access across concurrent previews
 - propagate shader encode failures to callers and validators
 - guard iOS-only APIs in the standalone UITesting target
+- **Background exits after imports** — Importing a game no longer also writes to an unused second library database in the shared app container, where a write caught as the app was suspended could get it closed in the background
 
 ### Changed
 - **FCEUX, PicoDrive and VBA-M engines** — Updated to current upstream code with Provenance's patches (#4002)
@@ -671,6 +676,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - use the shared GamepadKit keyboard layouts
 
 ### CI / Infrastructure
+- **Import pipeline tests** — new unit tests for queue duplicates, item state, disc index parsing with broken input, file typing, and the checks made before a game is moved or written to the database (#4037)
 - **Deps** — refresh compatible Swift package resolutions (#3982)
 - **Deps** — update the SWCompression fork to 1.1.0 (#3981)
 - adopt released Dolphin core for drawable-aware Auto resolution (#3943)
