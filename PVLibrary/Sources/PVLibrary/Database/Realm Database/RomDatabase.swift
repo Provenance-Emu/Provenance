@@ -748,11 +748,17 @@ public final class RomDatabase {
     /// The closure runs on a background task each time `trimDiskCache()` runs,
     /// so opening a fresh `Realm` inside it is correct (Realm objects are
     /// thread-confined). It returns the **raw cache keys** — `PVMediaCache`
-    /// hashes them with md5 to match the on-disk filenames.
+    /// hashes them with md5 to match the on-disk filenames. If Realm cannot be
+    /// opened it returns `nil`, so the cache deletes nothing rather than treat
+    /// every file as unprotected.
     private static func registerMediaCacheProtectedKeysProvider() {
         PVMediaCacheProtectedKeysRegistry.shared.setProvider {
-            guard let realm = try? Realm() else {
-                return []
+            let realm: Realm
+            do {
+                realm = try Realm()
+            } catch {
+                ELOG("PVMediaCache protected keys: could not open Realm: \(error.localizedDescription)")
+                return nil
             }
             var keys = Set<String>()
 

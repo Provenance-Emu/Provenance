@@ -32,6 +32,31 @@ final class PVMediaCacheEmptyTests: XCTestCase {
         XCTAssertFalse(names.contains(customArtworkKey), "File names are hashes, not raw keys")
     }
 
+    func testProtectedCacheFileNamesIsNilWithoutAProvider() {
+        XCTAssertNil(PVMediaCache.protectedCacheFileNames(from: nil))
+    }
+
+    func testProtectedCacheFileNamesIsNilWhenTheLookupFails() {
+        let failingProvider: PVMediaCacheProtectedKeysRegistry.Provider = { nil }
+
+        XCTAssertNil(PVMediaCache.protectedCacheFileNames(from: failingProvider),
+                     "A failed lookup must not read as 'nothing is protected'")
+    }
+
+    func testProtectedCacheFileNamesIsEmptyWhenNothingIsProtected() {
+        let emptyProvider: PVMediaCacheProtectedKeysRegistry.Provider = { Set<String>() }
+
+        XCTAssertEqual(PVMediaCache.protectedCacheFileNames(from: emptyProvider), Set<String>())
+    }
+
+    func testProtectedCacheFileNamesHashesTheProvidersKeys() {
+        let customArtworkKey = "artwork_abc_123"
+        let provider: PVMediaCacheProtectedKeysRegistry.Provider = { Set([customArtworkKey]) }
+
+        XCTAssertEqual(PVMediaCache.protectedCacheFileNames(from: provider),
+                       PVMediaCache.cacheFileNames(forKeys: [customArtworkKey]))
+    }
+
     func testRemoveCacheFilesKeepsProtectedFiles() throws {
         let customArtworkKey = "artwork_abc_123"
         let protectedFileNames = PVMediaCache.cacheFileNames(forKeys: [customArtworkKey])

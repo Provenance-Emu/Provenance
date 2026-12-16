@@ -21,6 +21,17 @@ extension PVMediaCache {
         Set(keys.lazy.filter { !$0.isEmpty }.map { $0.md5Hash })
     }
 
+    /// On-disk file names that must survive a trim or a clear, or `nil` when
+    /// they cannot be determined.
+    ///
+    /// `nil` means no provider is registered or the provider's lookup failed.
+    /// Callers must leave the disk cache untouched in that case: an unknown
+    /// protected set is not the same as an empty one.
+    static func protectedCacheFileNames(from provider: PVMediaCacheProtectedKeysRegistry.Provider?) -> Set<String>? {
+        guard let keys = provider?() else { return nil }
+        return cacheFileNames(forKeys: keys)
+    }
+
     /// Deletes every file directly inside `directory` whose name is not in
     /// `protectedFileNames`.
     ///
@@ -54,18 +65,19 @@ extension PVMediaCache {
     /// Files that belong to keys from the registered "protected keys" provider
     /// (see `PVMediaCacheProtectedKeysRegistry`) are kept, because user-supplied
     /// custom artwork cannot be downloaded again. As in `trimDiskCache()`, if no
-    /// provider is registered nothing is deleted from disk.
+    /// provider is registered, or it could not look the keys up, nothing is
+    /// deleted from disk.
     @objc
     public class func empty() throws {
         DLOG("Emptying Cache")
 
         DispatchQueue.global(qos: .utility).async {
-            if let provider = PVMediaCacheProtectedKeysRegistry.shared.currentProvider() {
-                let protectedFileNames = cacheFileNames(forKeys: provider())
+            let provider = PVMediaCacheProtectedKeysRegistry.shared.currentProvider()
+            if let protectedFileNames = protectedCacheFileNames(from: provider) {
                 let removedCount = removeCacheFiles(in: self.cachePath, keeping: protectedFileNames)
                 ILOG("Disk cache emptied: removed \(removedCount) file(s), kept up to \(protectedFileNames.count) protected file(s)")
             } else {
-                WLOG("empty: no protected-keys provider registered, leaving disk cache untouched")
+                WLOG("empty: protected keys unavailable, leaving disk cache untouched")
             }
 
             Task { @MainActor in
