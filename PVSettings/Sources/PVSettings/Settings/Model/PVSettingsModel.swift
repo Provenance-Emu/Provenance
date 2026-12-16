@@ -738,6 +738,13 @@ public extension Defaults.Keys {
     static let localNetworkOnboardingShown = Key<Bool>("localNetworkOnboardingShown", default: false)
 }
 
+// MARK: Privacy
+public extension Defaults.Keys {
+    /// "Share Diagnostics": anonymous crash and performance reports (Sentry). On by default.
+    /// Turning it off stops the reporter at once and keeps it from starting at the next launch.
+    static let shareDiagnostics = Key<Bool>("shareDiagnostics", default: true)
+}
+
 // MARK: Debug API / Screenshots
 public extension Defaults.Keys {
     /// Release-build opt-in for the `/api/debug/*` automation routes (DEBUG builds
