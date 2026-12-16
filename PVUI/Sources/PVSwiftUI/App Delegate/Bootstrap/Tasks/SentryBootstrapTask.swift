@@ -54,7 +54,9 @@ struct SentryBootstrapTask: BootstrapTask {
 ///
 /// The SDK is not started at launch when the user opted out, is closed the moment they opt out,
 /// and is started again if they opt back in. `beforeSend` and `beforeSendSpan` repeat the check,
-/// so an event already in flight when the switch flips is dropped too.
+/// so an event already in flight when the switch flips is dropped too. Uploads go through
+/// `SentryConsentGateURLProtocol`, which refuses reports that were cached before the opt-out and
+/// that closing the SDK would otherwise still try to send.
 @MainActor
 enum SentryDiagnostics {
     private static var consentObserver: AnyCancellable?
@@ -118,9 +120,12 @@ enum SentryDiagnostics {
 
             // Drop MetricKit / HTTP noise that is expected or non-actionable — see SentryEventFilter.
             // iCube / iFly must install the same hook in their own `SentrySDK.start`.
-            // The consent check comes first so nothing queued before an opt-out is sent after it.
+            // The consent check comes first so an event captured around an opt-out is dropped.
             options.beforeSend = SentryDiagnostics.consentGatedEvent
             options.beforeSendSpan = SentryDiagnostics.consentGatedSpan
+            // Closing the SDK still drains reports cached on disk, which are past `beforeSend`.
+            // The gated session refuses every upload while "Share Diagnostics" is off.
+            options.urlSession = SentryConsentGateURLProtocol.gatedSession
             // Turning "Share Diagnostics" off closes the SDK from the main thread; do not wait on a flush there.
             options.shutdownTimeInterval = 0
 
