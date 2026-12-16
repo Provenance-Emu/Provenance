@@ -345,8 +345,9 @@ backend behind the same seam.
   `swiftDataImporterDualWrite` flag in `PVFeatureFlags`, default off. Still to do: on launch,
   delete the stale partial store.
   - The store is `default.store*` under `Library/Application Support` inside the App Group
-    container, not in the app's own Application Support (see "Actual state on develop" in section 1). That location is not yet
-    confirmed on a device, so check it there before writing the delete.
+    container, not in the app's own Application Support (see "Actual state on develop" in
+    section 1). That location is not yet confirmed on a device, so check it there before writing
+    the delete.
   - The real migration will build its store from Realm, so nothing in the old store is worth
     keeping.
   - Use the full path, so nothing else's `default.store` is touched.
