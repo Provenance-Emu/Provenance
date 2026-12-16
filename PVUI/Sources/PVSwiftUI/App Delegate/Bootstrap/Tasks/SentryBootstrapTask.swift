@@ -11,6 +11,7 @@ import Defaults
 import Foundation
 import PVLogging
 import PVSettings
+import PVUIBase
 
 #if canImport(Sentry)
 import Sentry
@@ -85,11 +86,18 @@ enum SentryDiagnostics {
         Defaults[.shareDiagnostics] ? span : nil
     }
 
+    /// `beforeSendMetric` hook. Sentry calls it off the main thread, so it must stay nonisolated.
+    nonisolated static func consentGatedMetric(_ metric: SentryMetric) -> SentryMetric? {
+        guard Defaults[.shareDiagnostics] else { return nil }
+        return SentrySessionPerformanceReporter.scrubbed(metric)
+    }
+
     private static func apply(shareDiagnostics: Bool) {
         switch SentryConsentPolicy.action(shareDiagnostics: shareDiagnostics, reporterRunning: SentrySDK.isEnabled) {
         case .start:
             start()
         case .stop:
+            SessionPerformanceReportFeature.reporter = nil
             SentryConsentGateURLProtocol.cancelUploadsInFlight()
             SentrySDK.close()
             ILOG("SentryDiagnostics: Share Diagnostics is off, Sentry closed")
@@ -126,6 +134,7 @@ enum SentryDiagnostics {
             // The consent check comes first so an event captured around an opt-out is dropped.
             options.beforeSend = SentryDiagnostics.consentGatedEvent
             options.beforeSendSpan = SentryDiagnostics.consentGatedSpan
+            options.beforeSendMetric = SentryDiagnostics.consentGatedMetric
             // Closing the SDK still drains reports cached on disk, which are past `beforeSend`.
             // The gated session refuses every upload while "Share Diagnostics" is off.
             options.urlSession = SentryConsentGateURLProtocol.gatedSession
@@ -161,6 +170,9 @@ enum SentryDiagnostics {
                 options.releaseName = "org.provenance-emu.provenance@\(version)+\(build)"
             }
         }
+
+        // One performance summary per play session; see `SessionPerformanceReportFeature`.
+        SessionPerformanceReportFeature.reporter = SentrySessionPerformanceReporter.report
 
         ILOG("SentryDiagnostics: Sentry configured (environment: \(launchPolicy.environment), crashHandler: OFF, metricKit: ON, appHangTracking: \(launchPolicy.shouldTrackAppHangs ? "ON" : "OFF"))")
     }
