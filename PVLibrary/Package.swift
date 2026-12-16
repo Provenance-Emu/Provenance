@@ -253,6 +253,7 @@ let package = Package(
             dependencies: [
                 .product(name: "PVSystems", package: "PVSystems"),
                 "PVLibrary",
+                "PVMediaCache",
                 "PVLogging",
                 "PVFeatureFlags",
                 "PVRealm",
