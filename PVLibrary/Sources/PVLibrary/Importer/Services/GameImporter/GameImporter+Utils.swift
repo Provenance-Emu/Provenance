@@ -108,8 +108,10 @@ extension GameImporter {
     }
 
     /// Returns the `PatchFormat` for the item's file extension, or `nil` if not a patch.
+    /// Only the extensions in `Extensions.patchExtensions` count: `.nsp` is also a Switch package.
     internal func patchFormat(for item: ImportQueueItem) -> PatchFormat? {
-        PatchFormat.detect(from: item.url)
+        guard Extensions.patchExtensions.contains(item.url.pathExtension.lowercased()) else { return nil }
+        return PatchFormat.detect(from: item.url)
     }
 
     /// Returns `true` if the item has a recognised ROM-patch file extension.
