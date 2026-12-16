@@ -125,7 +125,7 @@ No ads, no tracking, no required account — free forever when sideloaded or bui
 
 ---
 
-> 💜 **Provenance is and always will be free.** If it's brought you joy, [support development](https://provenance-emu.com/plus/) — Provenance Plus ($3.99/mo) adds iCloud sync across all devices, TestFlight beta access, and priority support. [GitHub Sponsors](https://github.com/sponsors/JoeMatt) · [Patreon](https://patreon.com/provenance) · [Buy Me a Coffee](https://buymeacoffee.com/joemattiello)
+> 💜 **Provenance is and always will be free.** If it's brought you joy, [support development](https://provenance-emu.com/plus/) — Provenance Plus ($5.99/mo) adds iCloud sync across all devices, TestFlight beta access, and priority support. [GitHub Sponsors](https://github.com/sponsors/JoeMatt) · [Patreon](https://patreon.com/provenance) · [Buy Me a Coffee](https://buymeacoffee.com/joemattiello)
 
 ---
 
@@ -318,9 +318,9 @@ The best way to support us while unlocking premium features:
 
 | Plan | Price | Perks |
 |------|-------|-------|
-| Monthly | $3.99 / mo | iCloud sync, priority support |
-| Annual | $39.99 / yr | All above + savings |
-| Lifetime | $99.99 one-time | All above, forever |
+| Monthly | $5.99 / mo | iCloud sync, priority support |
+| Annual | $49.99 / yr | All above + savings |
+| Lifetime | $119.99 one-time | All above, forever |
 | Apple TV | **Free** | CloudKit sync always free on tvOS |
 
 **[Get Provenance Plus →](https://provenance-emu.com/plus/)**
