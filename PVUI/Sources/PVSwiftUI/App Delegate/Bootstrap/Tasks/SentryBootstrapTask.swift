@@ -83,7 +83,7 @@ struct SentryBootstrapTask: BootstrapTask {
 
             // Attachments for diagnostics. No screenshots: the SDK renders and masks them on the
             // main thread, and that render is the main-thread stack of the 5 to 10 second hangs in
-            // PROVENANCE-2AP, 2AQ and 2AT (Apple TV at 4K).
+            // PROVENANCE-2AP and 2AQ, both on Apple TV.
             options.attachScreenshot = false
             options.attachViewHierarchy = true
 
