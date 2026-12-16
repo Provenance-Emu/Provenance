@@ -13,8 +13,10 @@ import PVCoreBridge
 import PVEmulatorCore
 import PVSettings
 
+/// Samples emulation speed during one play session and reports a single summary when it ends.
 @MainActor
 public final class SessionPerformanceReportFeature: EmulatorSessionFeature {
+    /// The identifier this feature is registered under in the feature catalog.
     public static let id: EmulatorFeatureID = "sessionPerformanceReport"
 
     /// Receives one summary per finished play session. The app installs it only while
@@ -28,11 +30,13 @@ public final class SessionPerformanceReportFeature: EmulatorSessionFeature {
     private var timer: Timer?
     private var accumulator = SessionPerformanceAccumulator()
     private var coreOptionsAtStart: [String: String] = [:]
+    private var videoSettingsAtStart: [String: String] = [:]
     private var isPaused = false
     private var thermalPeak = ProcessInfo.ThermalState.nominal.rawValue
     private var sawLowPower = false
     private var didReport = false
 
+    /// Returns nil while no reporter is installed, so a session started with sharing off is never measured.
     public init?(host: any EmulatorSessionHost) {
         guard Self.reporter != nil else { return nil }
         self.host = host
@@ -40,9 +44,11 @@ public final class SessionPerformanceReportFeature: EmulatorSessionFeature {
 
     // MARK: - EmulatorSessionFeature
 
+    /// Reads the settings the session starts with and begins sampling.
     public func coreDidStart() {
         guard timer == nil, let host else { return }
         coreOptionsAtStart = Self.coreOptionValues(of: host.core)
+        videoSettingsAtStart = Self.videoSettings()
         timer = Timer.scheduledTimer(withTimeInterval: Self.sampleInterval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.sample()
@@ -50,18 +56,22 @@ public final class SessionPerformanceReportFeature: EmulatorSessionFeature {
         }
     }
 
+    /// Paused time is not sampled.
     public func sessionDidPause(_: EmulatorPauseReason) {
         isPaused = true
     }
 
+    /// Sampling continues once play resumes.
     public func sessionDidResume() {
         isPaused = false
     }
 
+    /// Hands the summary to the reporter while the core can still be read.
     public func willStopCore() async {
         report()
     }
 
+    /// Stops the sample timer.
     public func detach() {
         timer?.invalidate()
         timer = nil
@@ -142,7 +152,8 @@ public final class SessionPerformanceReportFeature: EmulatorSessionFeature {
             system: core.systemIdentifier,
             core: core.coreIdentifier,
             renderer: Self.rendererLabel(rendersToOpenGL: core.rendersToOpenGL, rendersToVulkan: core.rendersToVulkan),
-            videoSettings: Self.videoSettings(),
+            videoSettings: videoSettingsAtStart,
+            videoSettingsChanged: Self.videoSettings() != videoSettingsAtStart,
             coreOptionsAtStart: coreOptionsAtStart,
             coreOptionsAtEnd: Self.coreOptionValues(of: core),
             thermalPeak: thermalPeak,

@@ -107,6 +107,14 @@ struct SessionPerformanceTagsTests {
         #expect(build(end: nil)["settings_changed"] == "unknown")
     }
 
+    @Test func aChangedVideoSettingMarksTheSessionChanged() {
+        let tags = SessionPerformanceTags.build(system: nil, core: nil, renderer: "metal",
+                                                videoSettings: Self.video, videoSettingsChanged: true,
+                                                coreOptionsAtStart: ["res": "2"], coreOptionsAtEnd: ["res": "2"],
+                                                thermalPeak: 0, lowPower: false)
+        #expect(tags["settings_changed"] == "yes")
+    }
+
     @Test func missingIdentifiersReadUnknown() {
         let tags = SessionPerformanceTags.build(system: nil, core: nil, renderer: "metal", videoSettings: [:],
                                                 coreOptionsAtStart: [:], coreOptionsAtEnd: [:], thermalPeak: 0, lowPower: false)

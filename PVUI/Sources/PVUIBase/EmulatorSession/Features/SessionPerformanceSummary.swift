@@ -112,25 +112,27 @@ enum SessionPerformanceTags {
     static let unknown = "unknown"
 
     /// - Parameters:
-    ///   - videoSettings: app-wide video settings (filter, scaling, smoothing); each also becomes a `cfg.` tag.
+    ///   - videoSettings: app-wide video settings (filter, scaling, smoothing) when play began; each also becomes a `cfg.` tag.
+    ///   - videoSettingsChanged: one of them was different when play ended.
     ///   - coreOptionsAtStart: the core's own option values when play began; they enter the fingerprint only.
     ///   - coreOptionsAtEnd: the same read when play ended (nil if it could not be read).
     ///   - thermalPeak: highest `ProcessInfo.ThermalState.rawValue` seen while sampling.
     ///   - lowPower: Low Power Mode was on for at least one sample.
     static func build(system: String?, core: String?, renderer: String,
-                      videoSettings: [String: String],
+                      videoSettings: [String: String], videoSettingsChanged: Bool = false,
                       coreOptionsAtStart: [String: String], coreOptionsAtEnd: [String: String]?,
                       thermalPeak: Int, lowPower: Bool) -> [String: String] {
         var fingerprintInput = videoSettings
         for (key, value) in coreOptionsAtStart {
             fingerprintInput[coreOptionPrefix + key] = value
         }
+        let coreOptionsChanged = coreOptionsAtEnd.map { $0 != coreOptionsAtStart }
         var tags: [String: String] = [
             "system": system ?? unknown,
             "core": core ?? unknown,
             "renderer": renderer,
             "settings_fp": PerfSettingsFingerprint.hash(fingerprintInput),
-            "settings_changed": coreOptionsAtEnd.map { $0 == coreOptionsAtStart ? "no" : "yes" } ?? unknown,
+            "settings_changed": videoSettingsChanged ? "yes" : (coreOptionsChanged.map { $0 ? "yes" : "no" } ?? unknown),
             "thermal_peak": thermalLabel(thermalPeak),
             "low_power": lowPower ? "on" : "off"
         ]
