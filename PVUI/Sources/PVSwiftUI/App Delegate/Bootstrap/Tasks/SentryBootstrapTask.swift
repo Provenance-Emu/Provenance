@@ -11,6 +11,7 @@ import Defaults
 import Foundation
 import PVLogging
 import PVSettings
+import PVUIBase
 
 #if canImport(Sentry)
 import Sentry
@@ -81,11 +82,18 @@ enum SentryDiagnostics {
         Defaults[.shareDiagnostics] ? span : nil
     }
 
+    /// `beforeSendMetric` hook. Sentry calls it off the main thread, so it must stay nonisolated.
+    nonisolated static func consentGatedMetric(_ metric: SentryMetric) -> SentryMetric? {
+        guard Defaults[.shareDiagnostics] else { return nil }
+        return SentrySessionPerformanceReporter.scrubbed(metric)
+    }
+
     private static func apply(shareDiagnostics: Bool) {
         switch SentryConsentPolicy.action(shareDiagnostics: shareDiagnostics, reporterRunning: SentrySDK.isEnabled) {
         case .start:
             start()
         case .stop:
+            SessionPerformanceReportFeature.reporter = nil
             SentrySDK.close()
             ILOG("SentryDiagnostics: Share Diagnostics is off, Sentry closed")
         case .none:
@@ -121,6 +129,7 @@ enum SentryDiagnostics {
             // The consent check comes first so nothing queued before an opt-out is sent after it.
             options.beforeSend = SentryDiagnostics.consentGatedEvent
             options.beforeSendSpan = SentryDiagnostics.consentGatedSpan
+            options.beforeSendMetric = SentryDiagnostics.consentGatedMetric
             // Turning "Share Diagnostics" off closes the SDK from the main thread; do not wait on a flush there.
             options.shutdownTimeInterval = 0
 
@@ -151,6 +160,9 @@ enum SentryDiagnostics {
                 options.releaseName = "org.provenance-emu.provenance@\(version)+\(build)"
             }
         }
+
+        // One performance summary per play session; see `SessionPerformanceReportFeature`.
+        SessionPerformanceReportFeature.reporter = SentrySessionPerformanceReporter.report
 
         ILOG("SentryDiagnostics: Sentry configured (environment: \(launchPolicy.environment), crashHandler: OFF, metricKit: ON, appHangTracking: \(launchPolicy.shouldTrackAppHangs ? "ON" : "OFF"))")
     }

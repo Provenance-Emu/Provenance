@@ -9,6 +9,7 @@
 /// The features `PVEmulatorViewController` offers a session, in hook order.
 public enum EmulatorFeatureCatalog {
     public static let all: [any EmulatorSessionFeature.Type] = [
-        PerformanceHUDFeature.self
+        PerformanceHUDFeature.self,
+        SessionPerformanceReportFeature.self
     ]
 }
