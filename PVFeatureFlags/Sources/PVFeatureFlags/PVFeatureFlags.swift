@@ -28,6 +28,10 @@ public enum PVFeature: String, CaseIterable, Sendable {
     case requireContentServerSignIn
     /// Enables the iOS Send to RetroArch URL route. Enabled by default.
     case retroArchExportDeepLink = "retroArchExportDeepLink"
+    /// Mirrors every game import into the old SwiftData store as well as Realm.
+    /// Off by default: nothing reads that store, and SwiftData places it in the App Group
+    /// container, where a save caught by suspension gets the app killed (0xDEAD10CC).
+    case swiftDataImporterDualWrite
 }
 
 /// Enum representing supported OS platforms for feature flag filtering

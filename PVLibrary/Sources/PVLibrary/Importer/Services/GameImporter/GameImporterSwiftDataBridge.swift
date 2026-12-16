@@ -16,6 +16,7 @@ import SwiftData
 import Foundation
 import PVLogging
 import PVRealm
+import PVFeatureFlags
 
 // MARK: - GameImporterSwiftDataBridge
 
@@ -35,7 +36,19 @@ public final class GameImporterSwiftDataBridge {
     /// Shared bridge backed by the application's SwiftData `ModelContainer`.
     /// Returns `nil` if the `ModelContainer` cannot be obtained; all write calls
     /// are no-ops in that case instead of crashing the process.
+    ///
+    /// Also `nil` unless the `swiftDataImporterDualWrite` flag is on, which it is not
+    /// by default. The container has no store URL, and the app has an App Group
+    /// entitlement, so SwiftData creates the store inside the App Group container.
+    /// A SQLite save there that is still running when iOS suspends the app gets the
+    /// app killed (RunningBoard 0xDEAD10CC), and these saves hold no background
+    /// assertion. Nothing reads the store yet, so with the flag off it is never opened.
+    /// The flag is read once, on first use, so a change takes effect on the next launch.
     public static let shared: GameImporterSwiftDataBridge? = {
+        guard PVFeatureFlags.shared.isEnabled(.swiftDataImporterDualWrite) else {
+            ILOG("GameImporterSwiftDataBridge: dual-write flag is off — SwiftData writes disabled")
+            return nil
+        }
         do {
             let container = try PVSwiftDataSchema.sharedContainer
             let driver = SwiftDataDatabaseDriver(container: container)

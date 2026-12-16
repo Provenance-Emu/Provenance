@@ -92,7 +92,7 @@ only; develop has its content (`145b8bb25a`, `c0b87ebd26`).
 | Piece | Runs at runtime? | Notes |
 |---|---|---|
 | `GameImporterSwiftDataBridge` | **Yes, on every import, no flag** | `GameImporterDatabaseService.swift:427,486,535,950`. Errors are swallowed (`WLOG`). |
-| `PVSwiftDataSchema.sharedContainer` | Yes, created lazily by the bridge | Local-only `ModelConfiguration` with no URL, so it lands in the app's own Application Support, outside the App Group. On tvOS that storage is not guaranteed persistent. |
+| `PVSwiftDataSchema.sharedContainer` | Yes, created lazily by the bridge | Local-only `ModelConfiguration` with no URL. The app has an App Group entitlement, so SwiftData creates the store **inside the App Group container**, not in the app's own Application Support (Apple DTS, developer forums thread 789173). Not yet confirmed on a device. On tvOS that storage is not guaranteed persistent. |
 | `SwiftDataDatabaseDriver` | Only inside the bridge | Nothing reads through it |
 | `RealmToSwiftDataMigration` | **Never** | Only tests reference it |
 | CloudKit SwiftData (`CloudKitSwiftDataSyncManager`, `SwiftDataSyncActor`, `SwiftDataLocalSyncMonitor`, `CloudKitModelContainerConfiguration`) | **Never** | No callers. `CloudKitSchema.swift:112-119` says it is "always on", which is false. |
