@@ -67,8 +67,9 @@ enum SentryDiagnostics {
         guard consentObserver == nil else { return }
         consentObserver = Defaults.publisher(.shareDiagnostics)
             .receive(on: DispatchQueue.main)
-            .sink { change in
-                apply(shareDiagnostics: change.newValue)
+            .sink { _ in
+                // Read the stored choice, not the queued one, so a quick on-then-off ends with Sentry closed.
+                apply(shareDiagnostics: Defaults[.shareDiagnostics])
             }
         apply(shareDiagnostics: Defaults[.shareDiagnostics])
     }

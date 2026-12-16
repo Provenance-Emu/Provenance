@@ -145,4 +145,22 @@ struct SessionPerformanceReportFeatureDecisionTests {
         let keys = SessionPerformanceReportFeature.fingerprintableOptions(options).map(\.key)
         #expect(keys == ["Fast Boot", "Resolution"])
     }
+
+    @Test func multiChoiceResolvesToTheEffectiveTitle() {
+        let choices: [CoreOptionMultiValue] = [
+            .init(title: "Native", description: "1x", isDefault: false),
+            .init(title: "Double", description: "2x", isDefault: true),
+            .init(title: "Triple", description: "3x", isDefault: false)
+        ]
+        // Nothing saved and the default saved by hand must read the same.
+        #expect(SessionPerformanceReportFeature.multiChoiceTitle(choices: choices, stored: .notFound) == "Double")
+        #expect(SessionPerformanceReportFeature.multiChoiceTitle(choices: choices, stored: .string("Double")) == "Double")
+        // Older builds saved the description or the index.
+        #expect(SessionPerformanceReportFeature.multiChoiceTitle(choices: choices, stored: .string("1x")) == "Native")
+        #expect(SessionPerformanceReportFeature.multiChoiceTitle(choices: choices, stored: .int(2)) == "Triple")
+        // A saved value that is not one of the core's choices never passes through.
+        #expect(SessionPerformanceReportFeature.multiChoiceTitle(choices: choices, stored: .string("typed by hand")) == "Double")
+        #expect(SessionPerformanceReportFeature.multiChoiceTitle(choices: choices, stored: .int(9)) == "Double")
+        #expect(SessionPerformanceReportFeature.multiChoiceTitle(choices: [], stored: .notFound) == nil)
+    }
 }

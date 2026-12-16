@@ -92,16 +92,46 @@ public final class SessionPerformanceReportFeature: EmulatorSessionFeature {
         }
     }
 
+    /// The title of the choice a `.multi` option resolves to, read the way the options screen reads it:
+    /// the saved title, an older saved description or index, or the default choice when nothing is saved.
+    /// The result is always one of the core's own titles, so an unsaved default and a saved default give
+    /// the same fingerprint, and a changed default gives a different one.
+    nonisolated static func multiChoiceTitle(choices: [CoreOptionMultiValue], stored: CoreOptionValue) -> String? {
+        guard let fallback = choices.first(where: \.isDefault) ?? choices.first else { return nil }
+        switch stored {
+        case let .string(text):
+            let match = choices.first { $0.title == text } ?? choices.first { $0.description == text }
+            return (match ?? fallback).title
+        case let .int(index) where choices.indices.contains(index):
+            return choices[index].title
+        case .bool, .int, .float, .notFound:
+            return fallback.title
+        }
+    }
+
     // MARK: - Private
 
     private func sample() {
         guard let host else { return }
+        // Sharing was turned off during play. Stop measuring: the rest of this session is not
+        // collected and nothing is reported for it, even if sharing is turned back on.
+        guard Self.reporter != nil else {
+            endMeasurement()
+            return
+        }
         let core = host.core
         guard Self.shouldSample(isPaused: isPaused, isRunning: core.isRunning,
                                 isSpeedModified: core.isSpeedModified, isQuitting: host.isQuitting) else { return }
         accumulator.add(emulationFPS: core.emulationFPS, targetFPS: core.frameInterval)
         thermalPeak = max(thermalPeak, ProcessInfo.processInfo.thermalState.rawValue)
         sawLowPower = sawLowPower || ProcessInfo.processInfo.isLowPowerModeEnabled
+    }
+
+    private func endMeasurement() {
+        timer?.invalidate()
+        timer = nil
+        accumulator = SessionPerformanceAccumulator()
+        didReport = true
     }
 
     private func report() {
@@ -137,6 +167,10 @@ public final class SessionPerformanceReportFeature: EmulatorSessionFeature {
         var values: [String: String] = [:]
         for option in fingerprintableOptions(coreClass.options) {
             let value: CoreOptionValue = coreClass.valueForOption(option)
+            if case let .multi(_, choices, _) = option {
+                values[option.key] = multiChoiceTitle(choices: choices, stored: value)
+                continue
+            }
             switch value {
             case let .bool(flag): values[option.key] = flag ? "on" : "off"
             case let .int(number): values[option.key] = String(number)
