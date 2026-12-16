@@ -137,6 +137,23 @@ static const double   kSNESMouseScale      = 256.0;
 static const size_t   kSNESScreenGuardRows = 32;
 static const size_t   kSNESVideoBufferBytes = MAX_SNES_WIDTH * (MAX_SNES_HEIGHT + 2 * kSNESScreenGuardRows) * sizeof(uint16);
 
+/// Pixel aspect ratio of the SNES picture on a 4:3 display (8:7).
+static const CGFloat  kSNESPixelAspectRatio = 8.0 / 7.0;
+
+/// Display aspect of a rendered frame.
+///
+/// Hi-res frames (wider than SNES_WIDTH) and interlaced frames (taller than
+/// SNES_HEIGHT_EXTENDED) cover the same screen area as a standard frame with
+/// twice the samples, so a doubled dimension is halved before the pixel aspect
+/// ratio is applied. Without this the picture changes shape whenever a game
+/// switches modes mid-play (for example the hi-res menus in Seiken Densetsu 3).
+static inline CGSize PVSNESAspectSize(int renderedWidth, int renderedHeight)
+{
+    CGFloat width = renderedWidth > SNES_WIDTH ? renderedWidth / 2.0 : renderedWidth;
+    CGFloat height = renderedHeight > SNES_HEIGHT_EXTENDED ? renderedHeight / 2.0 : renderedHeight;
+    return CGSizeMake(width * kSNESPixelAspectRatio, height);
+}
+
 /// The first visible pixel of a buffer allocated with kSNESVideoBufferBytes.
 static inline uint16 *PVSNESVisibleScreen(unsigned char *buffer)
 {
@@ -1012,7 +1029,7 @@ NSString *SNESEmulatorKeys[] = { @"Up", @"Down", @"Left", @"Right", @"A", @"B", 
 }
 
 - (CGSize)aspectSize {
-	return CGSizeMake(IPPU.RenderedScreenWidth * (8.0/7.0), IPPU.RenderedScreenHeight);
+    return PVSNESAspectSize(IPPU.RenderedScreenWidth, IPPU.RenderedScreenHeight);
 }
 
 - (CGSize)bufferSize {
