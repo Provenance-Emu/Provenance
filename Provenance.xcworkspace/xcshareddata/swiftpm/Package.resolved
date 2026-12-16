@@ -91,6 +91,15 @@
       }
     },
     {
+      "identity" : "core-mgba",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/Core-mGBA.git",
+      "state" : {
+        "revision" : "61c8eaa82a470b127df83e45ad4c1aaa59f87961",
+        "version" : "0.9.0"
+      }
+    },
+    {
       "identity" : "core-mupen64plus",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/Core-Mupen64Plus.git",
