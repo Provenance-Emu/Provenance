@@ -695,8 +695,8 @@ class PVThinLibretroCore: PVEmulatorCore, @unchecked Sendable {
     /// Search `BIOSPath` for a TOS image file and rewrite `szTosImageFileName` in hatari.cfg.
     ///
     /// The bundled `hatari.cfg` ships with empty fields; older copies may have Android
-    /// placeholder paths (`/storage/...`).  This method finds the first TOS image in `BIOSPath`
-    /// (searching `tos*.img`, `tos*.rom`, then any `.img`/`.rom`) and updates the cfg atomically.
+    /// placeholder paths (`/storage/...`).  This method finds the first valid TOS image in `BIOSPath`
+    /// (see `selectHatariTOSImage(inBIOSDirectory:fileManager:)`) and updates the cfg atomically.
     /// It also clears any `/storage/` Android paths still present in `szDiskAFileName` /
     /// `szDiskImageDirectory` from previously-copied configs.
     ///
@@ -707,42 +707,15 @@ class PVThinLibretroCore: PVEmulatorCore, @unchecked Sendable {
         let cfgPath = URL(fileURLWithPath: biosDir).appendingPathComponent("hatari.cfg").path
         guard FileManager.default.fileExists(atPath: cfgPath) else { return }
 
-        let fm = FileManager.default
-        let candidates = (try? fm.contentsOfDirectory(atPath: biosDir))?.sorted() ?? []
-
-        let tosExtensions: Set<String> = ["img", "rom"]
-        var tosPath: String?
-        // 1. Prefer files whose name starts with "tos" (canonical naming)
-        for file in candidates {
-            let lower = file.lowercased()
-            let ext = URL(fileURLWithPath: file).pathExtension.lowercased()
-            if tosExtensions.contains(ext) && lower.hasPrefix("tos") {
-                tosPath = URL(fileURLWithPath: biosDir).appendingPathComponent(file).path
-                break
+        let selection = Self.selectHatariTOSImage(inBIOSDirectory: biosDir)
+        let tosPath = selection.path
+        _hatariTOSError = selection.error
+        if let tosError = selection.error {
+            if tosPath == nil {
+                WLOG("ThinCore: no TOS image found in \(biosDir) — Hatari will crash without TOS")
+            } else {
+                ELOG("ThinCore: TOS validation failed: \(tosError)")
             }
-        }
-        // 2. Fall back to any .img or .rom in the BIOS directory
-        if tosPath == nil {
-            for file in candidates {
-                let ext = URL(fileURLWithPath: file).pathExtension.lowercased()
-                if tosExtensions.contains(ext) {
-                    tosPath = URL(fileURLWithPath: biosDir).appendingPathComponent(file).path
-                    break
-                }
-            }
-        }
-
-        if let tos = tosPath {
-            // Validate TOS header to prevent Hatari crash.
-            // When TOS is invalid, Reset_Cold() fails → Dialog_DoProperty() → input_gui()
-            // calls null input_poll_cb → EXC_BAD_ACCESS.
-            if let validationError = Self.validateTOSHeader(atPath: tos) {
-                _hatariTOSError = validationError
-                ELOG("ThinCore: TOS validation failed: \(validationError)")
-            }
-        } else {
-            _hatariTOSError = "TOS ROM image not found. Place a valid tos.img file in the Atari ST BIOS folder (BIOS/com.provenance.atarist/)."
-            WLOG("ThinCore: no TOS image found in \(biosDir) — Hatari will crash without TOS")
         }
 
         // Rewrite szTosImageFileName in hatari.cfg and clear any Android-placeholder paths.
@@ -799,6 +772,56 @@ class PVThinLibretroCore: PVEmulatorCore, @unchecked Sendable {
         } catch {
             WLOG("ThinCore: failed to update hatari.cfg TOS path: \(error.localizedDescription)")
         }
+    }
+
+    /// The TOS image `updateHatariTOSPath()` should point Hatari at, and why boot
+    /// must be refused when there is no usable one.
+    struct HatariTOSSelection: Equatable {
+        /// Image to write into `hatari.cfg`, or `nil` when the folder has no candidate.
+        let path: String?
+        /// User-facing reason the boot must be refused, or `nil` when `path` is valid.
+        let error: String?
+    }
+
+    /// File extensions a TOS image can have in the BIOS folder.
+    private static let hatariTOSExtensions: Set<String> = ["img", "rom"]
+    /// Canonical file-name prefix of a TOS image (`tos.img`, `tos206.rom`, ...).
+    private static let hatariTOSNamePrefix = "tos"
+
+    /// Picks the TOS image in `biosDir`.
+    ///
+    /// Candidates are tried in name order: `.img`/`.rom` files named `tos*` first,
+    /// then every other `.img`/`.rom`. The first one with a valid header wins, so a
+    /// damaged or unrelated image earlier in that order no longer blocks a good one
+    /// beside it. When none is valid, the first candidate and its error are returned.
+    static func selectHatariTOSImage(inBIOSDirectory biosDir: String,
+                                     fileManager: FileManager = .default) -> HatariTOSSelection {
+        let images = ((try? fileManager.contentsOfDirectory(atPath: biosDir)) ?? [])
+            .sorted()
+            .filter { hatariTOSExtensions.contains(URL(fileURLWithPath: $0).pathExtension.lowercased()) }
+        let canonical = images.filter { $0.lowercased().hasPrefix(hatariTOSNamePrefix) }
+        let others = images.filter { !$0.lowercased().hasPrefix(hatariTOSNamePrefix) }
+        let candidates = (canonical + others).map {
+            URL(fileURLWithPath: biosDir).appendingPathComponent($0).path
+        }
+
+        guard let firstCandidate = candidates.first else {
+            return HatariTOSSelection(
+                path: nil,
+                error: "TOS ROM image not found. Place a valid tos.img file in the Atari ST BIOS folder (BIOS/com.provenance.atarist/).")
+        }
+
+        var firstError: String?
+        for candidate in candidates {
+            // Validate the TOS header to prevent a Hatari crash.
+            // When TOS is invalid, Reset_Cold() fails → Dialog_DoProperty() → input_gui()
+            // calls null input_poll_cb → EXC_BAD_ACCESS.
+            guard let validationError = validateTOSHeader(atPath: candidate) else {
+                return HatariTOSSelection(path: candidate, error: nil)
+            }
+            if firstError == nil { firstError = validationError }
+        }
+        return HatariTOSSelection(path: firstCandidate, error: firstError)
     }
 
     /// Validate a TOS image file header (mirrors hatari/src/tos.c logic).
