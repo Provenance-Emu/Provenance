@@ -272,6 +272,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Playlists that are not UTF-8** — an `.m3u` saved as Windows-1252 or Latin-1 is now read instead of being skipped (#4037)
 - **Switch packages taken for patches** — a `.nsp` file is no longer filed under Patches by the importer (#4037)
 - **Move-and-overwrite could delete the only copy** — moving a file onto itself, or from a source that is gone, no longer removes the file at the destination (#4037)
+- **Sentry screenshot hang** — Sentry no longer captures screenshots with events, which could hang the main thread; the view hierarchy is still attached. (#4029)
 - **Loading a save state from the pause menu** — The game now resumes after the load instead of staying paused with no menu showing. (#4023)
 - **Gambatte save state conversion** — A reset can no longer change the game while an old save state is being converted, and the game no longer stays paused if the conversion warning closes without an answer. (#4021)
 - **Jaguar CD .chd files** — iOS and tvOS now offer to open Jaguar CD `.chd` files in Provenance; the app's file type declarations were missing the extension. (#4013)
