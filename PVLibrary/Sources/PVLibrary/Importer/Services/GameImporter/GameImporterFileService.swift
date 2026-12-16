@@ -754,13 +754,13 @@ class GameImporterFileService : GameImporterFileServicing {
     public func moveAndOverWrite(sourcePath: URL, destinationPath: URL) throws -> URL  {
         let fileManager = FileManager.default
 
-        // Moving a file onto itself: removing the destination would delete the only copy
-        guard sourcePath.standardizedFileURL.path != destinationPath.standardizedFileURL.path else {
-            return destinationPath
-        }
         // Check the source before removing anything, so a missing source can't cost the destination
         guard fileManager.fileExists(atPath: sourcePath.path) else {
             throw CocoaError(.fileNoSuchFile, userInfo: [NSFilePathErrorKey: sourcePath.path])
+        }
+        // Moving a file onto itself: removing the destination would delete the only copy
+        guard sourcePath.standardizedFileURL.path != destinationPath.standardizedFileURL.path else {
+            return destinationPath
         }
 
         // If file exists at destination, remove it first

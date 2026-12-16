@@ -292,6 +292,15 @@ final class ImportFileServiceGuardTests: XCTestCase {
         XCTAssertEqual(moved?.path, file.path)
     }
 
+    /// A missing file "moved" onto its own path is still missing: it must not report success.
+    func testMoveAndOverwriteOntoItselfWithAMissingFileThrows() throws {
+        let directory = try ImporterTestFiles.makeDirectory("ImportFileService")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let missing = directory.appendingPathComponent("vanished.sfc")
+
+        XCTAssertThrowsError(try service.moveAndOverWrite(sourcePath: missing, destinationPath: missing))
+    }
+
     /// A source that has already gone must not cost the file that is at the destination.
     func testMoveAndOverwriteWithAMissingSourceKeepsTheDestination() throws {
         let directory = try ImporterTestFiles.makeDirectory("ImportFileService")
