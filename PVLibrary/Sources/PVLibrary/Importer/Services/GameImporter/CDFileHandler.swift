@@ -29,7 +29,7 @@ class DefaultCDFileHandler: CDFileHandling {
         // Look for each line like: FILE "filename.ext" SOME_TYPE
         for line in lines {
             let trimmedLine = line.trimmingCharacters(in: .whitespacesAndNewlines)
-            // Ensure the line starts with FILE (case-insensitive) and has quotes for the filename
+            // Ensure the line starts with FILE (case-insensitive); the filename is usually quoted
             if trimmedLine.uppercased().hasPrefix("FILE") {
                 // Normalize quotes and extract filename
                 let normalizedLine = normalizeCueLine(trimmedLine)
@@ -43,6 +43,10 @@ class DefaultCDFileHandler: CDFileHandling {
                             fileNames.append(fileName)
                         }
                     }
+                } else if let fileName = MultiFileIndexReferences.referencedFiles(of: .cue, contents: normalizedLine).first,
+                          fileName.contains(".") {
+                    // Unquoted form: FILE track01.bin BINARY
+                    fileNames.append(fileName)
                 }
             }
         }
@@ -127,8 +131,8 @@ class DefaultCDFileHandler: CDFileHandling {
 
 
     func parseM3U(from url: URL) throws -> [String] {
-        // Read the M3U file content
-        let contents = try String(contentsOf: url, encoding: .utf8)
+        // Read the M3U file content; playlists saved by Windows tools are often not UTF-8
+        let contents = try Self.readIndexText(at: url)
 
         // Handle different line endings (CR, LF, CRLF) by normalizing to newlines
         let normalizedContents = contents.replacingOccurrences(of: "\r\n", with: "\n")

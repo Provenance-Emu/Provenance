@@ -248,7 +248,7 @@ Some systems require BIOS files. See [BIOS Requirements](https://wiki.provenance
 
 ### Why "Provenance"?
 
-_Provenance_ is our origin story — the word shares its meaning with _Genesis_, where the project began: a Sega Genesis emulator on iOS in 2016.
+_Provenance_ is our origin story — the word shares its meaning with _Genesis_, where the project began: a Sega Genesis emulator on iOS in 2013.
 
 <sup>prov·e·nance &nbsp;_/ˈprävənəns/_ &nbsp; n. &nbsp; ¹ place of origin &nbsp; ² the beginning of something's existence</sup>
 
@@ -307,7 +307,7 @@ We welcome bug fixes, features, documentation, and testing.
 
 ## ❤️ Support Provenance
 
-Provenance has been **free and open-source since 2016**. If it's brought you joy, please consider supporting ongoing development — every contribution keeps the project alive and improving.
+Provenance has been **free and open-source since 2013**. If it's brought you joy, please consider supporting ongoing development — every contribution keeps the project alive and improving.
 
 <table>
 <tr>
