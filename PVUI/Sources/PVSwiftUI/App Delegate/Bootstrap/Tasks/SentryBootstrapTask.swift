@@ -6,8 +6,11 @@
 //  Copyright © 2026 Provenance Emu. All rights reserved.
 //
 
+import Combine
+import Defaults
 import Foundation
 import PVLogging
+import PVSettings
 
 #if canImport(Sentry)
 import Sentry
@@ -19,7 +22,8 @@ import Sentry
 /// signal handler conflicts with emulator cores that use SIGSEGV/SIGBUS
 /// for MMU mapping (e.g. Flycast).
 ///
-/// Only enabled for App Store builds with official bundle identifiers.
+/// Only enabled for App Store builds with official bundle identifiers, and only while
+/// "Share Diagnostics" (`Defaults[.shareDiagnostics]`) is on: see `SentryDiagnostics`.
 ///
 /// Requires `BootstrapKey.logging` so that any errors are captured in the log.
 /// Provides `BootstrapKey.crashReporting`.
@@ -38,6 +42,63 @@ struct SentryBootstrapTask: BootstrapTask {
             return
         }
 
+        SentryDiagnostics.followConsent()
+#else
+        ILOG("SentryBootstrapTask: Sentry SDK not available on this target")
+#endif
+    }
+}
+
+#if canImport(Sentry)
+/// Runs the Sentry SDK exactly while "Share Diagnostics" is on.
+///
+/// The SDK is not started at launch when the user opted out, is closed the moment they opt out,
+/// and is started again if they opt back in. `beforeSend` and `beforeSendSpan` repeat the check,
+/// so an event already in flight when the switch flips is dropped too. Uploads go through
+/// `SentryConsentGateURLProtocol`, which refuses reports that were cached before the opt-out and
+/// that closing the SDK would otherwise still try to send. An upload already running at the
+/// opt-out is cancelled.
+@MainActor
+enum SentryDiagnostics {
+    private static var consentObserver: AnyCancellable?
+
+    /// Applies the current choice and every later change. Safe to call more than once.
+    static func followConsent() {
+        guard consentObserver == nil else { return }
+        consentObserver = Defaults.publisher(.shareDiagnostics)
+            .receive(on: DispatchQueue.main)
+            .sink { _ in
+                // Read the stored choice, not the queued one: a newer change may already be saved.
+                apply(shareDiagnostics: Defaults[.shareDiagnostics])
+            }
+        apply(shareDiagnostics: Defaults[.shareDiagnostics])
+    }
+
+    /// `beforeSend` hook. Sentry calls it off the main thread, so it must stay nonisolated.
+    nonisolated static func consentGatedEvent(_ event: Event) -> Event? {
+        guard Defaults[.shareDiagnostics] else { return nil }
+        return SentryEventFilter.beforeSend(event)
+    }
+
+    /// `beforeSendSpan` hook. Sentry calls it off the main thread, so it must stay nonisolated.
+    nonisolated static func consentGatedSpan(_ span: any Span) -> (any Span)? {
+        Defaults[.shareDiagnostics] ? span : nil
+    }
+
+    private static func apply(shareDiagnostics: Bool) {
+        switch SentryConsentPolicy.action(shareDiagnostics: shareDiagnostics, reporterRunning: SentrySDK.isEnabled) {
+        case .start:
+            start()
+        case .stop:
+            SentryConsentGateURLProtocol.cancelUploadsInFlight()
+            SentrySDK.close()
+            ILOG("SentryDiagnostics: Share Diagnostics is off, Sentry closed")
+        case .none:
+            break
+        }
+    }
+
+    private static func start() {
         let launchPolicy = SentryLaunchPolicy.current
 
         SentrySDK.start { options in
@@ -62,7 +123,14 @@ struct SentryBootstrapTask: BootstrapTask {
 
             // Drop MetricKit / HTTP noise that is expected or non-actionable — see SentryEventFilter.
             // iCube / iFly must install the same hook in their own `SentrySDK.start`.
-            options.beforeSend = SentryEventFilter.beforeSend
+            // The consent check comes first so an event captured around an opt-out is dropped.
+            options.beforeSend = SentryDiagnostics.consentGatedEvent
+            options.beforeSendSpan = SentryDiagnostics.consentGatedSpan
+            // Closing the SDK still drains reports cached on disk, which are past `beforeSend`.
+            // The gated session refuses every upload while "Share Diagnostics" is off.
+            options.urlSession = SentryConsentGateURLProtocol.gatedSession
+            // Turning "Share Diagnostics" off closes the SDK from the main thread; do not wait on a flush there.
+            options.shutdownTimeInterval = 0
 
             // App hang detection (separate from signal-based crash handler).
             // Off in Simulator / DEBUG / XCTest runs, where Xcode Stop, debugger
@@ -94,9 +162,7 @@ struct SentryBootstrapTask: BootstrapTask {
             }
         }
 
-        ILOG("SentryBootstrapTask: Sentry configured (environment: \(launchPolicy.environment), crashHandler: OFF, metricKit: ON, appHangTracking: \(launchPolicy.shouldTrackAppHangs ? "ON" : "OFF"))")
-#else
-        ILOG("SentryBootstrapTask: Sentry SDK not available on this target")
-#endif
+        ILOG("SentryDiagnostics: Sentry configured (environment: \(launchPolicy.environment), crashHandler: OFF, metricKit: ON, appHangTracking: \(launchPolicy.shouldTrackAppHangs ? "ON" : "OFF"))")
     }
 }
+#endif
