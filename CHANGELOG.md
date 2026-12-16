@@ -272,6 +272,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Playlists that are not UTF-8** — an `.m3u` saved as Windows-1252 or Latin-1 is now read instead of being skipped (#4037)
 - **Switch packages taken for patches** — a `.nsp` file is no longer filed under Patches by the importer (#4037)
 - **Move-and-overwrite could delete the only copy** — moving a file onto itself, or from a source that is gone, no longer removes the file at the destination (#4037)
+- **Background exits after imports** — Importing a game no longer also writes to an unused second library database in the shared app container, where a write caught as the app was suspended could get it closed in the background (#4031)
 - **Sentry screenshot hang** — Sentry no longer captures screenshots with events, which could hang the main thread; the view hierarchy is still attached. (#4029)
 - **Loading a save state from the pause menu** — The game now resumes after the load instead of staying paused with no menu showing. (#4023)
 - **Gambatte save state conversion** — A reset can no longer change the game while an old save state is being converted, and the game no longer stays paused if the conversion warning closes without an answer. (#4021)
@@ -563,7 +564,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - synchronize shader registry access across concurrent previews
 - propagate shader encode failures to callers and validators
 - guard iOS-only APIs in the standalone UITesting target
-- **Background exits after imports** — Importing a game no longer also writes to an unused second library database in the shared app container, where a write caught as the app was suspended could get it closed in the background
 
 ### Changed
 - **FCEUX, PicoDrive and VBA-M engines** — Updated to current upstream code with Provenance's patches (#4002)
