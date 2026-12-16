@@ -19,8 +19,8 @@ import Foundation
 /// and cannot be used. It is not an identifier of a person or a device: the input is settings only.
 /// iCube and iFly use the same function, so the reference vectors in the tests must not change.
 public enum PerfSettingsFingerprint {
-    private static let offsetBasis: UInt64 = 0xcbf2_9ce4_8422_2325
-    private static let prime: UInt64 = 0x0000_0100_0000_01b3
+    private static let offsetBasis: UInt64 = 0xCBF2_9CE4_8422_2325
+    private static let prime: UInt64 = 0x0000_0100_0000_01B3
     private static let hexDigits = 16
 
     /// `key=value` pairs joined by `;`, keys sorted, so dictionary order never changes the result.
