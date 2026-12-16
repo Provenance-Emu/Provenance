@@ -3,7 +3,8 @@ name: Build Trigger
 # Dispatches build.yml (full IPA build) based on selective triggers:
 #
 #   1. PR labeled with "build-ipa"      → build for any PR (JoeMatt opt-in, explicit request)
-#   2. PR changed from draft→ready      → build for non-agent, non-owner external contributor PRs
+#   2. PR changed from draft→ready      → build for non-agent external contributor PRs
+#                                          (not OWNER/MEMBER/COLLABORATOR), unless one is running
 #   3. /build comment on a PR           → build on demand (any PR, any user with write access)
 #
 # build.yml is triggered via workflow_dispatch so the builds appear under build.yml
@@ -76,7 +77,7 @@ jobs:
       github.event_name == 'pull_request' &&
       github.event.action == 'ready_for_review' &&
       !startsWith(github.event.pull_request.title, '[Agent]') &&
-      github.event.pull_request.author_association != 'OWNER'
+      !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)
     permissions:
       contents: read
       pull-requests: write
@@ -92,7 +93,18 @@ jobs:
           BRANCH="$HEAD_REF"
           REPO="${{ github.repository }}"
 
-          echo "External PR #${PR_NUMBER} marked ready-for-review — dispatching build"
+          echo "External PR #${PR_NUMBER} marked ready-for-review — checking for in-progress builds"
+
+          # build.yml's concurrency group is per PR, so a second dispatch would
+          # cancel a build that is already running for this branch.
+          running=$(gh run list --workflow=build.yml --repo "$REPO" --limit 20 \
+            --json status,headBranch \
+            --jq "[.[] | select((.status == \"in_progress\" or .status == \"queued\") and .headBranch == \"$BRANCH\")] | length" \
+            2>/dev/null || echo "0")
+          if [ "${running:-0}" -gt 0 ]; then
+            echo "Build already in progress for $BRANCH — skipping duplicate dispatch"
+            exit 0
+          fi
 
           gh pr comment "$PR_NUMBER" --repo "$REPO" \
             --body "🔨 PR is ready for review — dispatching full IPA build. Download links will appear here when ready (~5h)." \
