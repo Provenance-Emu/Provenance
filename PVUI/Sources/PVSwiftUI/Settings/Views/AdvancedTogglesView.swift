@@ -15,6 +15,7 @@ import PVSettings
 internal struct AdvancedTogglesView: View {
     @Default(.autoJIT) var autoJIT
     @Default(.disableAutoLock) var disableAutoLock
+    @Default(.shareDiagnostics) var shareDiagnostics
     @Default(.mainUIMode) var mainUIMode
 
     // Netplay, N64 Transfer Pak, Light Gun Crosshair, Companion Controller, Case Companion Skins,
@@ -45,6 +46,14 @@ internal struct AdvancedTogglesView: View {
                 }
                 .padding(.vertical, 4)
                 
+                ThemedToggle(isOn: $shareDiagnostics) {
+                    SettingsRow(title: "Share Diagnostics",
+                                subtitle: "Send anonymous crash and performance reports to help fix problems.",
+                                icon: .sfSymbol("waveform.path.ecg"),
+                                showChevron: false)
+                }
+                .padding(.vertical, 4)
+
                 PremiumThemedPicker(selection: $mainUIMode) {
                     SettingsRow(title: "UI Mode",
                                 subtitle: "Choose between different UI modes: \(mainUIMode.description)",

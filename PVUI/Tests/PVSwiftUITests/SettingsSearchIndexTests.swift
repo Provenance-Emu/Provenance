@@ -116,6 +116,12 @@ struct SettingsSearchIndexTests {
         #expect(ids.contains("libman.cloudsync"))
     }
 
+    @Test("privacy and analytics find the Share Diagnostics opt-out")
+    func diagnosticsOptOut() {
+        #expect(SettingsSearchIndex.search("privacy").contains { $0.id == "adv.diagnostics" && $0.tab == .advanced })
+        #expect(SettingsSearchIndex.search("analytics").map(\.id).contains("adv.diagnostics"))
+    }
+
     @Test("clips finds Gameplay Clips")
     func clips() {
         let ids = SettingsSearchIndex.search("clips").map(\.id)
