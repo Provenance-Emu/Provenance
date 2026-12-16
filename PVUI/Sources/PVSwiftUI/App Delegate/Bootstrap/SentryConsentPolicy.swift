@@ -5,8 +5,6 @@
 //  Copyright © 2026 Provenance Emu. All rights reserved.
 //
 
-import Foundation
-
 /// What to do with the crash reporter when "Share Diagnostics" is read or changes.
 enum SentryConsentAction: Equatable {
     case start

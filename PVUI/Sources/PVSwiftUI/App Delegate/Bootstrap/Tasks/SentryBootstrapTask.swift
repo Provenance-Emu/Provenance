@@ -57,7 +57,8 @@ struct SentryBootstrapTask: BootstrapTask {
 /// and is started again if they opt back in. `beforeSend` and `beforeSendSpan` repeat the check,
 /// so an event already in flight when the switch flips is dropped too. Uploads go through
 /// `SentryConsentGateURLProtocol`, which refuses reports that were cached before the opt-out and
-/// that closing the SDK would otherwise still try to send.
+/// that closing the SDK would otherwise still try to send. An upload already running at the
+/// opt-out is cancelled.
 @MainActor
 enum SentryDiagnostics {
     private static var consentObserver: AnyCancellable?
@@ -68,7 +69,7 @@ enum SentryDiagnostics {
         consentObserver = Defaults.publisher(.shareDiagnostics)
             .receive(on: DispatchQueue.main)
             .sink { _ in
-                // Read the stored choice, not the queued one, so a quick on-then-off ends with Sentry closed.
+                // Read the stored choice, not the queued one: a newer change may already be saved.
                 apply(shareDiagnostics: Defaults[.shareDiagnostics])
             }
         apply(shareDiagnostics: Defaults[.shareDiagnostics])
@@ -97,6 +98,7 @@ enum SentryDiagnostics {
             start()
         case .stop:
             SessionPerformanceReportFeature.reporter = nil
+            SentryConsentGateURLProtocol.cancelUploadsInFlight()
             SentrySDK.close()
             ILOG("SentryDiagnostics: Share Diagnostics is off, Sentry closed")
         case .none:
