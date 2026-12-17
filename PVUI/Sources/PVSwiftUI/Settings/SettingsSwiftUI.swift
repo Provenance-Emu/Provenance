@@ -18,6 +18,7 @@ import AudioToolbox
 import PVCheevos
 import SkinKitManager
 import SkinKitUI
+import PVFeatureFlags
 
 #if canImport(GameController)
 import GameController
@@ -3048,6 +3049,27 @@ private struct RetroAchievementsSection: View {
 @available(iOS 15.0, tvOS 15.0, macOS 12.0, *)
 struct PlusStatusBanner: View {
     @ObservedObject private var themeManager = ThemeManager.shared
+    /// Observed so the cross-app line appears as soon as `iFlyAvailable` or
+    /// `iCubeAvailable` turns on in the remote feature flags.
+    @ObservedObject private var featureFlags = PVFeatureFlagsManager.shared
+
+    private var thankYouText: String {
+        PlusFamilyWording.thankYou(
+            Bundle.module.localized("settings.plus.thank_you"),
+            iFlyAvailable: featureFlags.iFlyAvailable,
+            iCubeAvailable: featureFlags.iCubeAvailable
+        )
+    }
+
+    private var upgradeDescriptionText: String {
+        PlusFamilyWording.appending(
+            PlusFamilyWording.familyLine(
+                iFlyAvailable: featureFlags.iFlyAvailable,
+                iCubeAvailable: featureFlags.iCubeAvailable
+            ),
+            to: Bundle.module.localized("settings.plus.upgrade_description")
+        )
+    }
 
     var body: some View {
         PaidFeatureView {
@@ -3073,7 +3095,7 @@ struct PlusStatusBanner: View {
                                 endPoint: .trailing
                             )
                         )
-                    Text("settings.plus.thank_you", bundle: .module)
+                    Text(verbatim: thankYouText)
                         .font(.system(size: 12))
                         .foregroundColor(Color(themeManager.currentPalette.settingsCellTextDetail ?? themeManager.currentPalette.gameLibraryText))
                 }
@@ -3128,7 +3150,7 @@ struct PlusStatusBanner: View {
                                 endPoint: .trailing
                             )
                         )
-                    Text("settings.plus.upgrade_description", bundle: .module)
+                    Text(verbatim: upgradeDescriptionText)
                         .font(.system(size: 12))
                         .foregroundColor(Color(themeManager.currentPalette.settingsCellTextDetail ?? themeManager.currentPalette.gameLibraryText))
                 }

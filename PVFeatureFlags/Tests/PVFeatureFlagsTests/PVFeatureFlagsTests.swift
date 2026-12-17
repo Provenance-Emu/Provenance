@@ -390,6 +390,46 @@ struct PVFeatureFlagsTests {
         #expect(flags.configuration?.features.count == 1)
     }
 
+    // MARK: - App Store Availability Flags
+
+    /// iFly and iCube are not named in the Plus wording until the remote file turns
+    /// their flag on, so the bundled defaults must be off.
+    @Test func testAppAvailabilityFlagsDefaultOff() {
+        let flags = PVFeatureFlags(appType: .standardAppStore, buildNumber: "200", appVersion: "3.4.0")
+        flags.clearDebugOverrides()
+        #expect(flags.configuration?.features[PVFeature.iFlyAvailable.rawValue]?.enabled == false)
+        #expect(flags.configuration?.features[PVFeature.iCubeAvailable.rawValue]?.enabled == false)
+        #expect(flags.isEnabled(.iFlyAvailable) == false)
+        #expect(flags.isEnabled(.iCubeAvailable) == false)
+    }
+
+    @Test func testRemoteConfigurationTurnsOneAppAvailabilityFlagOn() {
+        let flags = PVFeatureFlags(appType: .standardAppStore, buildNumber: "200", appVersion: "3.4.0")
+        flags.clearDebugOverrides()
+
+        flags.applyRemoteConfiguration(FeatureFlagsConfiguration(features: [
+            PVFeature.iFlyAvailable.rawValue: FeatureFlag(enabled: true),
+            PVFeature.iCubeAvailable.rawValue: FeatureFlag(enabled: false)
+        ]))
+
+        #expect(flags.isEnabled(.iFlyAvailable) == true)
+        #expect(flags.isEnabled(.iCubeAvailable) == false)
+        #expect(flags.isEnabled("iFlyAvailable") == true)
+        #expect(flags.isEnabled(.romPathMigrator) == true, "flags the remote file omits keep their bundled value")
+    }
+
+    @Test func testRemoteConfigurationOmittingAvailabilityFlagsKeepsThemOff() {
+        let flags = PVFeatureFlags(appType: .standardAppStore, buildNumber: "200", appVersion: "3.4.0")
+        flags.clearDebugOverrides()
+
+        flags.applyRemoteConfiguration(FeatureFlagsConfiguration(features: [
+            PVFeature.tapToRemapUI.rawValue: FeatureFlag(enabled: true)
+        ]))
+
+        #expect(flags.isEnabled(.iFlyAvailable) == false)
+        #expect(flags.isEnabled(.iCubeAvailable) == false)
+    }
+
     // MARK: - PVFeatureFlagsFetcher
 
     @Test func testFetcherCaching() throws {
@@ -449,6 +489,18 @@ struct PVFeatureFlagsTests {
 
         #expect(manager.romPathMigrator == true)
         #expect(manager.tapToRemapUI == false)
+    }
+
+    @MainActor @Test func testManagerAppAvailabilityProperties() throws {
+        let flags = PVFeatureFlags(appType: .standardAppStore, buildNumber: "200", appVersion: "3.4.0")
+        flags.clearDebugOverrides()
+        flags.applyRemoteConfiguration(FeatureFlagsConfiguration(features: [
+            PVFeature.iCubeAvailable.rawValue: FeatureFlag(enabled: true)
+        ]))
+        let manager = PVFeatureFlagsManager(featureFlags: flags)
+
+        #expect(manager.iFlyAvailable == false)
+        #expect(manager.iCubeAvailable == true)
     }
 
     @MainActor @Test func testManagerIsEnabledByString() throws {
