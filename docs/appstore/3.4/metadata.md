@@ -77,6 +77,8 @@ SUPPORTED SYSTEMS INCLUDE
 • Atari: 2600, 5200, 7800, Lynx, Jaguar, Jaguar CD
 • NEC PC Engine / TurboGrafx-16 and CD, Neo Geo, Neo Geo Pocket, WonderSwan, arcade, DOS and more
 
+Provenance Plus: one purchase unlocks Provenance, iFly and iCube, whether you buy it monthly, yearly or for life.
+
 Provenance does not include any games. Play games you own or homebrew and freely distributed software. Some systems need BIOS files that you provide.
 
 Provenance is open source and built by its community.
