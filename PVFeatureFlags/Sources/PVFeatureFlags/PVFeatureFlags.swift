@@ -32,6 +32,12 @@ public enum PVFeature: String, CaseIterable, Sendable {
     /// Off by default: nothing reads that store, and SwiftData places it in the App Group
     /// container, where a save caught by suspension gets the app killed (0xDEAD10CC).
     case swiftDataImporterDualWrite
+    /// iFly is live on the App Store. Off by default; while off, Provenance's Plus wording
+    /// doesn't name iFly as an app the same purchase unlocks.
+    case iFlyAvailable = "iFlyAvailable"
+    /// iCube is live on the App Store. Off by default; while off, Provenance's Plus wording
+    /// doesn't name iCube as an app the same purchase unlocks.
+    case iCubeAvailable = "iCubeAvailable"
 }
 
 /// Enum representing supported OS platforms for feature flag filtering
@@ -531,6 +537,8 @@ public final class PVFeatureFlags: @unchecked Sendable {
 
     public var romPathMigrator: Bool { featureStates[.romPathMigrator] ?? false }
     public var tapToRemapUI: Bool { featureStates[.tapToRemapUI] ?? false }
+    public var iFlyAvailable: Bool { featureStates[.iFlyAvailable] ?? false }
+    public var iCubeAvailable: Bool { featureStates[.iCubeAvailable] ?? false }
 
     // MARK: - Feature Queries
 

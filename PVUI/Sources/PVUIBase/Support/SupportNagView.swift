@@ -8,6 +8,7 @@
 
 import SwiftUI
 import PVThemes
+import PVFeatureFlags
 #if canImport(FreemiumKit)
 import FreemiumKit
 #endif
@@ -53,6 +54,9 @@ private struct PlusFeatureCard: View {
 /// A retrowave-styled nag screen that appears periodically to encourage users to support the project
 public struct SupportNagView: View {
     @Environment(\.dismiss) private var dismiss
+    /// Observed so the cross-app line follows the `iFlyAvailable` and
+    /// `iCubeAvailable` feature flags.
+    @ObservedObject private var featureFlags = PVFeatureFlagsManager.shared
 
     let gameLaunchCount: Int
     let onDismiss: () -> Void
@@ -60,6 +64,18 @@ public struct SupportNagView: View {
     public init(gameLaunchCount: Int, onDismiss: @escaping () -> Void = {}) {
         self.gameLaunchCount = gameLaunchCount
         self.onDismiss = onDismiss
+    }
+
+    /// The launch-count pitch, followed by which apps one purchase unlocks once
+    /// iFly or iCube is live on the App Store.
+    private var subtitleText: String {
+        PlusFamilyWording.appending(
+            PlusFamilyWording.familyLine(
+                iFlyAvailable: featureFlags.iFlyAvailable,
+                iCubeAvailable: featureFlags.iCubeAvailable
+            ),
+            to: "You've launched \(gameLaunchCount) games — upgrade to get the most out of Provenance!"
+        )
     }
 
     public var body: some View {
@@ -136,7 +152,7 @@ public struct SupportNagView: View {
                     .shadow(color: .retroPink.opacity(0.5), radius: 10, x: 0, y: 0)
 
                 // Subtitle
-                Text("You've launched \(gameLaunchCount) games — upgrade to get the most out of Provenance! One purchase unlocks Provenance, iFly and iCube.")
+                Text(verbatim: subtitleText)
                     .font(.system(size: 14))
                     .foregroundColor(.retroSecondaryText)
                     .multilineTextAlignment(.center)

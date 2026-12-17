@@ -12,3 +12,12 @@
 "retro_menu.skins.session" = "Session";
 "retro_menu.skins.this_game" = "This Game";
 "retro_menu.skins.system" = "System";
+
+// MARK: - Provenance Plus family (PlusFamilyWording.swift)
+// iFly and iCube are named only once their availability feature flag is on.
+// %@ is an app name (iFly or iCube) and is not translated.
+"plus.family.unlocks_one" = "One purchase unlocks Provenance and %@.";
+"plus.family.unlocks_both" = "One purchase unlocks Provenance, %1$@ and %2$@.";
+"plus.family.thank_you" = "Thank you for your support!";
+"plus.family.active_in_one" = "Plus is active in Provenance and %@.";
+"plus.family.active_in_both" = "Plus is active in Provenance, %1$@ and %2$@.";

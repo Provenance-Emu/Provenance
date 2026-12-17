@@ -20,6 +20,14 @@
         "swiftDataImporterDualWrite": {
             "enabled": false,
             "description": "Mirror every game import into the old SwiftData store as well as Realm. Off by default: nothing reads that store, and it sits in the App Group container, where a save caught by suspension can get the app killed in the background."
+        },
+        "iFlyAvailable": {
+            "enabled": false,
+            "description": "iFly is live on the App Store. When on, Provenance's Plus wording names iFly as an app the same purchase unlocks."
+        },
+        "iCubeAvailable": {
+            "enabled": false,
+            "description": "iCube is live on the App Store. When on, Provenance's Plus wording names iCube as an app the same purchase unlocks."
         }
     }
 }

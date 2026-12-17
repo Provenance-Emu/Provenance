@@ -71,10 +71,12 @@
 "settings.skins.download_more" = "Download more skins from EmuSkins";
 "settings.skins.visit_emuskins" = "Visit emuskins.com";
 
+// settings.plus.thank_you and settings.plus.upgrade_description are followed by
+// PlusFamilyWording's line (PVUIBase) once iFly or iCube is available.
 "settings.plus.active_title" = "PROVENANCE PLUS ACTIVE";
-"settings.plus.thank_you" = "Thank you for your support! Plus is active in Provenance, iFly and iCube.";
+"settings.plus.thank_you" = "Thank you for your support!";
 "settings.plus.upgrade_title" = "UPGRADE TO PROVENANCE PLUS";
-"settings.plus.upgrade_description" = "Cloud sync, premium themes & more. One purchase unlocks Provenance, iFly and iCube.";
+"settings.plus.upgrade_description" = "Cloud sync, premium themes & more.";
 
 // MARK: - Cloud Sync (CloudSyncSettingsView.swift)
 "cloud_sync.title_tvos" = "CLOUD SYNC";
