@@ -566,7 +566,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - guard iOS-only APIs in the standalone UITesting target
 
 ### Changed
-- **Provenance Plus wording** — The paywall, the Settings Plus banner, the upgrade prompt and the README now say that one Plus purchase unlocks Provenance, iFly and iCube
 - **FCEUX, PicoDrive and VBA-M engines** — Updated to current upstream code with Provenance's patches (#4002)
 - **VBA-M save states** — New GBA save states use the upstream version 12 format; version 10 and 11 states, and 1.8 states, still load (#4002)
 - auto-update license manifest (#3942)
