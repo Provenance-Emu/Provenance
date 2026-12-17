@@ -19,3 +19,7 @@
 "external_import.skin.subtitle" = "%@";
 "external_import.file.title" = "파일 추가됨";
 "external_import.file.subtitle" = "%@이(가) 가져오기 폴더에 복사되었습니다.";
+
+/* Auto-translated — please review */
+"settings.plus.thank_you" = "지원해주셔서 감사합니다! Plus는 Provenance, iFly 및 iCube에서 활성화되어 있습니다.";
+"settings.plus.upgrade_description" = "클라우드 동기화, 프리미엄 테마 등을 이용할 수 있습니다. 한 번의 구매로 Provenance, iFly 및 iCube를 모두 사용할 수 있습니다.";

@@ -19,3 +19,7 @@
 "external_import.skin.subtitle" = "%@";
 "external_import.file.title" = "تمت إضافة الملف";
 "external_import.file.subtitle" = "تم نسخ %@ إلى مجلد الاستيراد.";
+
+/* Auto-translated — please review */
+"settings.plus.thank_you" = "شكراً لدعمك! Plus نشط في Provenance و iFly و iCube.";
+"settings.plus.upgrade_description" = "مزامنة سحابية وموضوعات متميزة والمزيد. عملية شراء واحدة تفتح Provenance و iFly و iCube.";
