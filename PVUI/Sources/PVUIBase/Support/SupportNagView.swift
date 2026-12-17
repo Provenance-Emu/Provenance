@@ -136,7 +136,7 @@ public struct SupportNagView: View {
                     .shadow(color: .retroPink.opacity(0.5), radius: 10, x: 0, y: 0)
 
                 // Subtitle
-                Text("You've launched \(gameLaunchCount) games — upgrade to get the most out of Provenance!")
+                Text("You've launched \(gameLaunchCount) games — upgrade to get the most out of Provenance! One purchase unlocks Provenance, iFly and iCube.")
                     .font(.system(size: 14))
                     .foregroundColor(.retroSecondaryText)
                     .multilineTextAlignment(.center)
