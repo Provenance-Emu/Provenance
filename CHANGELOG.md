@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased] — 3.4.0 (in development)
 
 ### Added
+- **Library keyboard shortcuts** — On Mac and on iPad with a keyboard, ⌘F opens the library filter and Escape leaves it. Page Up and Page Down move a page and Home and End jump to the first and last game (on iPad these need Controller-Style Navigation on, like the arrow keys) (#4052)
 - **PicoDrive Ogg Vorbis CD audio** — Source builds include upstream's Ogg Vorbis decoder (bundled Tremor) for Sega CD audio tracks (#4002)
 - bring native PPSSPP v1.20.4 to iOS and tvOS (#3933)
 - **TV Bezels in Portrait** — On iPhone and iPad a TV now shows around the picture in portrait as well, drawn close so the picture has nearly the whole width, with the controls over the console under it. (#3855)
@@ -268,6 +269,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Skins** — wire std.consoleSwitches on Atari 2600, 7800 and 5200
 
 ### Fixed
+- **Library grid scrolling** — Moving through a long console grid with the arrow keys or D-pad now scrolls to keep the selected game on screen (#4052)
 - **Remote game titles** — Games without a matched title show their file name without the extension, and a game card's action and size no longer get cut off. (#4051)
 - **TestFlight on Mac** — Nightly and release uploads now turn on Apple silicon Mac testing for the Internal group and every beta group the build is sent to (the public groups unless others are named), so Mac testers can install the iOS build from TestFlight. (#4048)
 - **Cue sheets with unquoted track names** — `FILE track01.bin BINARY` lines are now read, so the tracks are found and imported with their cue sheet (#4037)
