@@ -16,6 +16,7 @@ import PVLibrary
 import PVThemes
 import PVUIBase
 import PVCoreBridge
+import PVFeatureFlags
 import PVRealm
 import PVSettings
 import Combine
@@ -119,6 +120,10 @@ struct ConsoleGamesView: SwiftUI.View {
     @State private var holdMenuTask: Task<Void, Never>?
     /// Focused game whose context menu is being shown via the hold gesture.
     @State private var keyboardMenuState: GameKeyboardMenuState?
+    /// Find in Library (⌘F) shows the filter field even when the search bar setting is off.
+    @State private var isSearchRequested = false
+    /// Asks the filter field to take keyboard focus; the field resets it.
+    @State private var filterFocusRequest = false
 #endif
 
     // Modal state for log viewer and system status
@@ -187,6 +192,12 @@ struct ConsoleGamesView: SwiftUI.View {
     /// Creates a stable view identity key that only changes when artwork changes.
     private func gameIdentityKey(id: String, artworkURL: String) -> String {
         "\(id)_\(artworkURL)"
+    }
+
+    /// Identity for an All Games tile. The Favorites and Recently Played shelves show the
+    /// same games, so a section prefix keeps `scrollTo` from landing on a shelf copy.
+    private func allGamesScrollKey(id: String, artworkURL: String) -> String {
+        "allGames_" + gameIdentityKey(id: id, artworkURL: artworkURL)
     }
 
     /// Shares focus binding construction so SwiftUI builders stay lightweight for type-checking.
@@ -325,6 +336,16 @@ struct ConsoleGamesView: SwiftUI.View {
                             let sectionId = sectionToId(section)
                             proxy.scrollTo(sectionId, anchor: .top)
                         }
+                    }
+                }
+                /// Keep the focused tile on screen as arrow keys, the D-pad or Page Up/Down
+                /// move it through a grid taller than the window.
+                .onChange(of: gamesViewModel.focusedItemInSection) { itemId in
+                    guard PVFeatureFlags.shared[.libraryKeyboardShortcuts],
+                          gamesViewModel.focusedSection == .allGames, let itemId,
+                          let model = filteredGamesModels.first(where: { $0.id == itemId }) else { return }
+                    withAnimation {
+                        proxy.scrollTo(allGamesScrollKey(id: model.id, artworkURL: model.trueArtworkURL))
                     }
                 }
             }
@@ -1008,6 +1029,16 @@ struct ConsoleGamesView: SwiftUI.View {
                     tearDownGamepadHandling()
                     endMultiSelectOnDisappear()
                 }
+                .onLibraryKeyboardShortcut { command in
+                    if let command {
+                        guard shouldHandleNavigationEvents else { return }
+                        handleLibraryKeyboardCommand(command)
+                    } else {
+                        guard acceptsLibraryInput else { return }
+                        isSearchRequested = true
+                        filterFocusRequest = true
+                    }
+                }
                 .onChange(of: isActiveTab) { nowActive in
                     isActiveTabState = nowActive
                     if !nowActive {
@@ -1017,6 +1048,9 @@ struct ConsoleGamesView: SwiftUI.View {
                         holdPressStart = nil
                         clearNavigationFocus()
                         gamesViewModel.exitMultiSelectMode()
+                        /// A filter only ⌘F showed would otherwise stay applied with no field visible.
+                        if isSearchRequested && !showSearchbar { gamesViewModel.searchText = "" }
+                        isSearchRequested = false
                     }
                 }
                 .sheet(item: $keyboardMenuState) { state in
@@ -1082,7 +1116,7 @@ struct ConsoleGamesView: SwiftUI.View {
                     }
                 }
                 /// Use compound ID so view recreates when artwork URL changes
-                .id(gameIdentityKey(id: game.id, artworkURL: game.trueArtworkURL))
+                .id(allGamesScrollKey(id: game.id, artworkURL: game.trueArtworkURL))
                 .focusableIfAvailable()
                 .contextMenu {
                     GameContextMenu(
@@ -1115,7 +1149,7 @@ struct ConsoleGamesView: SwiftUI.View {
                 /// Recreate the tile only when the artwork URL changes.
                 /// Selection state is handled by `multiSelectOverlay` via SwiftUI observation —
                 /// including it in `.id` would force full view recreation on every tap.
-                .id(gameIdentityKey(id: model.id, artworkURL: model.trueArtworkURL))
+                .id(allGamesScrollKey(id: model.id, artworkURL: model.trueArtworkURL))
                 .focusableIfAvailable()
                 .contextMenu {
                     if !gamesViewModel.isMultiSelectMode {
@@ -1156,7 +1190,7 @@ struct ConsoleGamesView: SwiftUI.View {
                             }
                         }
                         /// Use compound ID so view recreates when artwork URL changes
-                        .id(gameIdentityKey(id: game.id, artworkURL: game.trueArtworkURL))
+                        .id(allGamesScrollKey(id: game.id, artworkURL: game.trueArtworkURL))
                         .focusableIfAvailable()
                         .contextMenu {
                             GameContextMenu(
@@ -1194,7 +1228,7 @@ struct ConsoleGamesView: SwiftUI.View {
                     }
                 }
                 /// Use compound ID so view recreates when artwork URL changes
-                .id(gameIdentityKey(id: game.id, artworkURL: game.trueArtworkURL))
+                .id(allGamesScrollKey(id: game.id, artworkURL: game.trueArtworkURL))
                 .focusableIfAvailable()
                 .contextMenu {
                     GameContextMenu(
@@ -1229,7 +1263,7 @@ struct ConsoleGamesView: SwiftUI.View {
                 /// Recreate the tile only when the artwork URL changes.
                 /// Selection state is handled by `multiSelectOverlay` via SwiftUI observation —
                 /// including it in `.id` would force full view recreation on every tap.
-                .id(gameIdentityKey(id: model.id, artworkURL: model.trueArtworkURL))
+                .id(allGamesScrollKey(id: model.id, artworkURL: model.trueArtworkURL))
                 .focusableIfAvailable()
                 .contextMenu {
                     if !gamesViewModel.isMultiSelectMode {
@@ -1268,7 +1302,7 @@ struct ConsoleGamesView: SwiftUI.View {
                         loadGame(game)
                     }
                     /// Use compound ID so view recreates when artwork URL changes
-                    .id(gameIdentityKey(id: game.id, artworkURL: game.trueArtworkURL))
+                    .id(allGamesScrollKey(id: game.id, artworkURL: game.trueArtworkURL))
                     .focusableIfAvailable()
                     .contextMenu { GameContextMenu(game: game, rootDelegate: rootDelegate, contextMenuDelegate: self) }
 #if !os(tvOS) && !os(watchOS)
@@ -1326,20 +1360,18 @@ struct ConsoleGamesView: SwiftUI.View {
         holdPressStart = nil
     }
 
+    /// Whether this visible library can receive input without an overlay intercepting it.
+    private var acceptsLibraryInput: Bool {
+        isActiveTabState && !viewModel.isMenuVisible && !viewModel.isLibraryInputBlocked
+            && !GamepadManager.shared.isModalAlertPresented && keyboardMenuState == nil
+    }
+
     /// Whether this instance should act on an incoming navigation event.
     ///
     /// Reads `isActiveTabState` rather than the stored `isActiveTab` — see that
     /// property for why the captured struct copy cannot be trusted here.
     private var shouldHandleNavigationEvents: Bool {
-        guard isActiveTabState else { return false }
-        guard GamepadManager.shared.isNavigationInputAvailable else { return false }
-        /// Don't consume input while the side menu or a full-screen retrowave alert
-        /// (core picker, save-state picker, …) is presented above the library.
-        guard !viewModel.isMenuVisible, !viewModel.isLibraryInputBlocked else { return false }
-        guard !GamepadManager.shared.isModalAlertPresented else { return false }
-        /// Any sheet we own is modal over the grid.
-        guard keyboardMenuState == nil else { return false }
-        return true
+        acceptsLibraryInput && GamepadManager.shared.isNavigationInputAvailable
     }
 
     /// `HomeContinueSection` owns confirm/left-right for the Continue-Playing banner
@@ -1478,9 +1510,26 @@ extension ConsoleGamesView {
 
     private var compactFilterText: Binding<String>? {
         #if os(iOS)
-        showSearchbar ? $gamesViewModel.searchText : nil
+        (showSearchbar || isSearchRequested) ? $gamesViewModel.searchText : nil
         #else
         nil
+        #endif
+    }
+
+    private var compactFilterFocusRequest: Binding<Bool>? {
+        #if os(iOS)
+        $filterFocusRequest
+        #else
+        nil
+        #endif
+    }
+
+    /// Escape in the filter field: hide a field that only ⌘F opened.
+    private var compactFilterEscapeAction: (() -> Void)? {
+        #if os(iOS)
+        return { isSearchRequested = false }
+        #else
+        return nil
         #endif
     }
 
@@ -1520,6 +1569,8 @@ extension ConsoleGamesView {
             pageTitle: compactSystemSummary?.title,
             pageSubtitle: compactSystemSummary?.subtitle,
             filterText: compactFilterText,
+            filterFocusRequest: compactFilterFocusRequest,
+            filterEscapeAction: compactFilterEscapeAction,
             toggleFilterAction: { self.rootDelegate?.showUnderConstructionAlert() },
             toggleSortAction: { viewModel.sortGamesAscending.toggle() },
             toggleViewTypeAction: { viewModel.viewGamesAsGrid.toggle() }

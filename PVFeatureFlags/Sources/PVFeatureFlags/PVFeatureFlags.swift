@@ -24,6 +24,8 @@ public enum PVFeature: String, CaseIterable, Sendable {
     /// destination button from a list, the user presses a physical button on their controller.
     /// Disabled by default while the feature is being developed.
     case tapToRemapUI = "tapToRemapUI"
+    /// Enables the library’s hardware keyboard shortcuts.
+    case libraryKeyboardShortcuts
     /// Require PIN pairing or credentials when adding a content server, even if it allows anonymous reads.
     case requireContentServerSignIn
     /// Enables the iOS Send to RetroArch URL route. Enabled by default.

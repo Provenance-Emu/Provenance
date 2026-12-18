@@ -31,7 +31,16 @@
 // Copyright © 2026 Provenance Emu. All rights reserved.
 
 #if os(iOS)
+import Combine
+import PVFeatureFlags
 import UIKit
+
+/// A library shortcut destined for the window that received the menu action.
+public struct LibraryKeyboardRequest {
+    public let window: UIWindow
+    /// A nil command requests Find in Library.
+    public let command: LibraryKeyboardCommand?
+}
 
 // MARK: - Action vocabulary
 
@@ -66,6 +75,13 @@ public protocol PVMenuBarActions {
     @objc optional func pvMenuResetEmulation(_ sender: Any?)
     /// ⇧⌘K — pin/unpin the desktop keyboard HUD.
     @objc optional func pvMenuToggleKeyboardHUD(_ sender: Any?)
+    /// ⌘F — show and focus the library's filter field.
+    @objc optional func pvMenuFindInLibrary(_ sender: Any?)
+    /// Page Up / Page Down / Home / End — move the library selection.
+    @objc optional func pvMenuLibraryPageUp(_ sender: Any?)
+    @objc optional func pvMenuLibraryPageDown(_ sender: Any?)
+    @objc optional func pvMenuLibraryHome(_ sender: Any?)
+    @objc optional func pvMenuLibraryEnd(_ sender: Any?)
 }
 
 // MARK: - App-wide fallback
@@ -91,12 +107,54 @@ public extension UIApplication {
     }
 }
 
+// MARK: - Window-local library commands
+
+public extension UIWindow {
+    /// The window in the responder chain forwards Find to its own visible library.
+    /// A running emulator claims these commands earlier in the chain.
+    @objc func pvMenuFindInLibrary(_ sender: Any?) {
+        postLibraryKeyboardRequest(nil)
+    }
+
+    @objc func pvMenuLibraryPageUp(_ sender: Any?) {
+        postLibraryKeyboardRequest(.pageUp)
+    }
+
+    @objc func pvMenuLibraryPageDown(_ sender: Any?) {
+        postLibraryKeyboardRequest(.pageDown)
+    }
+
+    @objc func pvMenuLibraryHome(_ sender: Any?) {
+        postLibraryKeyboardRequest(.home)
+    }
+
+    @objc func pvMenuLibraryEnd(_ sender: Any?) {
+        postLibraryKeyboardRequest(.end)
+    }
+
+    private func postLibraryKeyboardRequest(_ command: LibraryKeyboardCommand?) {
+        guard PVFeatureFlags.shared[.libraryKeyboardShortcuts] else { return }
+        NotificationCenter.default.post(
+            name: .pvLibraryKeyboardCommand,
+            object: LibraryKeyboardRequest(window: self, command: command)
+        )
+    }
+}
+
 // MARK: - Builder
 
 /// Builds Provenance's main menu. Call from `UIResponder.buildMenu(with:)` on the
 /// app delegate (see `PVAppDelegate+MenuBar.swift`).
 @MainActor
 public enum PVMenuBarBuilder {
+
+    private static let libraryShortcutFlagObservation = PVFeatureFlags.shared.stateDidChange
+        .map { PVFeatureFlags.shared[.libraryKeyboardShortcuts] }
+        .prepend(PVFeatureFlags.shared[.libraryKeyboardShortcuts])
+        .removeDuplicates()
+        .dropFirst()
+        .receive(on: DispatchQueue.main)
+        .sink { _ in UIMenuSystem.main.setNeedsRebuild() }
 
     private enum MenuID {
         static let settings = UIMenu.Identifier("org.provenance-emu.menu.settings")
@@ -105,7 +163,18 @@ public enum PVMenuBarBuilder {
         static let game = UIMenu.Identifier("org.provenance-emu.menu.game")
         static let gameControls = UIMenu.Identifier("org.provenance-emu.menu.gameControls")
         static let gameOverlays = UIMenu.Identifier("org.provenance-emu.menu.gameOverlays")
+        static let libraryFind = UIMenu.Identifier("org.provenance-emu.menu.libraryFind")
+        static let libraryNavigation = UIMenu.Identifier("org.provenance-emu.menu.libraryNavigation")
     }
+
+    /// The library actions, so `PVEmulatorViewController` can switch them off in-game.
+    public static let libraryActions: Set<Selector> = [
+        #selector(PVMenuBarActions.pvMenuFindInLibrary(_:)),
+        #selector(PVMenuBarActions.pvMenuLibraryPageUp(_:)),
+        #selector(PVMenuBarActions.pvMenuLibraryPageDown(_:)),
+        #selector(PVMenuBarActions.pvMenuLibraryHome(_:)),
+        #selector(PVMenuBarActions.pvMenuLibraryEnd(_:))
+    ]
 
     /// Installs Provenance's menus into `builder`.
     ///
@@ -119,6 +188,10 @@ public enum PVMenuBarBuilder {
         // to live in File (no `.preferences` menu), Settings still lands above them.
         installFileItems(with: builder)
         installGameMenu(with: builder)
+        _ = libraryShortcutFlagObservation
+        if PVFeatureFlags.shared[.libraryKeyboardShortcuts] {
+            installLibraryItems(with: builder)
+        }
         installSettings(with: builder)
     }
 
@@ -141,6 +214,57 @@ public enum PVMenuBarBuilder {
             builder.replace(menu: .preferences, with: menu)
         } else {
             builder.insertChild(menu, atStartOfMenu: .file)
+        }
+    }
+
+    // MARK: Edit menu (library)
+
+    /// ⌘F plus Page Up / Page Down / Home / End for the library.
+    ///
+    /// "Find in Library" replaces the system Edit ▸ Find submenu: that submenu already
+    /// owns ⌘F, and two menu items can't share one shortcut. Nothing
+    /// in Provenance adopts `UIFindInteraction`, so the system items were always greyed
+    /// out anyway.
+    ///
+    /// The paging keys are hidden: they're conventions, not menu items, on macOS. They
+    /// keep `wantsPriorityOverSystemBehavior` at its default (`false`), so a text field
+    /// or a keyboard-scrollable scroll view that handles these keys itself still wins.
+    private static func installLibraryItems(with builder: UIMenuBuilder) {
+        let find = UIKeyCommand(
+            title: "Find in Library",
+            action: #selector(PVMenuBarActions.pvMenuFindInLibrary(_:)),
+            input: "f",
+            modifierFlags: .command
+        )
+        let findMenu = UIMenu(title: "", identifier: MenuID.libraryFind, options: .displayInline, children: [find])
+
+        let paging: [(title: String, action: Selector, input: String)] = [
+            ("Page Up", #selector(PVMenuBarActions.pvMenuLibraryPageUp(_:)), UIKeyCommand.inputPageUp),
+            ("Page Down", #selector(PVMenuBarActions.pvMenuLibraryPageDown(_:)), UIKeyCommand.inputPageDown),
+            ("First Game", #selector(PVMenuBarActions.pvMenuLibraryHome(_:)), UIKeyCommand.inputHome),
+            ("Last Game", #selector(PVMenuBarActions.pvMenuLibraryEnd(_:)), UIKeyCommand.inputEnd)
+        ]
+        let pagingCommands: [UIMenuElement] = paging.map { entry in
+            let command = UIKeyCommand(title: entry.title, action: entry.action, input: entry.input, modifierFlags: [])
+            command.attributes = .hidden
+            return command
+        }
+        let navigationMenu = UIMenu(
+            title: "",
+            identifier: MenuID.libraryNavigation,
+            options: .displayInline,
+            children: pagingCommands
+        )
+
+        if builder.menu(for: .find) != nil {
+            builder.replace(menu: .find, with: findMenu)
+            builder.insertSibling(navigationMenu, afterMenu: MenuID.libraryFind)
+        } else if builder.menu(for: .edit) != nil {
+            builder.insertChild(navigationMenu, atEndOfMenu: .edit)
+            builder.insertChild(findMenu, atEndOfMenu: .edit)
+        } else {
+            builder.insertChild(navigationMenu, atEndOfMenu: .file)
+            builder.insertChild(findMenu, atEndOfMenu: .file)
         }
     }
 

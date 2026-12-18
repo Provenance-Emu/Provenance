@@ -488,6 +488,7 @@ struct ConsolesWrapperView: SwiftUI.View {
                 gameLibrary: rootDelegate.gameLibrary!,
                 delegate: rootDelegate,
                 viewModel: viewModel,
+                isActiveTab: delegate.selectedTab == "home",
                 showGameInfo: showGameInfo
             )
             .tabItem {

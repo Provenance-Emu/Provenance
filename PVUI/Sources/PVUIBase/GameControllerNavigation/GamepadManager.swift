@@ -16,6 +16,46 @@ public enum GamepadEvent {
     case start(Bool)
 }
 
+/// Desktop-keyboard library commands that have no gamepad equivalent.
+///
+/// Arrow keys, Return and Escape already reach the library as `GamepadEvent`s through
+/// `KeyboardControllerMap`. Page Up / Page Down / Home / End don't, so the menu bar
+/// (see `PVMenuBarActions.swift`) posts one of these as the `object` of
+/// `Notification.Name.pvLibraryKeyboardCommand`, and the on-screen library in that window moves
+/// its existing focus with ``targetIndex(from:count:columns:rowsPerPage:)``.
+public enum LibraryKeyboardCommand: Sendable {
+    case pageUp, pageDown, home, end
+
+    /// Rows one Page Up / Page Down moves the selection in the grid.
+    public static let gridRowsPerPage = 4
+    /// Rows one Page Up / Page Down moves the selection in list mode (one game per row).
+    public static let listRowsPerPage = 10
+
+    /// The index the selection moves to in a row-major list of `count` items laid out
+    /// `columns` wide, or `nil` when the list is empty.
+    ///
+    /// With nothing selected yet (`current == nil`) every command except `.end` starts at
+    /// the first item. Page Up stops on the top row in the same column; Page Down stops
+    /// on the last item, as Finder does.
+    public func targetIndex(from current: Int?, count: Int, columns: Int, rowsPerPage: Int) -> Int? {
+        guard count > 0 else { return nil }
+        let columns = max(1, columns)
+        let step = columns * max(1, rowsPerPage)
+        switch self {
+        case .home:
+            return 0
+        case .end:
+            return count - 1
+        case .pageUp:
+            guard let current = current.map({ min(max(0, $0), count - 1) }) else { return 0 }
+            return max(current - step, current % columns)
+        case .pageDown:
+            guard let current = current.map({ min(max(0, $0), count - 1) }) else { return 0 }
+            return min(current + step, count - 1)
+        }
+    }
+}
+
 public class GamepadManager: ObservableObject {
     public static let shared = GamepadManager()
 

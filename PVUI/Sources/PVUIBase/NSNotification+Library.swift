@@ -56,4 +56,7 @@ public extension Notification.Name {
     /// macOS-desktop-polish work and is only used at the sites that branch touched.
     /// Migrating the pre-existing sites is a separate, out-of-scope cleanup.
     static let pvShowSettings = Notification.Name("PVShowSettings")
+
+    /// A window-targeted `LibraryKeyboardRequest` from the menu bar.
+    static let pvLibraryKeyboardCommand = Notification.Name("PVLibraryKeyboardCommand")
 }
