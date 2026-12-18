@@ -95,4 +95,15 @@ final class CloseBehaviorTests: XCTestCase {
         store.resetPrompt()
         XCTAssertFalse(store.load().hasAnsweredPrompt)
     }
+
+    func testResetAfterLegacySwitchKeepsDockIcon() {
+        defaults.set(true, forKey: "legacy.keepRunning")
+        let store = CloseBehaviorStore(defaults: defaults, keyPrefix: "test", keepRunningKey: "legacy.keepRunning")
+        XCTAssertFalse(store.load().hideDockIcon)
+        store.resetPrompt()
+        let settings = store.load()
+        XCTAssertFalse(settings.hideDockIcon)
+        XCTAssertTrue(settings.keepRunningInMenuBar)
+        XCTAssertFalse(settings.hasAnsweredPrompt)
+    }
 }

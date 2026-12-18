@@ -142,6 +142,10 @@ public struct CloseBehaviorStore: @unchecked Sendable {
     /// Asks again on the next close. The current choices stay as the prompt's
     /// starting point.
     public func resetPrompt() {
-        defaults.set(false, forKey: answeredPromptKey)
+        // Save what load() resolved first, so a Dock choice carried over from the
+        // old keep-running switch survives once the answered key exists.
+        var current = load()
+        current.hasAnsweredPrompt = false
+        save(current)
     }
 }
