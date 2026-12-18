@@ -119,6 +119,10 @@ struct ConsoleGamesView: SwiftUI.View {
     @State private var holdMenuTask: Task<Void, Never>?
     /// Focused game whose context menu is being shown via the hold gesture.
     @State private var keyboardMenuState: GameKeyboardMenuState?
+    /// Find in Library (⌘F) shows the filter field even when the search bar setting is off.
+    @State private var isSearchRequested = false
+    /// Asks the filter field to take keyboard focus; the field resets it.
+    @State private var filterFocusRequest = false
 #endif
 
     // Modal state for log viewer and system status
@@ -325,6 +329,15 @@ struct ConsoleGamesView: SwiftUI.View {
                             let sectionId = sectionToId(section)
                             proxy.scrollTo(sectionId, anchor: .top)
                         }
+                    }
+                }
+                /// Keep the focused tile on screen as arrow keys, the D-pad or Page Up/Down
+                /// move it through a grid taller than the window.
+                .onChange(of: gamesViewModel.focusedItemInSection) { itemId in
+                    guard gamesViewModel.focusedSection == .allGames, let itemId,
+                          let model = filteredGamesModels.first(where: { $0.id == itemId }) else { return }
+                    withAnimation {
+                        proxy.scrollTo(gameIdentityKey(id: model.id, artworkURL: model.trueArtworkURL))
                     }
                 }
             }
@@ -1008,6 +1021,16 @@ struct ConsoleGamesView: SwiftUI.View {
                     tearDownGamepadHandling()
                     endMultiSelectOnDisappear()
                 }
+                .onReceive(NotificationCenter.default.publisher(for: .pvFindInLibrary)) { _ in
+                    guard isActiveTabState else { return }
+                    isSearchRequested = true
+                    filterFocusRequest = true
+                }
+                .onReceive(NotificationCenter.default.publisher(for: .pvLibraryKeyboardCommand)) { note in
+                    guard shouldHandleLibraryKeyboardCommands,
+                          let command = note.object as? LibraryKeyboardCommand else { return }
+                    handleLibraryKeyboardCommand(command)
+                }
                 .onChange(of: isActiveTab) { nowActive in
                     isActiveTabState = nowActive
                     if !nowActive {
@@ -1017,6 +1040,9 @@ struct ConsoleGamesView: SwiftUI.View {
                         holdPressStart = nil
                         clearNavigationFocus()
                         gamesViewModel.exitMultiSelectMode()
+                        /// A filter only ⌘F showed would otherwise stay applied with no field visible.
+                        if isSearchRequested && !showSearchbar { gamesViewModel.searchText = "" }
+                        isSearchRequested = false
                     }
                 }
                 .sheet(item: $keyboardMenuState) { state in
@@ -1330,6 +1356,15 @@ struct ConsoleGamesView: SwiftUI.View {
     ///
     /// Reads `isActiveTabState` rather than the stored `isActiveTab` — see that
     /// property for why the captured struct copy cannot be trusted here.
+    /// Page Up / Page Down / Home / End come from a hardware keyboard through the menu bar,
+    /// so they work even when controller-style navigation is off (iPad with a keyboard).
+    private var shouldHandleLibraryKeyboardCommands: Bool {
+        guard isActiveTabState else { return false }
+        guard !viewModel.isMenuVisible, !viewModel.isLibraryInputBlocked else { return false }
+        guard !GamepadManager.shared.isModalAlertPresented else { return false }
+        return keyboardMenuState == nil
+    }
+
     private var shouldHandleNavigationEvents: Bool {
         guard isActiveTabState else { return false }
         guard GamepadManager.shared.isNavigationInputAvailable else { return false }
@@ -1478,9 +1513,26 @@ extension ConsoleGamesView {
 
     private var compactFilterText: Binding<String>? {
         #if os(iOS)
-        showSearchbar ? $gamesViewModel.searchText : nil
+        (showSearchbar || isSearchRequested) ? $gamesViewModel.searchText : nil
         #else
         nil
+        #endif
+    }
+
+    private var compactFilterFocusRequest: Binding<Bool>? {
+        #if os(iOS)
+        $filterFocusRequest
+        #else
+        nil
+        #endif
+    }
+
+    /// Escape in the filter field: hide a field that only ⌘F opened.
+    private var compactFilterEscapeAction: (() -> Void)? {
+        #if os(iOS)
+        return { isSearchRequested = false }
+        #else
+        return nil
         #endif
     }
 
@@ -1520,6 +1572,8 @@ extension ConsoleGamesView {
             pageTitle: compactSystemSummary?.title,
             pageSubtitle: compactSystemSummary?.subtitle,
             filterText: compactFilterText,
+            filterFocusRequest: compactFilterFocusRequest,
+            filterEscapeAction: compactFilterEscapeAction,
             toggleFilterAction: { self.rootDelegate?.showUnderConstructionAlert() },
             toggleSortAction: { viewModel.sortGamesAscending.toggle() },
             toggleViewTypeAction: { viewModel.viewGamesAsGrid.toggle() }

@@ -111,6 +111,28 @@ extension ConsoleGamesView {
         }
     }
 
+    /// Page Up / Page Down / Home / End from the menu bar or a hardware keyboard.
+    /// Moves focus within the all-games section; the scroll view follows the focused tile.
+    internal func handleLibraryKeyboardCommand(_ command: LibraryKeyboardCommand) {
+        let items = getItemsForSection(.allGames)
+        guard !items.isEmpty else { return }
+        let current = gamesViewModel.focusedSection == .allGames
+            ? gamesViewModel.focusedItemInSection.flatMap { items.firstIndex(of: $0) }
+            : nil
+        let rowsPerPage = viewModel.viewGamesAsGrid
+            ? LibraryKeyboardCommand.gridRowsPerPage
+            : LibraryKeyboardCommand.listRowsPerPage
+        guard let target = command.targetIndex(
+            from: current,
+            count: items.count,
+            columns: navigationColumnCount,
+            rowsPerPage: rowsPerPage
+        ) else { return }
+        Task {
+            await gamesViewModel.updateFocus(section: .allGames, item: items[target])
+        }
+    }
+
     internal func handleVerticalNavigation(_ yValue: Float) {
         guard let currentSection = gamesViewModel.focusedSection else {
             // No section focused, select first section and item.
