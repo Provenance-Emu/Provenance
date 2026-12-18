@@ -38,6 +38,11 @@ struct HomeView: SwiftUI.View {
     weak var rootDelegate: PVRootDelegate?
     @ObservedObject var viewModel: PVRootViewModel
     var showGameInfo: (String) -> Void
+    /// `false` while another library tab is on screen, so ⌘F and paging keys
+    /// only act on the visible library.
+    let isActiveTab: Bool
+    /// Asks the filter field to take keyboard focus (Find in Library, ⌘F).
+    @State private var filterFocusRequest = false
 
     @Default(.showRecentSaveStates) private var showRecentSaveStates
     @Default(.showRecentGames) private var showRecentGames
@@ -125,6 +130,7 @@ struct HomeView: SwiftUI.View {
         gameLibrary: PVGameLibrary<RealmDatabaseDriver>? = nil,
         delegate: PVRootDelegate? = nil,
         viewModel: PVRootViewModel,
+        isActiveTab: Bool = true,
         showGameInfo: @escaping (String) -> Void
     ) {
         //        self.gameLibrary = gameLibrary
@@ -132,6 +138,7 @@ struct HomeView: SwiftUI.View {
         self.viewModel = viewModel
         self._librarySearch = ObservedObject(wrappedValue: viewModel.librarySearch)
         self.showGameInfo = showGameInfo
+        self.isActiveTab = isActiveTab
         self._homeViewModel = StateObject(wrappedValue: HomeViewModel(sortAscending: viewModel.sortGamesAscending))
 
     }
@@ -320,6 +327,17 @@ struct HomeView: SwiftUI.View {
         }
         .onChange(of: viewModel.sortGamesAscending) { newValue in
             homeViewModel.sortAscending = newValue
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .pvFindInLibrary)) { _ in
+            guard isActiveTab else { return }
+            viewModel.showsLibrarySearch = true
+            filterFocusRequest = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .pvLibraryKeyboardCommand)) { note in
+            guard isActiveTab, !viewModel.isMenuVisible, !viewModel.isLibraryInputBlocked,
+                  !GamepadManager.shared.isModalAlertPresented,
+                  let command = note.object as? LibraryKeyboardCommand else { return }
+            handleLibraryKeyboardCommand(command)
         }
         .onChange(of: searchText) { _, _ in
             focusedSection = nil
@@ -681,6 +699,23 @@ struct HomeView: SwiftUI.View {
         }
     }
 
+    /// Page Up / Page Down / Home / End from the menu bar or a hardware keyboard.
+    /// Moves focus through all games; the scroll view follows `focusedItemInSection`.
+    private func handleLibraryKeyboardCommand(_ command: LibraryKeyboardCommand) {
+        let items = allGames.map(\.id)
+        guard !items.isEmpty else { return }
+        let current = focusedSection == .allGames ? focusedItemInSection.flatMap { items.firstIndex(of: $0) } : nil
+        let isGrid = viewModel.viewGamesAsGrid
+        guard let target = command.targetIndex(
+            from: current,
+            count: items.count,
+            columns: isGrid ? max(1, itemsPerRow) : 1,
+            rowsPerPage: isGrid ? LibraryKeyboardCommand.gridRowsPerPage : LibraryKeyboardCommand.listRowsPerPage
+        ) else { return }
+        focusedSection = .allGames
+        focusedItemInSection = items[target]
+    }
+
     private func setupGamepadHandling() {
         gamepadCancellable = GamepadManager.shared.eventPublisher
             .receive(on: DispatchQueue.main)
@@ -760,6 +795,8 @@ struct HomeView: SwiftUI.View {
             pageTitle: viewModel.libraryDestination == .home ? String(localized: "Library") : viewModel.libraryDestination.title,
             pageSubtitle: LibraryLayout.gameCountText(unfilteredGames.count),
             filterText: isSearchFieldVisible ? $librarySearch.query : nil,
+            filterFocusRequest: $filterFocusRequest,
+            filterEscapeAction: { viewModel.showsLibrarySearch = false },
             toggleFilterAction: { self.rootDelegate?.showUnderConstructionAlert() },
             toggleSortAction: {
                 viewModel.sortGamesAscending.toggle()
