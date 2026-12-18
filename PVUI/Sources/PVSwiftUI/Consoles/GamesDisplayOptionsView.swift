@@ -81,6 +81,11 @@ struct GamesDisplayOptionsView: SwiftUI.View {
     var pageTitle: String?
     var pageSubtitle: String?
     var filterText: Binding<String>?
+    /// Set to `true` (for example by Find in Library, ⌘F) to move keyboard focus into the filter field.
+    /// The view resets it to `false` once focus has moved.
+    var filterFocusRequest: Binding<Bool>?
+    /// Called when Escape is pressed in the filter field, after the text is cleared.
+    var filterEscapeAction: (() -> Void)?
     @FocusState private var isFilterFocused: Bool
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
@@ -145,6 +150,17 @@ struct GamesDisplayOptionsView: SwiftUI.View {
                                     TextField("Filter \(pageTitle)", text: filterText)
                                         .focused($isFilterFocused)
                                         .onSubmit { isFilterFocused = false }
+                                        .task(id: filterFocusRequest?.wrappedValue == true) {
+                                            guard filterFocusRequest?.wrappedValue == true else { return }
+                                            isFilterFocused = true
+                                            filterFocusRequest?.wrappedValue = false
+                                        }
+                                        .onKeyPress(.escape) {
+                                            filterText.wrappedValue = ""
+                                            isFilterFocused = false
+                                            filterEscapeAction?()
+                                            return .handled
+                                        }
                                     #if os(iOS)
                                         .textInputAutocapitalization(.never)
                                         .autocorrectionDisabled()
