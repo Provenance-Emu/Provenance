@@ -420,6 +420,7 @@ run = """python3 Scripts/tests/test_check_pbxproj_sources.py \
   && python3 Scripts/tests/test_scrape_skin_catalog.py \
   && python3 Scripts/tests/test_skinkit_alignment.py \
   && python3 Scripts/tests/test_build_failure_logs.py \
+  && python3 Scripts/tests/test_testflight_distribute.py \
   && python3 Scripts/tests/test_capture_device_screenshots.py \
   && python3 Scripts/tests/test_audit_controls.py \
   && python3 Scripts/tests/test_check_embedded_frameworks.py \

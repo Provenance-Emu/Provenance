@@ -18,7 +18,12 @@ This script closes that gap after the upload:
   3. set the "What to Test" text;
   4. add it to the requested external beta groups (default: every external
      group with a public link enabled);
-  5. submit it for Beta App Review unless a submission already exists.
+  5. submit it for Beta App Review unless a submission already exists;
+  6. for an IOS build, make sure the Internal group(s) and the target groups
+     have "Test iPhone and iPad apps on Apple silicon Macs" turned on. The Mac
+     app IS the iOS binary running as "Designed for iPad" (Catalyst was
+     dropped in #3660), and TestFlight only offers it on a Mac to groups with
+     that per-group setting on, so without it no Mac tester sees any build.
 
 Environment:
   ASC_API_KEY_ID, ASC_API_ISSUER_ID, ASC_API_KEY_CONTENT (raw .p8 or base64)
@@ -32,6 +37,8 @@ Environment:
   REVIEW_WAIT_MINUTES  how long to keep retrying the review submission while
                      another build of the same version is in review (default 20)
   SUBMIT_FOR_REVIEW  true|false (default true)
+  MAC_TESTING        true|false (default true) -- IOS builds only: turn on
+                     iosBuildsAvailableForAppleSiliconMac for the groups above
   DRY_RUN            true|false (default false) -- read-only, prints the plan
 
 Exit status is non-zero when the build never appears, fails processing, or a
@@ -89,6 +96,9 @@ def make_token() -> str:
         headers={"kid": env("ASC_API_KEY_ID"), "typ": "JWT"},
     )
 
+
+# BetaGroup attribute behind "Test iPhone and iPad apps on Apple silicon Macs".
+MAC_ATTR = "iosBuildsAvailableForAppleSiliconMac"
 
 NETWORK_ATTEMPTS = 6  # ~5 minutes of backoff before a network error ends the run
 
@@ -202,9 +212,18 @@ def wait_for_build(client: Client, app_id: str, build_number: str,
 
 
 def list_groups(client: Client, app_id: str) -> list[dict]:
-    return client.get(f"/v1/apps/{app_id}/betaGroups",
-                      **{"fields[betaGroups]": "name,isInternalGroup,publicLinkEnabled",
-                         "limit": "200"})["data"]
+    """Every beta group of the app, following links.next past the first 200."""
+    page = client.get(f"/v1/apps/{app_id}/betaGroups",
+                      **{"fields[betaGroups]": "name,isInternalGroup,publicLinkEnabled,"
+                                               + MAC_ATTR,
+                         "limit": "200"})
+    groups = list(page["data"])
+    while (nxt := (page.get("links") or {}).get("next")):
+        if not nxt.startswith(API):
+            sys.exit(f"::error::unexpected beta group page link: {nxt}")
+        page = client.get(nxt[len(API):])
+        groups.extend(page["data"])
+    return groups
 
 
 def choose_groups(groups: list[dict], wanted: str) -> list[dict]:
@@ -219,6 +238,39 @@ def choose_groups(groups: list[dict], wanted: str) -> list[dict]:
     return [g for g in groups
             if not g["attributes"]["isInternalGroup"]
             and g["attributes"]["publicLinkEnabled"]]
+
+
+def groups_missing_mac(groups: list[dict], targets: list[dict]) -> list[dict]:
+    """Internal groups plus the target groups whose iOS builds are hidden from
+    Apple silicon Macs. Each group appears once."""
+    seen: set[str] = set()
+    out = []
+    for g in [*(g for g in groups if g["attributes"]["isInternalGroup"]), *targets]:
+        if g["id"] in seen:
+            continue
+        seen.add(g["id"])
+        if not g["attributes"].get(MAC_ATTR):
+            out.append(g)
+    return out
+
+
+def enable_mac_testing(client: Client, groups: list[dict]) -> None:
+    """Turns on "Test iPhone and iPad apps on Apple silicon Macs" per group.
+    A refusal or a network error is a warning, not a failure: the upload and group assignment
+    already succeeded, and the setting can be turned on by hand."""
+    for group in groups:
+        name = group["attributes"]["name"]
+        try:
+            client.call("PATCH", f"/v1/betaGroups/{group['id']}",
+                        {"data": {"type": "betaGroups", "id": group["id"],
+                                  "attributes": {MAC_ATTR: True}}})
+            print(f"enabled Apple silicon Mac testing for {name!r}")
+        except (ApiError, urllib.error.URLError, TimeoutError, ConnectionError) as exc:
+            reason = (f"HTTP {exc.status}): {exc.detail[:300]}" if isinstance(exc, ApiError)
+                      else f"{type(exc).__name__}): {exc}")
+            print(f"::warning::could not enable Apple silicon Mac testing for {name!r} "
+                  f"({reason}. Turn it on in App Store Connect: "
+                  f"TestFlight > {name} > Settings > Test iPhone and iPad apps on Apple silicon Macs.")
 
 
 REVIEW_BUSY_CODE = "ANOTHER_BUILD_IN_REVIEW"
@@ -261,6 +313,7 @@ def main() -> None:
     review_wait_minutes = int(env("REVIEW_WAIT_MINUTES", "20"))
     submit = truthy(env("SUBMIT_FOR_REVIEW", "true"))
     dry_run = truthy(env("DRY_RUN", "false"))
+    mac_testing = truthy(env("MAC_TESTING", "true"))
 
     client = Client()
     app_id = find_app(client, bundle_id)
@@ -271,10 +324,15 @@ def main() -> None:
           f"groups={sorted(build['_groups'])} review={build['_review']} "
           f"nonExemptEncryption={attrs.get('usesNonExemptEncryption')}")
 
-    targets = choose_groups(list_groups(client, app_id), wanted)
+    groups = list_groups(client, app_id)
+    targets = choose_groups(groups, wanted)
     plan = [g for g in targets if g["attributes"]["name"] not in build["_groups"]]
+    mac_off = groups_missing_mac(groups, targets) if mac_testing and platform == "IOS" else []
     print("target groups:", [g["attributes"]["name"] for g in targets])
     print("to add:", [g["attributes"]["name"] for g in plan] or "nothing (already assigned)")
+    if platform == "IOS":
+        print("Apple silicon Mac testing off for:",
+              [g["attributes"]["name"] for g in mac_off] or "none")
     if dry_run:
         print("DRY_RUN=true -- no changes made")
         return
@@ -310,6 +368,9 @@ def main() -> None:
                 print(f"already in {name!r}")
             else:
                 raise
+
+    if mac_off:
+        enable_mac_testing(client, mac_off)
 
     review_pending = False
     if submit and build["_review"] is None:
