@@ -72,7 +72,17 @@ public final class DOLJitManager {
     func attemptToAcquireJitOnStartup() {
 #if targetEnvironment(simulator)
         jitType = .notRestricted
+#elseif targetEnvironment(macCatalyst) || os(macOS)
+        // macOS needs no debugger or helper: the code-signing entitlements decide.
+        jitType = .macOS
 #else
+        if ProcessInfo.processInfo.isiOSAppOnMac {
+            // iPhone/iPad build running on an Apple silicon Mac ("Designed for iPad").
+            // Untested: this logs what the process looks like so a run on a Mac can
+            // tell whether the iOS paths below can ever succeed there.
+            ILOG("JIT: iOS app on Mac (Designed for iPad). Hardened runtime: \(IsProcessHardenedRuntime()), "
+                + "debugged: \(IsProcessDebugged())")
+        }
         // iOS 26+ native JIT entitlement — highest priority after simulator.
         // JITAuthorizer is a private/SPI class introduced in iOS 26 that authorizes
         // JIT when the app has `com.apple.developer.kernel.allow-jit` entitlement.
@@ -149,6 +159,16 @@ public final class DOLJitManager {
 #endif
         case .allowUnsigned, .notRestricted, .nativeEntitlement, .trollStore:
             hasAcquiredJit = true
+        case .macOS:
+            let inputs = MacJITSupport.currentInputs()
+            hasAcquiredJit = MacJITSupport.canUseJIT(inputs)
+            if let reason = MacJITSupport.refusalReason(inputs) {
+                WLOG("JIT: \(reason)")
+            } else {
+                ILOG("JIT: macOS, hardened runtime: \(inputs.hardenedRuntime), "
+                    + "allow-jit: \(inputs.allowJIT), "
+                    + "allow-unsigned-executable-memory: \(inputs.allowUnsignedExecutableMemory)")
+            }
         case .ptrace:
             SetProcessDebuggedWithPTrace()
             hasAcquiredJit = true
@@ -395,7 +415,9 @@ public final class DOLJitManager {
     /// `true`.  See `Scripts/dev/StikDebug/provenance.js` for the BRK #0x69 handler.
     ///
     /// - Note: This check is based on iOS/tvOS 26 availability (`#available(iOS 26, tvOS 26, *)`).
-    ///         On the simulator W×X is never enforced.
+    ///         On the simulator W×X is never enforced. Mac Catalyst counts as iOS here, so
+    ///         on macOS 26 and later it returns `true` and cores dual-map their code region;
+    ///         that is why a Mac build needs `allow-unsigned-executable-memory` (see `MacJITSupport`).
     public static var isWXEnforced: Bool {
         return _isWXEnforced(isSimulator: {
 #if targetEnvironment(simulator)
@@ -429,7 +451,7 @@ public final class DOLJitManager {
     /// URL-scheme checks (StikDebug) are handled by `JITSourceDetector` in
     /// the PVJIT target which has access to UIKit.
     private func detectJITSourceFileSystem() -> JITSource {
-#if targetEnvironment(simulator)
+#if targetEnvironment(simulator) || targetEnvironment(macCatalyst) || os(macOS)
         return .system
 #else
         // iOS 26+ native JIT API — `nativeEntitlement` jitType maps to `.system`.

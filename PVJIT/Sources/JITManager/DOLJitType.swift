@@ -20,4 +20,8 @@ enum DOLJitType: UInt, Sendable {
     case trollStore
     /// JIT via the iOS 26+ formal `com.apple.developer.kernel.allow-jit` entitlement / JITAuthorizer API.
     case nativeEntitlement
+    /// Running on macOS (Mac Catalyst or a native Mac build). macOS lets a process make
+    /// its own executable memory, so no debugger or helper is involved; under the
+    /// hardened runtime that takes a code-signing entitlement (see ``MacJITSupport``).
+    case macOS
 }

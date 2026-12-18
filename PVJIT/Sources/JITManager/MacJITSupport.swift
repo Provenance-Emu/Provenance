@@ -1,0 +1,89 @@
+//
+//  MacJITSupport.swift
+//  PVJIT
+//
+//  JIT on macOS: Mac Catalyst and native Mac builds.
+//
+
+import Foundation
+import DebuggerUtils
+
+/// How a Provenance process running on macOS gets JIT.
+///
+/// iOS needs a debugger, a helper (StikDebug, AltJIT, TrollStore) or the iOS 26
+/// entitlement before a process may execute memory it wrote. macOS does not: a
+/// process may map its own executable memory. The only gate is the hardened runtime,
+/// which a Mac App Store or TestFlight build always has:
+///
+/// - `com.apple.security.cs.allow-unsigned-executable-memory` lets a core keep a
+///   writable alias of an executable region (the dual mapping the cores use when
+///   ``DOLJitManager/isWXEnforced`` is true). iFly measured that `allow-jit` alone
+///   gets such a process killed on the first call into the region, because a
+///   `MAP_JIT` region cannot be remapped (iFly `docs/dev/claude-patterns.md`, 2026-11-15).
+/// - `com.apple.security.cs.allow-jit` covers cores that use `MAP_JIT` with
+///   `pthread_jit_write_protect_np` instead.
+///
+/// The app ships both. Without the hardened runtime (a local unsigned or ad-hoc
+/// build) neither is needed.
+public enum MacJITSupport {
+    public static let allowJITEntitlement = "com.apple.security.cs.allow-jit"
+    public static let allowUnsignedExecutableMemoryEntitlement = "com.apple.security.cs.allow-unsigned-executable-memory"
+
+    /// Whether this binary runs on macOS: built for Mac Catalyst or for macOS.
+    /// An iPhone or iPad app on an Apple silicon Mac ("Designed for iPad") is an iOS
+    /// process and is not counted: it gets JIT the iOS way.
+    public static var isMacPlatform: Bool {
+        #if targetEnvironment(macCatalyst) || os(macOS)
+        return true
+        #else
+        return false
+        #endif
+    }
+
+    /// The facts the decision is made from.
+    public struct Inputs: Sendable, Equatable {
+        public var hardenedRuntime: Bool
+        public var allowJIT: Bool
+        public var allowUnsignedExecutableMemory: Bool
+
+        public init(hardenedRuntime: Bool, allowJIT: Bool, allowUnsignedExecutableMemory: Bool) {
+            self.hardenedRuntime = hardenedRuntime
+            self.allowJIT = allowJIT
+            self.allowUnsignedExecutableMemory = allowUnsignedExecutableMemory
+        }
+    }
+
+    /// Pure decision: can a core run JIT code in this process?
+    ///
+    /// Under the hardened runtime this asks for `allow-unsigned-executable-memory`,
+    /// because the cores dual-map their code region on macOS 26 and later and
+    /// `allow-jit` alone does not survive that (see the type's notes).
+    public static func canUseJIT(_ inputs: Inputs) -> Bool {
+        guard inputs.hardenedRuntime else { return true }
+        return inputs.allowUnsignedExecutableMemory
+    }
+
+    /// Why ``canUseJIT(_:)`` said no, for logs and the JIT status screen. `nil` when it said yes.
+    public static func refusalReason(_ inputs: Inputs) -> String? {
+        guard !canUseJIT(inputs) else { return nil }
+        if inputs.allowJIT {
+            return "This Mac build has the hardened runtime and allow-jit, but not "
+                + "\(allowUnsignedExecutableMemoryEntitlement), which the cores' JIT needs on macOS."
+        }
+        return "This Mac build has the hardened runtime without the JIT entitlements "
+            + "(\(allowJITEntitlement), \(allowUnsignedExecutableMemoryEntitlement))."
+    }
+
+    /// Reads the running process. Only meaningful when ``isMacPlatform`` is true.
+    public static func currentInputs() -> Inputs {
+        let hardened = IsProcessHardenedRuntime()
+        if #available(iOS 13.4, tvOS 13.4, *) {
+            return Inputs(
+                hardenedRuntime: hardened,
+                allowJIT: HasBooleanEntitlement(allowJITEntitlement),
+                allowUnsignedExecutableMemory: HasBooleanEntitlement(allowUnsignedExecutableMemoryEntitlement)
+            )
+        }
+        return Inputs(hardenedRuntime: hardened, allowJIT: false, allowUnsignedExecutableMemory: false)
+    }
+}

@@ -46,7 +46,7 @@ public final class JITOnboardingManager: ObservableObject {
 
         // Only show for debugger-based JIT that requires user action,
         // including modern helper flows like StikDebug or SideStore JIT.
-        if jitType == .notRestricted || jitType == .allowUnsigned {
+        if jitType == .notRestricted || jitType == .allowUnsigned || jitType == .macOS {
             return false
         }
 
