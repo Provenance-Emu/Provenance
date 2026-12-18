@@ -66,9 +66,20 @@ int ProcessBooleanEntitlement(const char* key)
     return -1;
   }
 
-  CFTypeRef value = copyValue(task, cfKey, NULL);
+  CFErrorRef error = NULL;
+  CFTypeRef value = copyValue(task, cfKey, &error);
   CFRelease(cfKey);
   CFRelease((CFTypeRef)task);
+  if (error != NULL)
+  {
+    // A failed read is not an absent entitlement: let the caller fall back.
+    CFRelease(error);
+    if (value != NULL)
+    {
+      CFRelease(value);
+    }
+    return -1;
+  }
   if (value == NULL)
   {
     return 0;

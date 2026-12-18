@@ -14,6 +14,6 @@ bool IsProcessHardenedRuntime(void);
 /// 1 when the process runs under the hardened runtime, 0 when it does not, -1 when csops failed.
 int ProcessHardenedRuntimeState(void);
 /// Reads a boolean code-signing entitlement of this process through Security's SecTask API.
-/// 1 or 0 for its value (0 when absent), -1 when the API is unavailable (iOS and tvOS).
+/// 1 or 0 for its value (0 when absent), -1 when the API is unavailable (iOS and tvOS) or the read failed.
 int ProcessBooleanEntitlement(const char* key);
 bool SetProcessDebuggedWithPTrace(void);

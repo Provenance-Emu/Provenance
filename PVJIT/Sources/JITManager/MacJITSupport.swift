@@ -39,23 +39,30 @@ public enum MacJITSupport {
         public var allowJIT: Bool
         /// The process is signed with ``MacJITSupport/allowUnsignedExecutableMemoryEntitlement``.
         public var allowUnsignedExecutableMemory: Bool
+        /// The cores keep a writable alias of their code region (``DOLJitManager/isWXEnforced``):
+        /// true in Catalyst on macOS 26 and later, false in a native Mac build, which uses `MAP_JIT`.
+        public var dualMapsCode: Bool
 
         /// Builds the inputs from explicit values, for tests and for ``MacJITSupport/currentInputs()``.
-        public init(hardenedRuntime: Bool, allowJIT: Bool, allowUnsignedExecutableMemory: Bool) {
+        public init(hardenedRuntime: Bool, allowJIT: Bool, allowUnsignedExecutableMemory: Bool, dualMapsCode: Bool = true) {
             self.hardenedRuntime = hardenedRuntime
             self.allowJIT = allowJIT
             self.allowUnsignedExecutableMemory = allowUnsignedExecutableMemory
+            self.dualMapsCode = dualMapsCode
         }
     }
 
     /// Pure decision: can a core run JIT code in this process?
     ///
-    /// Under the hardened runtime this asks for `allow-unsigned-executable-memory`,
-    /// because the cores dual-map their code region on macOS 26 and later and
-    /// `allow-jit` alone does not survive that (see the type's notes).
+    /// Under the hardened runtime, cores that dual-map their code region need
+    /// `allow-unsigned-executable-memory`, because `allow-jit` alone does not survive that
+    /// (see the type's notes). Cores that use `MAP_JIT` directly need either entitlement.
     public static func canUseJIT(_ inputs: Inputs) -> Bool {
         guard inputs.hardenedRuntime else { return true }
-        return inputs.allowUnsignedExecutableMemory
+        if inputs.dualMapsCode {
+            return inputs.allowUnsignedExecutableMemory
+        }
+        return inputs.allowUnsignedExecutableMemory || inputs.allowJIT
     }
 
     /// Why ``canUseJIT(_:)`` said no, for logs and the JIT status screen. `nil` when it said yes.
@@ -78,7 +85,8 @@ public enum MacJITSupport {
         Inputs(
             hardenedRuntime: ProcessHardenedRuntimeState() != 0,
             allowJIT: processEntitlement(allowJITEntitlement),
-            allowUnsignedExecutableMemory: processEntitlement(allowUnsignedExecutableMemoryEntitlement)
+            allowUnsignedExecutableMemory: processEntitlement(allowUnsignedExecutableMemoryEntitlement),
+            dualMapsCode: DOLJitManager.isWXEnforced
         )
     }
 

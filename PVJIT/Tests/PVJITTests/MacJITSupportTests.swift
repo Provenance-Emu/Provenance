@@ -34,6 +34,20 @@ final class MacJITSupportTests: XCTestCase {
         XCTAssertNotNil(MacJITSupport.refusalReason(none))
     }
 
+    func testNativeMacMapJITAcceptsAllowJIT() {
+        let native = MacJITSupport.Inputs(hardenedRuntime: true, allowJIT: true,
+                                          allowUnsignedExecutableMemory: false, dualMapsCode: false)
+        XCTAssertTrue(MacJITSupport.canUseJIT(native))
+        XCTAssertNil(MacJITSupport.refusalReason(native))
+    }
+
+    func testNativeMacWithoutEntitlementsIsRefused() {
+        let native = MacJITSupport.Inputs(hardenedRuntime: true, allowJIT: false,
+                                          allowUnsignedExecutableMemory: false, dualMapsCode: false)
+        XCTAssertFalse(MacJITSupport.canUseJIT(native))
+        XCTAssertNotNil(MacJITSupport.refusalReason(native))
+    }
+
     func testMacOSJitTypeRawValueIsStable() {
         XCTAssertEqual(DOLJitType.macOS.rawValue, 8)
         XCTAssertEqual(DOLJitType.nativeEntitlement.rawValue, 7)
