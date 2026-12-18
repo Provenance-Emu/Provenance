@@ -334,7 +334,10 @@ struct HomeView: SwiftUI.View {
             filterFocusRequest = true
         }
         .onReceive(NotificationCenter.default.publisher(for: .pvLibraryKeyboardCommand)) { note in
-            guard isActiveTab, !viewModel.isMenuVisible, !viewModel.isLibraryInputBlocked,
+            /// Same gate as the arrow keys: the selection these keys move is only drawn,
+            /// and Return only opens it, while navigation input is available.
+            guard isActiveTab, GamepadManager.shared.isNavigationInputAvailable,
+                  !viewModel.isMenuVisible, !viewModel.isLibraryInputBlocked,
                   !GamepadManager.shared.isModalAlertPresented,
                   let command = note.object as? LibraryKeyboardCommand else { return }
             handleLibraryKeyboardCommand(command)
