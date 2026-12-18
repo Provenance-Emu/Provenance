@@ -188,6 +188,12 @@ public struct RetroMainView: View {
                 selectedTab = settingsTabIndex
             }
         }
+        .onAppear {
+            // Settings asked for from the Mac menu bar before this window existed.
+            if PendingLibraryRequest.takeSettingsRequest() {
+                selectedTab = settingsTabIndex
+            }
+        }
 #endif
         .onDisappear {
             // Clean up timer when view disappears

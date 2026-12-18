@@ -67,10 +67,14 @@ enum PVMacDesktop {
             rows.append(MacDesktop.MenuRow(title: "Resume \(last.title)") { open(last.url) })
         }
         rows.append(MacDesktop.MenuRow(title: "Settings…") {
-            MacDesktop.shared?.openMainWindow()
-            // Give the new window a moment to start observing before asking it for Settings.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            guard let desktop = MacDesktop.shared else { return }
+            if desktop.hasOpenWindow {
+                desktop.openMainWindow()
                 NotificationCenter.default.post(name: .pvShowSettings, object: nil)
+            } else {
+                // The new window's library root opens Settings once it appears.
+                PendingLibraryRequest.requestSettings()
+                desktop.openMainWindow()
             }
         })
         return rows

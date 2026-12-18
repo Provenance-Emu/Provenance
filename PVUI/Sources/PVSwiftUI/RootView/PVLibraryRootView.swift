@@ -139,6 +139,12 @@ public struct PVLibraryRootView: View {
             .onReceive(NotificationCenter.default.publisher(for: .pvShowSettings)) { _ in
                 navigation.didTapSettings()
             }
+            .onAppear {
+                // Settings asked for from the Mac menu bar before this window existed.
+                if PendingLibraryRequest.takeSettingsRequest() {
+                    navigation.didTapSettings()
+                }
+            }
             #if canImport(PVWebServerHost)
             .onReceive(NotificationCenter.default.publisher(for: .pvWebServerStatusChanged).receive(on: DispatchQueue.main)) { notification in
                 if let running = notification.userInfo?["isRunning"] as? Bool {
