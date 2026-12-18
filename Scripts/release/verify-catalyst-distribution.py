@@ -25,12 +25,13 @@ def tool(*args: str | Path) -> bytes:
     return subprocess.check_output(args)
 
 
-def signed_entitlements(bundle: Path) -> dict:
+def signed_entitlements(bundle: Path, *, require_sandbox: bool = True) -> dict:
     try:
-        signed = plistlib.loads(tool("codesign", "--display", "--xml", "--entitlements", "-", bundle))
+        data = tool("codesign", "--display", "--xml", "--entitlements", "-", bundle)
+        signed = plistlib.loads(data) if data.strip() else {}
     except plistlib.InvalidFileException:
         raise SystemExit(f"{bundle.name} has no readable signed entitlements") from None
-    if not signed.get(APP_SANDBOX):
+    if require_sandbox and not signed.get(APP_SANDBOX):
         raise SystemExit(f"{bundle.name} is missing App Sandbox")
     if signed.get("get-task-allow") or signed.get("com.apple.security.get-task-allow"):
         raise SystemExit(f"{bundle.name} has a development entitlement")
@@ -80,6 +81,9 @@ def verify(app: Path, version: str | None, build: str | None) -> None:
     importer = app / "Contents/Library/Spotlight/Provenance.mdimporter"
     tool("codesign", "--verify", "--strict", importer)
     importer_info = bundle_info(importer, "MACOS")
+    importer_binary = importer / "Contents/MacOS" / importer_info["CFBundleExecutable"]
+    if not re.search(rb"\bBUNDLE\b", tool("xcrun", "otool", "-arch", "arm64", "-hv", importer_binary)):
+        raise SystemExit(f"{importer.name} must be a loadable Mach-O bundle")
     if importer_info.get("CFBundleIdentifier") != f"{app_id}.SpotlightImporter":
         raise SystemExit(f"{importer.name} does not belong to {app_id}")
     if importer_info.get("CFBundleVersion") != app_info["CFBundleVersion"]:
@@ -90,7 +94,8 @@ def verify(app: Path, version: str | None, build: str | None) -> None:
         for doc_type in importer_info.get("CFBundleDocumentTypes", [])
     ):
         raise SystemExit(f"{importer.name} does not declare Provenance ROM metadata")
-    if set(signed_entitlements(importer)).intersection(JIT | {APP_GROUP}):
+    # App Store export may remove entitlements from a loadable bundle.
+    if set(signed_entitlements(importer, require_sandbox=False)).intersection(JIT | {APP_GROUP}):
         raise SystemExit(f"{importer.name} unexpectedly has app-group or JIT entitlements")
     print(f"Verified native macOS {importer.name} ({importer_info['CFBundleIdentifier']})")
 
