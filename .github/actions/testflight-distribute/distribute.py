@@ -97,6 +97,9 @@ def make_token() -> str:
     )
 
 
+# BetaGroup attribute behind "Test iPhone and iPad apps on Apple silicon Macs".
+MAC_ATTR = "iosBuildsAvailableForAppleSiliconMac"
+
 NETWORK_ATTEMPTS = 6  # ~5 minutes of backoff before a network error ends the run
 
 
@@ -209,10 +212,18 @@ def wait_for_build(client: Client, app_id: str, build_number: str,
 
 
 def list_groups(client: Client, app_id: str) -> list[dict]:
-    return client.get(f"/v1/apps/{app_id}/betaGroups",
+    """Every beta group of the app, following links.next past the first 200."""
+    page = client.get(f"/v1/apps/{app_id}/betaGroups",
                       **{"fields[betaGroups]": "name,isInternalGroup,publicLinkEnabled,"
-                                               "iosBuildsAvailableForAppleSiliconMac",
-                         "limit": "200"})["data"]
+                                               + MAC_ATTR,
+                         "limit": "200"})
+    groups = list(page["data"])
+    while (nxt := (page.get("links") or {}).get("next")):
+        if not nxt.startswith(API):
+            sys.exit(f"::error::unexpected beta group page link: {nxt}")
+        page = client.get(nxt[len(API):])
+        groups.extend(page["data"])
+    return groups
 
 
 def choose_groups(groups: list[dict], wanted: str) -> list[dict]:
@@ -238,7 +249,7 @@ def groups_missing_mac(groups: list[dict], targets: list[dict]) -> list[dict]:
         if g["id"] in seen:
             continue
         seen.add(g["id"])
-        if not g["attributes"].get("iosBuildsAvailableForAppleSiliconMac"):
+        if not g["attributes"].get(MAC_ATTR):
             out.append(g)
     return out
 
@@ -252,7 +263,7 @@ def enable_mac_testing(client: Client, groups: list[dict]) -> None:
         try:
             client.call("PATCH", f"/v1/betaGroups/{group['id']}",
                         {"data": {"type": "betaGroups", "id": group["id"],
-                                  "attributes": {"iosBuildsAvailableForAppleSiliconMac": True}}})
+                                  "attributes": {MAC_ATTR: True}}})
             print(f"enabled Apple silicon Mac testing for {name!r}")
         except (ApiError, urllib.error.URLError, TimeoutError, ConnectionError) as exc:
             reason = (f"HTTP {exc.status}): {exc.detail[:300]}" if isinstance(exc, ApiError)

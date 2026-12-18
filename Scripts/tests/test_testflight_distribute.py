@@ -66,6 +66,27 @@ class AppleSiliconMacTests(unittest.TestCase):
         distribute.enable_mac_testing(client, distribute.groups_missing_mac(self.groups, self.targets))
         self.assertEqual([c[1] for c in client.calls], ["/v1/betaGroups/1", "/v1/betaGroups/2"])
 
+    def test_list_groups_follows_pages(self):
+        page2 = distribute.API + "/v1/apps/9/betaGroups?cursor=abc&limit=200"
+
+        class PagedClient:
+            def __init__(self):
+                self.paths = []
+
+            def get(self, path, **query):
+                self.paths.append(path)
+                if path == "/v1/apps/9/betaGroups":
+                    return {"data": [group("1", "Public", public=True)],
+                            "links": {"next": page2}}
+                return {"data": [group("2", "Late internal", internal=True)], "links": {}}
+
+        client = PagedClient()
+        groups = distribute.list_groups(client, "9")
+        self.assertEqual(self.names(groups), ["Public", "Late internal"])
+        self.assertEqual(client.paths[1], "/v1/apps/9/betaGroups?cursor=abc&limit=200")
+        missing = distribute.groups_missing_mac(groups, distribute.choose_groups(groups, ""))
+        self.assertEqual(self.names(missing), ["Late internal", "Public"])
+
 
 if __name__ == "__main__":
     unittest.main()
