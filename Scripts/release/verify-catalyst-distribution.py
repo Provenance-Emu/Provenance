@@ -48,6 +48,33 @@ def bundle_info(bundle: Path, platform: str) -> dict:
     return info
 
 
+def verify_cores(app: Path) -> None:
+    frameworks = app / "Contents/Frameworks"
+    catalog = app / "Contents/Resources/CatalystRetroArch.plist"
+    if not catalog.is_file():
+        raise SystemExit("Missing Catalyst core catalog")
+    entries = plistlib.loads(catalog.read_bytes())["PVCores"]
+    expected = {entry["PVCoreIdentifier"] for entry in entries}
+    required = {f"{name}.libretro.framework" for name in (
+        "azahar", "flycast", "dolphin", "ppsspp", "parallel.n64", "mupen64plus.next", "mednafen.psx"
+    )}
+    installed = {path.name for path in frameworks.glob("*.libretro.framework")}
+    if len(entries) != len(expected) or expected != installed or not required <= installed:
+        raise SystemExit(f"Catalyst core mismatch: {sorted((expected ^ installed) | (required - installed))}")
+    for entry in entries:
+        if entry.get("PVAppStoreDisabled") or entry.get("PVDisabled") or not entry.get("PVSupportedSystems"):
+            raise SystemExit(f"Unplayable Catalyst catalog entry: {entry['PVCoreIdentifier']}")
+    for name in sorted(installed | {"MoltenVK.framework", "PVCoreBridgeRetro.framework"}):
+        binary = frameworks / name / Path(name).stem
+        if not binary.is_file():
+            raise SystemExit(f"Missing Catalyst runtime binary: {binary}")
+        platform = b"MACCATALYST" if name == "PVCoreBridgeRetro.framework" else b"MACOS"
+        headers = tool("xcrun", "vtool", "-arch", "arm64", "-show-build", binary)
+        if not re.search(rb"(?m)^\s*platform " + platform + rb"\s*$", headers):
+            raise SystemExit(f"Wrong arm64 platform for {name}")
+    print(f"Verified {len(installed)} Catalyst cores, MoltenVK and libretro frontend")
+
+
 def verify(app: Path, version: str | None, build: str | None) -> None:
     tool("codesign", "--verify", "--deep", "--strict", app)
     app_info = bundle_info(app, "MACCATALYST")
@@ -62,6 +89,7 @@ def verify(app: Path, version: str | None, build: str | None) -> None:
     if not groups:
         raise SystemExit("Distribution signature is missing the host app group")
 
+    verify_cores(app)
     plugins = {bundle.name: bundle for bundle in (app / "Contents/PlugIns").glob("*.appex")}
     if plugins.keys() != EXTENSIONS:
         raise SystemExit(f"Unexpected Catalyst extensions: {sorted(plugins.keys() ^ EXTENSIONS)}")
