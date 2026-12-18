@@ -65,7 +65,7 @@ struct RemoteLibraryView: View {
     private var library: some View {
         let sections = model.sections
         let bySystem = Dictionary(uniqueKeysWithValues: sections.map { ($0.system.rawValue, $0.items) })
-        let all = sections.flatMap(\.items).sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+        let all = model.allItems
         let clearance = LibraryLayout.systemSelectorClearance + bottomSafeAreaInset
         return VStack(spacing: 0) {
             header(gameCount: all.count)
@@ -290,6 +290,9 @@ private struct RemoteLibraryPage: View {
                 ForEach(items) { item in
                     let game = model.libraryGame(for: item)
                     let itemStatus = status(item)
+                    // A content server copies one game at a time, so the others wait until it finishes.
+                    let waiting = model.peer.app == .contentServer
+                        && model.activeServerGame.map { $0.id != item.id } == true
                     GameItemView(game: game, constrainHeight: false, sectionContext: .allGames) { perform(item) }
                         .overlay(alignment: .topLeading) {
                             TVMediaRemoteGameBadge(status: itemStatus, iconOnly: true)
@@ -298,9 +301,9 @@ private struct RemoteLibraryPage: View {
                         }
                         .contextMenu {
                             Button(itemStatus.action.title, systemImage: itemStatus.action.systemImage) { perform(item) }
-                                .disabled(!itemStatus.action.isActionable)
+                                .disabled(!itemStatus.action.isActionable || waiting)
                         }
-                        .accessibilityHint(itemStatus.action.title)
+                        .accessibilityHint(waiting ? "Available after the current copy finishes" : itemStatus.action.title)
                         // The cell reads its cover once; a new view picks up a cover that arrived later.
                         .id(game.id + "|" + game.customArtworkURL)
                         .task(id: item.id) { await model.loadArtwork(for: item) }

@@ -370,7 +370,9 @@ final class NearbyPeerLibraryModel {
 
     let peer: DiscoveredPeer
     private(set) var phase: Phase = .idle
-    private(set) var catalogue: RemoteCatalogue?
+    private(set) var catalogue: RemoteCatalogue? {
+        didSet { catalogueRevision &+= 1 }
+    }
     struct ServerLibrary: Identifiable {
         let id: String
         let name: String
@@ -416,6 +418,11 @@ final class NearbyPeerLibraryModel {
     /// The load whose partial results are on screen, while a whole library is still arriving.
     @ObservationIgnored private var partialLoad: UUID?
     @ObservationIgnored private var wholeLoad: UUID?
+    /// When partial results last reached the screen, so a large library redraws a few times a second at most.
+    @ObservationIgnored private var lastPartialShown: Date?
+    /// Counts catalogue changes, so `sections` regroups only when the games change.
+    @ObservationIgnored private var catalogueRevision = 0
+    @ObservationIgnored private var sectionsCache: (revision: Int, search: String, playable: Set<SystemIdentifier>, value: [SystemSection], all: [RemoteLibraryItem])?
     /// When the catalogue was last read in full, so a return visit refreshes it behind the scenes.
     @ObservationIgnored private var loadedAt: Date?
     /// How old a content server's catalogue can be before a visit reads it again (iFly uses the same).
@@ -447,12 +454,20 @@ final class NearbyPeerLibraryModel {
     }
 
     /// Supported items grouped by system, in system order.
+    /// Read several times per redraw, so it is grouped and sorted once per change to the games or the search.
     var sections: [SystemSection] {
         guard let catalogue, let owner else { return [] }
-        let playable = catalogue.filtered(to: owner.playableSystems).items.filter {
-            peer.app == .contentServer || searchText.isEmpty || $0.title.localizedCaseInsensitiveContains(searchText)
+        // A content server filters by search itself, so the local search text doesn't change its sections.
+        let search = peer.app == .contentServer ? "" : searchText
+        let playableSystems = owner.playableSystems
+        if let cached = sectionsCache, cached.revision == catalogueRevision,
+           cached.search == search, cached.playable == playableSystems {
+            return cached.value
         }
-        return Dictionary(grouping: playable) { $0.systemIdentifier ?? .Unknown }
+        let playable = catalogue.filtered(to: playableSystems).items.filter {
+            search.isEmpty || $0.title.localizedCaseInsensitiveContains(search)
+        }
+        let value = Dictionary(grouping: playable) { $0.systemIdentifier ?? .Unknown }
             .sorted { $0.key < $1.key }
             .map { group in
                 SystemSection(
@@ -460,6 +475,15 @@ final class NearbyPeerLibraryModel {
                     items: group.value.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
                 )
             }
+        let all = value.flatMap(\.items).sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+        sectionsCache = (catalogueRevision, search, playableSystems, value, all)
+        return value
+    }
+
+    /// Every playable game across systems, by title.
+    var allItems: [RemoteLibraryItem] {
+        _ = sections
+        return sectionsCache?.all ?? []
     }
 
     /// Items on systems Provenance can't play, shown as a count only.
@@ -560,6 +584,9 @@ final class NearbyPeerLibraryModel {
         searchTask?.cancel()
         loadTask?.cancel()
         loadTask = nil
+        // Partial results still on their way from the cancelled load are dropped.
+        wholeLoad = nil
+        partialLoad = nil
         loadingMore = false
         if case .loading = phase { phase = .idle }
         if case .enteringCode(let request) = phase {
@@ -635,15 +662,24 @@ final class NearbyPeerLibraryModel {
         } catch {
             guard !Task.isCancelled else { return }
             WLOG("Nearby Libraries: browsing \(peer.serviceName) failed: \(error)")
-            if more { pageError = error.localizedDescription }
-            else { phase = .failed(error.localizedDescription) }
+            if more || (catalogue != nil && phase == .loaded) {
+                // A failed refresh keeps the games already on screen and says what went wrong above them.
+                pageError = error.localizedDescription
+            } else {
+                phase = .failed(error.localizedDescription)
+            }
         }
     }
 
     /// Shows the games read so far while the rest of the library arrives.
     private func showPartial(_ partial: RemoteCatalogue, of generation: UUID) {
-        guard wholeLoad == generation, partialLoad == generation, !partial.items.isEmpty,
-              partial.items.count >= catalogue?.items.count ?? 0 else { return }
+        guard loadID == generation, loadTask != nil, wholeLoad == generation, partialLoad == generation,
+              !partial.items.isEmpty, partial.items.count >= catalogue?.items.count ?? 0 else { return }
+        // The first games show at once; after that a large library redraws a few times a second at most.
+        // The finished load replaces whatever partial list is up, so a skipped update loses nothing.
+        let now = Date()
+        if phase == .loaded, let last = lastPartialShown, now.timeIntervalSince(last) < 0.5 { return }
+        lastPartialShown = now
         catalogue = partial
         loadingMore = true
         if phase != .loaded { phase = .loaded }
@@ -871,19 +907,27 @@ final class NearbyPeerLibraryModel {
         let written = await Task.detached(priority: .utility) {
             (try? PVMediaCache.writeImage(toDisk: image, withKey: key)) != nil
         }.value
-        if written { coverKeys[item.id] = key }
+        if written {
+            coverKeys[item.id] = key
+        } else {
+            // The library's cells read covers from the media cache, so let the next appearance try again.
+            WLOG("Nearby Libraries: couldn't cache the cover of \(item.title)")
+            artRequested.remove(item.id)
+        }
     }
 
     /// `item` as a game the library's cells can draw. It is not in the database and has no file.
     func libraryGame(for item: RemoteLibraryItem) -> PVGame {
         let cover = coverKeys[item.id] ?? ""
-        let cacheKey = item.id + "|" + cover
+        let system = item.systemIdentifier?.rawValue ?? ""
+        // A refresh can rename a game or move it to another system, so both are part of the key.
+        let cacheKey = [item.id, cover, item.title, system].joined(separator: "|")
         if let cached = libraryGames[cacheKey] { return cached }
         let game = PVGame()
         game.id = Self.libraryGameID(for: item)
         game.md5Hash = game.id
         game.title = item.title
-        game.systemIdentifier = item.systemIdentifier?.rawValue ?? ""
+        game.systemIdentifier = system
         game.customArtworkURL = cover
         libraryGames[cacheKey] = game
         return game
