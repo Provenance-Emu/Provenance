@@ -5,12 +5,17 @@
 //  Created by Joseph Mattiello on 4/12/25.
 //
 
+#if targetEnvironment(macCatalyst) || os(macOS)
+import Foundation
+import OpenGL.GL3
+#else
 import OpenGLES
+#endif
 
 // MARK: - GLenum Extensions
 public extension GLenum {
     /// Convert GLenum to String
-    public var toString: String {
+    var toString: String {
         switch self {
         case GLenum(GL_UNSIGNED_BYTE): return "GL_UNSIGNED_BYTE"
         case GLenum(GL_BGRA): return "GL_BGRA"

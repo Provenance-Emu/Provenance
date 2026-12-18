@@ -25,7 +25,15 @@ on:
         required: true
         default: 'all'
         type: choice
-        options: [all, ios, tvos]
+        options: [all, ios, tvos, catalyst]
+      catalyst_build_only:
+        description: 'Compile and audit a Catalyst archive without signing or uploading'
+        type: boolean
+        default: false
+      catalyst_public_build:
+        description: 'Catalyst build number to promote after internal testing (platform must be catalyst)'
+        required: false
+        type: string
       version:
         description: 'Override marketing version (blank = read Build.xcconfig)'
         required: false
@@ -65,6 +73,7 @@ jobs:
   # the matrix context, so the selection is computed here and fed to the matrix.
   plan:
     name: Select platforms
+    if: inputs.catalyst_public_build == ''
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.pick.outputs.matrix }}
@@ -74,6 +83,7 @@ jobs:
           case "${{ inputs.platform || 'all' }}" in
             ios)  M='["ios"]' ;;
             tvos) M='["tvos"]' ;;
+            catalyst) M='["catalyst"]' ;;
             *)    M='["ios","tvos"]' ;;
           esac
           echo "matrix=$M" >> "$GITHUB_OUTPUT"
@@ -106,8 +116,8 @@ jobs:
     # Plus up to 180 min queued behind another app's release (the lockf wait below).
     timeout-minutes: 480
     env:
-      # release.sh labels its inner, unformatted logs iOS/tvOS (not the matrix's ios/tvos).
-      RAW_ARCHIVE_LOG: build/archives/xcodebuild-${{ matrix.platform == 'ios' && 'iOS' || 'tvOS' }}.log
+      # Match the labels release.sh uses for its unformatted archive logs.
+      RAW_ARCHIVE_LOG: build/archives/xcodebuild-${{ matrix.platform == 'ios' && 'iOS' || matrix.platform == 'tvos' && 'tvOS' || 'Catalyst' }}.log
     permissions:
       contents: read
       issues: write
@@ -183,6 +193,7 @@ jobs:
       # Cores link their prebuilt Core-<Name> engine unless its release is missing or
       # was built from another submodule commit; those compile from source.
       - name: Choose prebuilt or source core engines
+        if: matrix.platform != 'catalyst'
         run: python3 Scripts/cores/prebuilt_cores.py --github-env
 
       # Cores marked `local: true` in cores.yml live in the private
@@ -194,6 +205,7 @@ jobs:
       # core is a hard failure here: TestFlight builds go to external testers.
       # Both raise the same alert, though (next step).
       - name: Fetch locally-built core dylibs
+        if: matrix.platform != 'catalyst'
         id: local_dylibs
         env:
           GH_TOKEN: ${{ secrets.DYLIBS_TOKEN }}
@@ -291,11 +303,15 @@ jobs:
       # secret bought nothing and was a third thing to configure. Generated per-run
       # instead, which is also stronger than a fixed reused value.
       - name: Import signing certificates
+        if: matrix.platform != 'catalyst' || !inputs.catalyst_build_only
         env:
           CERT_P12: ${{ secrets.CERT_P12 }}
           P12_PASS: ${{ secrets.P12_PASS }}
           DEV_CERT_P12: ${{ secrets.DEV_CERT_P12 }}
           DEV_P12_PASS: ${{ secrets.DEV_P12_PASS }}
+          INSTALLER_P12: ${{ matrix.platform == 'catalyst' && secrets.MAC_INSTALLER_CERT_P12 || '' }}
+          INSTALLER_P12_PASS: ${{ matrix.platform == 'catalyst' && secrets.MAC_INSTALLER_P12_PASS || '' }}
+          PLATFORM: ${{ matrix.platform }}
         run: |
           set -euo pipefail
           for v in CERT_P12 DEV_CERT_P12; do
@@ -315,6 +331,9 @@ jobs:
           }
           import_p12 "$CERT_P12" "$P12_PASS"
           import_p12 "$DEV_CERT_P12" "$DEV_P12_PASS"
+          if [ "$PLATFORM" = catalyst ] && [ -n "$INSTALLER_P12" ]; then
+            import_p12 "$INSTALLER_P12" "$INSTALLER_P12_PASS"
+          fi
           # The identities only count as valid if their WWDR intermediate is in the
           # search list. GitHub's images ship it in the System keychain; the self-hosted
           # Studio's System keychain has only the WWDR cert that expired in 2023 and the
@@ -349,6 +368,7 @@ jobs:
           done
 
       - name: Prepare the released Dolphin core and symbols
+        if: matrix.platform != 'catalyst'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -375,6 +395,8 @@ jobs:
           # the upload; it never fails the release. Org/project default to
           # provenance-emu/provenance inside release.sh.
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          REQUESTED_VERSION: ${{ inputs.version }}
+          CATALYST_BUILD_ONLY: ${{ matrix.platform == 'catalyst' && inputs.catalyst_build_only || false }}
         run: |
           set -o pipefail
           # A persistent runner can retain the previous attempt's archive log.
@@ -389,8 +411,11 @@ jobs:
           # --no-distribute: the "Distribute to external TestFlight groups" step
           # below does it, with its own timeout and per-platform annotations.
           ARGS=(--channel testflight --platform "${{ matrix.platform }}" --no-distribute)
-          if [ -n "${{ inputs.version }}" ]; then
-            ARGS+=(--version "${{ inputs.version }}")
+          if [ "$CATALYST_BUILD_ONLY" = true ]; then
+            ARGS+=(--build-only)
+          fi
+          if [ -n "$REQUESTED_VERSION" ]; then
+            ARGS+=(--version "$REQUESTED_VERSION")
           fi
           # xcbeautify is installed with `|| true` because it is purely cosmetic —
           # the authoritative output is the raw log captured by tee. Piping into
@@ -459,13 +484,27 @@ jobs:
             echo "NOTES_EOF"
           } >> "$GITHUB_OUTPUT"
 
+      - name: Assign Catalyst to internal TestFlight groups
+        if: success() && matrix.platform == 'catalyst' && !inputs.catalyst_build_only
+        uses: ./.github/actions/testflight-distribute
+        with:
+          api-key-id: ${{ secrets.ASC_API_KEY_ID }}
+          api-issuer-id: ${{ secrets.ASC_API_ISSUER_ID }}
+          api-key-content: ${{ secrets.ASC_API_KEY_CONTENT }}
+          bundle-id: org.provenance-emu.provenance
+          build-number: ${{ steps.archive.outputs.build }}
+          platform: MAC_OS
+          timeout-minutes: "120"
+          internal-only: "true"
+          whats-new: ${{ steps.notes.outputs.notes }}
+
       # Uploading only reaches the internal groups. Without this the public
       # TestFlight links kept serving whichever build was last assigned by hand
       # (the Public group sat on an 2026-08-18 build while nightlies piled up
       # in Provenance Internal). Waits for processing, adds the build to every
       # external group with a public link, submits for Beta App Review.
       - name: Distribute to external TestFlight groups
-        if: success() && !inputs.internal_only
+        if: success() && !inputs.internal_only && matrix.platform != 'catalyst'
         uses: ./.github/actions/testflight-distribute
         with:
           api-key-id: ${{ secrets.ASC_API_KEY_ID }}
@@ -519,3 +558,32 @@ jobs:
           # Persistent self-hosted runner: don't leave the archive log behind to be
           # mistaken for the next job's.
           rm -f /tmp/testflight.log "$RAW_ARCHIVE_LOG"
+
+  promote-catalyst:
+    name: Promote a tested Catalyst build to public TestFlight groups
+    if: github.event_name == 'workflow_dispatch' && inputs.catalyst_public_build != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Validate requested platform and build number
+        env:
+          PLATFORM: ${{ inputs.platform }}
+          BUILD_NUMBER: ${{ inputs.catalyst_public_build }}
+          INTERNAL_ONLY: ${{ inputs.internal_only }}
+          BUILD_ONLY: ${{ inputs.catalyst_build_only }}
+        run: |
+          if [[ "$PLATFORM" != catalyst || "$INTERNAL_ONLY" == true || "$BUILD_ONLY" == true || ! "$BUILD_NUMBER" =~ ^[0-9]+$ ]]; then
+            echo "::error::Select catalyst and enter a previously tested internal Mac build number to promote."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - name: Distribute to public TestFlight groups
+        uses: ./.github/actions/testflight-distribute
+        with:
+          api-key-id: ${{ secrets.ASC_API_KEY_ID }}
+          api-issuer-id: ${{ secrets.ASC_API_ISSUER_ID }}
+          api-key-content: ${{ secrets.ASC_API_KEY_CONTENT }}
+          bundle-id: org.provenance-emu.provenance
+          build-number: ${{ inputs.catalyst_public_build }}
+          platform: MAC_OS
+          timeout-minutes: "2"

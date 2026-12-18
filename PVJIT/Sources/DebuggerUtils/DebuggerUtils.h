@@ -3,6 +3,7 @@
 // Refer to the license.txt file included.
 
 
+#import <TargetConditionals.h>
 #import <dlfcn.h>
 #import <stdio.h>
 #import <unistd.h>
@@ -17,3 +18,8 @@ int ProcessHardenedRuntimeState(void);
 /// 1 or 0 for its value (0 when absent), -1 when the API is unavailable (iOS and tvOS) or the read failed.
 int ProcessBooleanEntitlement(const char* key);
 bool SetProcessDebuggedWithPTrace(void);
+
+#if TARGET_OS_MACCATALYST && defined(__arm64__)
+/// Tests the dual-mapped executable memory used by Catalyst recompilers without attaching a debugger.
+bool VerifyCatalystJITExecution(void);
+#endif

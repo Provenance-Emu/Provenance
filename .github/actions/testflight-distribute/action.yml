@@ -32,6 +32,10 @@ inputs:
       a public link enabled.
     required: false
     default: ""
+  internal-only:
+    description: Assign only to internal groups and skip Beta App Review
+    required: false
+    default: "false"
   whats-new:
     description: '"What to Test" text for the build'
     required: false
@@ -68,6 +72,7 @@ runs:
         BUNDLE_ID: ${{ inputs.bundle-id }}
         BUILD_NUMBER: ${{ inputs.build-number }}
         PLATFORM: ${{ inputs.platform }}
+        INTERNAL_ONLY: ${{ inputs.internal-only }}
         GROUPS: ${{ inputs.groups }}
         WHATS_NEW: ${{ inputs.whats-new }}
         TIMEOUT_MINUTES: ${{ inputs.timeout-minutes }}

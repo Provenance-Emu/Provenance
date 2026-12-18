@@ -7,7 +7,7 @@
 //  Registers the ROM library NSFileProviderDomain so that Files.app shows
 //  "Provenance" as a location under Browse > Locations.
 //
-//  Supported platforms: iOS, macOS, visionOS (FileProvider is unavailable on tvOS).
+//  The ROM File Provider is registered on iOS and visionOS.
 //
 //  The domain must be registered from the host application on every launch
 //  before the extension process is started by the system.
@@ -16,7 +16,7 @@
 import Foundation
 import PVLogging
 
-#if canImport(FileProvider) && (os(iOS) || targetEnvironment(macCatalyst) || os(visionOS))
+#if canImport(FileProvider) && !targetEnvironment(macCatalyst) && (os(iOS) || os(visionOS))
 import FileProvider
 
 /// Domain registration helpers for the ROM File Provider extension.
@@ -81,7 +81,7 @@ extension PVApplicationServices {
     /// Call from `initializeAppComponents()` to register the file provider domain.
     /// Always defined so the call site never needs a `#if canImport(FileProvider)` guard.
     func registerFileProviderDomain() {
-        #if canImport(FileProvider) && (os(iOS) || targetEnvironment(macCatalyst) || os(visionOS))
+        #if canImport(FileProvider) && !targetEnvironment(macCatalyst) && (os(iOS) || os(visionOS))
         PVFileProviderDomain.registerIfNeeded()
         #endif
     }

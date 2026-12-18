@@ -56,12 +56,24 @@ import PVUIBase
 import SkinKitCore
 
 #if os(macOS) || targetEnvironment(macCatalyst)
-import OpenGL
+import OpenGL.GL3
+// swiftlint:disable:next duplicate_imports
+import OpenGL.GL3.Ext
 #else
 import OpenGLES
 #endif
 
 private let BUFFER_COUNT: UInt = 3
+
+#if os(macOS) || targetEnvironment(macCatalyst)
+// OpenGL's core profile headers omit these legacy pixel formats. Software
+// cores can still identify their frame buffers with the original GL values.
+private let luminancePixelFormat: Int32 = 0x1909
+private let luminanceAlphaPixelFormat: Int32 = 0x190a
+#else
+private let luminancePixelFormat = GL_LUMINANCE
+private let luminanceAlphaPixelFormat = GL_LUMINANCE_ALPHA
+#endif
 
 // MARK: - EffectFilterShaderError
 enum EffectFilterShaderError: Error {
@@ -580,11 +592,13 @@ final class PVMetalViewController: PVGPUViewController, PVRenderDelegate, MTKVie
             return
         }
 
+        #if !targetEnvironment(macCatalyst) && !os(macOS)
         // Initialize OpenGL context if core renders to OpenGL
         if let emulatorCore = emulatorCore, emulatorCore.rendersToOpenGL {
             ILOG("Initializing OpenGL context for OpenGL core")
             initializeOpenGLContext()
         }
+        #endif
 
         // Create a command queue
         commandQueue = device?.makeCommandQueue()
@@ -897,8 +911,8 @@ final class PVMetalViewController: PVGPUViewController, PVRenderDelegate, MTKVie
         }
     }
 
-#if os(macOS) || targetEnvironment(macCatalyst)
-    /// Create OpenGL context for macOS/Catalyst
+#if os(macOS)
+    /// Create OpenGL context for macOS
     private func createMacOpenGLContext() -> NSOpenGLContext? {
         let attributes: [NSOpenGLPixelFormatAttribute] = [
             NSOpenGLPixelFormatAttribute(NSOpenGLPFADoubleBuffer),
@@ -915,7 +929,7 @@ final class PVMetalViewController: PVGPUViewController, PVRenderDelegate, MTKVie
 
         return NSOpenGLContext(format: pixelFormat, share: nil)
     }
-#else
+#elseif !targetEnvironment(macCatalyst)
     /// iOS OpenGL context getter
     lazy var bestContext: EAGLContext? = {
         if let context = EAGLContext(api: .openGLES3) {
@@ -984,7 +998,7 @@ final class PVMetalViewController: PVGPUViewController, PVRenderDelegate, MTKVie
         ILOG("Set MTKView preferred FPS to \(mtlView.preferredFramesPerSecond)")
     }
 
-#if !(targetEnvironment(macCatalyst) || os(macOS))
+#if !os(macOS)
     //    override func preferredFramesPerSecond(_ preferredFramesPerSecond: Int) {
     //        super.preferredFramesPerSecond(preferredFramesPerSecond)
     //    }
@@ -1386,9 +1400,9 @@ final class PVMetalViewController: PVGPUViewController, PVRenderDelegate, MTKVie
             componentsPerPixel = 4
         case GL_RGB, GL_RGB565, GL_RGB8:
             componentsPerPixel = 3
-        case GL_LUMINANCE_ALPHA:
+        case luminanceAlphaPixelFormat:
             componentsPerPixel = 2
-        case GL_LUMINANCE, GL_ALPHA:
+        case luminancePixelFormat, GL_ALPHA:
             componentsPerPixel = 1
         case GL_R8:
             componentsPerPixel = 1
@@ -1926,6 +1940,7 @@ final class PVMetalViewController: PVGPUViewController, PVRenderDelegate, MTKVie
 
     // MARK: - PVRenderDelegate
     func startRenderingOnAlternateThread() {
+#if !targetEnvironment(macCatalyst) && !os(macOS)
         emulatorCore?.glesVersion = glesVersion
 
         // Ensure we have an OpenGL context for OpenGL cores
@@ -1934,7 +1949,6 @@ final class PVMetalViewController: PVGPUViewController, PVRenderDelegate, MTKVie
             initializeOpenGLContext()
         }
 
-#if !(targetEnvironment(macCatalyst) || os(macOS))
         guard let glContext = self.glContext else {
             ELOG("glContext was nil, cannot start rendering on alternate thread")
             return
@@ -1947,7 +1961,6 @@ final class PVMetalViewController: PVGPUViewController, PVRenderDelegate, MTKVie
                                                sharegroup: glContext.sharegroup)
         EAGLContext.setCurrent(alternateThreadGLContext)
         ILOG("Successfully initialized alternate thread GL contexts")
-#endif
 
         if alternateThreadFramebufferBack == 0 {
             glGenFramebuffers(1, &alternateThreadFramebufferBack)
@@ -1991,10 +2004,6 @@ final class PVMetalViewController: PVGPUViewController, PVRenderDelegate, MTKVie
             glGenTextures(1, &alternateThreadColorTextureBack)
             glBindTexture(GLenum(GL_TEXTURE_2D), alternateThreadColorTextureBack)
 
-#if targetEnvironment(macCatalyst) || os(macOS)
-            // TODO: This?
-#warning("macOS incomplete")
-#else
             EAGLContext.current()?.texImageIOSurface(backingIOSurface!,
                                                      target: UInt(GLenum(GL_TEXTURE_2D)),
                                                      internalFormat: UInt(GLenum(GL_RGBA)),
@@ -2003,7 +2012,6 @@ final class PVMetalViewController: PVGPUViewController, PVRenderDelegate, MTKVie
                                                      format: UInt(GLenum(GL_RGBA)),
                                                      type: UInt(GLenum(GL_UNSIGNED_BYTE)),
                                                      plane: 0)
-#endif
 
             glBindTexture(GLenum(GL_TEXTURE_2D), 0)
 
@@ -2032,6 +2040,7 @@ final class PVMetalViewController: PVGPUViewController, PVRenderDelegate, MTKVie
                    GLint(emulatorCore?.screenRect.origin.y ?? 0),
                    GLsizei(emulatorCore?.screenRect.size.width ?? 0),
                    GLsizei(emulatorCore?.screenRect.size.height ?? 0))
+#endif
     }
 
     func didRenderFrameOnAlternateThread() {

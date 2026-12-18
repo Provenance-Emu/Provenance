@@ -9,12 +9,12 @@
 //  (GameActivityAttributes.ContentState) is updated whenever the game is paused,
 //  resumed, an autosave completes, or a RetroAchievements progress event fires.
 //
-//  Platform guard: ActivityKit is iOS-only.  All types are wrapped in
-//  `#if os(iOS)` so the module compiles cleanly on tvOS, macOS, and visionOS
+//  Keep the gameplay ActivityKit types on iPhone and iPad so the module
+//  compiles for the app's other deployment targets
 //  without conditional imports at call sites.
 //
 
-#if os(iOS) && canImport(ActivityKit)
+#if os(iOS) && !targetEnvironment(macCatalyst) && canImport(ActivityKit)
 import ActivityKit
 import Foundation
 

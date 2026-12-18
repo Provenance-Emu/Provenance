@@ -261,7 +261,7 @@ enum NearbyCursor {
     /// The fields top to bottom, then Cancel and Add side by side.
     static func addServer(usesToken: Bool, showsHTTPConsent: Bool) -> TVMediaCursorLayout {
         var fields = usesToken ? [address, useToken, token] : [address, useToken, username, password]
-        #if os(iOS)
+        #if os(iOS) && !targetEnvironment(macCatalyst)
         fields.append(scanServerQR)
         #endif
         if showsHTTPConsent { fields.append(allowPairingHTTP) }
