@@ -149,7 +149,7 @@
 		B3061FBF2F777019000F8839 /* JITManager in Frameworks */ = {isa = PBXBuildFile; productRef = B3061FBE2F777019000F8839 /* JITManager */; };
 		B3061FC12F777019000F8839 /* PVJIT in Frameworks */ = {isa = PBXBuildFile; productRef = B3061FC02F777019000F8839 /* PVJIT */; };
 		B30D49C42E3809C10073B038 /* Spotlight.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B3E21D6B203211BE009939D3 /* Spotlight.appex */; platformFilters = (ios, maccatalyst, ); settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		B30D49C72E3809C10073B038 /* SpotlightImportExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B355E0112920AA9800E4C858 /* SpotlightImportExtension.appex */; platformFilters = (ios, maccatalyst, ); settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		B30D49C72E3809C10073B038 /* SpotlightImportExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B355E0112920AA9800E4C858 /* SpotlightImportExtension.appex */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B30ED0D72CFD3C4200AFCFCE /* PVCoreMednafen-Dynamic in Frameworks */ = {isa = PBXBuildFile; productRef = B30ED0D62CFD3C4200AFCFCE /* PVCoreMednafen-Dynamic */; };
 		B30ED0D82CFD3C4200AFCFCE /* PVCoreMednafen-Dynamic in Embed Frameworks */ = {isa = PBXBuildFile; productRef = B30ED0D62CFD3C4200AFCFCE /* PVCoreMednafen-Dynamic */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		B30ED0DA2CFD3C5200AFCFCE /* PVCoreMednafen-Dynamic in Frameworks */ = {isa = PBXBuildFile; productRef = B30ED0D92CFD3C5200AFCFCE /* PVCoreMednafen-Dynamic */; };
@@ -3793,6 +3793,7 @@
 				C0C0CAFE5A4C000000000020 /* Script: Embed Slang Shaders */,
 				C0C0CAFE6DB0000000000020 /* Script: Embed Lookup Databases */,
 				B394CDDA2BDEE53A006B63E8 /* Script: Set Build Number */,
+				C0C0CAFE0001000000000004 /* Script: Embed macOS Spotlight Importer */,
 				C0C0CA0100000010 /* Upload Debug Symbols to Sentry */,
 			);
 			buildRules = (
@@ -5476,6 +5477,24 @@
 			shellPath = /bin/sh;
 			shellScript = "sh \"${SRCROOT}\"/CoresRetro/RetroArch/scripts/validate_frameworks.sh\n";
 		};
+		C0C0CAFE0001000000000004 /* Script: Embed macOS Spotlight Importer */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/Extensions/SpotlightImportExtension/Info.plist",
+				"$(SRCROOT)/Extensions/macOS/SpotlightImporter/Info.plist",
+				"$(SRCROOT)/Extensions/macOS/SpotlightImporter/SpotlightImporter.m",
+				"$(SRCROOT)/Extensions/macOS/SpotlightImporter/SpotlightImporter.entitlements",
+				"$(SRCROOT)/Extensions/macOS/SpotlightImporter/embed-spotlight-importer.sh",
+			);
+			name = "Script: Embed macOS Spotlight Importer";
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/bash;
+			shellScript = "/bin/bash \"${SRCROOT}/Extensions/macOS/SpotlightImporter/embed-spotlight-importer.sh\"\n";
+		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -5722,10 +5741,7 @@
 		};
 		B30D49C92E3809C10073B038 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			platformFilters = (
-				ios,
-				maccatalyst,
-			);
+			platformFilter = ios;
 			target = B355E0102920AA9700E4C858 /* SpotlightImportExtension */;
 			targetProxy = B30D49C82E3809C10073B038 /* PBXContainerItemProxy */;
 		};

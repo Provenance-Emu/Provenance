@@ -15,7 +15,6 @@ JIT = {
 }
 EXTENSIONS = {
     "Spotlight.appex",
-    "SpotlightImportExtension.appex",
     "WidgetExtension.appex",
     "ThumbnailExtension.appex",
     "QuickLookPreview.appex",
@@ -38,19 +37,19 @@ def signed_entitlements(bundle: Path) -> dict:
     return signed
 
 
-def catalyst_info(bundle: Path) -> dict:
+def bundle_info(bundle: Path, platform: str) -> dict:
     with (bundle / "Contents/Info.plist").open("rb") as handle:
         info = plistlib.load(handle)
     binary = bundle / "Contents/MacOS" / info["CFBundleExecutable"]
     headers = tool("xcrun", "vtool", "-arch", "arm64", "-show-build", binary)
-    if not re.search(rb"(?m)^\s*platform MACCATALYST\s*$", headers):
-        raise SystemExit(f"{binary} is missing its arm64 Mac Catalyst slice")
+    if not re.search(rb"(?m)^\s*platform " + platform.encode("ascii") + rb"\s*$", headers):
+        raise SystemExit(f"{binary} is missing its arm64 {platform} slice")
     return info
 
 
 def verify(app: Path, version: str | None, build: str | None) -> None:
     tool("codesign", "--verify", "--deep", "--strict", app)
-    app_info = catalyst_info(app)
+    app_info = bundle_info(app, "MACCATALYST")
     for key, expected in (("CFBundleShortVersionString", version), ("CFBundleVersion", build)):
         if expected is not None and app_info.get(key) != expected:
             raise SystemExit(f"{key} must be {expected}, got {app_info.get(key)}")
@@ -68,7 +67,7 @@ def verify(app: Path, version: str | None, build: str | None) -> None:
 
     app_id = app_info["CFBundleIdentifier"]
     for bundle in sorted(plugins.values()):
-        info = catalyst_info(bundle)
+        info = bundle_info(bundle, "MACCATALYST")
         if not info["CFBundleIdentifier"].startswith(f"{app_id}."):
             raise SystemExit(f"{bundle.name} does not belong to {app_id}")
         signing = signed_entitlements(bundle)
@@ -77,6 +76,23 @@ def verify(app: Path, version: str | None, build: str | None) -> None:
         if any(signing.get(key) for key in JIT):
             raise SystemExit(f"{bundle.name} unexpectedly has a JIT entitlement")
         print(f"Verified {bundle.name} ({info['CFBundleIdentifier']})")
+
+    importer = app / "Contents/Library/Spotlight/Provenance.mdimporter"
+    tool("codesign", "--verify", "--strict", importer)
+    importer_info = bundle_info(importer, "MACOS")
+    if importer_info.get("CFBundleIdentifier") != f"{app_id}.SpotlightImporter":
+        raise SystemExit(f"{importer.name} does not belong to {app_id}")
+    if importer_info.get("CFBundleVersion") != app_info["CFBundleVersion"]:
+        raise SystemExit(f"{importer.name} has a different build number from {app.name}")
+    if not any(
+        doc_type.get("CFBundleTypeRole") == "MDImporter"
+        and "com.provenance.rom.atari2600" in doc_type.get("LSItemContentTypes", [])
+        for doc_type in importer_info.get("CFBundleDocumentTypes", [])
+    ):
+        raise SystemExit(f"{importer.name} does not declare Provenance ROM metadata")
+    if set(signed_entitlements(importer)).intersection(JIT | {APP_GROUP}):
+        raise SystemExit(f"{importer.name} unexpectedly has app-group or JIT entitlements")
+    print(f"Verified native macOS {importer.name} ({importer_info['CFBundleIdentifier']})")
 
     print(f"Verified arm64 Catalyst signature, sandbox, and JIT entitlements for {app_id}")
 

@@ -8,11 +8,11 @@ The first Catalyst builds use compatible native cores and Metal. The iOS and tvO
 
 Add the macOS platform to the existing Provenance App Store Connect record. If the signing runner needs a **Mac Installer Distribution** identity, supply its PKCS#12 and password as `MAC_INSTALLER_CERT_P12` (base64) and `MAC_INSTALLER_P12_PASS`. The workflow also uses the existing Apple Development, Apple Distribution, and App Store Connect secrets.
 
-For a signed run, the workflow checks the exported package signature, sandbox, app group, JIT entitlements, and embedded extension signatures before upload. It assigns the processed `MAC_OS` build to internal groups. A standard App Store Connect export lets the same build number move to external groups after testing.
+For a signed run, the workflow checks the exported package signature, sandbox, app group, JIT entitlements, four app extensions, and the native macOS Spotlight importer before upload. It assigns the processed `MAC_OS` build to internal groups. A standard App Store Connect export lets the same build number move to external groups after testing.
 
 1. Install the internal **macOS** build from TestFlight. Run `python3 Scripts/release/verify-catalyst-distribution.py "/Applications/Provenance.app" --build <number>` on the installed app to check the TestFlight signature and extensions.
 2. Quit Provenance and launch it with `open -a "/Applications/Provenance.app" --args -PVVerifyCatalystJIT`. In Console, look for `JIT: Catalyst executable-memory test passed`. This runs generated code through separate writable and executable mappings in the app process.
-3. Open a supported game and confirm video, audio and input. Verify a widget can read the shared library, a game appears in Spotlight and opens from the result, and Finder shows a ROM thumbnail and Quick Look preview. Check the Spotlight importer with `mdimport -t -d2 <ROM>` and confirm the expected metadata appears.
+3. Open a supported game and confirm video, audio and input. Verify a widget can read the shared library, a game appears in Spotlight and opens from the result, and Finder shows a ROM thumbnail and Quick Look preview. Check raw ROM indexing separately with `mdimport -t -d2 <ROM>`. Confirm Spotlight names `Provenance.mdimporter` and returns the ROM title and Provenance keywords.
 4. Confirm iCloud and the shared container still load normally. Record the installed build number and the results of each check.
 
 ## Public TestFlight
