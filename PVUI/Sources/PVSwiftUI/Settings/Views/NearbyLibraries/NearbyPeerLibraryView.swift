@@ -162,7 +162,7 @@ struct NearbyPeerLibraryView: View {
                             perform: { perform(itemAction(item), on: item) }
                         )
                         .disabled(isServer && model.activeServerGame != nil)
-                        .task(id: item.id) { await model.loadArtwork(for: item) }
+                        .task(id: NearbyPeerLibraryModel.artworkRequestKey(for: item)) { await model.loadArtwork(for: item) }
                     }
                 }
             }

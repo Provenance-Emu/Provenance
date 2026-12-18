@@ -281,7 +281,7 @@ private struct TVMediaRemoteGamesGrid: View {
                         .allowsHitTesting(false)
                 }
                 .id(game.id)
-                .task(id: item.id) { await model.loadArtwork(for: item) }
+                .task(id: NearbyPeerLibraryModel.artworkRequestKey(for: item)) { await model.loadArtwork(for: item) }
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }

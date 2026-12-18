@@ -427,6 +427,10 @@ final class NearbyPeerLibraryModel {
     @ObservationIgnored private var sectionsCache: (revision: Int, search: String, playable: Set<SystemIdentifier>, value: [SystemSection], all: [RemoteLibraryItem])?
     /// When the catalogue was last read in full, so a return visit refreshes it behind the scenes.
     @ObservationIgnored private var loadedAt: Date?
+    /// The content-server library and search the games on screen were read for.
+    @ObservationIgnored private var catalogueSelection: String?
+    /// The library and search the user has chosen now.
+    private var requestedSelection: String { selectedLibraryID + "\n" + searchText }
     /// How old a content server's catalogue can be before a visit reads it again (iFly uses the same).
     private static let refreshInterval: TimeInterval = 600
 
@@ -564,9 +568,11 @@ final class NearbyPeerLibraryModel {
     }
 
     /// What a failed load leaves on screen.
-    static func failure(loadingMore: Bool, showingGames: Bool, libraryComplete: Bool) -> LoadFailure {
+    /// - Parameter sameSelection: false when the games on screen were read for another library or search.
+    static func failure(loadingMore: Bool, showingGames: Bool, libraryComplete: Bool, sameSelection: Bool = true) -> LoadFailure {
         if loadingMore { return .keepLibrary }
-        guard showingGames else { return .showFailure }
+        // Games from another library or search would read as results for the new choice.
+        guard showingGames, sameSelection else { return .showFailure }
         return libraryComplete ? .keepLibrary : .keepIncompleteLibrary
     }
 
@@ -580,6 +586,13 @@ final class NearbyPeerLibraryModel {
         guard selectedLibraryID != id else { return }
         selectedLibraryID = id
         searchTask?.cancel()
+        if peer.app == .contentServer {
+            // Another library's games would sit under this one's name, so its games load from scratch.
+            catalogue = nil
+            catalogueSelection = nil
+            catalogueComplete = false
+            loadedAt = nil
+        }
         reloadCatalogue()
     }
 
@@ -631,6 +644,7 @@ final class NearbyPeerLibraryModel {
 
     private func runLoad(more: Bool) async {
         do {
+            var loadedSelection: String?
             if let ecs = source as? ECSSource, serverLibraries.isEmpty {
                 let available = try await ecs.libraries()
                 try Task.checkCancellation()
@@ -648,6 +662,7 @@ final class NearbyPeerLibraryModel {
                 let page = try await ecs.browseCatalogue(after: cursor)
                 try Task.checkCancellation()
                 nextServerPage = page.next
+                loadedSelection = catalogueSelection
                 var updated = page.catalogue
                 if let catalogue {
                     let existing = Set(catalogue.items.map(\.id))
@@ -661,18 +676,23 @@ final class NearbyPeerLibraryModel {
                 // The whole library is read up front, like iFly, so scrolling never waits on the server.
                 // The first games are shown as soon as they arrive, unless older results are already up.
                 let generation = loadID
+                let selection = requestedSelection
+                // Games read for another search are replaced as soon as the new results start arriving.
+                let showingOtherSelection = catalogue != nil && catalogueSelection != selection
+                if showingOtherSelection { loadedAt = nil }
                 wholeLoad = generation
-                if catalogue == nil || phase != .loaded || !catalogueComplete { partialLoad = generation }
+                if catalogue == nil || phase != .loaded || !catalogueComplete || showingOtherSelection { partialLoad = generation }
                 defer { if wholeLoad == generation { wholeLoad = nil } }
                 loaded = try await ecs.wholeCatalogue(
                     libraryIDs: ids, search: searchText, playableSystems: owner?.playableSystems
                 ) { [weak self] partial in
-                    Task { @MainActor in self?.showPartial(partial, of: generation) }
+                    Task { @MainActor in self?.showPartial(partial, of: generation, selection: selection) }
                 }
                 try Task.checkCancellation()
                 wholeLoad = nil
                 nextServerPage = nil
                 loadedAt = Date()
+                loadedSelection = selection
             } else {
                 loaded = try await source.catalogue(progress: report)
             }
@@ -682,6 +702,7 @@ final class NearbyPeerLibraryModel {
                 await LibrarySharingService.shared.rememberBrowsedPeer(continuity, name: peer.serviceName)
             }
             catalogue = loaded
+            catalogueSelection = loadedSelection
             catalogueComplete = true
             RecoverySourceDirectory.noteCatalogueLoaded(from: peer)
             phase = .loaded
@@ -696,7 +717,9 @@ final class NearbyPeerLibraryModel {
         } catch {
             guard !Task.isCancelled else { return }
             WLOG("Nearby Libraries: browsing \(peer.serviceName) failed: \(error)")
-            switch Self.failure(loadingMore: more, showingGames: catalogue != nil && phase == .loaded, libraryComplete: catalogueComplete) {
+            let sameSelection = !(source is ECSSource) || catalogueSelection == requestedSelection
+            switch Self.failure(loadingMore: more, showingGames: catalogue != nil && phase == .loaded,
+                                libraryComplete: catalogueComplete, sameSelection: sameSelection) {
             case .keepLibrary:
                 // A failed refresh keeps the games already on screen and says what went wrong above them.
                 pageError = error.localizedDescription
@@ -710,15 +733,18 @@ final class NearbyPeerLibraryModel {
     }
 
     /// Shows the games read so far while the rest of the library arrives.
-    private func showPartial(_ partial: RemoteCatalogue, of generation: UUID) {
+    private func showPartial(_ partial: RemoteCatalogue, of generation: UUID, selection: String) {
+        // Results for the same library and search only grow; results for a new one replace the old games.
+        let sameSelection = catalogueSelection == selection
         guard loadID == generation, loadTask != nil, wholeLoad == generation, partialLoad == generation,
-              !partial.items.isEmpty, partial.items.count >= catalogue?.items.count ?? 0 else { return }
+              !partial.items.isEmpty, !sameSelection || partial.items.count >= catalogue?.items.count ?? 0 else { return }
         // The first games show at once; after that a large library redraws a few times a second at most.
         // The finished load replaces whatever partial list is up, so a skipped update loses nothing.
         let now = Date()
-        guard Self.drawsPartial(lastDrawn: lastPartialShown, now: now, showingGames: phase == .loaded) else { return }
+        guard Self.drawsPartial(lastDrawn: lastPartialShown, now: now, showingGames: phase == .loaded && sameSelection) else { return }
         lastPartialShown = now
         catalogue = partial
+        catalogueSelection = selection
         // Until the whole library arrives, leaving or a failure keeps it marked as incomplete.
         catalogueComplete = false
         loadedAt = nil
@@ -940,11 +966,17 @@ final class NearbyPeerLibraryModel {
 
     // MARK: - Art
 
+    /// What a cover request is known by. A cover the server changes has a new key, so it is read again.
+    static func artworkRequestKey(for item: RemoteLibraryItem) -> String {
+        item.id + "|" + (item.artKey ?? "")
+    }
+
     func loadArtwork(for item: RemoteLibraryItem) async {
-        guard item.artKey != nil, artRequested.insert(item.id).inserted else { return }
+        let request = Self.artworkRequestKey(for: item)
+        guard item.artKey != nil, artRequested.insert(request).inserted else { return }
         guard let data = try? await source.artwork(for: item), let image = UIImage(data: data) else { return }
         artwork[item.id] = image
-        let key = "nearby-cover|\(peer.id)|\(item.id)"
+        let key = "nearby-cover|\(peer.id)|\(request)"
         let written = await Task.detached(priority: .utility) {
             (try? PVMediaCache.writeImage(toDisk: image, withKey: key)) != nil
         }.value
@@ -953,7 +985,7 @@ final class NearbyPeerLibraryModel {
         } else {
             // The library's cells read covers from the media cache, so let the next appearance try again.
             WLOG("Nearby Libraries: couldn't cache the cover of \(item.title)")
-            artRequested.remove(item.id)
+            artRequested.remove(request)
         }
     }
 

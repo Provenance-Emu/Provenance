@@ -306,7 +306,7 @@ private struct RemoteLibraryPage: View {
                         .accessibilityHint(waiting ? "Available after the current copy finishes" : itemStatus.action.title)
                         // The cell reads its cover once; a new view picks up a cover that arrived later.
                         .id(game.id + "|" + game.customArtworkURL)
-                        .task(id: item.id) { await model.loadArtwork(for: item) }
+                        .task(id: NearbyPeerLibraryModel.artworkRequestKey(for: item)) { await model.loadArtwork(for: item) }
                 }
             }
             .padding(.horizontal, LibraryGrid.spacing)

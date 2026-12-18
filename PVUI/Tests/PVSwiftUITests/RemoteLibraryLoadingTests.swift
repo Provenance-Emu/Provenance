@@ -1,5 +1,6 @@
 #if os(iOS) || os(tvOS)
 import XCTest
+import PVLibrarySharing
 @testable import PVSwiftUI
 
 /// The decisions behind a content server's whole-library load: when to read it again,
@@ -52,6 +53,24 @@ final class RemoteLibraryLoadingTests: XCTestCase {
             NearbyPeerLibraryModel.failure(loadingMore: false, showingGames: false, libraryComplete: false),
             .showFailure
         )
+    }
+
+    func testAFailedSwitchToAnotherLibraryOrSearchDoesNotKeepTheOldGames() {
+        XCTAssertEqual(
+            NearbyPeerLibraryModel.failure(loadingMore: false, showingGames: true, libraryComplete: true, sameSelection: false),
+            .showFailure
+        )
+    }
+
+    func testAChangedCoverIsReadAgain() {
+        func game(cover: String?) -> RemoteLibraryItem {
+            RemoteLibraryItem(id: "i1", title: "Rez", platform: "dc", systemIdentifier: nil, md5: nil,
+                              sizeBytes: 0, artKey: cover, source: .contentServer)
+        }
+        XCTAssertEqual(NearbyPeerLibraryModel.artworkRequestKey(for: game(cover: "a")),
+                       NearbyPeerLibraryModel.artworkRequestKey(for: game(cover: "a")))
+        XCTAssertNotEqual(NearbyPeerLibraryModel.artworkRequestKey(for: game(cover: "a")),
+                          NearbyPeerLibraryModel.artworkRequestKey(for: game(cover: "b")))
     }
 }
 #endif

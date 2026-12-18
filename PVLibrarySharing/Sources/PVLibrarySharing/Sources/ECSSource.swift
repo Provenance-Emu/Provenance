@@ -227,10 +227,15 @@ public actor ECSSource: LibrarySource {
     private func items(from entries: [EmulatorContentClient.LibraryBrowseEntry]) -> [RemoteLibraryItem] {
         entries.compactMap { entry -> RemoteLibraryItem? in
             if let item = entry.item, entry.entityType == "item" {
+                var coverID: String?
                 if let cover = entry.previewAsset, cover.kind == "artwork" {
                     coverRoutes[item.id] = server.appendingRoute("/api/v1/files").appendingPathComponent(cover.id).appendingPathComponent("content")
+                    coverID = cover.id
                 }
-                return Self.item(item, hasCover: coverRoutes[item.id] != nil)
+                var game = Self.item(item, hasCover: coverRoutes[item.id] != nil)
+                // Keyed by the cover's own file, so a game whose cover changes on the server shows the new one.
+                if let coverID { game.artKey = coverID }
+                return game
             }
             guard let file = entry.source, entry.entityType == "source", let system = file.systemId else { return nil }
             let id = "source:" + file.id
