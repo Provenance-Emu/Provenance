@@ -182,6 +182,19 @@ extension PVEmulatorViewController {
         toggleKeyboardHUDPinned()
     }
 
+    // MARK: - Library items
+
+    /// ⌘F and the library paging keys mean nothing over a running game, but their
+    /// `UIApplication` fallbacks would still fire and act on the library hidden behind
+    /// it. Implementing them here makes this controller their target while a game is
+    /// up, and `validate(_:)` greys them out. Game input is unaffected: it comes from
+    /// `GCKeyboard`, which these key commands don't consume.
+    @objc public func pvMenuFindInLibrary(_ sender: Any?) {}
+    @objc public func pvMenuLibraryPageUp(_ sender: Any?) {}
+    @objc public func pvMenuLibraryPageDown(_ sender: Any?) {}
+    @objc public func pvMenuLibraryHome(_ sender: Any?) {}
+    @objc public func pvMenuLibraryEnd(_ sender: Any?) {}
+
     // MARK: - Validation
 
     /// Refines the automatic "is this action implemented anywhere in the chain?"
@@ -219,6 +232,9 @@ extension PVEmulatorViewController {
     /// Retitling afterwards means our title survives.
     override public func validate(_ command: UICommand) {
         super.validate(command)
+        if PVMenuBarBuilder.libraryActions.contains(command.action) {
+            command.attributes.insert(.disabled)
+        }
         if command.action == #selector(PVMenuBarActions.pvMenuTogglePause(_:)) {
             command.title = core.isEmulationPaused ? "Resume" : "Pause"
         }

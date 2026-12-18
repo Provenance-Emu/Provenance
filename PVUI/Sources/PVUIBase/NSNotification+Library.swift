@@ -56,4 +56,10 @@ public extension Notification.Name {
     /// macOS-desktop-polish work and is only used at the sites that branch touched.
     /// Migrating the pre-existing sites is a separate, out-of-scope cleanup.
     static let pvShowSettings = Notification.Name("PVShowSettings")
+
+    /// ⌘F from the menu bar: the on-screen library view shows its filter field and focuses it.
+    static let pvFindInLibrary = Notification.Name("PVFindInLibrary")
+
+    /// Page Up / Page Down / Home / End from the menu bar. `object` is a `LibraryKeyboardCommand`.
+    static let pvLibraryKeyboardCommand = Notification.Name("PVLibraryKeyboardCommand")
 }

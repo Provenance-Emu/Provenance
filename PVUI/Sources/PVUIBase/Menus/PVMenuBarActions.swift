@@ -66,6 +66,13 @@ public protocol PVMenuBarActions {
     @objc optional func pvMenuResetEmulation(_ sender: Any?)
     /// ⇧⌘K — pin/unpin the desktop keyboard HUD.
     @objc optional func pvMenuToggleKeyboardHUD(_ sender: Any?)
+    /// ⌘F — show and focus the library's filter field.
+    @objc optional func pvMenuFindInLibrary(_ sender: Any?)
+    /// Page Up / Page Down / Home / End — move the library selection.
+    @objc optional func pvMenuLibraryPageUp(_ sender: Any?)
+    @objc optional func pvMenuLibraryPageDown(_ sender: Any?)
+    @objc optional func pvMenuLibraryHome(_ sender: Any?)
+    @objc optional func pvMenuLibraryEnd(_ sender: Any?)
 }
 
 // MARK: - App-wide fallback
@@ -89,6 +96,33 @@ public extension UIApplication {
     @objc func pvMenuShowSettings(_ sender: Any?) {
         NotificationCenter.default.post(name: .pvShowSettings, object: nil)
     }
+
+    /// ⌘F and the library paging keys, for every scene that isn't a running game.
+    ///
+    /// Same reasoning as ⌘, above: `UIApplication` is always in the chain. The library
+    /// view that is on screen observes these notifications; views in neighbouring
+    /// tabs ignore them. While a game is running `PVEmulatorViewController` sits
+    /// nearer the first responder and disables these items (see its
+    /// `validate(_:)`), so they never reach the library hidden behind the game.
+    @objc func pvMenuFindInLibrary(_ sender: Any?) {
+        NotificationCenter.default.post(name: .pvFindInLibrary, object: nil)
+    }
+
+    @objc func pvMenuLibraryPageUp(_ sender: Any?) {
+        NotificationCenter.default.post(name: .pvLibraryKeyboardCommand, object: LibraryKeyboardCommand.pageUp)
+    }
+
+    @objc func pvMenuLibraryPageDown(_ sender: Any?) {
+        NotificationCenter.default.post(name: .pvLibraryKeyboardCommand, object: LibraryKeyboardCommand.pageDown)
+    }
+
+    @objc func pvMenuLibraryHome(_ sender: Any?) {
+        NotificationCenter.default.post(name: .pvLibraryKeyboardCommand, object: LibraryKeyboardCommand.home)
+    }
+
+    @objc func pvMenuLibraryEnd(_ sender: Any?) {
+        NotificationCenter.default.post(name: .pvLibraryKeyboardCommand, object: LibraryKeyboardCommand.end)
+    }
 }
 
 // MARK: - Builder
@@ -105,7 +139,18 @@ public enum PVMenuBarBuilder {
         static let game = UIMenu.Identifier("org.provenance-emu.menu.game")
         static let gameControls = UIMenu.Identifier("org.provenance-emu.menu.gameControls")
         static let gameOverlays = UIMenu.Identifier("org.provenance-emu.menu.gameOverlays")
+        static let libraryFind = UIMenu.Identifier("org.provenance-emu.menu.libraryFind")
+        static let libraryNavigation = UIMenu.Identifier("org.provenance-emu.menu.libraryNavigation")
     }
+
+    /// The library actions, so `PVEmulatorViewController` can switch them off in-game.
+    public static let libraryActions: Set<Selector> = [
+        #selector(PVMenuBarActions.pvMenuFindInLibrary(_:)),
+        #selector(PVMenuBarActions.pvMenuLibraryPageUp(_:)),
+        #selector(PVMenuBarActions.pvMenuLibraryPageDown(_:)),
+        #selector(PVMenuBarActions.pvMenuLibraryHome(_:)),
+        #selector(PVMenuBarActions.pvMenuLibraryEnd(_:))
+    ]
 
     /// Installs Provenance's menus into `builder`.
     ///
@@ -119,6 +164,7 @@ public enum PVMenuBarBuilder {
         // to live in File (no `.preferences` menu), Settings still lands above them.
         installFileItems(with: builder)
         installGameMenu(with: builder)
+        installLibraryItems(with: builder)
         installSettings(with: builder)
     }
 
@@ -141,6 +187,57 @@ public enum PVMenuBarBuilder {
             builder.replace(menu: .preferences, with: menu)
         } else {
             builder.insertChild(menu, atStartOfMenu: .file)
+        }
+    }
+
+    // MARK: Edit menu (library)
+
+    /// ⌘F plus Page Up / Page Down / Home / End for the library.
+    ///
+    /// "Find in Library" replaces the system Edit ▸ Find submenu: that submenu already
+    /// owns ⌘F, and two menu items can't share one shortcut. Nothing
+    /// in Provenance adopts `UIFindInteraction`, so the system items were always greyed
+    /// out anyway.
+    ///
+    /// The paging keys are hidden: they're conventions, not menu items, on macOS. They
+    /// keep `wantsPriorityOverSystemBehavior` at its default (`false`), so a text field
+    /// or a keyboard-scrollable scroll view that handles these keys itself still wins.
+    private static func installLibraryItems(with builder: UIMenuBuilder) {
+        let find = UIKeyCommand(
+            title: "Find in Library",
+            action: #selector(PVMenuBarActions.pvMenuFindInLibrary(_:)),
+            input: "f",
+            modifierFlags: .command
+        )
+        let findMenu = UIMenu(title: "", identifier: MenuID.libraryFind, options: .displayInline, children: [find])
+
+        let paging: [(title: String, action: Selector, input: String)] = [
+            ("Page Up", #selector(PVMenuBarActions.pvMenuLibraryPageUp(_:)), UIKeyCommand.inputPageUp),
+            ("Page Down", #selector(PVMenuBarActions.pvMenuLibraryPageDown(_:)), UIKeyCommand.inputPageDown),
+            ("First Game", #selector(PVMenuBarActions.pvMenuLibraryHome(_:)), UIKeyCommand.inputHome),
+            ("Last Game", #selector(PVMenuBarActions.pvMenuLibraryEnd(_:)), UIKeyCommand.inputEnd)
+        ]
+        let pagingCommands: [UIMenuElement] = paging.map { entry in
+            let command = UIKeyCommand(title: entry.title, action: entry.action, input: entry.input, modifierFlags: [])
+            command.attributes = .hidden
+            return command
+        }
+        let navigationMenu = UIMenu(
+            title: "",
+            identifier: MenuID.libraryNavigation,
+            options: .displayInline,
+            children: pagingCommands
+        )
+
+        if builder.menu(for: .find) != nil {
+            builder.replace(menu: .find, with: findMenu)
+            builder.insertSibling(navigationMenu, afterMenu: MenuID.libraryFind)
+        } else if builder.menu(for: .edit) != nil {
+            builder.insertChild(navigationMenu, atEndOfMenu: .edit)
+            builder.insertChild(findMenu, atEndOfMenu: .edit)
+        } else {
+            builder.insertChild(navigationMenu, atEndOfMenu: .file)
+            builder.insertChild(findMenu, atEndOfMenu: .file)
         }
     }
 
