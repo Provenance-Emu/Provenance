@@ -998,7 +998,7 @@ final class PVMetalViewController: PVGPUViewController, PVRenderDelegate, MTKVie
         ILOG("Set MTKView preferred FPS to \(mtlView.preferredFramesPerSecond)")
     }
 
-#if !(targetEnvironment(macCatalyst) || os(macOS))
+#if !os(macOS)
     //    override func preferredFramesPerSecond(_ preferredFramesPerSecond: Int) {
     //        super.preferredFramesPerSecond(preferredFramesPerSecond)
     //    }

@@ -86,7 +86,7 @@ extension PVEmulatorViewController {
     /// mode on iOS 27 the app holds no scene for it, so the accessory is asked instead.
     var isExternalDisplayAttached: Bool {
         if ExternalDisplayCoordinator.shared.isConnected { return true }
-        #if compiler(>=6.4)
+        #if compiler(>=6.4) && !targetEnvironment(macCatalyst)
         if #available(iOS 27.0, *), let registration = externalDisplayAccessory as? UISceneAccessoryRegistration {
             return registration.isAvailable
         }
@@ -102,7 +102,7 @@ extension PVEmulatorViewController {
     /// `ExternalDisplayCoordinator` never hears about it. Earlier systems still connect the
     /// scene by themselves (`PVSystemEvents.application(_:configurationForConnecting:options:)`).
     private func registerExternalDisplayAccessory() {
-        #if compiler(>=6.4)
+        #if compiler(>=6.4) && !targetEnvironment(macCatalyst)
         guard #available(iOS 27.0, *), externalDisplayAccessory == nil else { return }
         let configuration = UISceneConfiguration(name: nil, sessionRole: .windowExternalDisplayNonInteractive)
         configuration.delegateClass = PVExternalDisplaySceneDelegate.self
@@ -116,7 +116,7 @@ extension PVEmulatorViewController {
     }
 
     func unregisterExternalDisplayAccessory() {
-        #if compiler(>=6.4)
+        #if compiler(>=6.4) && !targetEnvironment(macCatalyst)
         if #available(iOS 27.0, *), let registration = externalDisplayAccessory as? UISceneAccessoryRegistration {
             unregisterSceneAccessory(registration)
         }
@@ -127,7 +127,7 @@ extension PVEmulatorViewController {
     /// Takes the external display's scene only while the game picture is meant to go there;
     /// otherwise the system mirrors the device.
     private func updateExternalDisplayAccessory() {
-        #if compiler(>=6.4)
+        #if compiler(>=6.4) && !targetEnvironment(macCatalyst)
         guard #available(iOS 27.0, *),
               let registration = externalDisplayAccessory as? UISceneAccessoryRegistration else { return }
         let wanted = Defaults[.externalDisplayMode] == .dedicated && coreCanPresentExternally

@@ -165,7 +165,7 @@ let package = Package(
                 .product(name: "PVAppIntents", package: "PVAppIntents", condition: .when(platforms: [.iOS, .tvOS, .macOS, .macCatalyst, .visionOS])),
                 .product(name: "PVLibrarySnapshotLegacy", package: "PVAppIntents"),
                 .product(name: "PVLibrarySnapshotConfig", package: "PVAppIntents"),
-                .product(name: "PVLiveActivities", package: "PVLiveActivities", condition: .when(platforms: [.iOS])),
+                .product(name: "PVLiveActivities", package: "PVLiveActivities", condition: .when(platforms: [.iOS, .macCatalyst])),
                 .product(name: "PVNetplay", package: "PVNetplay", condition: .when(platforms: [.iOS, .tvOS, .macOS, .macCatalyst, .visionOS])),
                 "PVSettings",
                 "PVSupport",

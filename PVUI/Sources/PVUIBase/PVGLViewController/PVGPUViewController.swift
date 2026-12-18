@@ -52,10 +52,13 @@ public class PVGPUViewController: BaseViewController {
 
     #if os(macOS) || targetEnvironment(macCatalyst)
     public var isPaused: Bool = false
+    #endif
+    #if os(macOS)
     public var framesPerSecond: Double = 0
     public var timeSinceLastDraw: TimeInterval = 0
-    #else
-    /// Frame timing for iOS - tracks last frame timestamp for FPS calculation
+    #endif
+
+    /// Tracks presentation intervals for FPS calculation.
     private var lastFrameTimestamp: CFTimeInterval = 0
     private var frameTimestamps: [CFTimeInterval] = []
     private let maxFrameTimestamps = 60
@@ -63,7 +66,6 @@ public class PVGPUViewController: BaseViewController {
     private let frameTimestampsLock = OSAllocatedUnfairLock<Void>(initialState: ())
     private var didPostFirstFrameNotification: Bool = false
     private let firstFrameLock = OSAllocatedUnfairLock<Void>(initialState: ())
-    #endif
 
     #if os(iOS)
     public override var prefersHomeIndicatorAutoHidden: Bool {
@@ -121,8 +123,7 @@ public class PVGPUViewController: BaseViewController {
         firstFrameLock.withLock { didPostFirstFrameNotification }
     }
 
-    #if os(iOS) || os(tvOS)
-    /// Track frame presentation for FPS calculation on iOS/tvOS
+    /// Track frame presentation for FPS calculation.
     @objc func trackFramePresentation() {
         let currentTime = CACurrentMediaTime()
         frameTimestampsLock.withLock {
@@ -137,7 +138,6 @@ public class PVGPUViewController: BaseViewController {
             lastFrameTimestamp = currentTime
         }
     }
-    #endif
 
     /// Calculate rendering FPS from tracked frame timestamps
     /// Note: For GLKViewController, this extends the base property
