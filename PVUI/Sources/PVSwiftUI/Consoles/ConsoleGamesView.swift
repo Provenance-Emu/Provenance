@@ -16,6 +16,7 @@ import PVLibrary
 import PVThemes
 import PVUIBase
 import PVCoreBridge
+import PVFeatureFlags
 import PVRealm
 import PVSettings
 import Combine
@@ -340,7 +341,8 @@ struct ConsoleGamesView: SwiftUI.View {
                 /// Keep the focused tile on screen as arrow keys, the D-pad or Page Up/Down
                 /// move it through a grid taller than the window.
                 .onChange(of: gamesViewModel.focusedItemInSection) { itemId in
-                    guard gamesViewModel.focusedSection == .allGames, let itemId,
+                    guard PVFeatureFlags.shared[.libraryKeyboardShortcuts],
+                          gamesViewModel.focusedSection == .allGames, let itemId,
                           let model = filteredGamesModels.first(where: { $0.id == itemId }) else { return }
                     withAnimation {
                         proxy.scrollTo(allGamesScrollKey(id: model.id, artworkURL: model.trueArtworkURL))
@@ -1027,15 +1029,15 @@ struct ConsoleGamesView: SwiftUI.View {
                     tearDownGamepadHandling()
                     endMultiSelectOnDisappear()
                 }
-                .onReceive(NotificationCenter.default.publisher(for: .pvFindInLibrary)) { _ in
-                    guard isActiveTabState else { return }
-                    isSearchRequested = true
-                    filterFocusRequest = true
-                }
-                .onReceive(NotificationCenter.default.publisher(for: .pvLibraryKeyboardCommand)) { note in
-                    guard shouldHandleLibraryKeyboardCommands,
-                          let command = note.object as? LibraryKeyboardCommand else { return }
-                    handleLibraryKeyboardCommand(command)
+                .onLibraryKeyboardShortcut { command in
+                    if let command {
+                        guard shouldHandleNavigationEvents else { return }
+                        handleLibraryKeyboardCommand(command)
+                    } else {
+                        guard acceptsLibraryInput else { return }
+                        isSearchRequested = true
+                        filterFocusRequest = true
+                    }
                 }
                 .onChange(of: isActiveTab) { nowActive in
                     isActiveTabState = nowActive
@@ -1358,32 +1360,18 @@ struct ConsoleGamesView: SwiftUI.View {
         holdPressStart = nil
     }
 
+    /// Whether this visible library can receive input without an overlay intercepting it.
+    private var acceptsLibraryInput: Bool {
+        isActiveTabState && !viewModel.isMenuVisible && !viewModel.isLibraryInputBlocked
+            && !GamepadManager.shared.isModalAlertPresented && keyboardMenuState == nil
+    }
+
     /// Whether this instance should act on an incoming navigation event.
     ///
     /// Reads `isActiveTabState` rather than the stored `isActiveTab` — see that
     /// property for why the captured struct copy cannot be trusted here.
-    /// Page Up / Page Down / Home / End come from a hardware keyboard through the menu bar.
-    /// They move the same selection the arrow keys do, so they need the same
-    /// `isNavigationInputAvailable` gate: without it the selection is invisible and Return
-    /// can't open it (iPad with a keyboard but controller-style navigation off).
-    private var shouldHandleLibraryKeyboardCommands: Bool {
-        guard isActiveTabState else { return false }
-        guard GamepadManager.shared.isNavigationInputAvailable else { return false }
-        guard !viewModel.isMenuVisible, !viewModel.isLibraryInputBlocked else { return false }
-        guard !GamepadManager.shared.isModalAlertPresented else { return false }
-        return keyboardMenuState == nil
-    }
-
     private var shouldHandleNavigationEvents: Bool {
-        guard isActiveTabState else { return false }
-        guard GamepadManager.shared.isNavigationInputAvailable else { return false }
-        /// Don't consume input while the side menu or a full-screen retrowave alert
-        /// (core picker, save-state picker, …) is presented above the library.
-        guard !viewModel.isMenuVisible, !viewModel.isLibraryInputBlocked else { return false }
-        guard !GamepadManager.shared.isModalAlertPresented else { return false }
-        /// Any sheet we own is modal over the grid.
-        guard keyboardMenuState == nil else { return false }
-        return true
+        acceptsLibraryInput && GamepadManager.shared.isNavigationInputAvailable
     }
 
     /// `HomeContinueSection` owns confirm/left-right for the Continue-Playing banner

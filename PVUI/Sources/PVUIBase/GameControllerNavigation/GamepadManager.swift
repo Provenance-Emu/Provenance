@@ -21,7 +21,7 @@ public enum GamepadEvent {
 /// Arrow keys, Return and Escape already reach the library as `GamepadEvent`s through
 /// `KeyboardControllerMap`. Page Up / Page Down / Home / End don't, so the menu bar
 /// (see `PVMenuBarActions.swift`) posts one of these as the `object` of
-/// `Notification.Name.pvLibraryKeyboardCommand`, and the on-screen library view moves
+/// `Notification.Name.pvLibraryKeyboardCommand`, and the on-screen library in that window moves
 /// its existing focus with ``targetIndex(from:count:columns:rowsPerPage:)``.
 public enum LibraryKeyboardCommand: Sendable {
     case pageUp, pageDown, home, end

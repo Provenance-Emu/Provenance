@@ -31,7 +31,16 @@
 // Copyright © 2026 Provenance Emu. All rights reserved.
 
 #if os(iOS)
+import Combine
+import PVFeatureFlags
 import UIKit
+
+/// A library shortcut destined for the window that received the menu action.
+public struct LibraryKeyboardRequest {
+    public let window: UIWindow
+    /// A nil command requests Find in Library.
+    public let command: LibraryKeyboardCommand?
+}
 
 // MARK: - Action vocabulary
 
@@ -96,32 +105,39 @@ public extension UIApplication {
     @objc func pvMenuShowSettings(_ sender: Any?) {
         NotificationCenter.default.post(name: .pvShowSettings, object: nil)
     }
+}
 
-    /// ⌘F and the library paging keys, for every scene that isn't a running game.
-    ///
-    /// Same reasoning as ⌘, above: `UIApplication` is always in the chain. The library
-    /// view that is on screen observes these notifications; views in neighbouring
-    /// tabs ignore them. While a game is running `PVEmulatorViewController` sits
-    /// nearer the first responder and disables these items (see its
-    /// `validate(_:)`), so they never reach the library hidden behind the game.
+// MARK: - Window-local library commands
+
+public extension UIWindow {
+    /// The window in the responder chain forwards Find to its own visible library.
+    /// A running emulator claims these commands earlier in the chain.
     @objc func pvMenuFindInLibrary(_ sender: Any?) {
-        NotificationCenter.default.post(name: .pvFindInLibrary, object: nil)
+        postLibraryKeyboardRequest(nil)
     }
 
     @objc func pvMenuLibraryPageUp(_ sender: Any?) {
-        NotificationCenter.default.post(name: .pvLibraryKeyboardCommand, object: LibraryKeyboardCommand.pageUp)
+        postLibraryKeyboardRequest(.pageUp)
     }
 
     @objc func pvMenuLibraryPageDown(_ sender: Any?) {
-        NotificationCenter.default.post(name: .pvLibraryKeyboardCommand, object: LibraryKeyboardCommand.pageDown)
+        postLibraryKeyboardRequest(.pageDown)
     }
 
     @objc func pvMenuLibraryHome(_ sender: Any?) {
-        NotificationCenter.default.post(name: .pvLibraryKeyboardCommand, object: LibraryKeyboardCommand.home)
+        postLibraryKeyboardRequest(.home)
     }
 
     @objc func pvMenuLibraryEnd(_ sender: Any?) {
-        NotificationCenter.default.post(name: .pvLibraryKeyboardCommand, object: LibraryKeyboardCommand.end)
+        postLibraryKeyboardRequest(.end)
+    }
+
+    private func postLibraryKeyboardRequest(_ command: LibraryKeyboardCommand?) {
+        guard PVFeatureFlags.shared[.libraryKeyboardShortcuts] else { return }
+        NotificationCenter.default.post(
+            name: .pvLibraryKeyboardCommand,
+            object: LibraryKeyboardRequest(window: self, command: command)
+        )
     }
 }
 
@@ -131,6 +147,14 @@ public extension UIApplication {
 /// app delegate (see `PVAppDelegate+MenuBar.swift`).
 @MainActor
 public enum PVMenuBarBuilder {
+
+    private static let libraryShortcutFlagObservation = PVFeatureFlags.shared.stateDidChange
+        .map { PVFeatureFlags.shared[.libraryKeyboardShortcuts] }
+        .prepend(PVFeatureFlags.shared[.libraryKeyboardShortcuts])
+        .removeDuplicates()
+        .dropFirst()
+        .receive(on: DispatchQueue.main)
+        .sink { _ in UIMenuSystem.main.setNeedsRebuild() }
 
     private enum MenuID {
         static let settings = UIMenu.Identifier("org.provenance-emu.menu.settings")
@@ -164,7 +188,10 @@ public enum PVMenuBarBuilder {
         // to live in File (no `.preferences` menu), Settings still lands above them.
         installFileItems(with: builder)
         installGameMenu(with: builder)
-        installLibraryItems(with: builder)
+        _ = libraryShortcutFlagObservation
+        if PVFeatureFlags.shared[.libraryKeyboardShortcuts] {
+            installLibraryItems(with: builder)
+        }
         installSettings(with: builder)
     }
 

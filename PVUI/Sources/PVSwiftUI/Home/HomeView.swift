@@ -328,19 +328,16 @@ struct HomeView: SwiftUI.View {
         .onChange(of: viewModel.sortGamesAscending) { newValue in
             homeViewModel.sortAscending = newValue
         }
-        .onReceive(NotificationCenter.default.publisher(for: .pvFindInLibrary)) { _ in
-            guard isActiveTab else { return }
-            viewModel.showsLibrarySearch = true
-            filterFocusRequest = true
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .pvLibraryKeyboardCommand)) { note in
-            /// Same gate as the arrow keys: the selection these keys move is only drawn,
-            /// and Return only opens it, while navigation input is available.
-            guard isActiveTab, GamepadManager.shared.isNavigationInputAvailable,
-                  !viewModel.isMenuVisible, !viewModel.isLibraryInputBlocked,
-                  !GamepadManager.shared.isModalAlertPresented,
-                  let command = note.object as? LibraryKeyboardCommand else { return }
-            handleLibraryKeyboardCommand(command)
+        .onLibraryKeyboardShortcut { command in
+            guard isActiveTab, !viewModel.isMenuVisible, !viewModel.isLibraryInputBlocked,
+                  !GamepadManager.shared.isModalAlertPresented else { return }
+            if let command {
+                guard GamepadManager.shared.isNavigationInputAvailable else { return }
+                handleLibraryKeyboardCommand(command)
+            } else {
+                viewModel.showsLibrarySearch = true
+                filterFocusRequest = true
+            }
         }
         .onChange(of: searchText) { _, _ in
             focusedSection = nil

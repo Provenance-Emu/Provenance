@@ -15,6 +15,7 @@ import Defaults
 import PVSettings
 import PVUIBase
 import PVCoreBridge
+import PVFeatureFlags
 
 @available(iOS 14, tvOS 14, *)
 /// Context for the settings button to determine its behavior
@@ -152,13 +153,16 @@ struct GamesDisplayOptionsView: SwiftUI.View {
                                         .onSubmit { isFilterFocused = false }
                                         .task(id: filterFocusRequest?.wrappedValue == true) {
                                             guard filterFocusRequest?.wrappedValue == true else { return }
-                                            isFilterFocused = true
                                             filterFocusRequest?.wrappedValue = false
+                                            guard PVFeatureFlags.shared[.libraryKeyboardShortcuts] else { return }
+                                            isFilterFocused = true
                                         }
                                         .onKeyPress(.escape) {
+                                            guard PVFeatureFlags.shared[.libraryKeyboardShortcuts],
+                                                  let filterEscapeAction else { return .ignored }
                                             filterText.wrappedValue = ""
                                             isFilterFocused = false
-                                            filterEscapeAction?()
+                                            filterEscapeAction()
                                             return .handled
                                         }
                                     #if os(iOS)
