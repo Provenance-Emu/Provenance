@@ -144,6 +144,10 @@ public struct PVLibraryRootView: View {
                 if PendingLibraryRequest.takeSettingsRequest() {
                     navigation.didTapSettings()
                 }
+                #if os(iOS)
+                // The library is open now, so the Mac menu-bar item can list recents.
+                PVMacDesktop.refreshRecents()
+                #endif
             }
             #if canImport(PVWebServerHost)
             .onReceive(NotificationCenter.default.publisher(for: .pvWebServerStatusChanged).receive(on: DispatchQueue.main)) { notification in

@@ -13,6 +13,7 @@
 // Copyright © 2026 Provenance Emu. All rights reserved.
 
 #if os(iOS)
+import Combine
 import MacDesktopKit
 import PVLibrary
 import PVLogging
@@ -57,6 +58,19 @@ enum PVMacDesktop {
         configuration.extraMenuRows = { statusMenuRows() }
         guard MacDesktop.start(configuration) != nil else { return }
         ILOG("[MacDesktop] Menu-bar item installed")
+        // The Resume row names the last game played, so rebuild it when a game starts or ends.
+        sceneObserver = SceneCoordinator.shared.$currentScene
+            .removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { _ in MainActor.assumeIsolated { refreshRecents() } }
+    }
+
+    private static var sceneObserver: AnyCancellable?
+
+    /// Rebuilds the menu-bar rows that list recents. The library root calls this when it
+    /// appears, because the database is not open yet when the menu-bar item is first built.
+    static func refreshRecents() {
+        MacDesktop.shared?.refreshStatusMenu()
     }
 
     // MARK: Menu-bar item
@@ -157,12 +171,17 @@ enum PVMacDesktop {
     private static func recentSaveStates(limit: Int) -> [RecentEntry] {
         guard RomDatabase.databaseInitialized else { return [] }
         let realm = RomDatabase.sharedInstance.realm
-        let saves = realm.objects(PVSaveState.self).sorted(byKeyPath: "date", ascending: false)
+        var saves = realm.objects(PVSaveState.self)
+        // Clear Menu hides the save states made before it, without deleting them.
+        if let clearedAt = UserDefaults.standard.object(forKey: recentsClearedAtKey) as? Date {
+            saves = saves.filter("date > %@", clearedAt)
+        }
+        let sorted = saves.sorted(byKeyPath: "date", ascending: false)
         let formatter = DateFormatter()
         formatter.dateStyle = .medium
         formatter.timeStyle = .short
         var entries: [RecentEntry] = []
-        for save in saves {
+        for save in sorted {
             guard entries.count < limit, let game = save.game, !game.isInvalidated, save.isDownloaded else { continue }
             guard let url = openURL(name: AppURLKeys.OpenKeys.saveStateId.rawValue, value: save.id) else { continue }
             let kind = save.isAutosave ? "Auto Save" : (save.userDescription ?? "Save State")
@@ -185,9 +204,12 @@ enum PVMacDesktop {
         return components.url
     }
 
-    /// Clears recently played games. Save states are not touched; only their menu entries go
-    /// away with the games' history.
+    private static let recentsClearedAtKey = "org.provenance-emu.mac.openRecentClearedAt"
+
+    /// Clears recently played games and hides the save states made so far from Open Recent.
+    /// The save states themselves are not touched.
     private static func clearRecentGames() {
+        UserDefaults.standard.set(Date(), forKey: recentsClearedAtKey)
         guard RomDatabase.databaseInitialized else { return }
         do {
             let realm = RomDatabase.sharedInstance.realm

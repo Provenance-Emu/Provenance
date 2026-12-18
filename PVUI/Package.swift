@@ -178,7 +178,6 @@ let package = Package(
                 .product(name: "PVRcheevos", package: "PVRcheevos"),
                 .product(name: "PVJIT", package: "PVJIT", condition: .when(platforms: [.iOS, .tvOS])),
                 .product(name: "JITManager", package: "PVJIT", condition: .when(platforms: [.iOS, .tvOS])),
-                .product(name: "MacDesktopKit", package: "MacDesktopKit", condition: .when(platforms: [.iOS, .macCatalyst])),
                 .product(name: "Reachability", package: "reachability.swift"),
                 .byNameItem(name: "DateRangePicker", condition: .when(platforms: [.iOS, .macCatalyst, .watchOS])),
                 .byNameItem(name: "MBProgressHUD", condition: .when(platforms: [.iOS, .macCatalyst, .tvOS, .watchOS])),
@@ -298,6 +297,7 @@ let package = Package(
         .target(
             name: "PVSwiftUI",
             dependencies: [
+                .product(name: "MacDesktopKit", package: "MacDesktopKit", condition: .when(platforms: [.iOS, .macCatalyst])),
                 .product(name: "GamepadKit", package: "GamepadKit", condition: .when(platforms: [.iOS])),
                 .product(name: "PVSystems", package: "PVSystems"),
                 .product(name: "PVLookup", package: "PVLookup"),
