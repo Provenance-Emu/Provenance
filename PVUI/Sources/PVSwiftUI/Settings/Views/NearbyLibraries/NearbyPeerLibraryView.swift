@@ -162,7 +162,7 @@ struct NearbyPeerLibraryView: View {
                             perform: { perform(itemAction(item), on: item) }
                         )
                         .disabled(isServer && model.activeServerGame != nil)
-                        .task(id: item.id) { await model.loadArtwork(for: item) }
+                        .task(id: NearbyPeerLibraryModel.artworkRequestKey(for: item)) { await model.loadArtwork(for: item) }
                     }
                 }
             }
@@ -361,7 +361,6 @@ private struct NearbyItemCard: View {
 
     private let coverFillOpacity = 0.06
     private let titleLineLimit = 2
-    private let statusLineLimit = 2
 
     var body: some View {
         // Cards that have nothing to do stay focusable, so the remote can move past them.
@@ -403,11 +402,41 @@ private struct NearbyItemCard: View {
         if case .downloading(let fraction) = copyState {
             ProgressView(value: fraction)
         }
-        Label(statusText, systemImage: action.systemImage)
-            .font(.caption2.weight(.medium))
-            .foregroundStyle(statusColor)
-            .lineLimit(statusLineLimit, reservesSpace: true)
-            .multilineTextAlignment(.leading)
+        // What pressing does on one line, its detail (size, progress, error) on the next, so
+        // neither is cut off on a narrow card. The accessibility label carries the full text.
+        let lines = statusLines
+        VStack(alignment: .leading, spacing: 1) {
+            Label(lines.primary, systemImage: action.systemImage)
+                .font(.caption2.weight(.medium))
+                .foregroundStyle(statusColor)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+            Text(lines.detail ?? " ")
+                .font(.caption2)
+                .foregroundStyle(themeManager.nearbySecondaryText)
+                .lineLimit(1)
+                .truncationMode(.tail)
+        }
+    }
+
+    private var statusLines: (primary: String, detail: String?) {
+        switch copyState {
+        case .preparing(.waitingForApproval):
+            return ("Waiting for approval", "on \(peerName)")
+        case .preparing:
+            return ("Connecting…", nil)
+        case .downloading(let fraction):
+            return ("Stop", "\(Int(fraction * 100))%")
+        case .verifying:
+            return ("Checking the copy…", nil)
+        case .importing:
+            return ("Importing…", nil)
+        case .failed(let message):
+            return ("Retry", message)
+        case .completed, nil:
+            guard action.isActionable, item.sizeBytes > 0 else { return (action.title, nil) }
+            return (action.title, ByteCountFormatter.string(fromByteCount: item.sizeBytes, countStyle: .file))
+        }
     }
 
     private var statusColor: Color {
@@ -436,7 +465,7 @@ private struct NearbyItemCard: View {
         case .failed(let message):
             return "Retry · \(message)"
         case .completed, nil:
-            guard action.isActionable else { return action.title }
+            guard action.isActionable, item.sizeBytes > 0 else { return action.title }
             let size = ByteCountFormatter.string(fromByteCount: item.sizeBytes, countStyle: .file)
             return "\(action.title) · \(size)"
         }

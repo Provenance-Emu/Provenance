@@ -103,8 +103,14 @@ struct TVMediaRemoteLibraryView: View {
                     .frame(maxWidth: Metrics.searchWidth)
             }
             Spacer()
-            Button("Refresh", systemImage: "arrow.clockwise") { model.load(keepCatalogue: true) }
-                .disabled(model.activeServerGame != nil)
+            if model.isLoadingRest {
+                // The whole library is read up front; this shows while the rest of it arrives.
+                ProgressView("Loading the rest of the library")
+            } else {
+                // Not needed to see new games (a visit re-reads a stale library), but tvOS has no pull to refresh.
+                Button("Refresh", systemImage: "arrow.clockwise") { model.load(keepCatalogue: true) }
+                    .disabled(model.activeServerGame != nil)
+            }
         }
     }
 
@@ -275,7 +281,7 @@ private struct TVMediaRemoteGamesGrid: View {
                         .allowsHitTesting(false)
                 }
                 .id(game.id)
-                .task(id: item.id) { await model.loadArtwork(for: item) }
+                .task(id: NearbyPeerLibraryModel.artworkRequestKey(for: item)) { await model.loadArtwork(for: item) }
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
@@ -289,17 +295,24 @@ private struct TVMediaRemoteGamesGrid: View {
 }
 
 /// The mark on a remote game's cover: a progress ring while it copies, else what pressing it does.
-private struct TVMediaRemoteGameBadge: View {
+struct TVMediaRemoteGameBadge: View {
     let status: TVMediaRemoteGameStatus
+    /// Phone and Mac covers are small: an icon fits where the words would be cut off.
+    var iconOnly = false
 
-    private static let ringSize: CGFloat = 44
+    private var ringSize: CGFloat { iconOnly ? 26 : 44 }
 
     var body: some View {
         Group {
             if let transfer = status.transfer {
                 TransferRing(state: transfer)
-                    .frame(width: Self.ringSize, height: Self.ringSize)
-                    .padding(6)
+                    .frame(width: ringSize, height: ringSize)
+                    .padding(iconOnly ? 4 : 6)
+                    .background(.black.opacity(0.7), in: Circle())
+            } else if iconOnly {
+                Image(systemName: status.action.systemImage)
+                    .font(.caption.weight(.semibold))
+                    .frame(width: 26, height: 26)
                     .background(.black.opacity(0.7), in: Circle())
             } else {
                 Label(status.action.title, systemImage: status.action.systemImage)

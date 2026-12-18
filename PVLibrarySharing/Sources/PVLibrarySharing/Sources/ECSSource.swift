@@ -195,13 +195,7 @@ public actor ECSSource: LibrarySource {
 
     private func browsePage(after cursor: CatalogueCursor, limit: Int, lookup: [URLQueryItem]? = nil) async throws -> CataloguePage {
         guard let library = cursor.libraries.first else { return CataloguePage(catalogue: catalogue([], systems: cursor.systems), next: nil) }
-        var query = [URLQueryItem(name: "libraryId", value: library), URLQueryItem(name: "category", value: "games")]
-        if !cursor.search.isEmpty {
-            query.append(URLQueryItem(name: "search", value: String(cursor.search.unicodeScalars.prefix(256))))
-        }
-        if let systems = cursor.systems, !systems.isEmpty {
-            query.append(URLQueryItem(name: "systemIds", value: systems.map(\.rawValue).sorted().joined(separator: ",")))
-        }
+        let query = Self.browseQuery(library: library, search: cursor.search, systems: cursor.systems)
         let page: Page<EmulatorContentClient.LibraryBrowseEntry> = try await readPage(
             path: lookup == nil ? "/api/v1/browse" : "/api/v1/browse/find",
             query: query + (lookup ?? []), limit: limit, cursor: cursor.serverCursor
@@ -215,12 +209,33 @@ public actor ECSSource: LibrarySource {
         } else {
             next = nil
         }
-        let items = page.items.compactMap { entry -> RemoteLibraryItem? in
+        return CataloguePage(catalogue: catalogue(items(from: page.items), systems: cursor.systems), next: next)
+    }
+
+    private static func browseQuery(library: String, search: String, systems: Set<SystemIdentifier>?) -> [URLQueryItem] {
+        var query = [URLQueryItem(name: "libraryId", value: library), URLQueryItem(name: "category", value: "games")]
+        if !search.isEmpty {
+            query.append(URLQueryItem(name: "search", value: String(search.unicodeScalars.prefix(256))))
+        }
+        if let systems, !systems.isEmpty {
+            query.append(URLQueryItem(name: "systemIds", value: systems.map(\.rawValue).sorted().joined(separator: ",")))
+        }
+        return query
+    }
+
+    /// Browse entries as items, remembering where each cover is.
+    private func items(from entries: [EmulatorContentClient.LibraryBrowseEntry]) -> [RemoteLibraryItem] {
+        entries.compactMap { entry -> RemoteLibraryItem? in
             if let item = entry.item, entry.entityType == "item" {
+                var coverID: String?
                 if let cover = entry.previewAsset, cover.kind == "artwork" {
                     coverRoutes[item.id] = server.appendingRoute("/api/v1/files").appendingPathComponent(cover.id).appendingPathComponent("content")
+                    coverID = cover.id
                 }
-                return Self.item(item, hasCover: coverRoutes[item.id] != nil)
+                var game = Self.item(item, hasCover: coverRoutes[item.id] != nil)
+                // Keyed by the cover's own file, so a game whose cover changes on the server shows the new one.
+                if let coverID { game.artKey = coverID }
+                return game
             }
             guard let file = entry.source, entry.entityType == "source", let system = file.systemId else { return nil }
             let id = "source:" + file.id
@@ -229,11 +244,122 @@ public actor ECSSource: LibrarySource {
                 coverRoutes[id] = server.appendingRoute("/api/v1/sources").appendingPathComponent(file.id)
                     .appendingPathComponent("matches/selections/artwork/content")
             }
-            return RemoteLibraryItem(id: id, title: file.title ?? entry.name, platform: system,
+            return RemoteLibraryItem(id: id, title: file.title ?? Self.displayTitle(fileName: entry.name), platform: system,
                                      systemIdentifier: SystemMap.systemIdentifier(compact: system),
                                      md5: nil, sizeBytes: file.size, artKey: coverRoutes[id] == nil ? nil : id, source: .contentServer)
         }
-        return CataloguePage(catalogue: catalogue(items, systems: cursor.systems), next: next)
+    }
+
+    /// A readable title for a file the server has not matched: its name without the extension,
+    /// with underscores as spaces. "Sonic_the_Hedgehog (USA).md" reads "Sonic the Hedgehog (USA)".
+    /// Names that are only a number (3DS content files such as "00000000.app") are left as they
+    /// are: the server sends only the file's own name, so the client has nothing better to show.
+    static func displayTitle(fileName: String) -> String {
+        let trimmed = fileName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let ext = (trimmed as NSString).pathExtension
+        var base = trimmed
+        if !ext.isEmpty, ext.count <= 5, ext.allSatisfy({ $0.isLetter || $0.isNumber }) {
+            base = (trimmed as NSString).deletingPathExtension
+        }
+        guard !base.isEmpty, base.contains(where: \.isLetter) else { return fileName }
+        let spaced = base.replacingOccurrences(of: "_", with: " ")
+        return spaced.split(separator: " ", omittingEmptySubsequences: true).joined(separator: " ")
+    }
+
+    // MARK: - Whole library
+
+    /// The whole library in one compressed answer (ECS `browseLibrarySnapshot`), offered when
+    /// capabilities say `features.librarySnapshot`. It takes no search or system filter, so both
+    /// are applied here, and it carries an ETag so an unchanged library answers 304.
+    static let snapshotPath = "/api/v1/browse/snapshot"
+    /// Stops a page-reading guard from looping forever on a server that keeps answering.
+    private static let maximumPagesPerLibrary = 5000
+    /// Whether the server said it offers the snapshot, from the last capabilities read.
+    private var offersSnapshot = false
+    /// The last snapshot of each library and its version, sent back as If-None-Match.
+    private var snapshots: [String: (version: String, items: [RemoteLibraryItem])] = [:]
+
+    private struct SnapshotFeature: Decodable {
+        struct Features: Decodable { var librarySnapshot: Bool? }
+        var features: Features?
+    }
+
+    private struct Snapshot: Decodable {
+        var version: String
+        var items: [EmulatorContentClient.LibraryBrowseEntry]
+    }
+
+    /// Every game in `libraryIDs`, read up front so browsing never waits on the network.
+    /// `onProgress` gets the games read so far after each library or page, for a first draw.
+    public func wholeCatalogue(
+        libraryIDs: [String],
+        search: String = "",
+        playableSystems: Set<SystemIdentifier>? = nil,
+        onProgress: @escaping @Sendable (RemoteCatalogue) -> Void = { _ in }
+    ) async throws -> RemoteCatalogue {
+        let systems = playableSystems ?? self.systems
+        try await checkCapabilities()
+        var items: [RemoteLibraryItem] = []
+        var seenIDs = Set<String>()
+        func append(_ new: [RemoteLibraryItem]) {
+            for item in new where seenIDs.insert(item.id).inserted { items.append(item) }
+        }
+        for library in libraryIDs {
+            if offersSnapshot, let whole = try await snapshot(of: library) {
+                append(Self.matching(whole, search: search))
+                onProgress(catalogue(items, systems: systems))
+                continue
+            }
+            var position: CatalogueCursor? = CatalogueCursor(libraries: [library][...], search: search, systems: systems)
+            var seen = Set<CatalogueCursor>()
+            while let cursor = position {
+                guard seen.insert(cursor).inserted, seen.count <= Self.maximumPagesPerLibrary else {
+                    throw LibrarySharingError.invalidResponse(status: 200)
+                }
+                let page = try await browsePage(after: cursor, limit: pageSize)
+                append(page.catalogue.items)
+                onProgress(catalogue(items, systems: systems))
+                position = page.next
+            }
+        }
+        return catalogue(items, systems: systems)
+    }
+
+    /// One library in a single response, or nil when the server turns the snapshot down.
+    private func snapshot(of library: String) async throws -> [RemoteLibraryItem]? {
+        try Task.checkCancellation()
+        var components = URLComponents(url: server.appendingRoute(Self.snapshotPath), resolvingAgainstBaseURL: false)
+        components?.queryItems = [URLQueryItem(name: "libraryId", value: library), URLQueryItem(name: "category", value: "games")]
+        guard let url = components?.url else { throw LibrarySharingError.unreachable }
+        let held = snapshots[library]
+        var headers: [String: String] = [:]
+        if let held { headers["If-None-Match"] = "\"\(held.version)\"" }
+        let response = try await authorized(LibraryHTTPRequest(url: url, headers: headers), catalogueRead: true)
+        switch response.status {
+        case 200: break
+        case 304 where held != nil:
+            return held?.items
+        case 400, 404, 405, 501:
+            // An older or stricter server: read pages instead for the rest of this session.
+            offersSnapshot = false
+            return nil
+        default:
+            throw Self.error(forStatus: response.status)
+        }
+        guard let snapshot = try? JSONDecoder().decode(Snapshot.self, from: response.body) else {
+            offersSnapshot = false
+            return nil
+        }
+        let games = items(from: snapshot.items)
+        snapshots[library] = (snapshot.version, games)
+        return games
+    }
+
+    /// The snapshot has no search, so match titles here the way the server's search would.
+    static func matching(_ items: [RemoteLibraryItem], search: String) -> [RemoteLibraryItem] {
+        let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return items }
+        return items.filter { $0.title.localizedStandardContains(query) }
     }
 
     private func catalogue(_ items: [RemoteLibraryItem], systems: Set<SystemIdentifier>?) -> RemoteCatalogue {
@@ -424,6 +550,7 @@ public actor ECSSource: LibrarySource {
             throw LibrarySharingError.unsupportedServer("protocol \(capabilities.protocol.major).\(capabilities.protocol.minor)")
         }
         pageSize = max(1, capabilities.limits.maxPageSize)
+        offersSnapshot = (try? JSONDecoder().decode(SnapshotFeature.self, from: response.body))?.features?.librarySnapshot == true
     }
 
     /// Every page of a cursor-paged list.
