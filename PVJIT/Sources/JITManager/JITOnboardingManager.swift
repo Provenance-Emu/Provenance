@@ -52,7 +52,7 @@ public final class JITOnboardingManager {
 
         // If the JIT type is unrestricted or not applicable, skip
         let jitType = jitManager.getJitType()
-        guard jitType != .notRestricted else {
+        guard jitType != .notRestricted, jitType != .macOS else {
             DLOG("JITOnboarding: JIT not restricted on this device, skipping")
             return false
         }

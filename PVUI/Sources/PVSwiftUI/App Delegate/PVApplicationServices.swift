@@ -347,9 +347,15 @@ public final class PVApplicationServices: NSObject, ObservableObject {
         // tools and requires a root view controller) is handled in setupJITIfNeeded()
         // which must be called after the root VC is established.
         #if (os(iOS) || os(tvOS)) && canImport(PVJIT)
+        #if targetEnvironment(macCatalyst)
+        // On a Mac the check only reads the hardened runtime and entitlements, and
+        // needs no helper, so it runs whatever the iOS auto-JIT preference says.
+        DOLJitManager.shared.attemptToAcquireJitOnStartup()
+        #else
         if Defaults[.autoJIT] {
             DOLJitManager.shared.attemptToAcquireJitOnStartup()
         }
+        #endif
         #endif
 
         Task { @MainActor in
