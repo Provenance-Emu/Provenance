@@ -33,6 +33,7 @@ extension PVSystemEvents {
         super.buildMenu(with: builder)
         ILOG("[MenuBar] Building \(builder.system == .main ? "main" : "context") menu")
         PVMenuBarBuilder.build(with: builder)
+        PVMacDesktop.build(with: builder)
     }
 }
 #endif // os(iOS)

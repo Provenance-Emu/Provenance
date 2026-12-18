@@ -58,6 +58,7 @@ let package = Package(
         .package(path: "../PVWebServerHost"),
         .package(path: "../PVOpticalDiscReader"),
         .package(path: "../PVJIT"),
+        .package(path: "../MacDesktopKit"),
         .package(path: "../PVCheevos"),
         /// `RcheevosHash` (console-aware ROM hashing) lives in PVRcheevos and is used
         /// by `PVEmulatorViewController+Achievements.swift` as the fallback when the
@@ -296,6 +297,7 @@ let package = Package(
         .target(
             name: "PVSwiftUI",
             dependencies: [
+                .product(name: "MacDesktopKit", package: "MacDesktopKit", condition: .when(platforms: [.iOS, .macCatalyst])),
                 .product(name: "GamepadKit", package: "GamepadKit", condition: .when(platforms: [.iOS])),
                 .product(name: "PVSystems", package: "PVSystems"),
                 .product(name: "PVLookup", package: "PVLookup"),
