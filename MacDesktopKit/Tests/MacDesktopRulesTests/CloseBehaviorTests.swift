@@ -81,6 +81,7 @@ final class CloseBehaviorTests: XCTestCase {
         let settings = store.load()
         XCTAssertFalse(settings.keepRunningInMenuBar)
         XCTAssertTrue(settings.hasAnsweredPrompt)
+        XCTAssertFalse(settings.hideDockIcon, "keeps the Dock icon the old switch had")
     }
 
     func testUnsetLegacySwitchStillAsks() {

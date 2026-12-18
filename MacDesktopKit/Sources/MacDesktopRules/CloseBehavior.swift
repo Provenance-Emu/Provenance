@@ -122,10 +122,13 @@ public struct CloseBehaviorStore: @unchecked Sendable {
     public func load() -> CloseBehaviorSettings {
         let initial = CloseBehaviorSettings.initial
         let storedKeepRunning = defaults.object(forKey: keepRunningKey) as? Bool
-        let answered = defaults.object(forKey: answeredPromptKey) as? Bool ?? (storedKeepRunning != nil)
+        let storedAnswer = defaults.object(forKey: answeredPromptKey) as? Bool
+        // Someone who set the old keep-running switch is not asked, and keeps the Dock icon they had.
+        let fromLegacySwitch = storedAnswer == nil && storedKeepRunning != nil
+        let answered = storedAnswer ?? fromLegacySwitch
         return CloseBehaviorSettings(
             keepRunningInMenuBar: storedKeepRunning ?? initial.keepRunningInMenuBar,
-            hideDockIcon: defaults.object(forKey: hideDockIconKey) as? Bool ?? initial.hideDockIcon,
+            hideDockIcon: defaults.object(forKey: hideDockIconKey) as? Bool ?? (fromLegacySwitch ? false : initial.hideDockIcon),
             hasAnsweredPrompt: answered
         )
     }

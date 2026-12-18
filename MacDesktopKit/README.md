@@ -39,7 +39,7 @@ MacDesktop.start(config)   // nil on iPhone and iPad
 Add `MacDesktop.shared?.closeBehaviorMenu(identifier:)` to the app menu in `buildMenu(with:)`.
 
 Apps that already shipped a keep-running switch pass its key as `legacyKeepRunningKey`. A user
-who already set that switch is treated as having answered and is not asked.
+who already set that switch is treated as having answered, is not asked, and keeps the Dock icon.
 
 ## Native AppKit app (Drobo apps)
 
