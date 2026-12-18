@@ -226,7 +226,9 @@ def list_groups(client: Client, app_id: str) -> list[dict]:
     return groups
 
 
-def choose_groups(groups: list[dict], wanted: str) -> list[dict]:
+def choose_groups(groups: list[dict], wanted: str, internal_only: bool = False) -> list[dict]:
+    if internal_only:
+        groups = [g for g in groups if g["attributes"]["isInternalGroup"]]
     if wanted.strip():
         names = [n.strip() for n in wanted.split(",") if n.strip()]
         by_name = {g["attributes"]["name"]: g for g in groups}
@@ -235,6 +237,8 @@ def choose_groups(groups: list[dict], wanted: str) -> list[dict]:
             sys.exit(f"::error::beta group(s) not found: {missing}; "
                      f"available: {sorted(by_name)}")
         return [by_name[n] for n in names]
+    if internal_only:
+        return groups
     return [g for g in groups
             if not g["attributes"]["isInternalGroup"]
             and g["attributes"]["publicLinkEnabled"]]
@@ -311,7 +315,8 @@ def main() -> None:
     whats_new = env("WHATS_NEW", "")
     timeout_minutes = int(env("TIMEOUT_MINUTES", "60"))
     review_wait_minutes = int(env("REVIEW_WAIT_MINUTES", "20"))
-    submit = truthy(env("SUBMIT_FOR_REVIEW", "true"))
+    internal_only = truthy(env("INTERNAL_ONLY", "false"))
+    submit = not internal_only and truthy(env("SUBMIT_FOR_REVIEW", "true"))
     dry_run = truthy(env("DRY_RUN", "false"))
     mac_testing = truthy(env("MAC_TESTING", "true"))
 
@@ -325,7 +330,10 @@ def main() -> None:
           f"nonExemptEncryption={attrs.get('usesNonExemptEncryption')}")
 
     groups = list_groups(client, app_id)
-    targets = choose_groups(groups, wanted)
+    targets = choose_groups(groups, wanted, internal_only)
+    if (internal_only or platform == "MAC_OS") and not targets:
+        audience = "internal" if internal_only else "public"
+        sys.exit(f"::error::No {audience} TestFlight groups are configured for this app")
     plan = [g for g in targets if g["attributes"]["name"] not in build["_groups"]]
     mac_off = groups_missing_mac(groups, targets) if mac_testing and platform == "IOS" else []
     print("target groups:", [g["attributes"]["name"] for g in targets])

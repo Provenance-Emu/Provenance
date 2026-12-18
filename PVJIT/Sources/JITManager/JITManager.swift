@@ -169,6 +169,15 @@ public final class DOLJitManager {
                     + "allow-jit: \(inputs.allowJIT), "
                     + "allow-unsigned-executable-memory: \(inputs.allowUnsignedExecutableMemory)")
             }
+#if targetEnvironment(macCatalyst) && arch(arm64)
+            if ProcessInfo.processInfo.arguments.contains("-PVVerifyCatalystJIT") {
+                if hasAcquiredJit && VerifyCatalystJITExecution() {
+                    ILOG("JIT: Catalyst executable-memory test passed")
+                } else {
+                    ELOG("JIT: Catalyst executable-memory test failed")
+                }
+            }
+#endif
         case .ptrace:
             SetProcessDebuggedWithPTrace()
             hasAcquiredJit = true

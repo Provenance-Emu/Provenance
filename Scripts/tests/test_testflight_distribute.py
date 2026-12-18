@@ -46,6 +46,15 @@ class AppleSiliconMacTests(unittest.TestCase):
         missing = distribute.groups_missing_mac(self.groups, self.targets)
         self.assertEqual(self.names(missing), ["Internal", "Public"])
 
+    def test_catalyst_group_stages(self):
+        internal = distribute.choose_groups(self.groups, "", internal_only=True)
+        self.assertEqual(self.names(internal), ["Internal"])
+        self.assertEqual(self.names(self.targets), ["Public", "Already on"])
+
+    def test_internal_mode_rejects_an_external_group_name(self):
+        with self.assertRaises(SystemExit):
+            distribute.choose_groups(self.groups, "Public", internal_only=True)
+
     def test_lists_a_group_once_when_it_is_also_a_target(self):
         targets = distribute.choose_groups(self.groups, "Internal,Public")
         missing = distribute.groups_missing_mac(self.groups, targets)

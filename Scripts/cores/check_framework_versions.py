@@ -9,8 +9,11 @@ from archive_app import archived_application
 def check_versions(app: Path) -> None:
     errors = []
     for framework in sorted(app.rglob("Frameworks/*.framework")):
+        info_path = framework / "Info.plist"
+        if not info_path.is_file():
+            info_path = framework / "Resources/Info.plist"
         try:
-            with (framework / "Info.plist").open("rb") as handle:
+            with info_path.open("rb") as handle:
                 info = plistlib.load(handle)
         except (OSError, plistlib.InvalidFileException) as error:
             errors.append(f"{framework.relative_to(app)}: {error}")

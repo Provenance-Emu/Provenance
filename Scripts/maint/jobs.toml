@@ -47,6 +47,9 @@ paths = [
   # Wrapped by Scripts/cores/build_slice.py (outside the scan roots; listed for discoverability).
   "Cores/Azahar/build_azahar_core.py",
   "Cores/Dolphin/dolphin-ios/BuildiOSXCFramework.py",
+  # Verifies the signed package exported by release.sh.
+  "Scripts/release/verify-catalyst-distribution.py",
+  "Scripts/tests/test_verify_catalyst_distribution.py",
   # Only meaningful inside GitHub Actions.
   "Scripts/ci/ci-core-manifest.py",
   "Scripts/ci/ci-init-submodules.sh",

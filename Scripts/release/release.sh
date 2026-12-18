@@ -15,7 +15,9 @@
 #   --channel all          All channels (TestFlight + GitHub) (default)
 #   --platform ios         Archive/upload iOS only (default)
 #   --platform tvos        Archive/upload tvOS only
+#   --platform catalyst    Archive/upload Apple silicon Mac Catalyst for internal testing
 #   --platform all         Both iOS and tvOS (TestFlight); sideload stays iOS-only
+#   --build-only           Build and inspect an unsigned Catalyst archive without TestFlight credentials
 #   --no-build             Skip xcodebuild (reuse last archive)
 #   --no-distribute        Upload to TestFlight but leave the build internal-only
 #   --notes-file PATH      TestFlight "What to Test" text (default: "Build N from <branch> @ <sha>.")
@@ -75,6 +77,7 @@ BUILD_NUMBER=""
 CHANNEL="all"
 PLATFORM="ios"
 NO_BUILD=false
+BUILD_ONLY=false
 DISTRIBUTE=true
 NOTES_FILE=""
 DRY_RUN=false
@@ -85,6 +88,7 @@ while [[ $# -gt 0 ]]; do
         --build) BUILD_NUMBER="$2"; shift 2 ;;
         --channel) CHANNEL="$2"; shift 2 ;;
         --platform) PLATFORM="$2"; shift 2 ;;
+        --build-only) BUILD_ONLY=true; shift ;;
         --no-build) NO_BUILD=true; shift ;;
         --no-distribute) DISTRIBUTE=false; shift ;;
         --notes-file) NOTES_FILE="$2"; shift 2 ;;
@@ -123,11 +127,18 @@ export_archive() {
 should_run() { [[ "$CHANNEL" == "all" || "$CHANNEL" == "$1" ]]; }
 # True when the requested platform includes "$1" (or is "all").
 should_platform() { [[ "$PLATFORM" == "all" || "$PLATFORM" == "$1" ]]; }
-case "$PLATFORM" in ios|tvos|all) ;; *) err "Unknown --platform: $PLATFORM (use ios, tvos, or all)" ;; esac
+case "$PLATFORM" in ios|tvos|catalyst|all) ;; *) err "Unknown --platform: $PLATFORM (use ios, tvos, catalyst, or all)" ;; esac
 case "$CHANNEL" in testflight|github|all) ;; *) err "Unknown --channel: $CHANNEL (use testflight, github, or all)" ;; esac
+[[ "$PLATFORM" != catalyst || "$CHANNEL" == testflight ]] || err "Catalyst requires --channel testflight"
+if $BUILD_ONLY; then
+    [[ "$PLATFORM" == catalyst ]] && ! $NO_BUILD || err "--build-only requires a new Catalyst archive"
+fi
 
 # TestFlight archives resolve the engine from its pinned, checksum-verified release.
-if should_run testflight; then
+if [[ "$PLATFORM" == catalyst ]]; then
+    export PV_SOURCE_CORES=all
+    export PV_PPSSPP_USE_BINARY=0
+elif should_run testflight; then
     export PV_PPSSPP_USE_BINARY="${PV_PPSSPP_USE_BINARY:-release}"
 fi
 
@@ -246,6 +257,7 @@ fi
 # ── Archive (per platform) ─────────────────────────────────────────────────────────
 IOS_ARCHIVE="$ARCHIVES_DIR/Provenance-iOS.xcarchive"
 TVOS_ARCHIVE="$ARCHIVES_DIR/Provenance-tvOS.xcarchive"
+CATALYST_ARCHIVE="$ARCHIVES_DIR/Provenance-Catalyst.xcarchive"
 
 # ── App Store Connect API key ──────────────────────────────────────────────────────
 # Defined before do_archive because BOTH the archive (for -allowProvisioningUpdates
@@ -312,7 +324,11 @@ do_archive() {
     local azahar_maps="$ARCHIVES_DIR/azahar-link-maps-$label"
     if ! $NO_BUILD; then
         run python3 "$PROJECT_DIR/Scripts/cores/prepare_azahar_release.py" "$core_slice"
-        if [[ -n "${PV_DOLPHIN_RELEASE_DSYMS:-}" ]]; then
+        if [[ "$label" == Catalyst ]]; then
+            # SwiftPM resolves these local binary targets even when the app's platform
+            # filters exclude their products. The iOS slices are only for resolution.
+            run python3 "$PROJECT_DIR/Cores/Dolphin/dolphin-ios/Tools/core/fetch_core.py" --strict
+        elif [[ -n "${PV_DOLPHIN_RELEASE_DSYMS:-}" ]]; then
             run python3 "$PROJECT_DIR/Scripts/release/check-dolphin-core.py" "$core_slice" "$PV_DOLPHIN_RELEASE_DSYMS"
         else
             run python3 "$PROJECT_DIR/Scripts/cores/build_slice.py" dolphin "$core_slice" --xcframework
@@ -336,12 +352,18 @@ do_archive() {
             CODE_SIGN_STYLE=Automatic
             LD_GENERATE_MAP_FILE=YES
             "LD_MAP_FILE_PATH=$azahar_maps/\$(TARGET_NAME)-\$(CURRENT_VARIANT)-\$(CURRENT_ARCH).txt")
+        if [[ "$label" == Catalyst ]]; then
+            cmd+=(ARCHS=arm64)
+            if $BUILD_ONLY; then
+                cmd+=(CODE_SIGNING_ALLOWED=NO)
+            fi
+        fi
         # Headless/CI: automatic signing has no Xcode account to consult, so
         # -allowProvisioningUpdates can only create/download profiles when the
         # App Store Connect API key is passed here too (the export step gets it
         # separately). Locally these vars are usually unset and Xcode uses the
         # signed-in account, so only add the flags when a key is available.
-        if [[ -n "${ASC_API_KEY_ID:-}" && -n "${ASC_API_ISSUER_ID:-}" ]]; then
+        if ! $BUILD_ONLY && [[ -n "${ASC_API_KEY_ID:-}" && -n "${ASC_API_ISSUER_ID:-}" ]]; then
             local archive_key; resolve_asc_key; archive_key="$_asc_key_path"
             cmd+=(-allowProvisioningUpdates
                   -authenticationKeyPath "$archive_key"
@@ -377,7 +399,7 @@ do_archive() {
             # save_and_upload_dsyms), so tell the app's "Upload Debug Symbols to
             # Sentry" Run Script phase not to repeat the same upload mid-build.
             PV_SKIP_XCODE_SENTRY_UPLOAD=1 "${cmd[@]}" 2>&1 | tee "$logfile" | "$formatter"
-            if [[ "${PV_PPSSPP_USE_BINARY:-}" == release ]]; then
+            if [[ "$label" != Catalyst && "${PV_PPSSPP_USE_BINARY:-}" == release ]]; then
                 local slice_line
                 slice_line=$(grep -E "^ProcessXCFramework .*PPSSPPEngine\.xcframework .*libPPSSPPEngine\.a ${core_slice}$" "$logfile" | tail -1) \
                     || err "Archive log has no PPSSPPEngine release slice for $label: $logfile"
@@ -390,16 +412,24 @@ do_archive() {
     # The app and every extension must find each @rpath framework they link inside the
     # bundle; a missing one makes dyld kill the widget at launch (Sentry PROVENANCE-2A3).
     run python3 "$PROJECT_DIR/Scripts/audits/check_embedded_frameworks.py" "$archive"
-    if ! $NO_BUILD; then
+    if ! $NO_BUILD && [[ "$label" != Catalyst ]]; then
         run python3 "$PROJECT_DIR/Scripts/cores/prepare_azahar_release.py" "$core_slice" --verify-link "$archive" "$azahar_maps"
     fi
-    if [[ -n "${PV_DOLPHIN_RELEASE_DSYMS:-}" ]]; then
+    if [[ "$label" != Catalyst && -n "${PV_DOLPHIN_RELEASE_DSYMS:-}" ]]; then
         run python3 "$PROJECT_DIR/Scripts/release/check-dolphin-core.py" "$core_slice" "$PV_DOLPHIN_RELEASE_DSYMS" --archive "$archive"
     fi
 }
 
 should_platform ios  && do_archive iOS  "$IOS_SCHEME"  "generic/platform=iOS"  "$IOS_ARCHIVE"
 should_platform tvos && do_archive tvOS "$TVOS_SCHEME" "generic/platform=tvOS" "$TVOS_ARCHIVE"
+if [[ "$PLATFORM" == catalyst ]]; then
+    do_archive Catalyst "$APPSTORE_SCHEME" "generic/platform=macOS,variant=Mac Catalyst" "$CATALYST_ARCHIVE"
+fi
+
+if $BUILD_ONLY; then
+    log "Verified the contents of the unsigned Catalyst archive at $CATALYST_ARCHIVE"
+    exit 0
+fi
 
 # ── Debug symbols (dSYMs) ───────────────────────────────────────────────────────────
 # Crashes from App Store / TestFlight builds are unsymbolicated unless the dSYMs of
@@ -473,6 +503,9 @@ save_and_upload_dsyms() {
 
 should_platform ios  && save_and_upload_dsyms iOS  ios  "$IOS_ARCHIVE"
 should_platform tvos && save_and_upload_dsyms tvOS tvos "$TVOS_ARCHIVE"
+if [[ "$PLATFORM" == catalyst ]]; then
+    save_and_upload_dsyms Catalyst catalyst "$CATALYST_ARCHIVE"
+fi
 
 
 do_appstore_upload() {
@@ -499,7 +532,40 @@ do_appstore_upload() {
         CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
 }
 
+upload_catalyst() (
+    # Export the package first so the same bytes sent to ASC pass the signature audit.
+    if $DRY_RUN; then
+        echo "  [dry-run] Export Catalyst for App Store Connect, inspect the signed package, then upload it"
+        return
+    fi
+    local scratch
+    scratch=$(mktemp -d -t provenance-catalyst)
+    trap 'rm -rf "$scratch"' EXIT
+    cp "$EXPORT_OPTIONS_APPSTORE" "$scratch/options.plist"
+    /usr/libexec/PlistBuddy -c 'Set :destination export' -c 'Set :method app-store-connect' "$scratch/options.plist"
+    export_archive \
+        -archivePath "$CATALYST_ARCHIVE" -exportPath "$scratch/export" \
+        -exportOptionsPlist "$scratch/options.plist" -allowProvisioningUpdates \
+        -authenticationKeyPath "$_asc_key_path" -authenticationKeyID "$ASC_API_KEY_ID" \
+        -authenticationKeyIssuerID "$ASC_API_ISSUER_ID"
+    local packages=("$scratch"/export/*.pkg)
+    [[ "${#packages[@]}" == 1 && -f "${packages[0]}" ]] || err "Expected one signed Catalyst installer package"
+    pkgutil --check-signature "${packages[0]}"
+    pkgutil --expand-full "${packages[0]}" "$scratch/expanded"
+    python3 "$PROJECT_DIR/Scripts/release/verify-catalyst-distribution.py" "$scratch/expanded" \
+        --version "$VERSION" --build "$BUILD_NUMBER"
+    xcrun altool --upload-package "${packages[0]}" --platform macos \
+        --apple-id "${ASC_APP_ID:-1596862805}" --bundle-id org.provenance-emu.provenance \
+        --bundle-short-version-string "$VERSION" --bundle-version "$BUILD_NUMBER" \
+        --api-key "$ASC_API_KEY_ID" --api-issuer "$ASC_API_ISSUER_ID" --p8-file-path "$_asc_key_path"
+)
+
 if should_run testflight; then
+    if [[ "$PLATFORM" == catalyst ]]; then
+        # Resolve in the parent so its cleanup trap also owns temporary ASC keys.
+        $DRY_RUN || resolve_asc_key
+        upload_catalyst
+    fi
     should_platform ios  && do_appstore_upload iOS  "$IOS_ARCHIVE"  "$EXPORT_DIR/appstore-ios"
     should_platform tvos && do_appstore_upload tvOS "$TVOS_ARCHIVE" "$EXPORT_DIR/appstore-tvos"
 fi
