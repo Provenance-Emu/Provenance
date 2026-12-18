@@ -43,8 +43,8 @@
 /* End PBXAggregateTarget section */
 
 /* Begin PBXBuildFile section */
-		C0C0CAFE5700000000000101 /* PVWidgetsLayout in Frameworks */ = {isa = PBXBuildFile; platformFilter = ios; productRef = C0C0CAFE5700000000000100 /* PVWidgetsLayout */; };
-		C0C0CAFE5700000000000111 /* PVWidgetsUI in Frameworks */ = {isa = PBXBuildFile; platformFilter = ios; productRef = C0C0CAFE5700000000000110 /* PVWidgetsUI */; };
+		C0C0CAFE5700000000000101 /* PVWidgetsLayout in Frameworks */ = {isa = PBXBuildFile; platformFilters = (ios, maccatalyst, ); productRef = C0C0CAFE5700000000000100 /* PVWidgetsLayout */; };
+		C0C0CAFE5700000000000111 /* PVWidgetsUI in Frameworks */ = {isa = PBXBuildFile; platformFilters = (ios, maccatalyst, ); productRef = C0C0CAFE5700000000000110 /* PVWidgetsUI */; };
 		C0C0CAFE5700000000000201 /* PVWidgetsLayout in Frameworks */ = {isa = PBXBuildFile; platformFilter = ios; productRef = C0C0CAFE5700000000000200 /* PVWidgetsLayout */; };
 		C0C0CAFE5700000000000211 /* PVWidgetsUI in Frameworks */ = {isa = PBXBuildFile; platformFilter = ios; productRef = C0C0CAFE5700000000000210 /* PVWidgetsUI */; };
 		111962BE249FDCD2006EAA16 /* CoreServices.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1180B3172492A93F00636C8A /* CoreServices.framework */; };
