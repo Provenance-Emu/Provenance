@@ -420,6 +420,8 @@ final class NearbyPeerLibraryModel {
     @ObservationIgnored private var wholeLoad: UUID?
     /// When partial results last reached the screen, so a large library redraws a few times a second at most.
     @ObservationIgnored private var lastPartialShown: Date?
+    /// False while the games on screen are only the first part of a library that is still arriving.
+    @ObservationIgnored private var catalogueComplete = false
     /// Counts catalogue changes, so `sections` regroups only when the games change.
     @ObservationIgnored private var catalogueRevision = 0
     @ObservationIgnored private var sectionsCache: (revision: Int, search: String, playable: Set<SystemIdentifier>, value: [SystemSection], all: [RemoteLibraryItem])?
@@ -531,10 +533,41 @@ final class NearbyPeerLibraryModel {
         if phase == .idle {
             load()
         } else if phase == .loaded, peer.app == .contentServer, loadTask == nil,
-                  loadedAt.map({ Date().timeIntervalSince($0) > Self.refreshInterval }) ?? true {
+                  Self.needsRefresh(loadedAt: loadedAt) {
             // The games already shown stay up while the server is read again.
             load(keepCatalogue: true)
         }
+    }
+
+    /// Whether a content server's catalogue read at `loadedAt` should be read again on a visit.
+    /// A library that never finished loading has no `loadedAt`, so it is always read again.
+    static func needsRefresh(loadedAt: Date?, now: Date = Date()) -> Bool {
+        loadedAt.map { now.timeIntervalSince($0) > refreshInterval } ?? true
+    }
+
+    /// How long partial results wait between redraws once the first games are on screen.
+    static let partialRedrawInterval: TimeInterval = 0.5
+
+    /// Whether newly arrived partial results should be drawn now.
+    static func drawsPartial(lastDrawn: Date?, now: Date, showingGames: Bool) -> Bool {
+        guard showingGames, let lastDrawn else { return true }
+        return now.timeIntervalSince(lastDrawn) >= partialRedrawInterval
+    }
+
+    enum LoadFailure: Equatable {
+        /// The games on screen stay, with the error above them.
+        case keepLibrary
+        /// Only part of the library is on screen; it stays, marked incomplete, and is read again on the next visit.
+        case keepIncompleteLibrary
+        /// Nothing usable is on screen, so the failure screen with its retry is shown.
+        case showFailure
+    }
+
+    /// What a failed load leaves on screen.
+    static func failure(loadingMore: Bool, showingGames: Bool, libraryComplete: Bool) -> LoadFailure {
+        if loadingMore { return .keepLibrary }
+        guard showingGames else { return .showFailure }
+        return libraryComplete ? .keepLibrary : .keepIncompleteLibrary
     }
 
     /// True while the rest of a content server's library is still arriving after the first games.
@@ -629,7 +662,7 @@ final class NearbyPeerLibraryModel {
                 // The first games are shown as soon as they arrive, unless older results are already up.
                 let generation = loadID
                 wholeLoad = generation
-                if catalogue == nil || phase != .loaded { partialLoad = generation }
+                if catalogue == nil || phase != .loaded || !catalogueComplete { partialLoad = generation }
                 defer { if wholeLoad == generation { wholeLoad = nil } }
                 loaded = try await ecs.wholeCatalogue(
                     libraryIDs: ids, search: searchText, playableSystems: owner?.playableSystems
@@ -649,6 +682,7 @@ final class NearbyPeerLibraryModel {
                 await LibrarySharingService.shared.rememberBrowsedPeer(continuity, name: peer.serviceName)
             }
             catalogue = loaded
+            catalogueComplete = true
             RecoverySourceDirectory.noteCatalogueLoaded(from: peer)
             phase = .loaded
             owner?.didLoad(loaded, for: peer)
@@ -662,10 +696,14 @@ final class NearbyPeerLibraryModel {
         } catch {
             guard !Task.isCancelled else { return }
             WLOG("Nearby Libraries: browsing \(peer.serviceName) failed: \(error)")
-            if more || (catalogue != nil && phase == .loaded) {
+            switch Self.failure(loadingMore: more, showingGames: catalogue != nil && phase == .loaded, libraryComplete: catalogueComplete) {
+            case .keepLibrary:
                 // A failed refresh keeps the games already on screen and says what went wrong above them.
                 pageError = error.localizedDescription
-            } else {
+            case .keepIncompleteLibrary:
+                loadedAt = nil
+                pageError = "Only part of the library loaded. Refresh or open it again to read the rest. (\(error.localizedDescription))"
+            case .showFailure:
                 phase = .failed(error.localizedDescription)
             }
         }
@@ -678,9 +716,12 @@ final class NearbyPeerLibraryModel {
         // The first games show at once; after that a large library redraws a few times a second at most.
         // The finished load replaces whatever partial list is up, so a skipped update loses nothing.
         let now = Date()
-        if phase == .loaded, let last = lastPartialShown, now.timeIntervalSince(last) < 0.5 { return }
+        guard Self.drawsPartial(lastDrawn: lastPartialShown, now: now, showingGames: phase == .loaded) else { return }
         lastPartialShown = now
         catalogue = partial
+        // Until the whole library arrives, leaving or a failure keeps it marked as incomplete.
+        catalogueComplete = false
+        loadedAt = nil
         loadingMore = true
         if phase != .loaded { phase = .loaded }
     }
