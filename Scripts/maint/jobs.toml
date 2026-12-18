@@ -49,7 +49,6 @@ paths = [
   "Cores/Dolphin/dolphin-ios/BuildiOSXCFramework.py",
   # Verifies the signed package exported by release.sh.
   "Scripts/release/verify-catalyst-distribution.py",
-  "Scripts/tests/test_verify_catalyst_distribution.py",
   # Only meaningful inside GitHub Actions.
   "Scripts/ci/ci-core-manifest.py",
   "Scripts/ci/ci-init-submodules.sh",
@@ -78,6 +77,7 @@ paths = [
   "CoresRetro/RetroArch/scripts/get-modules.sh",
   "CoresRetro/RetroArch/scripts/make_frameworks.sh",
   "CoresRetro/RetroArch/scripts/make_frameworks_retroarch.sh",
+  "CoresRetro/RetroArch/scripts/catalyst-cores.py",
   "CoresRetro/RetroArch/scripts/code-sign-cores.sh",
   "CoresRetro/RetroArch/scripts/validate_frameworks.sh",
 ]
@@ -423,6 +423,7 @@ run = """python3 Scripts/tests/test_check_pbxproj_sources.py \
   && python3 Scripts/tests/test_scrape_skin_catalog.py \
   && python3 Scripts/tests/test_skinkit_alignment.py \
   && python3 Scripts/tests/test_build_failure_logs.py \
+  && python3 Scripts/tests/test_verify_catalyst_distribution.py \
   && python3 Scripts/tests/test_testflight_distribute.py \
   && python3 Scripts/tests/test_capture_device_screenshots.py \
   && python3 Scripts/tests/test_audit_controls.py \
