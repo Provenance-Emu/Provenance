@@ -1,0 +1,61 @@
+"""TestFlight distribution must keep iOS builds testable on Apple silicon Macs."""
+
+import importlib.util
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parents[2] / ".github" / "actions" / "testflight-distribute" / "distribute.py"
+SPEC = importlib.util.spec_from_file_location("distribute", SCRIPT)
+distribute = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(distribute)
+
+
+def group(group_id, name, internal=False, public=False, mac=False):
+    return {"id": group_id, "attributes": {"name": name, "isInternalGroup": internal,
+                                           "publicLinkEnabled": public,
+                                           "iosBuildsAvailableForAppleSiliconMac": mac}}
+
+
+class FakeClient:
+    def __init__(self, refuse=()):
+        self.calls = []
+        self.refuse = set(refuse)
+
+    def call(self, method, path, body=None, **query):
+        self.calls.append((method, path, body))
+        if path in self.refuse:
+            raise distribute.ApiError(403, "forbidden")
+        return {}
+
+
+class AppleSiliconMacTests(unittest.TestCase):
+    def setUp(self):
+        self.groups = [group("1", "Internal", internal=True),
+                       group("2", "Public", public=True),
+                       group("3", "Private external"),
+                       group("4", "Already on", public=True, mac=True)]
+        self.targets = distribute.choose_groups(self.groups, "")
+
+    def names(self, groups):
+        return [g["attributes"]["name"] for g in groups]
+
+    def test_covers_internal_and_target_groups_that_are_off(self):
+        missing = distribute.groups_missing_mac(self.groups, self.targets)
+        self.assertEqual(self.names(missing), ["Internal", "Public"])
+
+    def test_lists_a_group_once_when_it_is_also_a_target(self):
+        targets = distribute.choose_groups(self.groups, "Internal,Public")
+        missing = distribute.groups_missing_mac(self.groups, targets)
+        self.assertEqual(self.names(missing), ["Internal", "Public"])
+
+    def test_patches_each_group_and_warns_instead_of_failing(self):
+        client = FakeClient(refuse={"/v1/betaGroups/2"})
+        distribute.enable_mac_testing(client, distribute.groups_missing_mac(self.groups, self.targets))
+        self.assertEqual([c[1] for c in client.calls], ["/v1/betaGroups/1", "/v1/betaGroups/2"])
+        body = client.calls[0][2]["data"]
+        self.assertEqual(body["type"], "betaGroups")
+        self.assertEqual(body["attributes"], {"iosBuildsAvailableForAppleSiliconMac": True})
+
+
+if __name__ == "__main__":
+    unittest.main()
