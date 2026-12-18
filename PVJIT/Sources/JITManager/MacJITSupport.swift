@@ -26,26 +26,21 @@ import DebuggerUtils
 /// The app ships both. Without the hardened runtime (a local unsigned or ad-hoc
 /// build) neither is needed.
 public enum MacJITSupport {
+    /// Hardened-runtime entitlement for `MAP_JIT` memory toggled with `pthread_jit_write_protect_np`.
     public static let allowJITEntitlement = "com.apple.security.cs.allow-jit"
+    /// Hardened-runtime entitlement for a writable alias of executable memory: the cores' dual-mapped code region needs it.
     public static let allowUnsignedExecutableMemoryEntitlement = "com.apple.security.cs.allow-unsigned-executable-memory"
-
-    /// Whether this binary runs on macOS: built for Mac Catalyst or for macOS.
-    /// An iPhone or iPad app on an Apple silicon Mac ("Designed for iPad") is an iOS
-    /// process and is not counted: it gets JIT the iOS way.
-    public static var isMacPlatform: Bool {
-        #if targetEnvironment(macCatalyst) || os(macOS)
-        return true
-        #else
-        return false
-        #endif
-    }
 
     /// The facts the decision is made from.
     public struct Inputs: Sendable, Equatable {
+        /// The process runs under the hardened runtime (`CS_RUNTIME`), as Mac App Store and TestFlight builds do.
         public var hardenedRuntime: Bool
+        /// The process is signed with ``MacJITSupport/allowJITEntitlement``.
         public var allowJIT: Bool
+        /// The process is signed with ``MacJITSupport/allowUnsignedExecutableMemoryEntitlement``.
         public var allowUnsignedExecutableMemory: Bool
 
+        /// Builds the inputs from explicit values, for tests and for ``MacJITSupport/currentInputs()``.
         public init(hardenedRuntime: Bool, allowJIT: Bool, allowUnsignedExecutableMemory: Bool) {
             self.hardenedRuntime = hardenedRuntime
             self.allowJIT = allowJIT
@@ -74,16 +69,13 @@ public enum MacJITSupport {
             + "(\(allowJITEntitlement), \(allowUnsignedExecutableMemoryEntitlement))."
     }
 
-    /// Reads the running process. Only meaningful when ``isMacPlatform`` is true.
+    /// Reads the running process. Only meaningful in a Mac Catalyst or native macOS build;
+    /// an iPhone or iPad app on an Apple silicon Mac ("Designed for iPad") gets JIT the iOS way.
     public static func currentInputs() -> Inputs {
-        let hardened = IsProcessHardenedRuntime()
-        if #available(iOS 13.4, tvOS 13.4, *) {
-            return Inputs(
-                hardenedRuntime: hardened,
-                allowJIT: HasBooleanEntitlement(allowJITEntitlement),
-                allowUnsignedExecutableMemory: HasBooleanEntitlement(allowUnsignedExecutableMemoryEntitlement)
-            )
-        }
-        return Inputs(hardenedRuntime: hardened, allowJIT: false, allowUnsignedExecutableMemory: false)
+        Inputs(
+            hardenedRuntime: IsProcessHardenedRuntime(),
+            allowJIT: HasBooleanEntitlement(allowJITEntitlement),
+            allowUnsignedExecutableMemory: HasBooleanEntitlement(allowUnsignedExecutableMemoryEntitlement)
+        )
     }
 }
