@@ -4,6 +4,7 @@
 
 #import "DebuggerUtils.h"
 
+#import <CoreFoundation/CoreFoundation.h>
 #import <dlfcn.h>
 #import <stdio.h>
 #import <unistd.h>
@@ -27,9 +28,64 @@ bool IsProcessDebugged()
 
 bool IsProcessHardenedRuntime()
 {
-  int flags;
-  int retval = csops(getpid(), CS_OPS_STATUS, &flags, sizeof(flags));
-  return retval == 0 && (flags & CS_RUNTIME) != 0;
+  return ProcessHardenedRuntimeState() == 1;
+}
+
+int ProcessHardenedRuntimeState()
+{
+  int flags = 0;
+  if (csops(getpid(), CS_OPS_STATUS, &flags, sizeof(flags)) != 0)
+  {
+    return -1;
+  }
+  return (flags & CS_RUNTIME) != 0 ? 1 : 0;
+}
+
+int ProcessBooleanEntitlement(const char* key)
+{
+  // SecTask's header is macOS-only, but Mac Catalyst processes have the symbols, so look them up.
+  typedef void* (*CreateFromSelfFn)(CFAllocatorRef);
+  typedef CFTypeRef (*CopyValueFn)(void*, CFStringRef, CFErrorRef*);
+  CreateFromSelfFn createFromSelf = (CreateFromSelfFn)dlsym(RTLD_DEFAULT, "SecTaskCreateFromSelf");
+  CopyValueFn copyValue = (CopyValueFn)dlsym(RTLD_DEFAULT, "SecTaskCopyValueForEntitlement");
+  if (key == NULL || createFromSelf == NULL || copyValue == NULL)
+  {
+    return -1;
+  }
+
+  void* task = createFromSelf(kCFAllocatorDefault);
+  if (task == NULL)
+  {
+    return -1;
+  }
+
+  CFStringRef cfKey = CFStringCreateWithCString(kCFAllocatorDefault, key, kCFStringEncodingUTF8);
+  if (cfKey == NULL)
+  {
+    CFRelease((CFTypeRef)task);
+    return -1;
+  }
+
+  CFTypeRef value = copyValue(task, cfKey, NULL);
+  CFRelease(cfKey);
+  CFRelease((CFTypeRef)task);
+  if (value == NULL)
+  {
+    return 0;
+  }
+
+  int result = 0;
+  if (CFGetTypeID(value) == CFBooleanGetTypeID())
+  {
+    result = CFBooleanGetValue((CFBooleanRef)value) ? 1 : 0;
+  }
+  else if (CFGetTypeID(value) == CFNumberGetTypeID())
+  {
+    int number = 0;
+    result = (CFNumberGetValue((CFNumberRef)value, kCFNumberIntType, &number) && number != 0) ? 1 : 0;
+  }
+  CFRelease(value);
+  return result;
 }
 
 bool SetProcessDebuggedWithPTrace()

@@ -71,11 +71,25 @@ public enum MacJITSupport {
 
     /// Reads the running process. Only meaningful in a Mac Catalyst or native macOS build;
     /// an iPhone or iPad app on an Apple silicon Mac ("Designed for iPad") gets JIT the iOS way.
+    ///
+    /// Fails closed: when `csops` can't report the runtime flags, the process is treated as
+    /// hardened, so JIT then depends on the entitlement being present.
     public static func currentInputs() -> Inputs {
         Inputs(
-            hardenedRuntime: IsProcessHardenedRuntime(),
-            allowJIT: HasBooleanEntitlement(allowJITEntitlement),
-            allowUnsignedExecutableMemory: HasBooleanEntitlement(allowUnsignedExecutableMemoryEntitlement)
+            hardenedRuntime: ProcessHardenedRuntimeState() != 0,
+            allowJIT: processEntitlement(allowJITEntitlement),
+            allowUnsignedExecutableMemory: processEntitlement(allowUnsignedExecutableMemoryEntitlement)
         )
+    }
+
+    /// Asks the kernel through `SecTask`, which works in Catalyst and native Mac processes and
+    /// has none of the iOS signature parser's side effects (it reports iOS-only code-directory
+    /// flags as JIT errors). Falls back to that parser only where `SecTask` is missing.
+    private static func processEntitlement(_ key: String) -> Bool {
+        switch ProcessBooleanEntitlement(key) {
+        case 1: return true
+        case 0: return false
+        default: return HasBooleanEntitlement(key)
+        }
     }
 }
