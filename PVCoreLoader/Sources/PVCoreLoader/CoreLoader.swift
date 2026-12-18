@@ -140,19 +140,16 @@ public final class CoreLoader: Sendable {
         return plists
     }
 
-    /// Pre-filters `.framework` / `.bundle` directories by checking for
-    /// `Core.plist` existence via `access()` before attempting the more
-    /// expensive plist parse. Typical app bundles contain 100+ frameworks
-    /// but only ~15-20 are emulator cores — this avoids redundant work.
-    static private func getCorePlistsFromFileSystem() -> [EmulatorCoreInfoPlist] {
+    /// Finds core metadata in embedded bundles and frameworks across Apple bundle layouts.
+    static private func getCorePlistsFromFileSystem(in mainBundle: Bundle = .main) -> [EmulatorCoreInfoPlist] {
         var plists: [EmulatorCoreInfoPlist] = []
 
-        let mainBundlePath = Bundle.main.bundleURL
-        let frameworksPath = mainBundlePath.appendingPathComponent("Frameworks")
-        let pathsToScan = [mainBundlePath, frameworksPath]
+        let mainBundlePath = mainBundle.bundleURL
+        let pathsToScan = [mainBundlePath, mainBundle.privateFrameworksURL, mainBundle.resourceURL].compactMap { $0 }
+        var scannedPaths = Set<URL>()
 
         do {
-            for path in pathsToScan {
+            for path in pathsToScan where scannedPaths.insert(path.standardizedFileURL).inserted {
                 guard FileManager.default.fileExists(atPath: path.path) else { continue }
 
                 let contents = try FileManager.default.contentsOfDirectory(
@@ -161,28 +158,22 @@ public final class CoreLoader: Sendable {
                     options: .skipsHiddenFiles
                 )
 
-                /// Pre-filter: only keep .framework/.bundle dirs that contain a Core.plist.
-                /// Uses POSIX `access(_, F_OK)` which is a single stat() syscall —
-                /// cheaper than `FileManager.fileExists` (no ObjC dispatch, no NSError).
-                var totalBundles = 0
-                let coreBundlePaths = contents.filter { url in
+                let bundlePaths = contents.filter { url in
                     let ext = url.pathExtension.lowercased()
-                    guard ext == "framework" || ext == "bundle" else { return false }
-                    totalBundles += 1
-                    return access(url.appendingPathComponent("Core.plist").path, F_OK) == 0
+                    return ext == "framework" || ext == "bundle"
                 }
-
-                ILOG("CoreLoader: \(path.lastPathComponent) — \(coreBundlePaths.count) core bundles out of \(totalBundles) total")
-
-                for bundlePath in coreBundlePaths {
-                    if let plist = try loadCorePlist(from: bundlePath) {
+                var loadedCount = 0
+                for bundlePath in bundlePaths {
+                    if let plist = loadCorePlist(from: bundlePath) {
                         plists.append(plist)
+                        loadedCount += 1
                         ILOG("Loaded Core.plist from \(bundlePath.lastPathComponent)")
                     }
                 }
+                ILOG("CoreLoader: \(path.lastPathComponent) — \(loadedCount) core bundles out of \(bundlePaths.count) total")
             }
 
-            if let mainBundlePlist = try loadCorePlist(from: mainBundlePath) {
+            if let mainBundlePlist = loadCorePlist(from: mainBundlePath) {
                 plists.append(mainBundlePlist)
                 ILOG("Loaded Core.plist from main bundle")
             }
@@ -258,11 +249,21 @@ public final class CoreLoader: Sendable {
         return result
     }
 
-    static private func loadCorePlist(from bundlePath: URL) throws -> EmulatorCoreInfoPlist? {
-        let plistPath = bundlePath.appendingPathComponent("Core.plist")
-
-        guard FileManager.default.fileExists(atPath: plistPath.path) else {
+    static private func loadCorePlist(from bundlePath: URL) -> EmulatorCoreInfoPlist? {
+        // Flat iOS and tvOS bundles can skip constructing a Bundle for every candidate.
+        let flatPlist = bundlePath.appendingPathComponent("Core.plist")
+        let plistPath: URL
+        if access(flatPlist.path, F_OK) == 0 {
+            plistPath = flatPlist
+        } else {
+#if targetEnvironment(macCatalyst) || os(macOS)
+            guard let resource = Bundle(url: bundlePath)?.url(forResource: "Core", withExtension: "plist") else {
+                return nil
+            }
+            plistPath = resource
+#else
             return nil
+#endif
         }
 
         do {
