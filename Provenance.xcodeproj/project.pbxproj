@@ -11368,7 +11368,7 @@
 			repositoryURL = "https://github.com/getsentry/sentry-cocoa";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 9.36.1;
+				minimumVersion = 9.37.1;
 			};
 		};
 		C0C0CAFE5700000000000001 /* XCRemoteSwiftPackageReference "PVWidgets" */ = {
