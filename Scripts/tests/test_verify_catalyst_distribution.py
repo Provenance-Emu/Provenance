@@ -43,7 +43,7 @@ class CatalystDistributionTests(unittest.TestCase):
     def tool(self, *args):
         if args[:2] == ("codesign", "--verify"):
             return b""
-        if args[:2] == ("codesign", "--display"):
+        if args[:5] == ("codesign", "--display", "--xml", "--entitlements", "-"):
             return plistlib.dumps(self.entitlements[args[-1]])
         if args[:2] == ("xcrun", "vtool"):
             return self.platforms[args[-1].parents[2]]

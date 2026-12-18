@@ -26,7 +26,10 @@ def tool(*args: str | Path) -> bytes:
 
 
 def signed_entitlements(bundle: Path) -> dict:
-    signed = plistlib.loads(tool("codesign", "--display", "--entitlements", "-", bundle))
+    try:
+        signed = plistlib.loads(tool("codesign", "--display", "--xml", "--entitlements", "-", bundle))
+    except plistlib.InvalidFileException:
+        raise SystemExit(f"{bundle.name} has no readable signed entitlements") from None
     if not signed.get(APP_SANDBOX):
         raise SystemExit(f"{bundle.name} is missing App Sandbox")
     if signed.get("get-task-allow") or signed.get("com.apple.security.get-task-allow"):
