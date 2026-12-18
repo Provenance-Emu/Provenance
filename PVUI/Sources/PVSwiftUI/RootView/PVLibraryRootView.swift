@@ -251,8 +251,15 @@ public struct PVLibraryRootView: View {
                         Group {
                             #if os(iOS) || os(tvOS)
                             if !selectedContentServerID.isEmpty, let server = contentLibraries.peerModel(forPeerID: selectedContentServerID) {
+                                #if os(iOS)
+                                // A server opens like the local library: covers by system, same selector and order.
+                                RemoteLibraryView(model: server, sortAscending: navigation.viewModel.sortConsolesAscending)
+                                    .environment(\.libraryBottomSafeAreaInset, geometry.safeAreaInsets.bottom)
+                                    .id(selectedContentServerID)
+                                #else
                                 NearbyPeerLibraryView(model: server)
                                     .id(selectedContentServerID)
+                                #endif
                             } else {
                                 localLibrary(bottomInset: geometry.safeAreaInsets.bottom)
                             }

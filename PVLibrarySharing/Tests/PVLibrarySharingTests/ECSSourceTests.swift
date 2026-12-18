@@ -23,6 +23,11 @@ final class FakeContentServer: @unchecked Sendable {
     var indexedDiscGroup = false
     let cue = Data("FILE \"../tracks/Track.bin\" BINARY\n TRACK 01 MODE1/2352\n INDEX 01 00:00:00\n".utf8)
     var repeatCursor = false
+    /// Offers the whole-library snapshot in capabilities and answers it; off, it is an older server.
+    var servesSnapshot = false
+    private(set) var pageReads = 0
+    private(set) var snapshotReads = 0
+    private(set) var snapshotNotModified = 0
     private let lock = NSLock()
     private(set) var logins = 0
     private var validTokens: Set<String> = []
@@ -43,7 +48,8 @@ final class FakeContentServer: @unchecked Sendable {
         case ("GET", "/api/v1/capabilities"):
             return json(["protocol": ["major": major, "minor": 0, "path": "/api/v1"], "minClientVersion": "1.0",
                          "features": ["rangeRequests": true, "multiRange": false, "resumableUploads": true, "changeFeed": true,
-                                      "guestGrants": true, "virtualFormats": [], "webdav": false, "natTraversal": false],
+                                      "guestGrants": true, "virtualFormats": [], "webdav": false, "natTraversal": false,
+                                      "librarySnapshot": servesSnapshot],
                          "limits": ["maxUploadBytes": 1, "maxPageSize": maxPageSize], "authentication": ["bearer"]])
         case ("POST", "/api/v1/auth/login"):
             guard let body = request.body, let login = try? JSONSerialization.jsonObject(with: body) as? [String: String],
@@ -65,7 +71,21 @@ final class FakeContentServer: @unchecked Sendable {
         switch request.path {
         case "/api/v1/browse-libraries":
             return json(["items": [["id": "lib1", "name": "Library", "ownerId": "u1", "revision": 1, "createdAt": "x"]], "nextCursor": NSNull()])
+        case ECSSource.snapshotPath where servesSnapshot:
+            snapshotReads += 1
+            if request.header("If-None-Match") == "\"v1\"" {
+                snapshotNotModified += 1
+                return ServerResponse(status: 304)
+            }
+            let entries: [[String: Any]] = browseItems.map {
+                ["entityType": "item", "id": $0["id", default: ""], "name": $0["title", default: ""], "canUpload": false, "canAdopt": false, "item": $0]
+            }
+            var response = json(["version": "v1", "libraryId": "lib1", "category": "games", "itemCount": entries.count,
+                                 "systemCounts": [], "items": entries])
+            response.headers["ETag"] = "\"v1\""
+            return response
         case "/api/v1/browse":
+            pageReads += 1
             let all: [[String: Any]] = [
                 ["id": "i1", "libraryId": "lib1", "systemIdentifier": "com.provenance.snes", "title": "Chrono Trigger", "md5": "aa"],
                 ["id": "i2", "libraryId": "lib1", "systemIdentifier": "com.provenance.dreamcast", "title": "Rez", "md5": NSNull()],
@@ -106,6 +126,14 @@ final class FakeContentServer: @unchecked Sendable {
         default:
             return .error(404, "not found")
         }
+    }
+
+    private var browseItems: [[String: Any]] {
+        [
+            ["id": "i1", "libraryId": "lib1", "systemIdentifier": "com.provenance.snes", "title": "Chrono Trigger", "md5": "aa"],
+            ["id": "i2", "libraryId": "lib1", "systemIdentifier": "com.provenance.dreamcast", "title": "Rez", "md5": NSNull()],
+            ["id": "i3", "libraryId": "lib1", "systemIdentifier": "com.provenance.wii", "title": "Zack & Wiki", "md5": NSNull()]
+        ].map { $0.merging(["revision": 1, "createdAt": "x", "updatedAt": "x"]) { a, _ in a } }
     }
 
     private func authorized(_ request: ServerRequest) -> Bool {
@@ -286,6 +314,42 @@ final class ECSSourceTests: XCTestCase {
         XCTAssertThrowsError(try ECSDownloadedGame.validate(empty))
     }
 
+    func testWholeCatalogueReadsEveryPageOnAnOlderServer() async throws {
+        let fake = FakeContentServer()
+        let ecs = source(fake)
+        let libraries = try await ecs.libraries()
+        let progress = ProgressRecorder()
+        let all = try await ecs.wholeCatalogue(libraryIDs: libraries.map(\.id)) { progress.record($0.items.count) }
+        XCTAssertEqual(all.items.map(\.title), ["Chrono Trigger", "Rez", "Zack & Wiki"])
+        XCTAssertEqual(fake.pageReads, 2)
+        XCTAssertEqual(progress.counts, [2, 3])
+    }
+
+    func testWholeCatalogueUsesTheSnapshotWhenOffered() async throws {
+        let fake = FakeContentServer()
+        fake.servesSnapshot = true
+        let ecs = source(fake, systems: [.SNES, .Wii])
+        let libraries = try await ecs.libraries()
+        let all = try await ecs.wholeCatalogue(libraryIDs: libraries.map(\.id))
+        XCTAssertEqual(all.items.map(\.id), ["i1", "i3"])
+        XCTAssertEqual(fake.snapshotReads, 1)
+        XCTAssertEqual(fake.pageReads, 0)
+
+        // A second load sends the version back and keeps the games it already has.
+        let again = try await ecs.wholeCatalogue(libraryIDs: libraries.map(\.id), search: "zack")
+        XCTAssertEqual(again.items.map(\.id), ["i3"])
+        XCTAssertEqual(fake.snapshotNotModified, 1)
+        XCTAssertEqual(fake.pageReads, 0)
+    }
+
+    func testFileNamesReadAsTitles() {
+        XCTAssertEqual(ECSSource.displayTitle(fileName: "Sonic_the_Hedgehog (USA).md"), "Sonic the Hedgehog (USA)")
+        XCTAssertEqual(ECSSource.displayTitle(fileName: "Chrono Trigger.sfc"), "Chrono Trigger")
+        XCTAssertEqual(ECSSource.displayTitle(fileName: "Final Fantasy VII (Disc 1).cue"), "Final Fantasy VII (Disc 1)")
+        XCTAssertEqual(ECSSource.displayTitle(fileName: "00000000.app"), "00000000.app")
+        XCTAssertEqual(ECSSource.displayTitle(fileName: "Mr. Do!"), "Mr. Do!")
+    }
+
     func testListsEveryPageAndFiltersLocally() async throws {
         let fake = FakeContentServer()
         let all = try await source(fake).catalogue { _ in }
@@ -428,4 +492,12 @@ final class ECSSourceTests: XCTestCase {
             XCTAssertEqual(error as? LibrarySharingError, .unsafePath("https://evil.example/steal"))
         }
     }
+}
+
+/// Item counts reported while a whole catalogue loads.
+private final class ProgressRecorder: @unchecked Sendable {
+    private let lock = NSLock()
+    private var values: [Int] = []
+    var counts: [Int] { lock.withLock { values } }
+    func record(_ count: Int) { lock.withLock { values.append(count) } }
 }

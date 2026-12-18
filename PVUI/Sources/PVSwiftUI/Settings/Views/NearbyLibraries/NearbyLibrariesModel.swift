@@ -413,6 +413,13 @@ final class NearbyPeerLibraryModel {
     @ObservationIgnored private var pairedThisSession = false
     @ObservationIgnored private var artRequested: Set<String> = []
     @ObservationIgnored private var libraryGames: [String: PVGame] = [:]
+    /// The load whose partial results are on screen, while a whole library is still arriving.
+    @ObservationIgnored private var partialLoad: UUID?
+    @ObservationIgnored private var wholeLoad: UUID?
+    /// When the catalogue was last read in full, so a return visit refreshes it behind the scenes.
+    @ObservationIgnored private var loadedAt: Date?
+    /// How old a content server's catalogue can be before a visit reads it again (iFly uses the same).
+    private static let refreshInterval: TimeInterval = 600
 
     init(peer: DiscoveredPeer, owner: NearbyLibrariesModel) {
         self.peer = peer
@@ -497,8 +504,20 @@ final class NearbyPeerLibraryModel {
     /// Reacquires discovery on every appearance, including cached non-idle catalogues.
     func appear() {
         owner?.peerDidAppear(peer.id)
-        if phase == .idle { load() }
+        if phase == .idle {
+            load()
+        } else if phase == .loaded, peer.app == .contentServer, loadTask == nil,
+                  loadedAt.map({ Date().timeIntervalSince($0) > Self.refreshInterval }) ?? true {
+            // The games already shown stay up while the server is read again.
+            load(keepCatalogue: true)
+        }
     }
+
+    /// True while the rest of a content server's library is still arriving after the first games.
+    var isLoadingRest: Bool { loadingMore && nextServerPage == nil }
+
+    /// Systems with playable games, for a system filter.
+    var systems: [SystemIdentifier] { sections.map(\.system) }
 
     func selectLibrary(_ id: String) {
         guard selectedLibraryID != id else { return }
@@ -564,24 +583,36 @@ final class NearbyPeerLibraryModel {
                 }
             }
             let loaded: RemoteCatalogue
-            if let ecs = source as? ECSSource {
-                let page: ECSSource.CataloguePage
-                if more, let cursor = nextServerPage {
-                    page = try await ecs.browseCatalogue(after: cursor)
-                } else {
-                    let ids = serverLibraries.map(\.id).filter { selectedLibraryID.isEmpty || $0 == selectedLibraryID }
-                    // A saved tab can create its source before the app finishes loading its cores.
-                    owner?.refreshPlayableSystems()
-                    page = try await ecs.browseCatalogue(libraryIDs: ids, search: searchText, playableSystems: owner?.playableSystems)
-                }
+            if let ecs = source as? ECSSource, more, let cursor = nextServerPage {
+                // Kept for a cursor left over from an older load; whole loads leave none.
+                let page = try await ecs.browseCatalogue(after: cursor)
                 try Task.checkCancellation()
                 nextServerPage = page.next
                 var updated = page.catalogue
-                if more, let catalogue {
+                if let catalogue {
                     let existing = Set(catalogue.items.map(\.id))
                     updated.items = catalogue.items + updated.items.filter { !existing.contains($0.id) }
                 }
                 loaded = updated
+            } else if let ecs = source as? ECSSource {
+                let ids = serverLibraries.map(\.id).filter { selectedLibraryID.isEmpty || $0 == selectedLibraryID }
+                // A saved tab can create its source before the app finishes loading its cores.
+                owner?.refreshPlayableSystems()
+                // The whole library is read up front, like iFly, so scrolling never waits on the server.
+                // The first games are shown as soon as they arrive, unless older results are already up.
+                let generation = loadID
+                wholeLoad = generation
+                if catalogue == nil || phase != .loaded { partialLoad = generation }
+                defer { if wholeLoad == generation { wholeLoad = nil } }
+                loaded = try await ecs.wholeCatalogue(
+                    libraryIDs: ids, search: searchText, playableSystems: owner?.playableSystems
+                ) { [weak self] partial in
+                    Task { @MainActor in self?.showPartial(partial, of: generation) }
+                }
+                try Task.checkCancellation()
+                wholeLoad = nil
+                nextServerPage = nil
+                loadedAt = Date()
             } else {
                 loaded = try await source.catalogue(progress: report)
             }
@@ -607,6 +638,15 @@ final class NearbyPeerLibraryModel {
             if more { pageError = error.localizedDescription }
             else { phase = .failed(error.localizedDescription) }
         }
+    }
+
+    /// Shows the games read so far while the rest of the library arrives.
+    private func showPartial(_ partial: RemoteCatalogue, of generation: UUID) {
+        guard wholeLoad == generation, partialLoad == generation, !partial.items.isEmpty,
+              partial.items.count >= catalogue?.items.count ?? 0 else { return }
+        catalogue = partial
+        loadingMore = true
+        if phase != .loaded { phase = .loaded }
     }
 
     // MARK: - PIN pairing
