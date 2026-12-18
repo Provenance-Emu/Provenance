@@ -71,8 +71,9 @@ public final class MacDesktop {
         public var extraMenuRows: @MainActor () -> [MenuRow] = { [] }
         /// Opens the main window. The default asks UIKit for a new window of the default scene.
         public var openMainWindow: (@MainActor () -> Void)?
-        /// Whether a connected scene counts as an open window. By default every window scene does.
-        public var countsAsWindow: @MainActor (UIWindowScene) -> Bool = { _ in true }
+        /// Whether a connected scene counts as an open window. By default every app window does; an
+        /// external display's scene does not, so it neither keeps the Dock icon nor runs the close rules.
+        public var countsAsWindow: @MainActor (UIWindowScene) -> Bool = { $0.session.role == .windowApplication }
         public var defaults: UserDefaults = .standard
 
         public init(appName: String, statusSymbolName: String, defaultsKeyPrefix: String, legacyKeepRunningKey: String? = nil) {
@@ -172,7 +173,7 @@ public final class MacDesktop {
             open()
             return
         }
-        if let existing = UIApplication.shared.openSessions.first(where: { $0.scene is UIWindowScene }), hasOpenWindow {
+        if let existing = UIApplication.shared.openSessions.first(where: { $0.role == .windowApplication }), hasOpenWindow {
             UIApplication.shared.requestSceneSessionActivation(existing, userActivity: nil, options: nil)
             return
         }
@@ -193,9 +194,12 @@ public final class MacDesktop {
                 self.refreshStatusMenu()
             }
         })
-        observers.append(center.addObserver(forName: UIScene.didDisconnectNotification, object: nil, queue: .main) { _ in
+        observers.append(center.addObserver(forName: UIScene.didDisconnectNotification, object: nil, queue: .main) { note in
+            let scene = note.object as? UIWindowScene
             MainActor.assumeIsolated {
                 self.refreshStatusMenu()
+                // Only a window closing runs the close rules, not an external display going away.
+                guard let scene, self.configuration.countsAsWindow(scene) else { return }
                 self.sceneDidDisconnect()
             }
         })
