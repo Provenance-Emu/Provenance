@@ -23,9 +23,7 @@
 // `PVEmulatorViewController` refines that further in `canPerformAction(_:withSender:)`
 // / `validate(_:)`.
 //
-// PLATFORM: macOS here is the iOS binary on Apple Silicon ("Designed for iPad"),
-// where the system builds a real menu bar from this same `UIMenuBuilder` tree.
-// Mac Catalyst is NOT supported — never gate on `targetEnvironment(macCatalyst)`.
+// Both Catalyst and the iPad app on Mac render this tree as a menu bar.
 // tvOS has no menu system and no `UIMenuBuilder`, hence `#if os(iOS)`.
 //
 // Copyright © 2026 Provenance Emu. All rights reserved.
@@ -167,6 +165,15 @@ public enum PVMenuBarBuilder {
         static let libraryNavigation = UIMenu.Identifier("org.provenance-emu.menu.libraryNavigation")
     }
 
+    #if targetEnvironment(macCatalyst)
+    static let gameActions: Set<Selector> = [
+        #selector(PVMenuBarActions.pvMenuSaveState(_:)), #selector(PVMenuBarActions.pvMenuLoadLastSaveState(_:)),
+        #selector(PVMenuBarActions.pvMenuTakeScreenshot(_:)), #selector(PVMenuBarActions.pvMenuQuitEmulation(_:)),
+        #selector(PVMenuBarActions.pvMenuShowPauseMenu(_:)), #selector(PVMenuBarActions.pvMenuTogglePause(_:)),
+        #selector(PVMenuBarActions.pvMenuResetEmulation(_:)), #selector(PVMenuBarActions.pvMenuToggleKeyboardHUD(_:))
+    ]
+    #endif
+
     /// The library actions, so `PVEmulatorViewController` can switch them off in-game.
     public static let libraryActions: Set<Selector> = [
         #selector(PVMenuBarActions.pvMenuFindInLibrary(_:)),
@@ -294,7 +301,8 @@ public enum PVMenuBarBuilder {
         let quit = UIKeyCommand(
             title: "Quit Emulation",
             action: #selector(PVMenuBarActions.pvMenuQuitEmulation(_:)),
-            input: "q",
+            // Shift-Command-Q is reserved for logging out on macOS.
+            input: ProcessInfo.processInfo.isMacCatalystApp ? "w" : "q",
             modifierFlags: [.command, .shift]
         )
 

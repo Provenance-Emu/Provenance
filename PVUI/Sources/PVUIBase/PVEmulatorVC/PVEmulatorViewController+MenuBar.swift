@@ -150,8 +150,27 @@ extension PVEmulatorViewController {
 
     // MARK: Session
 
-    /// ⇧⌘Q — quit to the library.
+    /// Quit to the library, preserving the prior pause state on cancellation.
     @objc public func pvMenuQuitEmulation(_ sender: Any?) {
+        #if targetEnvironment(macCatalyst)
+        guard !isQuitting, !isShowingMenu, presentedViewController == nil else { return }
+        let wasPaused = core.isEmulationPaused
+        core.setPauseEmulation(true)
+        let alert = UIAlertController(title: "Quit Emulation?", message: "Return to the game library?", preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { [weak self] _ in
+            guard let self, !isQuitting, !isShowingMenu, !wasPaused else { return }
+            core.setPauseEmulation(false)
+        })
+        alert.addAction(UIAlertAction(title: "Quit", style: .destructive) { [weak self] _ in
+            self?.quitFromMenuBar()
+        })
+        present(alert, animated: true)
+        #else
+        quitFromMenuBar()
+        #endif
+    }
+
+    private func quitFromMenuBar() {
         Task { @MainActor in
             await quit(optionallySave: true) {
                 SceneCoordinator.shared.closeEmulator()
@@ -200,6 +219,11 @@ extension PVEmulatorViewController {
     /// Refines the automatic "is this action implemented anywhere in the chain?"
     /// enablement with per-action run-state rules.
     override public func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+        #if targetEnvironment(macCatalyst)
+        if isQuitting || isShowingMenu || presentedViewController != nil || saveStateLoadHoldsPause {
+            return super.canPerformAction(action, withSender: sender) && !PVMenuBarBuilder.gameActions.contains(action)
+        }
+        #endif
         switch action {
         case #selector(PVMenuBarActions.pvMenuShowSettings(_:)):
             return true
