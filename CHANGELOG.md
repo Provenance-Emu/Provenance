@@ -268,6 +268,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Skins** — wire std.consoleSwitches on Atari 2600, 7800 and 5200
 
 ### Fixed
+- **Remote game titles** — Games without a matched title show their file name without the extension, and a game card's action and size no longer get cut off. (#4051)
+- **TestFlight on Mac** — Nightly and release uploads now turn on Apple silicon Mac testing for the Internal group and every beta group the build is sent to (the public groups unless others are named), so Mac testers can install the iOS build from TestFlight. (#4048)
 - **Cue sheets with unquoted track names** — `FILE track01.bin BINARY` lines are now read, so the tracks are found and imported with their cue sheet (#4037)
 - **Playlists that are not UTF-8** — an `.m3u` saved as Windows-1252 or Latin-1 is now read instead of being skipped (#4037)
 - **Switch packages taken for patches** — a `.nsp` file is no longer filed under Patches by the importer (#4037)
@@ -566,6 +568,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - guard iOS-only APIs in the standalone UITesting target
 
 ### Changed
+- **Content server libraries** — On iPhone, iPad and Mac, a content server library now opens like the local library, with one page per system, and loads all its games up front. (#4051)
 - **Plus wording follows App Store availability** — New `iFlyAvailable` and `iCubeAvailable` feature flags (off by default, set in the remote features.json) decide whether the Settings Plus banner and the upgrade prompt name iFly or iCube; the paywall, README and App Store text say the purchase also unlocks Plus in those apps when they launch (#4045)
 - **Provenance Plus wording** — The paywall, the Settings Plus banner, the upgrade prompt and the README now say that one Plus purchase unlocks Provenance, iFly and iCube (#4044)
 - **FCEUX, PicoDrive and VBA-M engines** — Updated to current upstream code with Provenance's patches (#4002)
