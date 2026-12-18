@@ -6,7 +6,7 @@ The first Catalyst builds use compatible native cores and Metal. The iOS and tvO
 
 ## Signing and internal testing
 
-Add the macOS platform to the existing Provenance App Store Connect record. Supply the **Mac Installer Distribution** PKCS#12 and its password as `MAC_INSTALLER_CERT_P12` (base64) and `MAC_INSTALLER_P12_PASS`. The workflow also uses the existing Apple Development, Apple Distribution, and App Store Connect secrets.
+Add the macOS platform to the existing Provenance App Store Connect record. If the signing runner needs a **Mac Installer Distribution** identity, supply its PKCS#12 and password as `MAC_INSTALLER_CERT_P12` (base64) and `MAC_INSTALLER_P12_PASS`. The workflow also uses the existing Apple Development, Apple Distribution, and App Store Connect secrets.
 
 For a signed run, the workflow checks the exported package signature, sandbox, app group, JIT entitlements, and embedded extension signatures before upload. It assigns the processed `MAC_OS` build to internal groups. A standard App Store Connect export lets the same build number move to external groups after testing.
 

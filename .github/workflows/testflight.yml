@@ -331,11 +331,7 @@ jobs:
           }
           import_p12 "$CERT_P12" "$P12_PASS"
           import_p12 "$DEV_CERT_P12" "$DEV_P12_PASS"
-          if [ "$PLATFORM" = catalyst ]; then
-            if [ -z "$INSTALLER_P12" ]; then
-              echo "::error::Set MAC_INSTALLER_CERT_P12 and MAC_INSTALLER_P12_PASS for Mac App Store package signing."
-              exit 1
-            fi
+          if [ "$PLATFORM" = catalyst ] && [ -n "$INSTALLER_P12" ]; then
             import_p12 "$INSTALLER_P12" "$INSTALLER_P12_PASS"
           fi
           # The identities only count as valid if their WWDR intermediate is in the
