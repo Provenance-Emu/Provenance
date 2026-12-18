@@ -30,7 +30,7 @@ let package = Package(
         .package(path: "../PVNetplay"),
         .package(path: "../PVLibrarySharing"),
         .package(url: "https://github.com/Provenance-Emu/PVRemoteLibrary.git", exact: "0.3.5"),
-        .package(url: "https://github.com/Provenance-Emu/emulator-content-server.git", exact: "0.1.10"),
+        .package(url: "https://github.com/Provenance-Emu/emulator-content-server.git", exact: "0.1.11"),
         .package(url: "https://github.com/Provenance-Emu/PVHelp.git", from: "1.0.3"),
         .package(path: "../PVCoreAudio"),
         .package(path: "../PVCoreBridge"),
@@ -44,7 +44,7 @@ let package = Package(
         .package(url: "https://github.com/Provenance-Emu/PVLookup.git", from: "1.2.2"),
         /// Skin model, manager, catalog and skin views, shared with iFly and iCube.
         /// Keep both direct dependencies and all consumer resolver files on the tested SkinKit revision.
-        .package(url: "https://github.com/Provenance-Emu/SkinKit", .exact("0.17.0")),
+        .package(url: "https://github.com/Provenance-Emu/SkinKit", .exact("0.17.1")),
         .package(url: "https://github.com/Provenance-Emu/PVDependencies.git", from: "1.0.2"),
         /// Direct dependency so `PVUIBase` can `import GamepadKit` (the synthesized-pad wrapper PVSupport configures).
         .package(url: "https://github.com/Provenance-Emu/GamepadKit.git", .exact("0.4.0")),
