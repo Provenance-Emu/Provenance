@@ -58,7 +58,7 @@ let libretroFeatures: [CSetting] = [
 
 let package = Package(
     name: "PVCoreBridgeRetro",
-    platforms: [.iOS(.v17), .tvOS(.v17), .macOS(.v14)],
+    platforms: [.iOS(.v17), .tvOS(.v17), .macCatalyst(.v17), .macOS(.v14)],
     products: [
         .library(name: "PVCoreBridgeRetro", type: .dynamic, targets: ["PVCoreBridgeRetro"]),
         .library(name: "PVLibRetro", targets: ["PVCoreBridgeRetro"])
@@ -140,7 +140,7 @@ let package = Package(
             name: "PVLibRetroSupport",
             dependencies: [
                 "PVCoreBridge", "PVLogging", "PVArchiving",
-                .product(name: "JITManager", package: "PVJIT", condition: .when(platforms: [.iOS, .macOS])),
+                .product(name: "JITManager", package: "PVJIT", condition: .when(platforms: [.iOS, .macOS, .macCatalyst])),
                 .product(name: "PVSystems", package: "PVSystems")
             ],
             path: "Sources/PVLibRetro",
@@ -192,7 +192,7 @@ let package = Package(
                 "PVLibRetroSupport", "libretro", "PVAudio", "PVCoreBridge", "PVCoreObjCBridge",
                 "PVLogging", "PVSettings", "PVSupport", "PVObjCUtils",
                 .product(name: "CRcheevos", package: "PVRcheevos"),
-                .product(name: "MoltenVK", package: "MoltenVK")
+                .product(name: "MoltenVK", package: "MoltenVK", condition: .when(platforms: [.iOS, .tvOS, .macOS, .visionOS]))
             ],
             path: "Sources/PVLibRetro",
             exclude: [
@@ -248,7 +248,7 @@ let package = Package(
                 .linkedFramework("OpenGLES", .when(platforms: [.iOS, .tvOS])),
                 .linkedFramework("Metal"), .linkedFramework("AVFoundation"),
                 .linkedFramework("AudioToolbox"), .linkedFramework("Accelerate"),
-                .linkedFramework("CoreMIDI", .when(platforms: [.iOS, .macOS])),
+                .linkedFramework("CoreMIDI", .when(platforms: [.iOS, .macOS, .macCatalyst])),
                 .linkedFramework("Network"), .linkedLibrary("z")
             ]
         ),

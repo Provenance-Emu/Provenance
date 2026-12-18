@@ -494,8 +494,8 @@
 		B3AFCF962977A80700A01010 /* PVLogging in Frameworks */ = {isa = PBXBuildFile; productRef = B3AFCF952977A80700A01010 /* PVLogging */; };
 		B3B521E52F78DABC008244D1 /* PVArchiving in Frameworks */ = {isa = PBXBuildFile; productRef = B3B521E42F78DABC008244D1 /* PVArchiving */; };
 		B3B521E72F78DABC008244D1 /* PVArchivingFormats in Frameworks */ = {isa = PBXBuildFile; productRef = B3B521E62F78DABC008244D1 /* PVArchivingFormats */; };
-		B3BB79902F6E9D4E00938AB1 /* PVCoreBridgeRetro.framework in Frameworks */ = {isa = PBXBuildFile; platformFilters = (ios, tvos, ); productRef = C0C0CAFE04F920A2D7C514A0 /* PVCoreBridgeRetro */; };
-		B3BB79912F6E9D4E00938AB1 /* PVCoreBridgeRetro.framework in Embed Frameworks */ = {isa = PBXBuildFile; platformFilters = (ios, tvos, ); productRef = C0C0CAFE04F920A2D7C514A0 /* PVCoreBridgeRetro */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		B3BB79902F6E9D4E00938AB1 /* PVCoreBridgeRetro.framework in Frameworks */ = {isa = PBXBuildFile; platformFilters = (ios, tvos, maccatalyst, ); productRef = C0C0CAFE04F920A2D7C514A0 /* PVCoreBridgeRetro */; };
+		B3BB79912F6E9D4E00938AB1 /* PVCoreBridgeRetro.framework in Embed Frameworks */ = {isa = PBXBuildFile; platformFilters = (ios, tvos, maccatalyst, ); productRef = C0C0CAFE04F920A2D7C514A0 /* PVCoreBridgeRetro */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		B3BD3A1C2D729007000FBB11 /* Provenance Stickers.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B3BE9FD02C7988BD006D989E /* Provenance Stickers.appex */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B3BD3A232D7298BB000FBB11 /* PVLibrary in Frameworks */ = {isa = PBXBuildFile; productRef = B3BD3A222D7298BB000FBB11 /* PVLibrary */; };
 		B3BD3A252D7298FA000FBB11 /* Defaults in Frameworks */ = {isa = PBXBuildFile; productRef = B3BD3A242D7298FA000FBB11 /* Defaults */; };
