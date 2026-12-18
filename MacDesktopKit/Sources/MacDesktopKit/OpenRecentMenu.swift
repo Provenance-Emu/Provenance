@@ -31,7 +31,7 @@ public struct RecentMenuSection {
 /// so it never shows stale entries and costs nothing until it is opened.
 public enum OpenRecentMenu {
 
-    public struct Strings {
+    public struct Strings: Sendable {
         public var title = "Open Recent"
         public var clear = "Clear Menu"
         public var empty = "No Recent Items"
@@ -41,16 +41,16 @@ public enum OpenRecentMenu {
     /// - Parameters:
     ///   - sections: The groups to show, newest first. Called on the main thread when the menu opens.
     ///   - clear: Clears the history. Leave `nil` to hide Clear Menu.
+    @MainActor
     public static func make(
         identifier: UIMenu.Identifier,
         strings: Strings = Strings(),
         sections: @escaping @MainActor () -> [RecentMenuSection],
         clear: (@MainActor () -> Void)? = nil
     ) -> UIMenu {
+        // `uncached` is main-actor isolated, and UIKit calls the provider on the main thread.
         let deferred = UIDeferredMenuElement.uncached { completion in
-            MainActor.assumeIsolated {
-                completion(elements(sections: sections(), strings: strings, clear: clear))
-            }
+            completion(elements(sections: sections(), strings: strings, clear: clear))
         }
         return UIMenu(title: strings.title, identifier: identifier, children: [deferred])
     }
