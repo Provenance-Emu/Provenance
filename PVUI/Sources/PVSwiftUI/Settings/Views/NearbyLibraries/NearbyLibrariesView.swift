@@ -320,7 +320,7 @@ private struct AddContentServerView: View {
     @State private var pairing: PairingTarget?
     @State private var probe: Task<Void, Never>?
     @State private var paired = false
-    #if os(iOS)
+    #if os(iOS) && !targetEnvironment(macCatalyst)
     @State private var showingInvitationScanner = false
     #endif
     @State private var pairingError: String?
@@ -383,7 +383,7 @@ private struct AddContentServerView: View {
                     }
                 }
                 NearbySection {
-                    #if os(iOS)
+                    #if os(iOS) && !targetEnvironment(macCatalyst)
                     Button("Scan Server QR", systemImage: "qrcode.viewfinder") {
                         showingInvitationScanner = true
                     }
@@ -428,7 +428,7 @@ private struct AddContentServerView: View {
             .keyboardType(.numberPad)
             .nearbySheetBackdrop()
         }
-        #if os(iOS)
+        #if os(iOS) && !targetEnvironment(macCatalyst)
         .sheet(isPresented: $showingInvitationScanner, onDismiss: { if paired { dismiss() } }) {
             DevicePairingInvitationView(deviceName: "Provenance") { origin, token in
                 onAdd(origin, "", "", token)
@@ -515,7 +515,7 @@ private struct AddContentServerView: View {
         case NearbyCursor.useToken: useToken.toggle()
         case NearbyCursor.allowPairingHTTP: allowPairingHTTP.toggle()
         case NearbyCursor.requestAccess: requestAccess()
-        #if os(iOS)
+        #if os(iOS) && !targetEnvironment(macCatalyst)
         case NearbyCursor.scanServerQR: showingInvitationScanner = true
         #endif
         case NearbyCursor.add: if canAdd { add() }
