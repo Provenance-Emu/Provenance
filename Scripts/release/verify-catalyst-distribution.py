@@ -5,6 +5,7 @@ from pathlib import Path
 import plistlib
 import re
 import subprocess
+import sys
 
 APP_GROUP = "com.apple.security.application-groups"
 APP_SANDBOX = "com.apple.security.app-sandbox"
@@ -88,12 +89,16 @@ def main() -> None:
     args = parser.parse_args()
     package = args.package
     if package.suffix == ".app":
-        verify(package, args.version, args.build)
+        app = package
     else:
         apps = [app for payload in package.rglob("Payload") for app in payload.rglob("*.app")]
         if len(apps) != 1:
             raise SystemExit(f"Expected one app in {package}, found {len(apps)}")
-        verify(apps[0], args.version, args.build)
+        app = apps[0]
+
+    verify(app, args.version, args.build)
+    resolver = Path(__file__).resolve().parents[1] / "audits/check_embedded_frameworks.py"
+    subprocess.run([sys.executable, resolver, app], check=True)
 
 
 if __name__ == "__main__":
