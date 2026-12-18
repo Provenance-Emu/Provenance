@@ -17,14 +17,17 @@ def group(group_id, name, internal=False, public=False, mac=False):
 
 
 class FakeClient:
-    def __init__(self, refuse=()):
+    def __init__(self, refuse=(), fail=None):
         self.calls = []
         self.refuse = set(refuse)
+        self.fail = fail or {}
 
     def call(self, method, path, body=None, **query):
         self.calls.append((method, path, body))
         if path in self.refuse:
             raise distribute.ApiError(403, "forbidden")
+        if path in self.fail:
+            raise self.fail[path]
         return {}
 
 
@@ -55,6 +58,13 @@ class AppleSiliconMacTests(unittest.TestCase):
         body = client.calls[0][2]["data"]
         self.assertEqual(body["type"], "betaGroups")
         self.assertEqual(body["attributes"], {"iosBuildsAvailableForAppleSiliconMac": True})
+
+    def test_network_errors_warn_instead_of_failing(self):
+        import urllib.error
+        client = FakeClient(fail={"/v1/betaGroups/1": TimeoutError("timed out"),
+                                  "/v1/betaGroups/2": urllib.error.URLError("dns")})
+        distribute.enable_mac_testing(client, distribute.groups_missing_mac(self.groups, self.targets))
+        self.assertEqual([c[1] for c in client.calls], ["/v1/betaGroups/1", "/v1/betaGroups/2"])
 
 
 if __name__ == "__main__":

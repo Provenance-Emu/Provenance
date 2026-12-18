@@ -245,7 +245,7 @@ def groups_missing_mac(groups: list[dict], targets: list[dict]) -> list[dict]:
 
 def enable_mac_testing(client: Client, groups: list[dict]) -> None:
     """Turns on "Test iPhone and iPad apps on Apple silicon Macs" per group.
-    A refusal is a warning, not a failure: the upload and group assignment
+    A refusal or a network error is a warning, not a failure: the upload and group assignment
     already succeeded, and the setting can be turned on by hand."""
     for group in groups:
         name = group["attributes"]["name"]
@@ -254,9 +254,11 @@ def enable_mac_testing(client: Client, groups: list[dict]) -> None:
                         {"data": {"type": "betaGroups", "id": group["id"],
                                   "attributes": {"iosBuildsAvailableForAppleSiliconMac": True}}})
             print(f"enabled Apple silicon Mac testing for {name!r}")
-        except ApiError as exc:
+        except (ApiError, urllib.error.URLError, TimeoutError, ConnectionError) as exc:
+            reason = (f"HTTP {exc.status}): {exc.detail[:300]}" if isinstance(exc, ApiError)
+                      else f"{type(exc).__name__}): {exc}")
             print(f"::warning::could not enable Apple silicon Mac testing for {name!r} "
-                  f"(HTTP {exc.status}): {exc.detail[:300]}. Turn it on in App Store Connect: "
+                  f"({reason}. Turn it on in App Store Connect: "
                   f"TestFlight > {name} > Settings > Test iPhone and iPad apps on Apple silicon Macs.")
 
 
