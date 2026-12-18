@@ -1,3 +1,6 @@
+#include <TargetConditionals.h>
+// Catalyst uses PVThinLibretroFrontend. The legacy bridge requires EAGL or NSOpenGL.
+#if !TARGET_OS_MACCATALYST
 //
 //  PVLibretro.m
 //  PVRetroArch
@@ -13,3 +16,4 @@
 /// This translation unit remains so the Xcode target keeps a stable file list.
 @implementation PVLibRetroCoreBridge (Options)
 @end
+#endif // !TARGET_OS_MACCATALYST

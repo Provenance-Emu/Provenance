@@ -1,3 +1,6 @@
+#include <TargetConditionals.h>
+// Catalyst uses PVThinLibretroFrontend. The legacy bridge requires EAGL or NSOpenGL.
+#if !TARGET_OS_MACCATALYST
 //
 //  PVLibretro.m
 //  PVRetroArch
@@ -201,3 +204,4 @@ struct aspect_ratio_elem aspectratio_lut[ASPECT_RATIO_END] = {
 @end
 
 #pragma clang diagnostic pop
+#endif // !TARGET_OS_MACCATALYST

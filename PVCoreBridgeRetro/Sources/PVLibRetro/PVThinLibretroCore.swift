@@ -440,9 +440,17 @@ class PVThinLibretroCore: PVEmulatorCore, @unchecked Sendable {
             setDefaultOption("dosbox_pure_midi", value: "enabled")
         }
 
-        // PPSSPP: interpreter + high res + texture scaling
+        #if targetEnvironment(macCatalyst)
+        for (key, value) in Self.catalystDefaults(for: coreId, jit: pvjitAcquired()) {
+            setDefaultOption(key, value: value)
+        }
+        #endif
+
+        // PPSSPP: high res + texture scaling
         if coreId.contains("ppsspp") {
+            #if !targetEnvironment(macCatalyst)
             setDefaultOption("ppsspp_cpu_core", value: "Interpreter")
+            #endif
             setDefaultOption("ppsspp_internal_resolution", value: "1920x1088")
             setDefaultOption("ppsspp_texture_scaling_level", value: "5x")
             setDefaultOption("ppsspp_ignore_bad_memory_access", value: "enabled")
@@ -930,6 +938,26 @@ class PVThinLibretroCore: PVEmulatorCore, @unchecked Sendable {
         }
     }
 
+    /// Values advertised by the arm64 macOS builds via retro_set_environment.
+    /// Flycast selects its own CPU backend. Mupen64Plus-Next only advertises interpreters.
+    static func catalystDefaults(for identifier: String, jit: Bool) -> [String: String] {
+        switch identifier {
+        case "dolphin.libretro.framework":
+            return ["dolphin_cpu_core": jit ? "4" : "5", "dolphin_dsp_jit": jit ? "enabled" : "disabled"]
+        case "azahar.libretro.framework":
+            return ["citra_use_cpu_jit": jit ? "enabled" : "disabled", "citra_graphics_api": "Vulkan"]
+        case "ppsspp.libretro.framework":
+            return ["ppsspp_cpu_core": jit ? "JIT" : "Interpreter", "ppsspp_backend": "vulkan"]
+        case "parallel.n64.libretro.framework":
+            return ["parallel-n64-cpucore": jit ? "dynamic_recompiler" : "cached_interpreter",
+                    "parallel-n64-gfxplugin": "angrylion", "parallel-n64-rspplugin": "cxd4"]
+        case "mednafen.psx.libretro.framework":
+            return ["beetle_psx_cpu_dynarec": jit ? "execute" : "disabled"]
+        default:
+            return [:]
+        }
+    }
+
     /// Set a core option only if it hasn't been set yet (preserves user overrides).
     private func setDefaultOption(_ key: String, value: String) {
         _platformDefaultOptions[key] = value
@@ -1177,8 +1205,15 @@ extension PVThinLibretroCore: CoreOptional {
         /// a stale saved value must not undo the user's scaling choice.
         let scalingManaged = Set(Self.coreOptionOverrides(for: Defaults[.scalingMode], coreIdentifier: coreId).map { $0.0 })
 
+        #if targetEnvironment(macCatalyst)
+        // A saved CPU option cannot grant executable memory.
+        let fallbackKeys = pvjitAcquired() ? [:] : Self.catalystDefaults(for: coreId, jit: false)
+        #endif
         var applied = 0
         for definition in _bridge.coreOptionDefinitions.compactMap(ThinCoreOptionDefinition.init) {
+            #if targetEnvironment(macCatalyst)
+            if fallbackKeys[definition.key] != nil { continue }
+            #endif
             guard !scalingManaged.contains(definition.key),
                   let stored = Self.explicitlyStoredValue(forOptionKey: definition.key, md5: md5),
                   let raw = definition.rawValue(forStored: stored) else {

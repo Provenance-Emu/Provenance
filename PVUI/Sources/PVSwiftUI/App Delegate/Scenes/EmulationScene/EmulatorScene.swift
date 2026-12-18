@@ -506,11 +506,9 @@ class EmulatorContainerViewController: UIViewController, GameLaunchingViewContro
         do {
             ILOG("EmulatorContainerViewController: Creating emulator core for game: \(game.title) with core: \(core.projectName)")
             // Create emulator core instance
-            guard let coreClass = NSClassFromString(core.principleClass) as? PVEmulatorCore.Type else {
+            guard let system = game.system, let emulatorCore = core.createInstance(forSystem: system) else {
                 throw GameLaunchingError.generic("Could not create core class")
             }
-
-            let emulatorCore = coreClass.init()
 
             let emulatorViewController = PVEmulatorViewController(game: game, core: emulatorCore)
             self.emulatorViewController = emulatorViewController
