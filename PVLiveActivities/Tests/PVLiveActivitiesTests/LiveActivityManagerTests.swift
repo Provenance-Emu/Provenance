@@ -11,7 +11,7 @@ final class LiveActivityManagerTests: XCTestCase {
     // MARK: - GameActivityAttributes.ContentState
 
     func testContentStateDefaultValues() {
-        #if os(iOS) && canImport(ActivityKit)
+        #if os(iOS) && !targetEnvironment(macCatalyst) && canImport(ActivityKit)
         if #available(iOS 16.2, *) {
             let state = GameActivityAttributes.ContentState()
             XCTAssertFalse(state.isPaused)
@@ -26,7 +26,7 @@ final class LiveActivityManagerTests: XCTestCase {
     }
 
     func testContentStateElapsedTimeString() {
-        #if os(iOS) && canImport(ActivityKit)
+        #if os(iOS) && !targetEnvironment(macCatalyst) && canImport(ActivityKit)
         if #available(iOS 16.2, *) {
             var state = GameActivityAttributes.ContentState()
 
@@ -43,7 +43,7 @@ final class LiveActivityManagerTests: XCTestCase {
     }
 
     func testAchievementFraction() {
-        #if os(iOS) && canImport(ActivityKit)
+        #if os(iOS) && !targetEnvironment(macCatalyst) && canImport(ActivityKit)
         if #available(iOS 16.2, *) {
             var state = GameActivityAttributes.ContentState()
 
@@ -69,7 +69,7 @@ final class LiveActivityManagerTests: XCTestCase {
     }
 
     func testAttributesStoredValues() {
-        #if os(iOS) && canImport(ActivityKit)
+        #if os(iOS) && !targetEnvironment(macCatalyst) && canImport(ActivityKit)
         if #available(iOS 16.2, *) {
             let attrs = GameActivityAttributes(
                 gameTitle: "Super Mario World",

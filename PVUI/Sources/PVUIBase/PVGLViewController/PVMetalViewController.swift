@@ -65,6 +65,16 @@ import OpenGLES
 
 private let BUFFER_COUNT: UInt = 3
 
+#if os(macOS) || targetEnvironment(macCatalyst)
+// OpenGL's core profile headers omit these legacy pixel formats. Software
+// cores can still identify their frame buffers with the original GL values.
+private let luminancePixelFormat: Int32 = 0x1909
+private let luminanceAlphaPixelFormat: Int32 = 0x190a
+#else
+private let luminancePixelFormat = GL_LUMINANCE
+private let luminanceAlphaPixelFormat = GL_LUMINANCE_ALPHA
+#endif
+
 // MARK: - EffectFilterShaderError
 enum EffectFilterShaderError: Error {
     case emulatorCoreIsNil
@@ -1390,9 +1400,9 @@ final class PVMetalViewController: PVGPUViewController, PVRenderDelegate, MTKVie
             componentsPerPixel = 4
         case GL_RGB, GL_RGB565, GL_RGB8:
             componentsPerPixel = 3
-        case GL_LUMINANCE_ALPHA:
+        case luminanceAlphaPixelFormat:
             componentsPerPixel = 2
-        case GL_LUMINANCE, GL_ALPHA:
+        case luminancePixelFormat, GL_ALPHA:
             componentsPerPixel = 1
         case GL_R8:
             componentsPerPixel = 1

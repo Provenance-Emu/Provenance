@@ -31,7 +31,7 @@
 //  (iOS < 16.2) or when the user has disabled Live Activities for the app.
 //
 
-#if os(iOS) && canImport(ActivityKit)
+#if os(iOS) && !targetEnvironment(macCatalyst) && canImport(ActivityKit)
 import ActivityKit
 import Foundation
 
@@ -174,7 +174,7 @@ public final class LiveActivityManager {
 
 // MARK: - No-op stubs for non-iOS/non-ActivityKit platforms
 
-#if !(os(iOS) && canImport(ActivityKit))
+#if !(os(iOS) && !targetEnvironment(macCatalyst) && canImport(ActivityKit))
 /// Stub so call sites compile on tvOS, macOS, visionOS, and macCatalyst when
 /// ActivityKit is unavailable. All methods are no-ops.
 @MainActor

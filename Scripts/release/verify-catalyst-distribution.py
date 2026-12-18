@@ -87,7 +87,7 @@ def main() -> None:
     if package.suffix == ".app":
         verify(package, args.version, args.build)
     else:
-        apps = list(package.rglob("Payload/*.app"))
+        apps = [app for payload in package.rglob("Payload") for app in payload.rglob("*.app")]
         if len(apps) != 1:
             raise SystemExit(f"Expected one app in {package}, found {len(apps)}")
         verify(apps[0], args.version, args.build)

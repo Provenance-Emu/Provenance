@@ -14,7 +14,7 @@
 //  PVLiveActivities, which the ProvenanceWidgets extension imports.
 //
 
-#if os(iOS)
+#if os(iOS) && !targetEnvironment(macCatalyst)
 import ActivityKit
 import PVLiveActivities
 import SwiftUI

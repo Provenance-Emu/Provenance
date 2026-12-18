@@ -46,8 +46,10 @@ struct ProvenanceWidgetsBundle: WidgetBundle {
         // StandBy
         GameArtGalleryWidget()
         NowPlayingStandByWidget()
+        #if !targetEnvironment(macCatalyst)
         // Live Activities (requires iOS 16.2+; deployment target is iOS 17+)
         GameLiveActivityWidget()
+        #endif
     }
 }
 #endif
