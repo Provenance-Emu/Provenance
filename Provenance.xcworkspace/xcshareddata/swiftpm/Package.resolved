@@ -235,6 +235,14 @@
       }
     },
     {
+      "identity" : "macdesktopkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/MacDesktopKit.git",
+      "state" : {
+        "revision" : "92ba750c111106dce663c995a84ec6b26e544e42"
+      }
+    },
+    {
       "identity" : "markdownview",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/LiYanan2004/MarkdownView.git",
