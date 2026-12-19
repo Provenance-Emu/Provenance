@@ -1,3 +1,6 @@
+#include <TargetConditionals.h>
+// Catalyst uses PVThinLibretroFrontend. The legacy bridge requires EAGL or NSOpenGL.
+#if !TARGET_OS_MACCATALYST
 //
 //  PVLibretro.m
 //  PVRetroArch
@@ -3511,3 +3514,4 @@ static os_unfair_lock    sPendingKeyLock  = OS_UNFAIR_LOCK_INIT;
 @end
 
 #pragma clang diagnostic pop
+#endif // !TARGET_OS_MACCATALYST

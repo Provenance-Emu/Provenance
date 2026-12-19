@@ -262,6 +262,14 @@ public final class PVControllerManager: NSObject, ObservableObject {
         // automatically assign the first connected controller to player 1
         // prefer gamepad or extendedGamepad over a microGamepad
         assignControllers()
+        #if targetEnvironment(macCatalyst)
+        // A Mac keyboard can predate the connect observer. Wait for singleton initialization.
+        Task { @MainActor [weak self] in
+            guard let self, keyboardController == nil, GCKeyboard.coalesced != nil else { return }
+            handleKeyboardConnect(nil)
+            GamepadManager.shared.connectKeyboardControllerIfAvailable()
+        }
+        #endif
 //        setupICade()
         #if os(iOS) || targetEnvironment(macCatalyst)
         caseSkinCoordinator.start()
@@ -453,42 +461,11 @@ public final class PVControllerManager: NSObject, ObservableObject {
         }
     }
 
-    /// Creates and connects the virtual keyboard-backed controller.
-    ///
-    /// Deliberately posts NO touch-control UI notifications — those describe a *hardware*
-    /// change and belong to `handleKeyboardConnect`. Settings-triggered rebuilds share this
-    /// so they don't churn the on-screen controls.
-    /// - Returns: `true` if a controller was created and connected.
-    @MainActor
-    @discardableResult
-    private func buildKeyboardController() -> Bool {
-        if PVControllerManager.shared.skipKeyBinding {
-            return false
-        }
-        guard let controller = GCKeyboard.coalesced?.createController() else {
-            return false
-        }
-        keyboardController = controller
-        PVControllerManager.shared.connectController(controller)
-        return true
-    }
-
-    /// Tears down the virtual keyboard-backed controller. Posts no UI notifications,
-    /// for the same reason as `buildKeyboardController()`.
-    /// - Returns: `true` if a controller was present and disconnected.
-    @MainActor
-    @discardableResult
-    private func teardownKeyboardController() -> Bool {
-        guard let controller = keyboardController else {
-            return false
-        }
-        keyboardController = nil
-        PVControllerManager.shared.disconnectController(controller)
-        return true
-    }
-
     @MainActor
     @objc func handleKeyboardConnect(_ note: Notification?) {
+        #if targetEnvironment(macCatalyst)
+        guard keyboardController == nil else { return }
+        #endif
         ILOG("Keyboard Connected")
         if buildKeyboardController() {
             NotificationCenter.default.post(name: Notification.Name("HideTouchControls"), object: nil)
@@ -1018,6 +995,42 @@ extension ControllerButtonPressTableView {
 
 // MARK: - Keyboard Controller
 
+extension PVControllerManager {
+    /// Creates and connects the virtual keyboard-backed controller.
+    ///
+    /// Deliberately posts NO touch-control UI notifications — those describe a *hardware*
+    /// change and belong to `handleKeyboardConnect`. Settings-triggered rebuilds share this
+    /// so they don't churn the on-screen controls.
+    /// - Returns: `true` if a controller was created and connected.
+    @MainActor
+    @discardableResult
+    private func buildKeyboardController() -> Bool {
+        if PVControllerManager.shared.skipKeyBinding {
+            return false
+        }
+        guard let controller = GCKeyboard.coalesced?.createController() else {
+            return false
+        }
+        keyboardController = controller
+        PVControllerManager.shared.connectController(controller)
+        return true
+    }
+
+    /// Tears down the virtual keyboard-backed controller. Posts no UI notifications,
+    /// for the same reason as `buildKeyboardController()`.
+    /// - Returns: `true` if a controller was present and disconnected.
+    @MainActor
+    @discardableResult
+    private func teardownKeyboardController() -> Bool {
+        guard let controller = keyboardController else {
+            return false
+        }
+        keyboardController = nil
+        PVControllerManager.shared.disconnectController(controller)
+        return true
+    }
+}
+
 /// How long a keyboard Start or Select press is held in the core.
 private let keyboardStartSelectHoldDuration: TimeInterval = 0.5
 
@@ -1051,6 +1064,9 @@ public extension GCKeyboard {
         var prevDpad: (x: Float, y: Float) = (0, 0)
         var prevButtons: [String: Bool] = [:]
 
+        #if targetEnvironment(macCatalyst)
+        var shortcutKeys = Set<GCKeyCode>()
+        #endif
         keyboard.keyChangedHandler = {(keyboard, button, key, pressed) -> Void in
             //print("\(button) \(key) \(pressed)")
 
@@ -1058,9 +1074,23 @@ public extension GCKeyboard {
                 return keyboard.button(forKeyCode:code)?.isPressed ?? false
             }
 
+            #if targetEnvironment(macCatalyst)
+            // GCKeyboard also receives menu chords. Suppress the shortcut key through
+            // key-up even when Command is released first, without dropping held directions.
+            let commandHeld = isPressed(.leftGUI) || isPressed(.rightGUI)
+            if pressed && commandHeld { shortcutKeys.insert(key) }
+            let isShortcut = shortcutKeys.contains(key)
+            if !pressed { shortcutKeys.remove(key) }
+            #endif
+
             let map = KeyboardControllerMap.current
             func actionPressed(_ action: KeyboardControllerAction) -> Bool {
-                map.keys(for: action).contains { isPressed($0) }
+                map.keys(for: action).contains { code in
+                    #if targetEnvironment(macCatalyst)
+                    if shortcutKeys.contains(code) { return false }
+                    #endif
+                    return isPressed(code)
+                }
             }
 
             // DPAD
@@ -1131,6 +1161,9 @@ public extension GCKeyboard {
             // the system does not call this handler in setValue, so call it with the dpad
             gamepad.valueChangedHandler?(gamepad, gamepad.dpad)
 
+            #if targetEnvironment(macCatalyst)
+            if isShortcut { return }
+            #endif
             // Cores that take typed keys opt in through `keyChangedHandler`; otherwise a
             // hardware keyboard only ever reached them as a gamepad.
             if let core = emulationUIState.core, EmulationState.shared.stateSubject.value.isOn, core.isRunning,

@@ -1900,9 +1900,9 @@ final class PVMetalViewController: PVGPUViewController, PVRenderDelegate, MTKVie
             }
         }
 
-        // Handle rendering based on the core type
-        if emulatorCore.rendersToOpenGL {
-            // For OpenGL cores, we need to handle the front buffer synchronization
+        // Vulkan publishes a Metal texture using the same front-buffer handshake.
+        // Catalyst has no EAGL, so rendersToOpenGL is false even for hardware frames.
+        if emulatorCore.rendersToOpenGL || emulatorCore.rendersToVulkan {
             if !emulatorCore.isSpeedModified
                 && (!emulatorCore.isEmulationPaused || emulatorCore.isFrontBufferReady)
                 && !emulatorCore.skipLayout { // Skip layout is mostly for Retroarch

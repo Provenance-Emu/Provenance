@@ -61,14 +61,9 @@ public class GamepadManager: ObservableObject {
 
     /// True when the app should behave like a desktop: keyboard is player 1,
     /// no on-screen touch controls, keyboard HUD available.
-    /// Mac ("Designed for iPad") always; iPad opts in via Settings > Controller.
-    ///
-    /// `ProcessInfo.processInfo.isiOSAppOnMac` is the only runtime hook available in this
-    /// codebase for detecting Mac — compile-time `os(macOS)` / `targetEnvironment(macCatalyst)`
-    /// are both false for a Designed-for-iPad binary. This predicate governs in-game input
-    /// only; it must NOT be consulted by library/TV-media UI selection.
+    /// Both Mac variants always use desktop input. iPad opts in via Settings > Controller.
     public static var isDesktopInputMode: Bool {
-        ProcessInfo.processInfo.isiOSAppOnMac || Defaults[.controllerStyleNavigation]
+        ProcessInfo.processInfo.isMacCatalystApp || ProcessInfo.processInfo.isiOSAppOnMac || Defaults[.controllerStyleNavigation]
     }
 
     @Published public private(set) var isControllerConnected: Bool = false

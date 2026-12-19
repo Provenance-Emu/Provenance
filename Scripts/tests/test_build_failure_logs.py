@@ -43,7 +43,7 @@ class BuildFailureLogsTests(unittest.TestCase):
         workflow = (ROOT / ".github/workflows/testflight.yml").read_text()
         upload = workflow.split("- name: Upload raw log on failure", 1)[1].split("- name:", 1)[0]
         self.assertIn("${{ env.RAW_ARCHIVE_LOG }}", upload)
-        self.assertIn("xcodebuild-${{ matrix.platform == 'ios' && 'iOS' || 'tvOS' }}.log", workflow)
+        self.assertIn("xcodebuild-${{ matrix.platform == 'ios' && 'iOS' || matrix.platform == 'tvos' && 'tvOS' || 'Catalyst' }}.log", workflow)
 
 
 if __name__ == "__main__":

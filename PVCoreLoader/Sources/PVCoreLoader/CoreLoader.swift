@@ -290,7 +290,13 @@ public final class CoreLoader: Sendable {
     /// Loads the symlinked RetroArchCore.plist bundled inside PVCoreLoader's SPM resources.
     /// Returns the parsed plist (with sub-cores) or nil if not found / parse failure.
     static private func loadEmbeddedRetroArchPlist() -> EmulatorCoreInfoPlist? {
-        guard let url = Bundle.module.url(forResource: "RetroArchCore", withExtension: "plist") else {
+        #if targetEnvironment(macCatalyst)
+        // Only register the native Mac binaries embedded by the shipping target.
+        let resource = Bundle.main.url(forResource: "CatalystRetroArch", withExtension: "plist")
+        #else
+        let resource = Bundle.module.url(forResource: "RetroArchCore", withExtension: "plist")
+        #endif
+        guard let url = resource else {
             DLOG("CoreLoader: RetroArchCore.plist not found in module bundle")
             return nil
         }

@@ -24,6 +24,26 @@ class CatalystDistributionTests(unittest.TestCase):
             self.fixture(self.app / "Contents/PlugIns" / name, f"org.provenance-emu.provenance.{Path(name).stem}")
         self.fixture(self.app, "org.provenance-emu.provenance")
         self.entitlements[self.app].update(dict.fromkeys(audit.JIT, True))
+        importer = self.app / "Contents/Library/Spotlight/Provenance.mdimporter"
+        self.fixture(importer, "org.provenance-emu.provenance.SpotlightImporter")
+        self.platforms[importer] = b"platform MACOS\n"
+        self.entitlements[importer] = {}
+        plist = importer / "Contents/Info.plist"
+        info = plistlib.loads(plist.read_bytes())
+        info["CFBundleDocumentTypes"] = [{"CFBundleTypeRole": "MDImporter", "LSItemContentTypes": ["com.provenance.rom.atari2600"]}]
+        plist.write_bytes(plistlib.dumps(info))
+        self.frameworks = self.app / "Contents/Frameworks"
+        entries = []
+        for name in ("azahar", "flycast", "dolphin", "ppsspp", "parallel.n64", "mupen64plus.next", "mednafen.psx"):
+            entries.append({"PVCoreIdentifier": f"{name}.libretro.framework", "PVSupportedSystems": ["test"]})
+        for name in [entry["PVCoreIdentifier"] for entry in entries] + ["MoltenVK.framework", "PVCoreBridgeRetro.framework"]:
+            bundle = self.frameworks / name
+            bundle.mkdir(parents=True)
+            (bundle / bundle.stem).touch()
+            self.platforms[bundle] = b"platform MACCATALYST\n" if name == "PVCoreBridgeRetro.framework" else b"platform MACOS\n"
+        resources = self.app / "Contents/Resources"
+        resources.mkdir()
+        (resources / "CatalystRetroArch.plist").write_bytes(plistlib.dumps({"PVCores": entries}))
         mock_tool = patch.object(audit, "tool", side_effect=self.tool)
         mock_tool.start()
         self.addCleanup(mock_tool.stop)
@@ -45,7 +65,11 @@ class CatalystDistributionTests(unittest.TestCase):
             return b""
         if args[:5] == ("codesign", "--display", "--xml", "--entitlements", "-"):
             return plistlib.dumps(self.entitlements[args[-1]])
+        if args[:2] == ("xcrun", "otool"):
+            return b"BUNDLE"
         if args[:2] == ("xcrun", "vtool"):
+            if args[-1].parent.suffix == ".framework":
+                return self.platforms[args[-1].parent]
             return self.platforms[args[-1].parents[2]]
         self.fail(f"Unexpected command: {args}")
 
@@ -59,12 +83,22 @@ class CatalystDistributionTests(unittest.TestCase):
 
     def test_wrong_extension_slice_stops_upload(self):
         self.platforms[self.app / "Contents/PlugIns/Spotlight.appex"] = b"platform IOS\n"
-        with self.assertRaisesRegex(SystemExit, "missing its arm64 Mac Catalyst slice"):
+        with self.assertRaisesRegex(SystemExit, "missing its arm64 MACCATALYST slice"):
             audit.verify(self.app, None, None)
 
     def test_wrong_extension_app_group_stops_upload(self):
         self.entitlements[self.app / "Contents/PlugIns/QuickLookPreview.appex"][audit.APP_GROUP] = ["different"]
         with self.assertRaisesRegex(SystemExit, "does not share the host app group"):
+            audit.verify(self.app, None, None)
+
+    def test_missing_core_stops_upload(self):
+        (self.frameworks / "flycast.libretro.framework/flycast.libretro").unlink()
+        with self.assertRaisesRegex(SystemExit, "Missing Catalyst runtime binary"):
+            audit.verify(self.app, None, None)
+
+    def test_ios_binary_in_mac_core_stops_upload(self):
+        self.platforms[self.frameworks / "dolphin.libretro.framework"] = b"platform IOS\n"
+        with self.assertRaisesRegex(SystemExit, "Wrong arm64 platform"):
             audit.verify(self.app, None, None)
 
     def test_unexpected_build_number_stops_upload(self):

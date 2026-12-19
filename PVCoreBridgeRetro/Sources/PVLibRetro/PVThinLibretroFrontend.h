@@ -20,7 +20,7 @@
 @import Foundation;
 @import PVCoreObjCBridge;
 
-#if !TARGET_OS_MACCATALYST && !TARGET_OS_OSX
+#if !TARGET_OS_OSX
 #import <UIKit/UIKit.h>
 #else
 #import <AppKit/AppKit.h>

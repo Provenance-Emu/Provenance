@@ -2,7 +2,13 @@
 
 The Catalyst lane uses the shipping `Provenance (AppStore)` scheme and the iOS bundle identifier on Apple silicon. Dispatch **TestFlight** with platform `catalyst`. Choose **Compile and audit a Catalyst archive without signing or uploading** for a build that needs no signing credentials.
 
-The first Catalyst builds use compatible native cores and Metal. The iOS and tvOS core downloads, OpenGL Mupen64Plus renderer, and the existing Dolphin, Azahar, emuThree, PPSSPP, Bliss, CrabEmu, and FreeDO artifacts require separate Catalyst work before they can be included.
+The shipping target includes native Catalyst cores and a thin libretro frontend. `CoresRetro/RetroArch/scripts/catalyst-cores.py` reads the shared core catalog, fetches arm64 macOS nightlies from the libretro buildbot, logs their SHA-256 digests, and packages versioned frameworks and MoltenVK. The Mac catalog includes stock Flycast, Dolphin, Azahar, PPSSPP, ParaLLEl-N64, Mupen64Plus-Next and Beetle PSX. The iOS JIT-less Flycast fork stays in the mobile lane. Nightly artifacts can change between clean builds.
+
+## Gameplay checks
+
+Test a game on each target core. Use the in-game Core Options to check the CPU backend. With JIT available, expect Dolphin JITARM64, Azahar CPU JIT, PPSSPP JIT, ParaLLEl-N64 dynamic recompiler and Beetle PSX dynarec. Repeat with JIT unavailable for the interpreter paths. Stock Flycast manages its own CPU selection and is marked JIT-required. The Mac Mupen64Plus-Next build exposes only interpreters.
+
+Resize during gameplay, switch full screen with Control-Command-F and check that the game, bezel and pointer remain aligned. Use Command-P to pause and resume, Command-S to save, Command-L to load, Shift-Command-M to open the game menu, and Shift-Command-W to request exit. Check the arrow keys, Return and Escape in the menu. Cancel exit once before confirming it.
 
 ## Signing and internal testing
 

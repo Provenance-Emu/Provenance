@@ -1503,8 +1503,37 @@ final class PVEmulatorViewController: PVEmulatorViewControllerRootClass, Emulato
         PVToastManager.post(trigger.hint, type: .info, duration: 5.0, icon: trigger.hintSymbol)
     }
 
+    #if targetEnvironment(macCatalyst)
+    private var lastWindowBounds = CGRect.null
+    private var lastWindowInsets = UIEdgeInsets.zero
+
+    override public var canBecomeFirstResponder: Bool { !isQuitting && !isShowingMenu }
+
+    /// Live window resizing can skip the orientation transition callbacks entirely.
+    private func layoutCatalystGame() {
+        guard !isQuitting, !view.bounds.isEmpty, gpuViewController.viewIfLoaded?.superview === view,
+              view.bounds != lastWindowBounds || view.safeAreaInsets != lastWindowInsets else { return }
+        lastWindowBounds = view.bounds
+        lastWindowInsets = view.safeAreaInsets
+        updateGameplayBezel()
+        if core.supportsDualScreens {
+            applyDualScreenViewport()
+        } else {
+            applyFrameToGPUView(view.bounds, reason: "catalyst-window", force: true)
+        }
+    }
+    #endif
+
     override public func viewDidAppear(_: Bool) {
         super.viewDidAppear(true)
+        #if targetEnvironment(macCatalyst)
+        // UIKit owns View > Enter Full Screen (Control-Command-F).
+        view.window?.windowScene?.sizeRestrictions?.allowsFullScreen = true
+        if presentedViewController == nil {
+            becomeFirstResponder()
+            UIMenuSystem.main.setNeedsRevalidate()
+        }
+        #endif
 
         #if os(tvOS)
         /// Install before the core finishes booting. The post-boot call in
@@ -1998,6 +2027,9 @@ final class PVEmulatorViewController: PVEmulatorViewControllerRootClass, Emulato
 
     override public func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        #if targetEnvironment(macCatalyst)
+        layoutCatalystGame()
+        #endif
         #if os(iOS)
         layoutMenuButton()
         #if !targetEnvironment(macCatalyst)

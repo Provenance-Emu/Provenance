@@ -7571,6 +7571,10 @@ static const double kThinPaceLogWindow = 10.0;
             // UI thread via CADisplayLink — Vulkan command buffer submission races with
             // Metal presentation on the same thread, causing crashes in cores like
             // Beetle PSX HW. OpenGL ES works correctly (proven by Mupen64/ParaLLEl).
+#if TARGET_OS_MACCATALYST && HAVE_VULKAN
+            // The Catalyst frontend has no EAGL context. Use the embedded Mac MoltenVK.
+            unsigned pref = RETRO_HW_CONTEXT_VULKAN;
+#else
             unsigned pref = RETRO_HW_CONTEXT_OPENGLES3;
 #if HAVE_VULKAN
             // EXCEPTION — PSP/PPSSPP: on GLES, PPSSPP hardcodes useEmuThread=true and
@@ -7584,6 +7588,7 @@ static const double kThinPaceLogWindow = 10.0;
             if ([self.systemIdentifier isEqualToString:PVPSPSystemIdentifier]) {
                 pref = RETRO_HW_CONTEXT_VULKAN;
             }
+#endif
 #endif
             if (data) *(unsigned *)data = pref;
             return true;

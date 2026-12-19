@@ -1,3 +1,6 @@
+#include <TargetConditionals.h>
+// Catalyst uses PVThinLibretroFrontend. The legacy bridge requires EAGL or NSOpenGL.
+#if !TARGET_OS_MACCATALYST
 //
 //  PVLibretro.m
 //  PVRetroArch
@@ -1483,3 +1486,4 @@ static void pv_vulkan_set_signal_semaphore(void *handle, VkSemaphore semaphore) 
 @end
 
 #pragma clang diagnostic pop
+#endif // !TARGET_OS_MACCATALYST
