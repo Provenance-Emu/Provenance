@@ -500,26 +500,19 @@ public class ImportProgressViewModel: ObservableObject {
         ILOG("ImportProgressViewModel: Setting up file copy progress subscription.")
 
         FileCopyProgressTracker.shared.progressPublisher
-            .receive(on: DispatchQueue.main)
+            .throttle(for: .milliseconds(100), scheduler: DispatchQueue.main, latest: true)
             .sink { [weak self] operations in
-                guard let self = self else { return }
+                guard let self else { return }
 
+                let wasCopying = self.isFileCopying
                 self.fileCopyOperations = operations
-                self.isFileCopying = !operations.filter {
+                self.isFileCopying = operations.contains {
                     $0.status == .downloading || $0.status == .copying
-                }.isEmpty
-
-                // Update shouldShow to include file copy operations
+                }
                 self.updateShouldShow()
 
-                // Log file copy status changes
-                if self.isFileCopying {
-                    let activeCount = operations.filter { $0.status == .downloading || $0.status == .copying }.count
-                    ILOG("File copy operations active: \(activeCount)")
-                } else if !operations.isEmpty {
-                    let completedCount = operations.filter { $0.status == .completed }.count
-                    let failedCount = operations.filter { $0.status == .failed }.count
-                    ILOG("File copy operations completed: \(completedCount), failed: \(failedCount)")
+                if self.isFileCopying != wasCopying {
+                    ILOG(self.isFileCopying ? "File copy started" : "File copy finished")
                 }
             }
             .store(in: &cancellables)
