@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import hashlib
+import io
 import os
 import plistlib
 import shutil
@@ -11,6 +12,8 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[3]
 BUILDBOT = "https://buildbot.libretro.com/nightly/apple/osx/arm64/latest"
+JAGUAR_TAG = "engine-1.0.2"
+JAGUAR_SHA256 = "d8734a2f79b0e1027a5f28e3d75b7a3a7316cac6b858888630f549c159970a26"
 # These entries are excluded from mobile App Store builds for their JIT requirement.
 MAC_JIT = {"flycast", "dolphin", "parallel_n64"}
 OPTIONAL_JIT = {"azahar", "dolphin", "parallel_n64", "mednafen_psx", "ppsspp"}
@@ -50,7 +53,30 @@ def sign(bundle):
         run("codesign", "--force", "--timestamp=none", "--sign", identity, bundle)
 
 
-def embed(name, entry, frameworks, cache):
+def jaguar_payload(cache):
+    """Link our pinned Jaguar/CD engine as the Mac dylib loaded by the thin frontend."""
+    archive = cache / f"VirtualJaguar-{JAGUAR_TAG}.zip"
+    url = f"https://github.com/Provenance-Emu/Core-VirtualJaguar/releases/download/{JAGUAR_TAG}/VirtualJaguarEngine.xcframework.zip"
+    with tempfile.TemporaryDirectory(dir=cache) as directory:
+        stage = Path(directory)
+        download = stage / archive.name
+        if not archive.is_file():
+            run("curl", "--fail", "--silent", "--show-error", "--retry", "3", "--max-time", "1200", url, "-o", download)
+        data = (download if download.exists() else archive).read_bytes()
+        if hashlib.sha256(data).hexdigest() != JAGUAR_SHA256:
+            raise ValueError(f"Virtual Jaguar checksum mismatch for {JAGUAR_TAG}")
+        if download.exists():
+            download.replace(archive)
+        library = stage / "libVirtualJaguarEngine.a"
+        with zipfile.ZipFile(io.BytesIO(data)) as source:
+            library.write_bytes(source.read("VirtualJaguarEngine.xcframework/macos-arm64/libVirtualJaguarEngine.a"))
+        dylib = stage / "virtualjaguar_libretro.dylib"
+        run("xcrun", "--sdk", "macosx", "clang", "-target", "arm64-apple-macos14.0", "-dynamiclib",
+            "-Xlinker", "-force_load", "-Xlinker", library, "-Wl,-headerpad_max_install_names", "-o", dylib)
+        return dylib.read_bytes()
+
+
+def buildbot_payload(name, cache):
     filename = f"{name}_libretro.dylib"
     archive = cache / f"{name}.zip"
     if not archive.exists():
@@ -61,13 +87,18 @@ def embed(name, entry, frameworks, cache):
                 source.getinfo(filename)
             shutil.copyfile(tmp.name, archive)
 
+    with zipfile.ZipFile(archive) as source:
+        return source.read(filename)
+
+
+def embed(name, entry, frameworks, cache):
+    filename = f"{name}_libretro.dylib"
+    payload = jaguar_payload(cache) if name == "virtualjaguar" else buildbot_payload(name, cache)
     bundle = frameworks / entry["PVCoreIdentifier"]
     version = bundle / "Versions/A"
     resources = version / "Resources"
     resources.mkdir(parents=True, exist_ok=True)
     binary = version / bundle.stem
-    with zipfile.ZipFile(archive) as source:
-        payload = source.read(filename)
     print(f"Catalyst {filename} SHA256 {hashlib.sha256(payload).hexdigest()}", flush=True)
     binary.write_bytes(payload)
     binary.chmod(0o755)
