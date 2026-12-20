@@ -109,7 +109,6 @@ jobs:
     # unset to use GitHub-hosted xcode-27. Pull requests from forks ALWAYS run on the
     # hosted runner - never run untrusted fork code on the self-hosted machine.
     runs-on: ${{ (vars.MACOS_RUNNER_LABELS != '' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON(vars.MACOS_RUNNER_LABELS) || 'xcode-27' }}
-    continue-on-error: ${{ matrix.optional || false }}
     # The archive step alone has measured 104 min on a cold Xcode build, and
     # since DerivedData is no longer cached (see the Cache SPM step) cold is
     # now the steady state, not an outlier. 120 left almost no margin and a
@@ -135,11 +134,11 @@ jobs:
           fi
           echo "DEVELOPER_DIR=$DEV" >> "$GITHUB_ENV"
           DEVELOPER_DIR="$DEV" xcodebuild -version | grep -E '^Xcode 27([.]|$)'
-          # Xcode 26+ ships the Metal compiler as a separate component. The Studio's Xcode 27
-          # had none ("cannot execute tool 'metal' due to missing Metal Toolchain"), and every
-          # app build compiles shaders. Installed system-wide, so this is a no-op once present.
-          if ! DEVELOPER_DIR="$DEV" xcodebuild -showComponent MetalToolchain | grep -q 'Status: installed'; then
+          # A noninteractive runner can fail to query component metadata even
+          # when the mounted Metal toolchain works. Probe the compiler first.
+          if ! DEVELOPER_DIR="$DEV" xcrun metal -v; then
             DEVELOPER_DIR="$DEV" xcodebuild -downloadComponent MetalToolchain
+            DEVELOPER_DIR="$DEV" xcrun metal -v
           fi
 
       # Cached submodules can carry LFS checkout hooks. Configure the runner's
