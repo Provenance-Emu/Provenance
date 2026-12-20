@@ -218,7 +218,10 @@ public extension FocusedApp {
     static let catalyst = FocusedApp(
         slug: "catalyst",
         title: "Catalyst",
-        cores: [.ep128Emu, .atari800, .visualBoyAdvance, .stella, .snes9x, .fceu, .genesis, .mednafen, .proSystem, .picoDrive, .tgbDual],
+        cores: [
+            .freeDO, .bliss, .crabEmu, .ep128Emu, .atari800, .visualBoyAdvance,
+            .stella, .snes9x, .fceu, .genesis, .mednafen, .proSystem, .picoDrive, .tgbDual
+        ],
         optInVariable: "TUIST_DEV_CATALYST"
     )
 

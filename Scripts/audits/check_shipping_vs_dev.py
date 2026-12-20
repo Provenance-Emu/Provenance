@@ -39,13 +39,8 @@ PBXPROJ = REPO_ROOT / "Provenance.xcodeproj/project.pbxproj"
 SHIPPING_EXCEPTIONS: dict[str, str] = {
 }
 
-# Shipping-only core packages the dev workspace omits on purpose. Deprecated cores
-# ship for 3.3.x save-state compatibility (CLAUDE.md core taxonomy); 4DO is an
-# UNSURE audit row (docs/superpowers/specs/2026-10-10-core-audit.md).
+# Shipping-only core packages the dev workspace omits on purpose.
 DEV_EXCEPTIONS: dict[str, str] = {
-    "Cores/4DO": "UNSURE audit row; native-only 3DO with cheevos",
-    "Cores/Bliss": "deprecated core (PVCore.deprecatedCores)",
-    "Cores/CrabEMU": "deprecated core (PVCore.deprecatedCores)",
     "Cores/Gambatte": "deprecated core (PVCore.deprecatedCores)",
 }
 
