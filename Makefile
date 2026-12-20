@@ -257,7 +257,7 @@ tvos: | update developer_tvos
 tvos-sim:
 	$(MAKE) prepare-azahar AZAHAR_SLICE=tvos-sim
 	python3 Cores/Dolphin/dolphin-ios/Tools/core/fetch_core.py
-	xcodebuild build -workspace Provenance.xcworkspace -scheme Provenance -configuration Debug \
+	xcodebuild build -workspace Provenance.xcworkspace -scheme "Provenance (AppStore)" -configuration Debug \
 		-destination "generic/platform=tvOS Simulator" ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGN_IDENTITY=-
 
 ## Open the workspace
