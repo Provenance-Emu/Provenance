@@ -17,13 +17,11 @@ on:
       - "Provenance/Main UI/**"
       - "Provenance/Provenance-Lite (AppStore)-Info.plist"
       - "PV*/**"
-      - "Cores/mGBA/**"
-      - "Cores/Stella/**"
-      - "Cores/snes9x/**"
-      - "Cores/FCEU/**"
-      - "Cores/Genesis-Plus-GX/**"
-      - "Cores/Mupen64Plus/**"
-      - "Cores/Azahar/**"
+      - "CoresRetro/RetroArch/Core.plist"
+      - "CoresRetro/RetroArch/scripts/catalyst-cores.py"
+      - "Scripts/release/catalyst-cores.txt"
+      - "Scripts/release/verify-catalyst-distribution.py"
+      - "Cores/**"
       - "Scripts/cores/**"
       - ".github/actions/prepare-azahar/**"
       - ".github/workflows/dev-workspace.yml"
@@ -54,6 +52,11 @@ jobs:
       matrix:
         scheme: ["Provenance-Dev-UI", "Provenance-Dev-N64", "Provenance-Dev-Coreless"]
         destination: ["generic/platform=iOS Simulator", "generic/platform=tvOS Simulator"]
+        include:
+          - scheme: Provenance-Dev-Catalyst
+            destination: "generic/platform=macOS,variant=Mac Catalyst"
+    env:
+      TUIST_DEV_CATALYST: ${{ matrix.scheme == 'Provenance-Dev-Catalyst' && '1' || '0' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -87,6 +90,11 @@ jobs:
             Cores/Mupen64Plus/Sources/Plugins/Video/rice/rice \
             Cores/Mupen64Plus/Sources/Plugins/rsp/hle \
             Cores/Mupen64Plus/Sources/Plugins/rsp/cxd4
+          if [ "$TUIST_DEV_CATALYST" = 1 ]; then
+            git submodule update --init --depth 1 Cores/Mednafen/Sources/mednafen/mednafen-src \
+              Cores/PicoDrive/Sources/libpicodrive/picodrive Cores/Atari800/Sources/libatari800/atari800 \
+              Cores/VisualBoyAdvance-M/Sources/libvisualboyadvance/visualboyadvance-m
+          fi
           if ! git submodule update --init --depth 1 Dependencies/ZipArchive 2>/dev/null; then
             rm -rf Dependencies/ZipArchive
             git clone --depth 1 https://github.com/ZipArchive/ZipArchive.git Dependencies/ZipArchive
@@ -135,6 +143,7 @@ jobs:
         run: Scripts/dev/check_dev_manifest.sh
 
       - name: Prepare Azahar package binary
+        if: matrix.scheme != 'Provenance-Dev-Catalyst'
         uses: ./.github/actions/prepare-azahar
         with:
           slice: ${{ contains(matrix.destination, 'tvOS') && 'tvos-sim' || 'ios-sim' }}
@@ -150,13 +159,23 @@ jobs:
           set -o pipefail
           # EXCLUDED_ARCHS=x86_64: Intel is unsupported. It has to be an xcodebuild argument so it
           # reaches the package targets; DevSettings' copy only covers the app target.
-          xcodebuild build \
+          args=()
+          if [ "$TUIST_DEV_CATALYST" = 1 ]; then
+            args+=(CODE_SIGNING_ALLOWED=NO ARCHS=arm64 "CONFIGURATION_BUILD_DIR=$RUNNER_TEMP/catalyst-products")
+          fi
+          xcodebuild build "${args[@]}" \
             -workspace Provenance-Dev.xcworkspace \
             -scheme "${{ matrix.scheme }}" \
             -destination "${{ matrix.destination }}" \
             -skipPackagePluginValidation -skipMacroValidation \
             EXCLUDED_ARCHS=x86_64 \
             2>&1 | tee /tmp/dev-xcodebuild.log | grep -E "(: (fatal )?error:|BUILD (SUCCEEDED|FAILED)|The following build commands failed)" | tail -60
+
+      - name: Check Catalyst catalog and framework validation
+        if: matrix.scheme == 'Provenance-Dev-Catalyst'
+        run: |
+          python3 -m unittest Scripts.tests.test_verify_catalyst_distribution
+          python3 Scripts/release/verify-catalyst-distribution.py --cores-only "$RUNNER_TEMP/catalyst-products/Provenance-Dev-Catalyst.app"
 
       - name: Upload log on failure
         if: failure()

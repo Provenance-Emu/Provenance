@@ -4,6 +4,22 @@ The Catalyst lane uses the shipping `Provenance (AppStore)` scheme and the iOS b
 
 The shipping target includes native Catalyst cores and a thin libretro frontend. `CoresRetro/RetroArch/scripts/catalyst-cores.py` reads the shared core catalog, fetches arm64 macOS nightlies from the libretro buildbot, logs their SHA-256 digests, and packages versioned frameworks and MoltenVK. The Mac catalog includes stock Flycast, Dolphin, Azahar, PPSSPP, ParaLLEl-N64, Mupen64Plus-Next and Beetle PSX. The iOS JIT-less Flycast fork stays in the mobile lane. Nightly artifacts can change between clean builds.
 
+## Developer build and CI
+
+From a checkout with the core submodules initialized, generate the Mac-only development workspace with the pinned Tuist version.
+
+```sh
+TUIST_DEV_CATALYST=1 Scripts/dev/check_dev_manifest.sh
+TUIST_DEV_CATALYST=1 tuist generate --no-open
+xcodebuild build -workspace Provenance-Dev.xcworkspace -scheme Provenance-Dev-Catalyst \
+  -destination 'generic/platform=macOS,variant=Mac Catalyst' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO \
+  -skipPackagePluginValidation -skipMacroValidation
+```
+
+The Dev workspace workflow builds this scheme alongside the simulator matrix. Run Tuist again without the environment variable to restore the mobile schemes. The Mac scheme uses the shipping libretro packaging script and skips the mobile dylib download. Both the unsigned archive and signed export must contain every framework in `Scripts/release/catalyst-cores.txt`. Review that list separately from the generated catalog when changing core coverage.
+
+Manual TestFlight selection **all** includes the internal Mac build. Scheduled and tag uploads retain the mobile matrix. The release script respects the prebuilt engine selection and falls back to source for mismatched submodule pins.
+
 ## Gameplay checks
 
 Test a game on each target core. Use the in-game Core Options to check the CPU backend. With JIT available, expect Dolphin JITARM64, Azahar CPU JIT, PPSSPP JIT, ParaLLEl-N64 dynamic recompiler and Beetle PSX dynarec. Repeat with JIT unavailable for the interpreter paths. Stock Flycast manages its own CPU selection and is marked JIT-required. The Mac Mupen64Plus-Next build exposes only interpreters.

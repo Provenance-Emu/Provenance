@@ -87,6 +87,8 @@ public struct CoreProduct {
 public extension CoreProduct {
     // MARK: KEEP cores (product names copied from Provenance.xcodeproj embed phases)
 
+    static let atari800 = CoreProduct(id: "atari800", link: .package(path: "Cores/Atari800", product: "PVAtari800-Dynamic"))
+    static let visualBoyAdvance = CoreProduct(id: "vba", link: .package(path: "Cores/VisualBoyAdvance-M", product: "PVVisualBoyAdvance-Dynamic"))
     static let mGBA = CoreProduct(id: "mgba", link: .package(path: "Cores/mGBA", product: "PVCoremGBA-Dynamic"))
     static let stella = CoreProduct(id: "stella", link: .package(path: "Cores/Stella", product: "PVStella-Dynamic"))
 
@@ -153,7 +155,7 @@ public extension CoreProduct {
 
     /// Every row, for the manifest checks.
     static let all: [CoreProduct] = [
-        .mGBA, .stella, .snes9x, .fceu, .genesis, .mupen64Plus, .mednafen,
+        .atari800, .visualBoyAdvance, .mGBA, .stella, .snes9x, .fceu, .genesis, .mupen64Plus, .mednafen,
         .proSystem, .picoDrive, .tgbDual, .azahar, .dolphin, .ppsspp, .emuThree, .ep128Emu
     ] + nonCore
 }

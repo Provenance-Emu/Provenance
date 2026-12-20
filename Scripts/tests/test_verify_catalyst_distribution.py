@@ -1,6 +1,8 @@
 """Exercise the checks that gate a Catalyst package upload."""
 import importlib.util
 import plistlib
+import shutil
+import runpy
 from pathlib import Path
 import tempfile
 import unittest
@@ -33,9 +35,8 @@ class CatalystDistributionTests(unittest.TestCase):
         info["CFBundleDocumentTypes"] = [{"CFBundleTypeRole": "MDImporter", "LSItemContentTypes": ["com.provenance.rom.atari2600"]}]
         plist.write_bytes(plistlib.dumps(info))
         self.frameworks = self.app / "Contents/Frameworks"
-        entries = []
-        for name in ("azahar", "flycast", "dolphin", "ppsspp", "parallel.n64", "mupen64plus.next", "mednafen.psx"):
-            entries.append({"PVCoreIdentifier": f"{name}.libretro.framework", "PVSupportedSystems": ["test"]})
+        packager = SCRIPT.parents[2] / "CoresRetro/RetroArch/scripts/catalyst-cores.py"
+        entries = runpy.run_path(str(packager))["catalog"]()[0]["PVCores"]
         for name in [entry["PVCoreIdentifier"] for entry in entries] + ["MoltenVK.framework", "PVCoreBridgeRetro.framework"]:
             bundle = self.frameworks / name
             bundle.mkdir(parents=True)
@@ -90,6 +91,16 @@ class CatalystDistributionTests(unittest.TestCase):
         self.entitlements[self.app / "Contents/PlugIns/QuickLookPreview.appex"][audit.APP_GROUP] = ["different"]
         with self.assertRaisesRegex(SystemExit, "does not share the host app group"):
             audit.verify(self.app, None, None)
+
+    def test_missing_from_both_catalog_and_bundle_stops_upload(self):
+        name = "virtualjaguar.libretro.framework"
+        catalog = self.app / "Contents/Resources/CatalystRetroArch.plist"
+        data = plistlib.loads(catalog.read_bytes())
+        data["PVCores"] = [entry for entry in data["PVCores"] if entry["PVCoreIdentifier"] != name]
+        catalog.write_bytes(plistlib.dumps(data))
+        shutil.rmtree(self.frameworks / name)
+        with self.assertRaisesRegex(SystemExit, "virtualjaguar"):
+            audit.verify_cores(self.app)
 
     def test_missing_core_stops_upload(self):
         (self.frameworks / "flycast.libretro.framework/flycast.libretro").unlink()

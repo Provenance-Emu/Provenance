@@ -89,7 +89,20 @@ public struct FocusedApp {
         return settings
     }
 
+    var isCatalyst: Bool { slug == Self.catalyst.slug }
+
     var scripts: [TargetScript] {
+        if isCatalyst {
+            return [
+                .post(
+                    script: #"exec python3 "$SRCROOT/../CoresRetro/RetroArch/scripts/catalyst-cores.py""#,
+                    name: "Embed Mac libretro cores",
+                    basedOnDependencyAnalysis: false
+                ),
+                DevSettings.embedSlangShadersScript,
+                DevSettings.embedLookupDatabasesScript
+            ]
+        }
         let libretroScripts = LibretroCores.scripts(slug: slug, names: libretro)
         let products = projectProducts.map(\.product)
         let embed = products.isEmpty ? [] : [DevSettings.embedProjectFrameworksScript(products: products)]
@@ -115,16 +128,19 @@ public struct FocusedApp {
 
     var coreDependencies: [TargetDependency] {
         allCores.flatMap { core -> [TargetDependency] in
-            core.links.compactMap { link -> TargetDependency? in
+            // The Mac packager embeds native MoltenVK alongside the downloaded dylibs.
+            if isCatalyst && core.id == CoreProduct.moltenVK.id { return [] }
+            let platforms: Set<PlatformFilter> = isCatalyst ? [.catalyst] : core.platforms
+            return core.links.compactMap { link -> TargetDependency? in
                 switch link {
                 case let .package(_, product):
                     // MoltenVK is already embedded through its dependents; embedding it again
                     // fails with "Unexpected duplicate tasks".
-                    return .package(product: product, type: product == "MoltenVK" ? .runtime : .runtimeEmbedded, condition: .when(core.platforms))
+                    return .package(product: product, type: product == "MoltenVK" ? .runtime : .runtimeEmbedded, condition: .when(platforms))
                 case let .prebuilt(path):
                     return path.hasSuffix(".xcframework")
-                        ? .xcframework(path: .relativeToRoot(path), condition: .when(core.platforms))
-                        : .framework(path: .relativeToRoot(path), condition: .when(core.platforms))
+                        ? .xcframework(path: .relativeToRoot(path), condition: .when(platforms))
+                        : .framework(path: .relativeToRoot(path), condition: .when(platforms))
                 case .project:
                     return nil
                 }
@@ -135,12 +151,12 @@ public struct FocusedApp {
     public func target() -> Target {
         .target(
             name: name,
-            destinations: [.iPhone, .iPad, .appleTv, .macWithiPadDesign],
+            destinations: isCatalyst ? [.macCatalyst] : [.iPhone, .iPad, .appleTv, .macWithiPadDesign],
             product: .app,
             productName: name,
             // Placeholder: PRODUCT_BUNDLE_IDENTIFIER is set per configuration in DevSettings.
             bundleId: "org.provenance-emu.provenance.dev.\(slug)",
-            deploymentTargets: .multiplatform(iOS: "17.0", tvOS: "17.0"),
+            deploymentTargets: isCatalyst ? .iOS("17.0") : .multiplatform(iOS: "17.0", tvOS: "17.0"),
             infoPlist: .file(path: .relativeToRoot("Provenance/Provenance-Lite (AppStore)-Info.plist")),
             sources: [.glob(.relativeToRoot("Provenance/Main UI/**/*.swift"))],
             resources: DevSettings.appResources,
@@ -198,8 +214,19 @@ public extension FocusedApp {
     /// Native PPSSPP; the Thin app continues to exercise the separate libretro implementation.
     static let ppsspp = FocusedApp(slug: "ppsspp", title: "PPSSPP", cores: [.ppsspp], optInVariable: "TUIST_DEV_PPSSPP")
 
-    static let catalog: [FocusedApp] = [.ui, .azahar, .thin, .n64, .dolphin, .emuThree, .ppsspp, .coreless]
+    /// Use only native engines included in the shipping Mac target and the same libretro catalog.
+    static let catalyst = FocusedApp(
+        slug: "catalyst",
+        title: "Catalyst",
+        cores: [.atari800, .visualBoyAdvance, .stella, .snes9x, .fceu, .genesis, .mednafen, .proSystem, .picoDrive, .tgbDual],
+        optInVariable: "TUIST_DEV_CATALYST"
+    )
+
+    static let catalog: [FocusedApp] = [.catalyst, .ui, .azahar, .thin, .n64, .dolphin, .emuThree, .ppsspp, .coreless]
 
     /// The apps in the generated project.
-    static var all: [FocusedApp] { catalog.filter(\.isEnabled) }
+    static var all: [FocusedApp] {
+        if catalyst.isEnabled { return [.catalyst] }
+        return catalog.filter(\.isEnabled)
+    }
 }

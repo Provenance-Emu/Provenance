@@ -136,7 +136,6 @@ fi
 
 # TestFlight archives resolve the engine from its pinned, checksum-verified release.
 if [[ "$PLATFORM" == catalyst ]]; then
-    export PV_SOURCE_CORES=all
     export PV_PPSSPP_USE_BINARY=0
 elif should_run testflight; then
     export PV_PPSSPP_USE_BINARY="${PV_PPSSPP_USE_BINARY:-release}"
@@ -424,6 +423,7 @@ should_platform ios  && do_archive iOS  "$IOS_SCHEME"  "generic/platform=iOS"  "
 should_platform tvos && do_archive tvOS "$TVOS_SCHEME" "generic/platform=tvOS" "$TVOS_ARCHIVE"
 if [[ "$PLATFORM" == catalyst ]]; then
     do_archive Catalyst "$APPSTORE_SCHEME" "generic/platform=macOS,variant=Mac Catalyst" "$CATALYST_ARCHIVE"
+    run python3 "$PROJECT_DIR/Scripts/release/verify-catalyst-distribution.py" --cores-only "$CATALYST_ARCHIVE"
 fi
 
 if $BUILD_ONLY; then

@@ -55,9 +55,7 @@ def verify_cores(app: Path) -> None:
         raise SystemExit("Missing Catalyst core catalog")
     entries = plistlib.loads(catalog.read_bytes())["PVCores"]
     expected = {entry["PVCoreIdentifier"] for entry in entries}
-    required = {f"{name}.libretro.framework" for name in (
-        "azahar", "flycast", "dolphin", "ppsspp", "parallel.n64", "mupen64plus.next", "mednafen.psx"
-    )}
+    required = set(Path(__file__).with_name("catalyst-cores.txt").read_text().splitlines())
     installed = {path.name for path in frameworks.glob("*.libretro.framework")}
     if len(entries) != len(expected) or expected != installed or not required <= installed:
         raise SystemExit(f"Catalyst core mismatch: {sorted((expected ^ installed) | (required - installed))}")
@@ -135,8 +133,15 @@ def main() -> None:
     parser.add_argument("package", type=Path, help="Expanded .pkg directory or installed .app")
     parser.add_argument("--version", help="Expected CFBundleShortVersionString")
     parser.add_argument("--build", help="Expected CFBundleVersion")
+    parser.add_argument("--cores-only", action="store_true", help="Check cores in an unsigned xcarchive")
     args = parser.parse_args()
     package = args.package
+    if args.cores_only:
+        apps = [package] if package.suffix == ".app" else list((package / "Products/Applications").glob("*.app"))
+        if len(apps) != 1:
+            raise SystemExit(f"Expected one app in {package}, found {len(apps)}")
+        verify_cores(apps[0])
+        return
     if package.suffix == ".app":
         app = package
     else:

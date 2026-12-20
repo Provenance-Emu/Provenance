@@ -33,6 +33,16 @@ func enabledLibretroNames() throws -> Set<String> {
 // Every check runs over the whole catalog, including opt-in apps a plain `tuist generate` leaves out.
 let apps = FocusedApp.catalog
 
+if FocusedApp.catalyst.isEnabled {
+    let mac = FocusedApp.catalyst.target()
+    if FocusedApp.all.map(\.name) != [mac.name] || mac.destinations != [.macCatalyst] {
+        failures.append("Catalyst generation must select only the Mac Catalyst app")
+    }
+    if !mac.scripts.contains(where: { $0.name == "Embed Mac libretro cores" }) {
+        failures.append("Catalyst needs the shipping Mac libretro packager")
+    }
+}
+
 // 1. Every libretro name is an enabled cores.yml entry.
 let enabled = try enabledLibretroNames()
 for app in apps {
