@@ -119,6 +119,19 @@ jobs:
           # -collect-test-diagnostics never: after any failure xcodebuild otherwise
           # spends up to 10 minutes in `simctl diagnose`, which reads as a hang.
           # Suites are XCTest ("Executed N tests") plus Swift Testing ("Test run with").
+          # Retry only transient binary downloads during package resolution.
+          for attempt in 1 2 3; do
+            if xcodebuild -resolvePackageDependencies -workspace "$ws" -scheme PVLibrary-UnitTests \
+              -derivedDataPath "$DERIVED_DATA_PATH" -skipPackagePluginValidation -skipMacroValidation \
+              > /tmp/pvlibrary-test.log 2>&1; then
+              break
+            fi
+            if [[ $attempt == 3 ]] || ! grep -Eq 'badResponseStatusCode[(](429|50[0234])[)]' /tmp/pvlibrary-test.log; then
+              tail -60 /tmp/pvlibrary-test.log
+              exit 1
+            fi
+            sleep $((attempt * 10))
+          done
           xcodebuild test \
             -workspace "$ws" \
             -scheme PVLibrary-UnitTests \

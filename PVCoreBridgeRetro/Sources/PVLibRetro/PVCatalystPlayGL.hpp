@@ -12,13 +12,13 @@
 
 class PVCatalystPlayGL {
     CGLContextObj context = nullptr;
-    GLuint fbo = 0;
+    GLuint fbo = 0, color = 0, depth = 0;
     unsigned width = 0, height = 0;
     std::vector<uint32_t> pixels;
 
     void attach(GLenum attachment, GLenum format) {
-        GLuint buffer;
-        glGenRenderbuffers(1, &buffer);
+        GLuint &buffer = attachment == GL_COLOR_ATTACHMENT0 ? color : depth;
+        if (!buffer) glGenRenderbuffers(1, &buffer);
         glBindRenderbuffer(GL_RENDERBUFFER, buffer);
         glRenderbufferStorage(GL_RENDERBUFFER, format, width, height);
         glFramebufferRenderbuffer(GL_FRAMEBUFFER, attachment, GL_RENDERBUFFER, buffer);
@@ -50,9 +50,11 @@ public:
         GLint limit = 0;
         glGetIntegerv(GL_MAX_RENDERBUFFER_SIZE, &limit);
         if (!w || !h || limit <= 0 || w > (unsigned)limit || h > (unsigned)limit) return false;
+        // GLideN64 can change video modes after caching the presentation FBO.
+        if (fbo && w == width && h == height) return true;
         width = w;
         height = h;
-        glGenFramebuffers(1, &fbo);
+        if (!fbo) glGenFramebuffers(1, &fbo);
         glBindFramebuffer(GL_FRAMEBUFFER, fbo);
         attach(GL_COLOR_ATTACHMENT0, GL_RGBA8);
         attach(GL_DEPTH_ATTACHMENT, GL_DEPTH_COMPONENT24);
@@ -98,7 +100,7 @@ public:
         // The context is unshared. Releasing it frees the framebuffer and both attachments.
         CGLReleaseContext(context);
         context = nullptr;
-        fbo = 0;
+        fbo = color = depth = 0;
         std::vector<uint32_t>().swap(pixels);
     }
 };

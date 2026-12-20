@@ -179,6 +179,7 @@ static char *MupenGetGBCartRAM(void *cb_data, int controller_num) {
 extern void *PVMupenCreateGL(int width, int height);
 extern void PVMupenDestroyGL(void *renderer);
 extern uint32_t PVMupenFBO(void *renderer);
+extern bool PVMupenResizeGL(void *renderer, int width, int height);
 extern const void *PVMupenReadGL(void *renderer, int width, int height);
 #endif
 
@@ -865,6 +866,12 @@ static const NSTimeInterval kMupenPALRefreshRate  = 50.0;
 }
 
 #if TARGET_OS_MACCATALYST
+- (BOOL)resizeCatalystVideo:(int)width height:(int)height {
+    if (!PVMupenResizeGL(catalystRenderer, width, height)) return NO;
+    self.catalystFrame = nil;
+    return YES;
+}
+
 - (const void *)catalystVideoBuffer {
     self.presentedFrame = self.catalystFrame;
     return self.presentedFrame.bytes;
