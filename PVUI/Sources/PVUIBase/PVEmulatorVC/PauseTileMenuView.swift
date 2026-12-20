@@ -1039,6 +1039,7 @@ struct PauseTileMenuView: View {
             return
         }
 
+        // The deprecation regex matches the existing parameter name, not a deprecated API.
         // swiftlint:disable:next tiles_deprecated
         if stylesEnabled, tile.id == PauseTileMenuViewModel.styleTileID {
             guard let style = PauseInterfaceStyle(rawValue: lpOption.id) else { return }
@@ -2374,8 +2375,13 @@ struct PauseTileMenuView: View {
             alignment: .center
         )
         #endif
-        .onReceive(featureFlags.$featureStates.map { $0[.pauseMenuStyles] == true }.removeDuplicates().dropFirst().receive(on: DispatchQueue.main)) { _ in
+        .onReceive(featureFlags.$featureStates.map { $0[.pauseMenuStyles] == true }
+            .removeDuplicates().dropFirst().receive(on: DispatchQueue.main)) { available in
+            let lostStyleFocus = !available && focusedTileID == PauseTileMenuViewModel.styleTileID
             rebuildSections()
+            if lostStyleFocus {
+                reattachTVOSFocusIfNeeded()
+            }
         }
         .onChange(of: storedStyle) { _ in
             // Refresh the badge and checked option even when another window changed the style.
