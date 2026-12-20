@@ -33,7 +33,10 @@ struct PauseSettingsPageTests {
     @Test("Every switch cell maps to a setting, and the launch cell offers each mode")
     func cells() {
         let cells = PauseTileMenuViewModel.preferenceCells()
-        let switchIDs = cells.map(\.id).filter { $0 != PauseTileMenuViewModel.launchSaveTileID }
+        #expect(cells.filter { $0.id == PauseTileMenuViewModel.styleTileID }.count == 1)
+        let switchIDs = cells.map(\.id).filter {
+            $0 != PauseTileMenuViewModel.launchSaveTileID && $0 != PauseTileMenuViewModel.styleTileID
+        }
         #expect(!switchIDs.isEmpty)
         for id in switchIDs {
             #expect(PauseTileMenuViewModel.preferenceKey(forCellID: id) != nil, "\(id) has no setting")
@@ -42,5 +45,31 @@ struct PauseSettingsPageTests {
         #expect(launch.longPressOptions?.count == PauseLaunchSaveMode.allCases.count)
         #expect(launch.longPressOptions?.filter(\.isSelected).map(\.id)
                 == [PauseTileMenuViewModel.launchSaveOptionPrefix + "ask"])
+    }
+
+    @Test("Pause styling is opt-in and unknown preferences use Classic")
+    func fallback() {
+        #expect(PauseInterfaceStyle(storedValue: nil) == .classic)
+        #expect(PauseInterfaceStyle(storedValue: "missing") == .classic)
+        #expect(PauseInterfaceStyle.classic.theme == nil)
+    }
+
+    @MainActor
+    @Test("The same style tile stays open and offers exactly one checked choice")
+    func styleSelection() {
+        var style = PauseInterfaceStyle.classic
+        for expected in [PauseInterfaceStyle.classic, .afterglow, .workbench, .bubble2000] {
+            #expect(style == expected)
+            #expect(PauseInterfaceStyle(storedValue: style.rawValue) == style)
+            #expect((style.theme == nil) == (style == .classic))
+            let tile = PauseTileMenuViewModel.styleCell(style)
+            #expect(tile.id == PauseTileMenuViewModel.styleTileID)
+            #expect(!tile.dismissOnTap)
+            #expect(tile.badge == style.title)
+            #expect(tile.longPressOptions?.map(\.id) == PauseInterfaceStyle.allCases.map(\.rawValue))
+            #expect(tile.longPressOptions?.filter(\.isSelected).map(\.id) == [style.rawValue])
+            style = style.next
+        }
+        #expect(style == .classic)
     }
 }

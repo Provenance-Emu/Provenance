@@ -15,6 +15,7 @@
 //
 
 import Combine
+import SkinKitWidgets
 import SwiftUI
 import PVCoreBridge
 import PVFeatureFlags
@@ -235,6 +236,11 @@ struct PauseTileMenuView: View {
     @Default(.buttonSound) private var buttonSound
     @Default(.mouseInputSource) private var mouseInputSource
     @Default(.mouseSensitivity) private var mouseSensitivity
+    @AppStorage(PauseInterfaceStyle.defaultsKey, store: .standard)
+    private var storedStyle = PauseInterfaceStyle.classic.rawValue
+
+    private var interfaceStyle: PauseInterfaceStyle { PauseInterfaceStyle(storedValue: storedStyle) }
+
     /// Whether core option writes should be scoped to the current game hash (if available).
     @AppStorage(CoreOptionsScope.perGameDefaultsKey) private var coreOptionsPerGame = true
     /// Easy kill-switch for the deferred restart workflow.
@@ -994,6 +1000,8 @@ struct PauseTileMenuView: View {
         case PauseTileMenuViewModel.systemButtonsTileID:
             Defaults[.missingButtonsAlwaysOn].toggle()
             rebuildSections()
+        case PauseTileMenuViewModel.styleTileID:
+            storedStyle = interfaceStyle.next.rawValue
         case PauseTileMenuViewModel.launchSaveTileID:
             PauseLaunchSaveMode.current.next.apply()
             rebuildSections()
@@ -1024,6 +1032,12 @@ struct PauseTileMenuView: View {
             }
             emulatorVC.shaderSelectionDidChange()
             rebuildSections()
+            return
+        }
+
+        if tile.id == PauseTileMenuViewModel.styleTileID {
+            guard let style = PauseInterfaceStyle(rawValue: lpOption.id) else { return }
+            storedStyle = style.rawValue
             return
         }
 
@@ -1318,7 +1332,8 @@ struct PauseTileMenuView: View {
 
     @ViewBuilder
     private func tileView(for tile: PauseMenuTile) -> some View {
-        let accentColor = color(for: tile.colorKey)
+        let widgetTheme = interfaceStyle.theme
+        let accentColor = widgetTheme?.color(tile.colorKey == .red ? .destructive : .accent) ?? color(for: tile.colorKey)
         let opacity: Double = tile.isEnabled ? 1.0 : 0.4
         let isFocused = focusedTileID == tile.id
 
@@ -1326,10 +1341,9 @@ struct PauseTileMenuView: View {
             handle(tile)
         } label: {
             PauseTileFace(label: tile.label, icon: tile.icon, badge: tile.badge,
-                          accent: accentColor, isFocused: isFocused)
-
+                          accent: accentColor, isFocused: isFocused, usesWidgets: widgetTheme != nil)
         }
-        .buttonStyle(TileButtonStyle(isFocused: isFocused))
+        .buttonStyle(TileButtonStyle(isFocused: isFocused, usesWidgets: widgetTheme != nil))
         .opacity(opacity)
         .disabled(!tile.isEnabled)
         .id(tile.id)
@@ -1358,17 +1372,21 @@ struct PauseTileMenuView: View {
         }
     }
 
-    /// Translucent like the library dock: the paused game stays visible through the panel.
-    /// The theme's menu colour tints the material; the sheet is square where it meets the screen edge.
+    /// Classic keeps the library material. Widget styles supply their own panel finish.
+    @ViewBuilder
     private func panelBackground(theme: PauseMenuTheme, mode: PauseMenuLayoutMode) -> some View {
         let radius = RetroPauseChrome.chromeCornerRadius
         let foot = mode == .sheet ? 0 : radius
         let shape = UnevenRoundedRectangle(topLeadingRadius: radius, bottomLeadingRadius: foot,
                                            bottomTrailingRadius: foot, topTrailingRadius: radius)
-        return shape.fill(.ultraThinMaterial)
-            .overlay { shape.fill(theme.panelTint.opacity(PauseMenuTheme.panelTintOpacity)) }
-            .overlay { shape.strokeBorder(theme.border) }
-            .ignoresSafeArea(edges: mode == .sheet ? .bottom : [])
+        if theme.widgetTheme != nil {
+            Color.clear.skinKitSurface(.panel).ignoresSafeArea(edges: mode == .sheet ? .bottom : [])
+        } else {
+            shape.fill(.ultraThinMaterial)
+                .overlay { shape.fill(theme.panelTint.opacity(PauseMenuTheme.panelTintOpacity)) }
+                .overlay { shape.strokeBorder(theme.border) }
+                .ignoresSafeArea(edges: mode == .sheet ? .bottom : [])
+        }
     }
 
     /// The game's name on the first level, the submenu's name below it.
@@ -1991,7 +2009,7 @@ struct PauseTileMenuView: View {
                 // centred panel is only as wide as its page needs. Everything is derived
                 // from the live size, so a window resize or a rotation re-flows it.
                 let mode = PauseMenuLayoutMode.resolve(size: geo.size, isTV: Self.isTV)
-                let theme = PauseMenuTheme(palette: palette)
+                let theme = PauseMenuTheme(palette: palette, style: interfaceStyle)
                 let spacing: CGFloat = tvOSAdjusted(6, tvOS: 12)
                 let sections = visibleSections
                 let showsGrid = searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -2017,6 +2035,7 @@ struct PauseTileMenuView: View {
                     .overlay(alignment: mode == .sheet ? .top : .bottom) { infoPill(mode: mode, theme: theme) }
                     .animation(.easeInOut(duration: 0.2), value: infoText)
                     .environment(\.colorScheme, theme.colorScheme)
+                    .environment(\.skinKitWidgetTheme, theme.widgetTheme ?? .afterglow)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: mode == .sheet ? .bottom : .center)
                     #if os(iOS)
                     // Mirror the drawn columns and shape into @State so controller
@@ -2347,6 +2366,10 @@ struct PauseTileMenuView: View {
             alignment: .center
         )
         #endif
+        .onChange(of: storedStyle) { _ in
+            // Refresh the badge and checked option even when another window changed the style.
+            rebuildSections()
+        }
         .onChange(of: searchText) { _ in
             refreshSearchResults()
         }
@@ -2869,13 +2892,18 @@ private struct PauseScrollHasMoreBelowKey: PreferenceKey {
 
 private struct TileButtonStyle: ButtonStyle {
     var isFocused: Bool = false
+    let usesWidgets: Bool
 
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(isFocused ? 1.06 : 1.0)
-            .scaleEffect(configuration.isPressed ? 0.90 : 1.0)
-            .animation(.spring(response: 0.25, dampingFraction: 0.72), value: isFocused)
-            .animation(.easeInOut(duration: 0.09), value: configuration.isPressed)
+    @ViewBuilder func makeBody(configuration: Configuration) -> some View {
+        if usesWidgets {
+            SkinKitButtonStyle.skinKit(.actionTile, isFocused: isFocused).makeBody(configuration: configuration)
+        } else {
+            configuration.label
+                .scaleEffect(isFocused ? 1.06 : 1.0)
+                .scaleEffect(configuration.isPressed ? 0.90 : 1.0)
+                .animation(.spring(response: 0.25, dampingFraction: 0.72), value: isFocused)
+                .animation(.easeInOut(duration: 0.09), value: configuration.isPressed)
+        }
     }
 }
 

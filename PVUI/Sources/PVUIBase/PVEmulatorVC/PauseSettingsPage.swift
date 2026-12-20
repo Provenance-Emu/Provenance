@@ -66,7 +66,24 @@ extension PauseTileMenuViewModel {
     static let launchSaveTileID = "launchSave"
     static let launchSaveOptionPrefix = "launchSave_"
 
-    /// The switches for these preferences, in the order the page shows them.
+    static let styleTileID = "pauseInterfaceStyle"
+
+    static func styleCell(_ style: PauseInterfaceStyle) -> PauseMenuTile {
+        PauseMenuTile(
+            id: styleTileID,
+            icon: "paintpalette",
+            label: String(localized: "Pause Style"),
+            badge: style.title,
+            description: String(localized: "Tap to cycle styles or hold to choose. Classic uses your app theme."),
+            colorKey: .teal,
+            dismissOnTap: false,
+            longPressOptions: PauseInterfaceStyle.allCases.map {
+                PauseMenuTileLongPressOption(id: $0.rawValue, title: $0.title, isSelected: $0 == style)
+            }
+        )
+    }
+
+    /// The controls for these preferences, in the order the page shows them.
     static func preferenceCells() -> [PauseMenuTile] {
         var cells: [PauseMenuTile] = [
             switchCell(id: monoAudioTileID, isOn: Defaults[.monoAudio], icon: "speaker.wave.1",
@@ -90,6 +107,7 @@ extension PauseTileMenuViewModel {
             description: String(localized: "Show a slim volume bar instead of the system volume overlay.")))
         #endif
         cells.append(launchSaveCell(mode: .current))
+        cells.append(styleCell(PauseInterfaceStyle(storedValue: UserDefaults.standard.string(forKey: PauseInterfaceStyle.defaultsKey))))
         cells.append(switchCell(id: keepAwakeTileID, isOn: Defaults[.disableAutoLock], icon: "sun.max",
                                 label: String(localized: "Keep Screen On"),
                                 description: String(localized: "Stop the screen dimming and locking while you play.")))
