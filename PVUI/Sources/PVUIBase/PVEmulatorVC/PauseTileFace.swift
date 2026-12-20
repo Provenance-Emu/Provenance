@@ -1,3 +1,4 @@
+import SkinKitWidgets
 import SwiftUI
 
 /// Geometry shared with controller navigation so every visible column is reachable.
@@ -71,6 +72,7 @@ struct PauseTileFace: View {
     let badge: String?
     let accent: Color
     let isFocused: Bool
+    var usesWidgets = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @ScaledMetric(relativeTo: .caption) private var labelSize = PauseTileMetrics.labelSize
@@ -104,17 +106,22 @@ struct PauseTileFace: View {
         RoundedRectangle(cornerRadius: RetroPauseChrome.menuCellCornerRadius())
     }
 
-    var body: some View {
+    private var content: some View {
         VStack(spacing: PauseTileMetrics.iconLabelGap) {
             Image(systemName: icon)
                 .font(.system(size: iconSize, weight: .regular))
                 .foregroundStyle(accent)
-                .shadow(color: accent.opacity(isFocused ? 0.6 : 0.3), radius: isFocused ? 5 : 2)
+                .shadow(color: usesWidgets ? .clear : accent.opacity(isFocused ? 0.6 : 0.3), radius: isFocused ? 5 : 2)
                 .frame(height: iconSize + PauseTileMetrics.iconSlotPadding)
                 .accessibilityHidden(true)
-            Text(label)
+            Group {
+                if usesWidgets {
+                    Text(label)
+                } else {
+                    Text(label).foregroundStyle(.primary)
+                }
+            }
                 .font(.system(size: labelSize, weight: .medium))
-                .foregroundStyle(.primary)
                 .multilineTextAlignment(.center)
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 2)
                 .minimumScaleFactor(PauseTileMetrics.labelMinimumScale)
@@ -125,33 +132,50 @@ struct PauseTileFace: View {
         .padding(.bottom, 5)
         .frame(maxWidth: .infinity)
         .frame(height: height)
-        .background {
-            shape.fill(accent.opacity(isFocused ? RetroPauseChrome.menuCellFillOpacityFocused
-                                                 : RetroPauseChrome.menuCellFillOpacityUnfocused))
+    }
+
+    @ViewBuilder private var face: some View {
+        if usesWidgets {
+            content
+        } else {
+            content
+                .background {
+                    shape.fill(accent.opacity(isFocused ? RetroPauseChrome.menuCellFillOpacityFocused
+                                                         : RetroPauseChrome.menuCellFillOpacityUnfocused))
+                }
+                .overlay {
+                    shape.strokeBorder(
+                        accent.opacity(isFocused ? RetroPauseChrome.menuCellStrokeOpacityFocused
+                                                 : RetroPauseChrome.menuCellStrokeOpacityUnfocused),
+                        lineWidth: isFocused ? RetroPauseChrome.menuCellStrokeWidthFocused
+                                             : RetroPauseChrome.menuCellStrokeWidthUnfocused)
+                }
         }
-        .overlay {
-            shape.strokeBorder(
-                accent.opacity(isFocused ? RetroPauseChrome.menuCellStrokeOpacityFocused
-                                         : RetroPauseChrome.menuCellStrokeOpacityUnfocused),
-                lineWidth: isFocused ? RetroPauseChrome.menuCellStrokeWidthFocused
-                                     : RetroPauseChrome.menuCellStrokeWidthUnfocused)
-        }
-        .overlay(alignment: .topTrailing) {
-            if let badge {
-                Text(badge)
-                    .font(.system(size: PauseTileMetrics.badgeSize, weight: .semibold))
-                    .foregroundStyle(.black)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .padding(.horizontal, 5)
-                    .padding(.vertical, 2)
-                    .background(accent, in: Capsule())
+    }
+
+    var body: some View {
+        face
+            .overlay(alignment: .topTrailing) {
+                if let badge {
+                    let value = Text(badge)
+                        .font(.system(size: PauseTileMetrics.badgeSize, weight: .semibold))
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 2)
+                    Group {
+                        if usesWidgets {
+                            value.skinKitSurface(.badge)
+                        } else {
+                            value.foregroundStyle(.black).background(accent, in: Capsule())
+                        }
+                    }
                     .padding(.leading, PauseTileMetrics.badgeLeadingInset)
                     .offset(y: -4)
+                }
             }
-        }
-        .contentShape(shape)
-        .accessibilityElement(children: .combine)
+            .contentShape(shape)
+            .accessibilityElement(children: .combine)
     }
 }
 

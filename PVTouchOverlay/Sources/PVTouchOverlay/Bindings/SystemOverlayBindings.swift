@@ -20,7 +20,7 @@ public enum SystemOverlayBindings {
     /// Sega, NEC, SNK, Sony and the smaller consoles added with the console-style default overlays (batch 2).
     public static let batch2Systems: [SystemIdentifier] = [
         .Saturn, .Dreamcast, .PCE, .SGFX, .PCECD, .PCFX, .NGP, .NGPC, .WonderSwan, .WonderSwanColor,
-        .PS2, .PS3, .PSP, .CDi, .Vectrex, .Odyssey2, .VirtualBoy
+        .PS2, .PS3, .WiiU, .PSP, .CDi, .Vectrex, .Odyssey2, .VirtualBoy
     ]
 
     /// Computers, handhelds and 8-bit consoles added with the console-style default overlays (batch 3).
@@ -57,7 +57,7 @@ public enum SystemOverlayBindings {
                 segaArcade(.NAOMI), segaArcade(.NAOMI2), segaArcade(.Atomiswave)]
         all += [saturn, dreamcast, pcEngine(.PCE), pcEngine(.SGFX), pcEngine(.PCECD), pcFX,
                 neoGeoPocket(.NGP), neoGeoPocket(.NGPC), wonderSwan(.WonderSwan), wonderSwan(.WonderSwanColor),
-                playStation2(.PS2), playStation2(.PS3), psp, cdi, vectrex, odyssey2, virtualBoy]
+                playStation2(.PS2), playStation2(.PS3), playStation2(.WiiU), psp, cdi, vectrex, odyssey2, virtualBoy]
         all += batch3Bindings
         all += [twoButton(.FDS, palette: .nes), twoButton(.MegaDuck, palette: .gameBoy)]
         return Dictionary(uniqueKeysWithValues: all.map { ($0.system, $0) })
@@ -323,14 +323,19 @@ public enum SystemOverlayBindings {
     }
 
     /// PS2 and PS3 share `PVPS2Button`. Shape names, as for the PSX binding.
+    /// The Wii U GamePad uses the same two-stick responder with Nintendo face labels.
     private static func playStation2(_ system: SystemIdentifier) -> SystemOverlayBinding {
         SystemOverlayBinding(
             system: system, families: [standardSubtype: DualStickFamily.self], defaultSubtype: standardSubtype,
             tokens: [.a: "cross", .b: "circle", .x: "triangle", .y: "square", .l: "l1", .r: "r1",
                      .l2: "l2", .r2: "r2", .l3: "l3", .r3: "r3", .start: "start", .select: "select"],
-            labels: [.a: "✕", .b: "○", .x: "△", .y: "□", .l: "L1", .r: "R1", .l2: "L2", .r2: "R2",
+            labels: system == .WiiU
+                ? [.a: "B", .b: "A", .x: "X", .y: "Y", .l: "L", .r: "R", .l2: "ZL", .r2: "ZR",
+                   .l3: "L3", .r3: "R3", .start: "+", .select: "−"]
+                : [.a: "✕", .b: "○", .x: "△", .y: "□", .l: "L1", .r: "R1", .l2: "L2", .r2: "R2",
                      .l3: "L3", .r3: "R3", .start: "START", .select: "SELECT"],
-            palette: .playStation, hardwareSwitches: [])
+            // The GamePad uses neutral Nintendo face buttons, independent of the responder tokens.
+            palette: system == .WiiU ? .ds : .playStation, hardwareSwitches: [])
     }
 
     /// One analog stick, no L2 / R2 / L3 / R3.

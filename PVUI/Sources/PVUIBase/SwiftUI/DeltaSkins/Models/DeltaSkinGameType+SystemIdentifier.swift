@@ -54,6 +54,8 @@ extension DeltaSkinGameType {
         case .WonderSwanColor: self = .wonderswancolor
         case .GameCube: self = .gamecube
         case .Wii: self = .wii
+        // Wii U shares responder buttons with PS2, but SkinKit has no Wii U layout type.
+        case .WiiU: return nil
         case ._3DO: self = ._3do
         case .AppleII: self = .appleII
         case .C64: self = .c64

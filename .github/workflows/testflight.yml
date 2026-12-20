@@ -211,6 +211,10 @@ jobs:
           GH_TOKEN: ${{ secrets.DYLIBS_TOKEN }}
         run: |
           [ -n "${GH_TOKEN}" ] || unset GH_TOKEN
+          # A cached copy must not mask an unsuccessful download.
+          ./CoresRetro/RetroArch/scripts/local-dylibs.sh list | awk '$2 == "present" { print $1 }' | while read -r d; do
+            rm -f "CoresRetro/RetroArch/modules/${d}"
+          done
           ./CoresRetro/RetroArch/scripts/local-dylibs.sh fetch || true
           MISSING=$(./CoresRetro/RetroArch/scripts/local-dylibs.sh list | awk '$2 == "MISSING" { print $1 }')
           echo "missing=$(echo "${MISSING}" | paste -sd' ' -)" >> "${GITHUB_OUTPUT}"

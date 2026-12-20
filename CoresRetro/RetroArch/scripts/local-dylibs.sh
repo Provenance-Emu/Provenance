@@ -170,16 +170,25 @@ cmd_upload() {
     echo "uploaded $n dylib(s) to $DYLIBS_REPO @ $DYLIBS_TAG"
 }
 
+# A runner can report download success without creating the requested file.
+# Extract only the expected member and never install a partial or empty dylib.
+extract_asset() {
+    local archive="$1" output="$2"
+    [ -s "$archive" ] && unzip -p "$archive" "${output##*/}" > "$output" && [ -s "$output" ]
+}
+
 # Public assets first: a plain HTTPS download needs no gh and no token, so a fork
 # or a fresh source checkout gets the same binaries CI ships.
 download() {
     local asset="$1" dir="$2"
-    curl -fsSL --retry 3 -o "$dir/$asset" \
-        "https://github.com/$DYLIBS_REPO/releases/download/$DYLIBS_TAG/$asset" 2>/dev/null && return 0
+    curl -q -fsSL --retry 3 -o "$dir/$asset" \
+        "https://github.com/$DYLIBS_REPO/releases/download/$DYLIBS_TAG/$asset" 2>/dev/null &&
+        extract_asset "$dir/$asset" "$dir/${asset%.zip}" && return 0
     rm -f "$dir/$asset"
     command -v gh >/dev/null 2>&1 || return 1
     gh release download "$DYLIBS_TAG" --repo "$DYLIBS_REPO" \
-        --pattern "$asset" --dir "$dir" >/dev/null 2>&1
+        --pattern "$asset" --dir "$dir" >/dev/null 2>&1 &&
+        extract_asset "$dir/$asset" "$dir/${asset%.zip}"
 }
 
 cmd_fetch() {
@@ -190,11 +199,11 @@ cmd_fetch() {
             [ -n "$d" ] || continue
             local tmp; tmp=$(mktemp -d)
             if download "$d.zip" "$tmp"; then
-                unzip -q -o "$tmp/$d.zip" -d "$MODULES_DIR"
+                mv -f "$tmp/$d" "$MODULES_DIR/$d"
                 info "fetched $d"
                 n=$((n + 1))
             else
-                echo "  WARNING: $d.zip not found on $DYLIBS_REPO @ $DYLIBS_TAG" >&2
+                echo "  WARNING: could not fetch or validate $d.zip from $DYLIBS_REPO @ $DYLIBS_TAG" >&2
                 missing=$((missing + 1))
             fi
             rm -rf "$tmp"

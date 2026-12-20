@@ -65,7 +65,7 @@ public func systemMenuButtons(for system: SystemIdentifier) -> [SystemMenuButton
     switch system {
     // Standard Start + Select pads
     case .NES, .FDS, .SNES, .GB, .GBC, .GBA, .DS,
-         .PSX, .PS2, .PS3, .PSP,
+         .PSX, .PS2, .PS3, .PSP, .WiiU,
          .VirtualBoy, .MegaDuck:
         return [start, select]
 

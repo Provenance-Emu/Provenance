@@ -218,6 +218,8 @@ public extension DeltaSkinManager {
             return "gamecube"
         case .Wii:
             return "wii"
+        case .WiiU:
+            return "wiiu"
 
         // Sega
         case .Genesis:

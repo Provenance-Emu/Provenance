@@ -233,6 +233,7 @@ public extension PVSystem {
                     .ZXSpectrum,
                     .C64,
                     .Wii,
+                    .WiiU,
                     .PalmOS,
                     .TIC80,
                     .AppleII,
