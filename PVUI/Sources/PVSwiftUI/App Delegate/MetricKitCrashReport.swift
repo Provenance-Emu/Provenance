@@ -93,7 +93,10 @@ public struct MetricKitCrashReport: Equatable, Sendable {
 
     public var sentryTags: [String: String] {
         var tags = ["crash.source": "metrickit", "crash.exception": exceptionLabel]
-        if let culprit = culprit { tags["crash.binary"] = culprit.binaryName }
+        if let culprit {
+            tags["crash.binary"] = culprit.binaryName
+            if !culprit.binaryUUID.isEmpty { tags["crash.binary_uuid"] = culprit.binaryUUID }
+        }
         if let build = build { tags["crash.build"] = build }
         if parseError != nil { tags["crash.frames"] = "unparsed" }
         return tags
