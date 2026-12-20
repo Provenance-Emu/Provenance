@@ -29,7 +29,7 @@ let package = Package(
         .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.1")),
         .package(url: "https://github.com/Provenance-Emu/emulator-content-server.git", exact: "0.1.12"),
         .package(url: "https://github.com/Provenance-Emu/PVRemoteLibrary.git", exact: "0.3.5"),
-        .package(url: "https://github.com/Provenance-Emu/ContinuityKit.git", exact: "2.0.0")
+        .package(url: "https://github.com/Provenance-Emu/ContinuityKit.git", exact: "2.0.1")
     ],
     targets: [
         .target(
