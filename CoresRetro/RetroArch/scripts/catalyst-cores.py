@@ -148,7 +148,11 @@ def embed(name, entry, frameworks, cache):
         if not dependency.strip().startswith(("/System/Library/", "/usr/lib/")):
             raise ValueError(f"{name} needs {dependency}")
     run("install_name_tool", "-id", f"@rpath/{bundle.name}/Versions/A/{binary.name}", binary)
-    info = dict(CFBundleIdentifier=f"org.libretro.{binary.name}", CFBundleExecutable=binary.name,
+    # Apple checks the Mach-O's own plist as well as the framework's Info.plist
+    # (ITMS-90334). MAME, for example, embeds org.mamedev.mame.
+    embedded = run("xcrun", "otool", "-arch", "arm64", "-X", "-v", "-s", "__TEXT", "__info_plist", binary).strip()
+    identifier = plistlib.loads(embedded.encode()).get("CFBundleIdentifier") if embedded else None
+    info = dict(CFBundleIdentifier=identifier or f"org.libretro.{binary.name}", CFBundleExecutable=binary.name,
                 CFBundleName=binary.name, CFBundlePackageType="FMWK", CFBundleVersion="1",
                 CFBundleShortVersionString="1.0", CFBundleInfoDictionaryVersion="6.0")
     (resources / "Info.plist").write_bytes(plistlib.dumps(info))

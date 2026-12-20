@@ -66,6 +66,8 @@ class CatalystDistributionTests(unittest.TestCase):
             return b""
         if args[:5] == ("codesign", "--display", "--xml", "--entitlements", "-"):
             return plistlib.dumps(self.entitlements[args[-1]])
+        if "__info_plist" in args:
+            return b""
         if args[:2] == ("xcrun", "otool"):
             return b"BUNDLE"
         if args[:2] == ("xcrun", "vtool"):
@@ -76,6 +78,20 @@ class CatalystDistributionTests(unittest.TestCase):
 
     def test_all_five_extensions_and_jit_entitlements_pass(self):
         audit.verify(self.app, "3.4.0", "100")
+
+    def test_mame_signature_must_match_the_embedded_identifier(self):
+        bundle = self.frameworks / "mame.libretro.framework"
+        resources = bundle / "Resources"
+        resources.mkdir()
+        info = resources / "Info.plist"
+        info.write_bytes(plistlib.dumps({"CFBundleIdentifier": "org.libretro.mame.libretro"}))
+        embedded = plistlib.dumps({"CFBundleIdentifier": "org.mamedev.mame"})
+        with patch.object(audit, "tool", return_value=embedded) as tool:
+            with self.assertRaisesRegex(SystemExit, "org.mamedev.mame"):
+                audit.verify_embedded_identifier(bundle / bundle.stem)
+            info.write_bytes(embedded)
+            audit.verify_embedded_identifier(bundle / bundle.stem)
+            tool.assert_called_with("codesign", "--verify", '-R=identifier "org.mamedev.mame"', bundle)
 
     def test_mac_jit_cores_use_the_thin_frontend(self):
         script = SCRIPT.parents[2] / "CoresRetro/RetroArch/scripts/catalyst-cores.py"

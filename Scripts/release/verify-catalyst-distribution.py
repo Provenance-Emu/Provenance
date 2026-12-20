@@ -48,6 +48,18 @@ def bundle_info(bundle: Path, platform: str) -> dict:
     return info
 
 
+def verify_embedded_identifier(binary: Path) -> None:
+    """Reject a signed framework whose identifier differs from its Mach-O plist."""
+    embedded = tool("xcrun", "otool", "-arch", "arm64", "-X", "-v", "-s", "__TEXT", "__info_plist", binary).strip()
+    identifier = plistlib.loads(embedded).get("CFBundleIdentifier") if embedded else None
+    if identifier:
+        bundle = binary.parent
+        wrapper = plistlib.loads((bundle / "Resources/Info.plist").read_bytes())
+        if wrapper.get("CFBundleIdentifier") != identifier:
+            raise SystemExit(f"{bundle.name} must match embedded CFBundleIdentifier {identifier}")
+        tool("codesign", "--verify", f'-R=identifier "{identifier}"', bundle)
+
+
 def verify_cores(app: Path) -> None:
     frameworks = app / "Contents/Frameworks"
     catalog = app / "Contents/Resources/CatalystRetroArch.plist"
@@ -66,6 +78,8 @@ def verify_cores(app: Path) -> None:
         binary = frameworks / name / Path(name).stem
         if not binary.is_file():
             raise SystemExit(f"Missing Catalyst runtime binary: {binary}")
+        if name in installed:
+            verify_embedded_identifier(binary)
         platform = b"MACCATALYST" if name == "PVCoreBridgeRetro.framework" else b"MACOS"
         headers = tool("xcrun", "vtool", "-arch", "arm64", "-show-build", binary)
         if not re.search(rb"(?m)^\s*platform " + platform + rb"\s*$", headers):
