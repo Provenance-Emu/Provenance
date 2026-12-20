@@ -607,6 +607,27 @@ class AzaharCMakeCacheTests(unittest.TestCase):
                     builder.configure("TVOS", out)
                     run.assert_called_once()
 
+    def test_sim_pack_preserves_device_across_volumes_and_on_failure(self):
+        import errno
+        with tempfile.TemporaryDirectory() as tmp, patch.object(self.azahar, "XCFRAMEWORK_DIR", Path(tmp)):
+            root = Path(tmp)
+            device = write(root / "PVlibAzahar.xcframework/tvos-arm64/PVlibAzahar.framework/PVlibAzahar", "device")
+            write(root / "PVlibAzahar-tvos-sim.framework/PVlibAzahar", "simulator")
+            builder = object.__new__(self.azahar.AzaharBuilder)
+            builder.verbose = False
+
+            def pack(cmd, verbose):
+                inputs = [Path(cmd[i + 1]) / "PVlibAzahar" for i, arg in enumerate(cmd) if arg == "-framework"]
+                self.assertEqual([f.read_text() for f in inputs], ["device", "simulator"])
+                write(Path(cmd[cmd.index("-output") + 1]) / "Info.plist", "packed")
+
+            with patch.object(self.azahar, "run", side_effect=RuntimeError), self.assertRaises(RuntimeError):
+                builder.create_xcframework()
+            self.assertEqual(device.read_text(), "device")
+            with patch.object(self.azahar.os, "link", side_effect=OSError(errno.EXDEV, "cross-device")), patch.object(self.azahar, "run", side_effect=pack):
+                result = builder.create_xcframework()
+            self.assertEqual((result / "Info.plist").read_text(), "packed")
+
     def test_compatible_tree_is_preserved(self):
         with tempfile.TemporaryDirectory() as tmp:
             source, out = Path(tmp) / "source", Path(tmp) / "build/TVOS"

@@ -28,11 +28,13 @@ Usage:
 """
 
 import argparse
+import errno
 import multiprocessing
 import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -215,31 +217,47 @@ class AzaharBuilder:
     def create_xcframework(self) -> Path:
         """Combine the per-platform frameworks of every known slice that has been built.
 
-        `-framework` requires the binary to be named after the bundle directory, so each
-        slice is hard-linked into build/staging/<slice>/PVlibAzahar.framework first; the
-        xcframework then holds <library-id>/PVlibAzahar.framework/PVlibAzahar.
+        Xcode requires the binary name to match its framework. Stage renamed
+        bundles beside the output so a failed pack leaves the old bundle usable.
         """
-        frameworks = []
-        for platform, p in PLATFORMS.items():
-            fw = XCFRAMEWORK_DIR / f"{LIB_NAME}-{p['slice']}.framework"
-            if (fw / LIB_NAME).exists():
-                frameworks.append(fw)
-            else:
-                log(f"{platform} slice not built ({fw.name} missing); xcframework will lack it", "warning")
-        if not frameworks:
-            raise BuildError(f"no {LIB_NAME}-<slice>.framework in {XCFRAMEWORK_DIR}")
+        def stage_file(source, destination):
+            try:
+                os.link(source, destination)
+            except OSError as error:
+                if error.errno != errno.EXDEV:
+                    raise
+                shutil.copy2(source, destination)
+
         xcfw = XCFRAMEWORK_DIR / f"{LIB_NAME}.xcframework"
-        if xcfw.exists():
-            shutil.rmtree(xcfw)
-        cmd = ["xcodebuild", "-create-xcframework", "-output", str(xcfw)]
-        for fw in frameworks:
-            staged = BUILD / "staging" / fw.stem / f"{LIB_NAME}.framework"
-            if staged.exists():
-                shutil.rmtree(staged)
-            shutil.copytree(fw, staged, copy_function=os.link)
-            cmd += ["-framework", str(staged)]
-        log(f"Creating {xcfw.name} from {len(frameworks)} framework(s)", "package")
-        run(cmd, verbose=self.verbose)
+        with tempfile.TemporaryDirectory(dir=XCFRAMEWORK_DIR) as temp:
+            packed = Path(temp) / xcfw.name
+            cmd = ["xcodebuild", "-create-xcframework", "-output", str(packed)]
+            count = 0
+            for platform, p in PLATFORMS.items():
+                name = p["slice"]
+                fw = XCFRAMEWORK_DIR / f"{LIB_NAME}-{name}.framework"
+                # Device preparation can leave only the packed library after cache eviction.
+                if not (fw / LIB_NAME).is_file() and name in ("ios", "tvos"):
+                    fw = xcfw / f"{name}-arm64" / f"{LIB_NAME}.framework"
+                if not (fw / LIB_NAME).is_file():
+                    log(f"{platform} slice not built; xcframework will lack it", "warning")
+                    continue
+                staged = Path(temp) / name / f"{LIB_NAME}.framework"
+                shutil.copytree(fw, staged, copy_function=stage_file)
+                cmd += ["-framework", str(staged)]
+                count += 1
+            if not count:
+                raise BuildError(f"no {LIB_NAME}-<slice>.framework in {XCFRAMEWORK_DIR}")
+            log(f"Creating {xcfw.name} from {count} framework(s)", "package")
+            run(cmd, verbose=self.verbose)
+            if xcfw.exists():
+                xcfw.rename(Path(temp) / "previous")
+            try:
+                packed.rename(xcfw)
+            except OSError:
+                if (Path(temp) / "previous").exists():
+                    (Path(temp) / "previous").rename(xcfw)
+                raise
         return xcfw
 
 
