@@ -6,13 +6,13 @@
 //
 
 import PVThemes
+import SkinKitWidgets
 import SwiftUI
 
-/// Colours of the pause panel, taken from the app theme.
+/// Colours of the pause panel, taken from the app palette or the selected widget style.
 ///
 /// The panel sets its colour scheme from the theme, so text drawn with `.primary` and
-/// `.secondary` and the panel's material follow a light or a dark theme. Cells keep one
-/// colour per function on every theme, so a control is recognised by it.
+/// `.secondary` and the panel's material follow the selected appearance.
 struct PauseMenuTheme {
     let isDark: Bool
     /// The theme's tint: titles, the selected page, the primary action, the cursor ring.
@@ -25,9 +25,12 @@ struct PauseMenuTheme {
     static let borderOpacity: Double = 0.28
     static let dividerOpacity: Double = 0.1
 
-    init(palette: any UXThemePalette) {
-        isDark = palette.dark
-        accent = Color(palette.defaultTintColor)
+    let widgetTheme: WidgetTheme?
+
+    init(palette: any UXThemePalette, style: PauseInterfaceStyle = .classic) {
+        widgetTheme = style.theme
+        isDark = style == .classic ? palette.dark : style == .afterglow
+        accent = widgetTheme?.color(.accent) ?? Color(palette.defaultTintColor)
         panelTint = Color(palette.menuBackground)
     }
 
@@ -35,7 +38,7 @@ struct PauseMenuTheme {
     var border: Color { accent.opacity(Self.borderOpacity) }
     var divider: Color { Color.primary.opacity(Self.dividerOpacity) }
     /// Leaving without saving.
-    var destructive: Color { .retroPink }
+    var destructive: Color { widgetTheme?.color(.destructive) ?? .retroPink }
 }
 
 /// Sizes shared by the panel's controls.

@@ -1,10 +1,21 @@
 import Testing
+import SkinKitCore
 import PVPrimitives
 @testable import PVUIBase
 
 /// The catalog filter matching itself is tested in SkinKit (`SkinCatalogSystemGroupingTests`).
 @Suite("Skin Catalog System Grouping")
 struct SkinCatalogSystemGroupingTests {
+    @Test("Wii U does not inherit PlayStation skins from its controller binding")
+    func wiiUHasIndependentSkinCatalog() {
+        #expect(DeltaSkinGameType(systemIdentifier: .WiiU) == nil)
+        #expect(SystemIdentifier.relatedCatalogSystemCodes(forCatalogCode: "wiiu") == ["wiiu"])
+        for system in [SystemIdentifier.PSX, .PS2, .PS3] {
+            #expect(DeltaSkinGameType(systemIdentifier: system) == .psx)
+            #expect(!system.relatedSkinCatalogSystemCodes.contains("wiiu"))
+        }
+    }
+
     @Test("NES includes related FDS group codes")
     func nesRelatedCodesIncludeNES() {
         let related = SystemIdentifier.relatedCatalogSystemCodes(forCatalogCode: "nes")

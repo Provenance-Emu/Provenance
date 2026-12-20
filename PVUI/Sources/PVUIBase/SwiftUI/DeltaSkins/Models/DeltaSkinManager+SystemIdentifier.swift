@@ -218,6 +218,8 @@ public extension DeltaSkinManager {
             return "gamecube"
         case .Wii:
             return "wii"
+        case .WiiU:
+            return "wiiu"
 
         // Sega
         case .Genesis:
@@ -238,7 +240,7 @@ public extension DeltaSkinManager {
             return "dc"
 
         // Sony
-        case .PSX, .PS2, .PS3, .WiiU:
+        case .PSX, .PS2, .PS3:
             return "ps1"
         case .PSP:
             return "psp"
