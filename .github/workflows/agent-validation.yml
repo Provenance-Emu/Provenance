@@ -537,7 +537,12 @@ jobs:
   # so compilation is unchanged. Saves 30 min × N PRs on every develop advance.
   smoke-build:
     name: Build (Provenance-Dev-Coreless Simulator)
-    runs-on: ${{ (vars.MACOS_RUNNER_LABELS != '' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON(vars.MACOS_RUNNER_LABELS) || 'xcode-27' }}
+    # Xcode's AppSSO client traps during resolution on Studio launch daemons.
+    # Keep fork PRs on hosted Macs and use a GUI session for trusted builds.
+    runs-on: >-
+      ${{ (vars.TESTFLIGHT_RUNNER_LABELS != '' &&
+          (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) &&
+          fromJSON(vars.TESTFLIGHT_RUNNER_LABELS)) || 'xcode-27' }}
     env:
       TUIST_VERSION: "4.200.0"
     # 30 was not enough for a COLD build and created a trap: hitting the timeout
