@@ -1,6 +1,8 @@
 """Exercise the checks that gate a Catalyst package upload."""
 import importlib.util
 import plistlib
+import shutil
+import runpy
 from pathlib import Path
 import tempfile
 import unittest
@@ -33,9 +35,8 @@ class CatalystDistributionTests(unittest.TestCase):
         info["CFBundleDocumentTypes"] = [{"CFBundleTypeRole": "MDImporter", "LSItemContentTypes": ["com.provenance.rom.atari2600"]}]
         plist.write_bytes(plistlib.dumps(info))
         self.frameworks = self.app / "Contents/Frameworks"
-        entries = []
-        for name in ("azahar", "flycast", "dolphin", "ppsspp", "parallel.n64", "mupen64plus.next", "mednafen.psx"):
-            entries.append({"PVCoreIdentifier": f"{name}.libretro.framework", "PVSupportedSystems": ["test"]})
+        packager = SCRIPT.parents[2] / "CoresRetro/RetroArch/scripts/catalyst-cores.py"
+        entries = runpy.run_path(str(packager))["catalog"]()[0]["PVCores"]
         for name in [entry["PVCoreIdentifier"] for entry in entries] + ["MoltenVK.framework", "PVCoreBridgeRetro.framework"]:
             bundle = self.frameworks / name
             bundle.mkdir(parents=True)
@@ -65,6 +66,8 @@ class CatalystDistributionTests(unittest.TestCase):
             return b""
         if args[:5] == ("codesign", "--display", "--xml", "--entitlements", "-"):
             return plistlib.dumps(self.entitlements[args[-1]])
+        if "__info_plist" in args:
+            return b""
         if args[:2] == ("xcrun", "otool"):
             return b"BUNDLE"
         if args[:2] == ("xcrun", "vtool"):
@@ -75,6 +78,32 @@ class CatalystDistributionTests(unittest.TestCase):
 
     def test_all_five_extensions_and_jit_entitlements_pass(self):
         audit.verify(self.app, "3.4.0", "100")
+
+    def test_mame_signature_must_match_the_embedded_identifier(self):
+        bundle = self.frameworks / "mame.libretro.framework"
+        resources = bundle / "Resources"
+        resources.mkdir()
+        info = resources / "Info.plist"
+        info.write_bytes(plistlib.dumps({"CFBundleIdentifier": "org.libretro.mame.libretro"}))
+        embedded = plistlib.dumps({"CFBundleIdentifier": "org.mamedev.mame"})
+        with patch.object(audit, "tool", return_value=embedded) as tool:
+            with self.assertRaisesRegex(SystemExit, "org.mamedev.mame"):
+                audit.verify_embedded_identifier(bundle / bundle.stem)
+            info.write_bytes(embedded)
+            audit.verify_embedded_identifier(bundle / bundle.stem)
+            tool.assert_called_with("codesign", "--verify", '-R=identifier "org.mamedev.mame"', bundle)
+
+    def test_mac_jit_cores_use_the_thin_frontend(self):
+        script = SCRIPT.parents[2] / "CoresRetro/RetroArch/scripts/catalyst-cores.py"
+        cores = runpy.run_path(str(script))["catalog"]()[1]
+        for name in ("play", "pcsx2", "parallel_dc", "flycast"):
+            self.assertEqual(cores[name]["PVJITRequirement"], "required")
+            self.assertFalse(cores[name].get("PVAppStoreDisabled"))
+            self.assertEqual(cores[name]["PVPrincipleClass"], cores["flycast"]["PVPrincipleClass"])
+        for name in ("play", "pcsx2"):
+            self.assertEqual(cores[name]["PVSupportedSystems"], ["com.provenance.ps2"])
+        self.assertEqual(cores["citra"]["PVJITRequirement"], "optional")
+        self.assertNotIn("flycast-jitless", cores)
 
     def test_missing_jit_entitlement_stops_upload(self):
         self.entitlements[self.app].pop("com.apple.security.cs.allow-unsigned-executable-memory")
@@ -90,6 +119,25 @@ class CatalystDistributionTests(unittest.TestCase):
         self.entitlements[self.app / "Contents/PlugIns/QuickLookPreview.appex"][audit.APP_GROUP] = ["different"]
         with self.assertRaisesRegex(SystemExit, "does not share the host app group"):
             audit.verify(self.app, None, None)
+
+    def test_rejects_unverified_engines_before_linking(self):
+        script = SCRIPT.parents[2] / "CoresRetro/RetroArch/scripts/catalyst-cores.py"
+        packager = runpy.run_path(str(script))
+        cache = self.app.parent
+        for name, (repo, tag, _, _, _) in packager["ENGINES"].items():
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "checksum mismatch"):
+                (cache / f"{repo}-{tag}.zip").write_bytes(b"invalid")
+                packager["engine_payload"](name, cache)
+
+    def test_missing_from_both_catalog_and_bundle_stops_upload(self):
+        name = "virtualjaguar.libretro.framework"
+        catalog = self.app / "Contents/Resources/CatalystRetroArch.plist"
+        data = plistlib.loads(catalog.read_bytes())
+        data["PVCores"] = [entry for entry in data["PVCores"] if entry["PVCoreIdentifier"] != name]
+        catalog.write_bytes(plistlib.dumps(data))
+        shutil.rmtree(self.frameworks / name)
+        with self.assertRaisesRegex(SystemExit, "virtualjaguar"):
+            audit.verify_cores(self.app)
 
     def test_missing_core_stops_upload(self):
         (self.frameworks / "flycast.libretro.framework/flycast.libretro").unlink()

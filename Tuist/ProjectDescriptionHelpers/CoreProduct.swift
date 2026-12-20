@@ -87,6 +87,16 @@ public struct CoreProduct {
 public extension CoreProduct {
     // MARK: KEEP cores (product names copied from Provenance.xcodeproj embed phases)
 
+    /// Native 3DO wrapper shared by the shipping and focused Catalyst targets.
+    static let freeDO = CoreProduct(id: "freedo", link: .package(path: "Cores/4DO", product: "PVFreeDO-Dynamic"))
+    /// Legacy Intellivision wrapper retained for compatibility with native saves.
+    static let bliss = CoreProduct(id: "bliss", link: .package(path: "Cores/Bliss", product: "PVBliss-Dynamic"))
+    /// Legacy Sega wrapper retained for compatibility with native saves.
+    static let crabEmu = CoreProduct(id: "crabemu", link: .package(path: "Cores/CrabEMU", product: "PVCrabEmu-Dynamic"))
+    /// Legacy Atari wrapper shared with the shipping Catalyst target.
+    static let atari800 = CoreProduct(id: "atari800", link: .package(path: "Cores/Atari800", product: "PVAtari800-Dynamic"))
+    /// Legacy Game Boy Advance wrapper shared with the shipping Catalyst target.
+    static let visualBoyAdvance = CoreProduct(id: "vba", link: .package(path: "Cores/VisualBoyAdvance-M", product: "PVVisualBoyAdvance-Dynamic"))
     static let mGBA = CoreProduct(id: "mgba", link: .package(path: "Cores/mGBA", product: "PVCoremGBA-Dynamic"))
     static let stella = CoreProduct(id: "stella", link: .package(path: "Cores/Stella", product: "PVStella-Dynamic"))
 
@@ -153,7 +163,7 @@ public extension CoreProduct {
 
     /// Every row, for the manifest checks.
     static let all: [CoreProduct] = [
-        .mGBA, .stella, .snes9x, .fceu, .genesis, .mupen64Plus, .mednafen,
+        .freeDO, .bliss, .crabEmu, .atari800, .visualBoyAdvance, .mGBA, .stella, .snes9x, .fceu, .genesis, .mupen64Plus, .mednafen,
         .proSystem, .picoDrive, .tgbDual, .azahar, .dolphin, .ppsspp, .emuThree, .ep128Emu
     ] + nonCore
 }

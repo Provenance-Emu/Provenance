@@ -122,8 +122,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/Core-PPSSPP.git",
       "state" : {
-        "revision" : "5b4a6b63b157ca7dc7d8c71902b5a8e2312f2b8a",
-        "version" : "0.1.2"
+        "revision" : "1fd080a61cd43ec75ca34cf486ec88addb5254b5",
+        "version" : "0.1.3"
       }
     },
     {

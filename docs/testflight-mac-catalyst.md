@@ -2,11 +2,27 @@
 
 The Catalyst lane uses the shipping `Provenance (AppStore)` scheme and the iOS bundle identifier on Apple silicon. Dispatch **TestFlight** with platform `catalyst`. Choose **Compile and audit a Catalyst archive without signing or uploading** for a build that needs no signing credentials.
 
-The shipping target includes native Catalyst cores and a thin libretro frontend. `CoresRetro/RetroArch/scripts/catalyst-cores.py` reads the shared core catalog, fetches arm64 macOS nightlies from the libretro buildbot, logs their SHA-256 digests, and packages versioned frameworks and MoltenVK. The Mac catalog includes stock Flycast, Dolphin, Azahar, PPSSPP, ParaLLEl-N64, Mupen64Plus-Next and Beetle PSX. The iOS JIT-less Flycast fork stays in the mobile lane. Nightly artifacts can change between clean builds.
+The shipping target includes native Catalyst cores and a thin libretro frontend. `CoresRetro/RetroArch/scripts/catalyst-cores.py` reads the shared core catalog, fetches arm64 macOS nightlies from the libretro buildbot, logs their SHA-256 digests, and packages versioned frameworks and MoltenVK. The Mac catalog includes stock Flycast, Dolphin, Azahar, PPSSPP, ParaLLEl-N64, Mupen64Plus-Next and Beetle PSX. The iOS JIT-less Flycast fork stays in the mobile lane. Virtual Jaguar and EP128Emu use checksum-pinned Core-VirtualJaguar and Core-ep128emu releases. The packager links each Mac archive into a libretro dylib. The legacy EP128Emu bridge requires GL APIs unavailable on Catalyst. The remaining nightly artifacts can change between clean builds.
+
+## Developer build and CI
+
+From a checkout with the core submodules initialized, generate the Mac-only development workspace with the pinned Tuist version.
+
+```sh
+TUIST_DEV_CATALYST=1 Scripts/dev/check_dev_manifest.sh
+TUIST_DEV_CATALYST=1 tuist generate --no-open
+xcodebuild build -workspace Provenance-Dev.xcworkspace -scheme Provenance-Dev-Catalyst \
+  -destination 'generic/platform=macOS,variant=Mac Catalyst' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO \
+  -skipPackagePluginValidation -skipMacroValidation
+```
+
+The Dev workspace workflow builds this scheme alongside the simulator matrix. Run Tuist again without the environment variable to restore the mobile schemes. The Mac scheme uses the shipping libretro packaging script and skips the mobile dylib download. Both the unsigned archive and signed export must contain every framework in `Scripts/release/catalyst-cores.txt`. Review that list separately from the generated catalog when changing core coverage.
+
+Manual TestFlight selection **all** includes the internal Mac build. Scheduled and tag uploads retain the mobile matrix. The release script respects the prebuilt engine selection and falls back to source for mismatched submodule pins.
 
 ## Gameplay checks
 
-Test a game on each target core. Use the in-game Core Options to check the CPU backend. With JIT available, expect Dolphin JITARM64, Azahar CPU JIT, PPSSPP JIT, ParaLLEl-N64 dynamic recompiler and Beetle PSX dynarec. Repeat with JIT unavailable for the interpreter paths. Stock Flycast manages its own CPU selection and is marked JIT-required. The Mac Mupen64Plus-Next build exposes only interpreters.
+Test a game on each target core. Use the in-game Core Options to check the CPU backend. With JIT available, expect Dolphin JITARM64, Azahar CPU JIT, PPSSPP JIT, ParaLLEl-N64 dynamic recompiler and Beetle PSX dynarec. Repeat with JIT unavailable for the interpreter paths. Play!, ParaLLEl PS2, stock Flycast and ParaLLEl DC require JIT in the Mac catalog. Play! uses a desktop GL framebuffer and sends BGRA frames to Metal. ParaLLEl PS2 uses Vulkan and looks for the user's PS2 BIOS under `pcsx2/bios` in the libretro system directory. Citra uses the shared MoltenVK framework and has a CPU JIT toggle. The Mac Mupen64Plus-Next build exposes only interpreters.
 
 Resize during gameplay, switch full screen with Control-Command-F and check that the game, bezel and pointer remain aligned. Use Command-P to pause and resume, Command-S to save, Command-L to load, Shift-Command-M to open the game menu, and Shift-Command-W to request exit. Check the arrow keys, Return and Escape in the menu. Cancel exit once before confirming it.
 

@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "PVEP128Emu",
-    platforms: [.iOS(.v17), .tvOS(.v17), .macOS(.v14)],
+    platforms: [.iOS(.v17), .tvOS(.v17), .macOS(.v14), .macCatalyst(.v17)],
     products: [
         .library(name: "PVEP128Emu", targets: ["PVEP128Emu"]),
         .library(name: "PVEP128Emu-Dynamic", type: .dynamic, targets: ["PVEP128Emu"])
@@ -46,8 +46,8 @@ let package = Package(
         ),
         .binaryTarget(
             name: "libep128emu",
-            url: "https://github.com/Provenance-Emu/Core-ep128emu/releases/download/apple-1.2.13-7746bbc-r3/libep128emu.xcframework.zip",
-            checksum: "8efac4f21e23fd47d5b1b5140678f053bc262ba7aa33a55ea0d8127753ba13a7"
+            url: "https://github.com/Provenance-Emu/Core-ep128emu/releases/download/apple-1.2.13-7746bbc-r4/libep128emu.xcframework.zip",
+            checksum: "810b8fb88841e6c091e0944827ac89a35ef99e341523c59def91bc9061ac4e09"
         )
     ],
     swiftLanguageModes: [.v5],

@@ -120,10 +120,10 @@ public enum DevSettings {
         .package(product: "PVSettings"),
         .package(product: "PVUI"),
         .package(product: "Defaults"),
-        .package(product: "SiriusRating", condition: .when([.ios])),
+        .package(product: "SiriusRating", condition: .when([.ios, .catalyst])),
         .package(product: "FreemiumKit"),
         .package(product: "PVFeatureFlags"),
-        .package(product: "WhatsNewKit", condition: .when([.ios])),
+        .package(product: "WhatsNewKit", condition: .when([.ios, .catalyst])),
         .package(product: "OpenSSL"),
         .package(product: "JITManager"),
         .package(product: "PVJIT"),
@@ -193,8 +193,8 @@ public enum DevSettings {
             "ASSETCATALOG_COMPILER_APPICON_NAME[sdk=appletvsimulator*]": "App Icon & Top Shelf Image",
             "ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS": "YES",
             "INFOPLIST_KEY_LSApplicationCategoryType": "public.app-category.arcade-games",
-            "SUPPORTS_MACCATALYST": "NO",
-            "SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD": "YES",
+            "SUPPORTS_MACCATALYST": app.isCatalyst ? "YES" : "NO",
+            "SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD": app.isCatalyst ? "NO" : "YES",
             "SWIFT_EMIT_LOC_STRINGS": "YES",
             "MTL_FAST_MATH": "YES",
             "DEAD_CODE_STRIPPING": "YES",
@@ -205,6 +205,11 @@ public enum DevSettings {
         // source lists.
         base["EXCLUDED_ARCHS[sdk=iphonesimulator*]"] = "x86_64"
         base["EXCLUDED_ARCHS[sdk=appletvsimulator*]"] = "x86_64"
+        if app.isCatalyst {
+            base["ARCHS"] = "arm64"
+            base["LD_RUNPATH_SEARCH_PATHS"] = ["$(inherited)", "@executable_path/../Frameworks"]
+            base["CODE_SIGN_ENTITLEMENTS"] = "$(PV_REPO_ROOT)/Provenance/Provenance-Catalyst-AppStore.entitlements"
+        }
         base.merge(app.linkerSettings) { _, new in new }
         return .settings(
             base: base,
