@@ -614,6 +614,7 @@
 		B3F7E3CD297736BE00362B92 /* Settings.bundle in Resources */ = {isa = PBXBuildFile; fileRef = B3F43DCE2168075200CDD40A /* Settings.bundle */; };
 		B3F7E3D9297736BE00362B92 /* licenses.html in Resources */ = {isa = PBXBuildFile; fileRef = 1F8D52471D91993000C29F90 /* licenses.html */; };
 		B3F7E504297736C200362B92 /* PVEP128Emu.framework in Frameworks */ = {isa = PBXBuildFile; productRef = C0C0CAFE7A954CBECA7A2E81 /* PVEP128Emu-Dynamic */; };
+		CA7A0000EE12800000000002 /* PVEP128Emu.framework in Frameworks */ = {isa = PBXBuildFile; platformFilter = maccatalyst; productRef = CA7A0000EE12800000000001 /* PVEP128Emu-Dynamic */; };
 		B3F7E505297736C200362B92 /* CoreTelephony.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B3271BDC276B8B660031AECC /* CoreTelephony.framework */; };
 		B3F7E507297736C200362B92 /* Photos.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C13CC82823CABE2800463EDD /* Photos.framework */; };
 		B3F7E50A297736C200362B92 /* GameController.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B32D8F811EA7FDBE00175FBF /* GameController.framework */; };
@@ -644,6 +645,7 @@
 		B3F7E55A297736C200362B92 /* Settings.bundle in Resources */ = {isa = PBXBuildFile; fileRef = B3F43DCE2168075200CDD40A /* Settings.bundle */; };
 		B3F7E566297736C200362B92 /* licenses.html in Resources */ = {isa = PBXBuildFile; fileRef = 1F8D52471D91993000C29F90 /* licenses.html */; };
 		B3F7E587297736C200362B92 /* PVEP128Emu.framework in Embed Frameworks */ = {isa = PBXBuildFile; productRef = C0C0CAFE7A954CBECA7A2E81 /* PVEP128Emu-Dynamic */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		CA7A0000EE12800000000003 /* PVEP128Emu.framework in Embed Frameworks */ = {isa = PBXBuildFile; platformFilter = maccatalyst; productRef = CA7A0000EE12800000000001 /* PVEP128Emu-Dynamic */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		B3F7E590297736C200362B92 /* PVDolphin-Dynamic in Embed Frameworks */ = {isa = PBXBuildFile; productRef = C0C0CAFE938967BB49BA38A0 /* PVDolphin-Dynamic */; platformFilters = (ios, maccatalyst, tvos, ); settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		B3F7E5A9297736C200362B92 /* Spotlight.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B3E21D6B203211BE009939D3 /* Spotlight.appex */; platformFilters = (ios, maccatalyst, macos, ); settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B3F9049E2C1FE9D8002283B3 /* libbz2.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = B3F9049D2C1FE9D8002283B3 /* libbz2.tbd */; };
@@ -1115,6 +1117,7 @@
 			dstPath = "";
 			dstSubfolderSpec = 10;
 			files = (
+				CA7A0000EE12800000000003 /* PVEP128Emu.framework in Embed Frameworks */,
 				C0C0CAFE02A3A48E6E9745EB /* PVMupen64PlusVideoGlideN64-Dynamic in Embed Frameworks */,
 				C0C0CAFE49DE897436161A15 /* PVMupen64PlusVideoRice-Dynamic in Embed Frameworks */,
 				C0C0CAFEDB7C3FCB2143DCC8 /* PVRSPCXD4-Dynamic in Embed Frameworks */,
@@ -2375,6 +2378,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CA7A0000EE12800000000002 /* PVEP128Emu.framework in Frameworks */,
 				C0C0CAFE5700000000000111 /* PVWidgetsUI in Frameworks */,
 				C0C0CAFE5700000000000101 /* PVWidgetsLayout in Frameworks */,
 				C0C0CAFEF4FCA5DBCD2A7EAC /* PVMupen64PlusVideoGlideN64-Dynamic in Frameworks */,
@@ -3813,6 +3817,7 @@
 			);
 			name = "Provenance (AppStore)";
 			packageProductDependencies = (
+				CA7A0000EE12800000000001 /* PVEP128Emu-Dynamic */,
 				C0C0CAFE5700000000000110 /* PVWidgetsUI */,
 				C0C0CAFE5700000000000100 /* PVWidgetsLayout */,
 				C0C0CAFECF58A71316630BA3 /* PVPPSSPP-Dynamic */,
@@ -12707,6 +12712,11 @@
 			productName = "PVCoreBridgeRetro";
 		};
 		C0C0CAFE7A954CBECA7A2E81 /* PVEP128Emu-Dynamic */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C0C0CAFEA782D8680CFC3045 /* XCLocalSwiftPackageReference "Cores/ep128emu" */;
+			productName = "PVEP128Emu-Dynamic";
+		};
+		CA7A0000EE12800000000001 /* PVEP128Emu-Dynamic */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = C0C0CAFEA782D8680CFC3045 /* XCLocalSwiftPackageReference "Cores/ep128emu" */;
 			productName = "PVEP128Emu-Dynamic";

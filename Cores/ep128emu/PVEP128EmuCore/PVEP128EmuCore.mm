@@ -21,7 +21,6 @@
 
 #if TARGET_OS_OSX || TARGET_OS_MACCATALYST
 #import <OpenGL/gl3.h>
-#import <GLUT/GLUT.h>
 #endif
 
 #define SAMPLERATE 48000
