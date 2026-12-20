@@ -95,9 +95,15 @@ let useEngineBinary = prebuiltEngineIsUsable(core: "Mupen64Plus", release: engin
 /// compiled from the submodule. The app side (PVMupenBridge, and the SDL target's
 /// SDLStubs.m) defines the host symbols either way: new_vi, event_*, VidExt_*,
 /// OverrideVideoFunctions, ScreenshotRomOpen, TakeScreenshot and SDL_*.
+// The released engine is interpreter-only. Use the pinned source on Catalyst
+// while retaining the binary on other destinations.
 let mupenCore: Target.Dependency = useEngineBinary
-    ? .product(name: "libmupen64plus", package: engineRelease.package)
+    ? .product(name: "libmupen64plus", package: engineRelease.package, condition: .when(platforms: [.iOS, .tvOS, .visionOS, .macOS]))
     : .target(name: "PVMupen64PlusCore")
+
+let catalystCore: [Target.Dependency] = useEngineBinary ? [
+    .target(name: "PVMupen64PlusCore", condition: .when(platforms: [.macCatalyst]))
+] : []
 
 let sharedCSettings: [CSetting] = [
     .define("__unix__"),
@@ -118,7 +124,6 @@ let sharedCSettings: [CSetting] = [
  
     .define("M64P_PARALLEL", to: "1"),
 
-    .define("NO_ASM", to: "1"),
     .define("PROVENANCE", to: "1"),
     .define("TXFILTER_LIB", to: "1"),
     .define("VALIDATE_WORKSPACE_SKIPPED_SDK_FRAMEWORKS", to: "OpenGLES"),
@@ -141,12 +146,15 @@ let sharedCSettings: [CSetting] = [
 
 ]
 
+// Rice's assembly paths are x86-specific, independent of the R4300 JIT.
+let pluginCSettings = sharedCSettings + [CSetting.define("NO_ASM", to: "1")]
+
 let sharedSwiftSettings: [SwiftSetting] = [
     .define("GLES_SILENCE_DEPRECATION"),
     .define("GL_SILENCE_DEPRECATION"),
     .define("M64P_PLUGIN_PROTOTYPES"),
     .define("MUPENPLUSAPI"),
-    .define("NO_ASM"),
+    .define("NO_ASM", .when(platforms: [.iOS, .tvOS, .visionOS, .macOS])),
     .define("PROVENANCE"),
     .define("TXFILTER_LIB"),
     .define("USE_GLES", .when(platforms: [.iOS, .tvOS])),
@@ -201,6 +209,7 @@ let packageProducts: [Product] = [
 
 let packageDependencies: [Package.Dependency] = [
     .package(path: "../../PVCoreBridge"),
+    .package(path: "../../PVJIT"),
     .package(path: "../../PVCoreObjCBridge"),
     .package(path: "../../PVPlists"),
     .package(path: "../../PVEmulatorCore"),
@@ -221,7 +230,8 @@ let packageDependencies: [Package.Dependency] = [
 
 // MARK: ------- CORE -------- //
 
-let pvMupenDeps: [Target.Dependency] = [
+let pvMupenDeps: [Target.Dependency] = catalystCore + [
+    .product(name: "JITManager", package: "PVJIT", condition: .when(platforms: [.macCatalyst])),
     "PVAudio",
     "PVCoreBridge",
     "PVCoreObjCBridge",
@@ -255,7 +265,7 @@ let pvMupenResources: [Resource] = [
 
 // The prebuilt engine's headers sit under `mupen64plus/` (the bridge includes them with
 // `__has_include`); from source, they are read from the submodule by search path.
-let pvMupenExtraCSettings: [CSetting] = useEngineBinary ? [] : [
+let pvMupenExtraCSettings: [CSetting] = useEngineBinary ? [.headerSearchPath("../Plugins/Core/Core/src", .when(platforms: [.macCatalyst]))] : [
     .headerSearchPath("../Plugins/Core/Core/src/"),
 ]
 let pvMupenCSettings: [CSetting] = pvMupenExtraCSettings + sharedCSettings
@@ -276,7 +286,7 @@ let pvMupenTarget: Target = .target(
 
 // MARK: ------- Bridge -------- //
 
-let pvMupenBridgeDeps: [Target.Dependency] = [
+let pvMupenBridgeDeps: [Target.Dependency] = catalystCore + [
     "PVAudio",
     "PVCoreBridge",
     "PVCoreObjCBridge",
@@ -296,6 +306,10 @@ let pvMupenBridgeDeps: [Target.Dependency] = [
     
     
 let pvMupenBridgeExtraCSettings: [CSetting] = useEngineBinary ? [
+    .headerSearchPath("../Plugins/Core/Core/src", .when(platforms: [.macCatalyst])),
+    .headerSearchPath("../Plugins/Core/Core/src/api", .when(platforms: [.macCatalyst])),
+    .headerSearchPath("../Plugins/Core/Core/subprojects/md5", .when(platforms: [.macCatalyst])),
+    .headerSearchPath("../Plugins/Core/Core/subprojects/xxhash", .when(platforms: [.macCatalyst])),
     // m64p_frontend.h only declares CoreDoCommand & co. as prototypes with this set.
     .define("M64P_CORE_PROTOTYPES", to: "1"),
 ] : [
@@ -310,7 +324,7 @@ let pvMupenBridgeExtraCSettings: [CSetting] = useEngineBinary ? [
 let pvMupenBridgeCSettings: [CSetting] = sharedCSettings + pvMupenBridgeExtraCSettings
 
 // The prebuilt engine's engine.json `link` libraries.
-let pvMupenBridgeLinkerSettings: [LinkerSetting] = useEngineBinary ? [.linkedLibrary("z")] : []
+let pvMupenBridgeLinkerSettings: [LinkerSetting] = [.linkedLibrary("z"), .linkedFramework("OpenGL", .when(platforms: [.macCatalyst]))]
 
 let pvMupenBridgeTarget: Target = .target(
     name: "PVMupenBridge",
@@ -405,7 +419,7 @@ let pvMupen64PlusCoreSubprojectFiles: [String] = [
     "minizip/unzip.c",
     "minizip/zip.c"
 ].map { "Core/subprojects/\($0)" }
-let pvMupen64PlusCoreSources: [String] = pvMupen64PlusCoreSourceFiles + pvMupen64PlusCoreSubprojectFiles + ["PVMupen64PlusCoreMain.c"]
+let pvMupen64PlusCoreSources: [String] = pvMupen64PlusCoreSourceFiles + pvMupen64PlusCoreSubprojectFiles + ["PVMupen64PlusCoreMain.c", "CatalystDynarec.c", "CatalystLinkage.S"]
 
 
 
@@ -425,6 +439,10 @@ let pvMupen64PlusCoreSources: [String] = pvMupen64PlusCoreSourceFiles + pvMupen6
 
 
 let pvMupen64PlusCoreExtraCSettings: [CSetting] = [
+    .define("NO_ASM", to: "1", .when(platforms: [.iOS, .tvOS, .visionOS, .macOS])),
+    .define("DYNAREC", to: "1", .when(platforms: [.macCatalyst])),
+    .define("NEW_DYNAREC", to: "4", .when(platforms: [.macCatalyst])),
+    .headerSearchPath("."),
     .headerSearchPath("./Core/src/"),
     .headerSearchPath("./Core/subprojects/"),
     .headerSearchPath("./Core/subprojects/md5/"),
@@ -498,7 +516,7 @@ let videoRiceExtraCSettings: [CSetting] = [
     .headerSearchPath("../../Core/Core/src/api"),
     .headerSearchPath("../../../Compatibility/SDL/"),
 ]
-let videoRiceCSettings: [CSetting] = videoRiceExtraCSettings + sharedCSettings
+let videoRiceCSettings: [CSetting] = videoRiceExtraCSettings + pluginCSettings
 
 let videoRiceLinkerSettings: [LinkerSetting] = [
     .linkedFramework("OpenGLES", .when(platforms: [.iOS, .tvOS, .visionOS])),
@@ -545,7 +563,7 @@ let rspHLEExtraCSettings: [CSetting] = [
     .headerSearchPath("./"),
     .headerSearchPath("../../../Core/Core/src/api"),
 ]
-let rspHLECSettings: [CSetting] = rspHLEExtraCSettings + sharedCSettings
+let rspHLECSettings: [CSetting] = rspHLEExtraCSettings + pluginCSettings
 
 let rspHLETarget: Target = .target(
     name: "PVMupen64PlusRspHLE",
@@ -579,7 +597,7 @@ let rspCXD4ExtraCSettings: [CSetting] = [
     .define("HAVE_STANDARD_INTEGER_TYPES"),
     .define("M64P_PLUGIN_API", to: "1")
 ]
-let rspCXD4CSettings: [CSetting] = rspCXD4ExtraCSettings + sharedCSettings
+let rspCXD4CSettings: [CSetting] = rspCXD4ExtraCSettings + pluginCSettings
 
 let rspCXD4Target: Target = .target(
     name: "PVRSPCXD4",
@@ -707,13 +725,13 @@ let glideN64Sources: [String] = [
 
 let glideN64ExtraCSettings: [CSetting] = [
     // Pairs with the Neon/*.cpp sources above; GlideN64 only, so the other targets
-    // sharing sharedCSettings are unaffected.
+    // sharing pluginCSettings are unaffected.
     .define("__NEON_OPT"),
     .headerSearchPath("./"),
     .headerSearchPath("./osal"),
     .headerSearchPath("./inc")
 ]
-let glideN64CSettings: [CSetting] = glideN64ExtraCSettings + sharedCSettings
+let glideN64CSettings: [CSetting] = glideN64ExtraCSettings + pluginCSettings
 
 let glideN64LinkerSettings: [LinkerSetting] = [
     .linkedLibrary("z"),
@@ -770,7 +788,7 @@ let glidenOSDExtraCSettings: [CSetting] = [
         "-pthread"
     ]),
 ]
-let glidenOSDCSettings: [CSetting] = glidenOSDExtraCSettings + sharedCSettings
+let glidenOSDCSettings: [CSetting] = glidenOSDExtraCSettings + pluginCSettings
 
 let glidenOSDTarget: Target = .target(
     name: "gliden_osd",
@@ -789,7 +807,7 @@ let sdlSources: [String] = [
 let sdlExtraCSettings: [CSetting] = [
     .headerSearchPath("./")
 ]
-let sdlCSettings: [CSetting] = sdlExtraCSettings + sharedCSettings
+let sdlCSettings: [CSetting] = sdlExtraCSettings + pluginCSettings
 
 let sdlTarget: Target = .target(
     name: "SDL",
@@ -836,7 +854,7 @@ let libpngSources: [String] = [
 let libpngExtraCSettings: [CSetting] = [
     .define("PNG_ARM_NEON_OPT", to: "0")
 ]
-let libpngCSettings: [CSetting] = libpngExtraCSettings + sharedCSettings
+let libpngCSettings: [CSetting] = libpngExtraCSettings + pluginCSettings
 
 // Link with libz
 let libpngLinkerSettings: [LinkerSetting] = [
@@ -884,7 +902,7 @@ let glidenhqExtraCSettings: [CSetting] = [
     .headerSearchPath("./Neon/"),
     .headerSearchPath("./mupenplus/"),
 ]
-let glidenhqCSettings: [CSetting] = glidenhqExtraCSettings + sharedCSettings
+let glidenhqCSettings: [CSetting] = glidenhqExtraCSettings + pluginCSettings
 
 let glidenhqTarget: Target = .target(
     name: "glidenhq",
@@ -945,6 +963,5 @@ if useEngineBinary {
     package.dependencies.append(
         .package(url: "https://github.com/Provenance-Emu/\(engineRelease.package).git", exact: engineRelease.version)
     )
-} else {
-    package.targets.append(pvMupen64PlusCoreTarget)
 }
+package.targets.append(pvMupen64PlusCoreTarget)

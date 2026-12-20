@@ -28,7 +28,6 @@ import UIKit
 
 #if os(macOS) || targetEnvironment(macCatalyst)
 import OpenGL.GL3
-import GLUT
 #elseif !os(watchOS)
 import OpenGLES
 import GLKit

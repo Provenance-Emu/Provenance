@@ -400,8 +400,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVSystems.git",
       "state" : {
-        "revision" : "e27d6fc23686d2d7524f3873cb863fee74229fea",
-        "version" : "1.0.4"
+        "revision" : "ed5ba5232af0ea450c74173a726a1181d4f55a34"
       }
     },
     {

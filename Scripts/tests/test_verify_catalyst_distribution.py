@@ -36,7 +36,11 @@ class CatalystDistributionTests(unittest.TestCase):
         plist.write_bytes(plistlib.dumps(info))
         self.frameworks = self.app / "Contents/Frameworks"
         packager = SCRIPT.parents[2] / "CoresRetro/RetroArch/scripts/catalyst-cores.py"
-        entries = runpy.run_path(str(packager))["catalog"]()[0]["PVCores"]
+        module = runpy.run_path(str(packager))
+        entries = module["catalog"]()[0]["PVCores"]
+        self.frameworks.mkdir(parents=True)
+        for name in set().union(*module["DEPENDENCIES"].values()):
+            (self.frameworks / (name + ".dylib")).touch()
         for name in [entry["PVCoreIdentifier"] for entry in entries] + ["MoltenVK.framework", "PVCoreBridgeRetro.framework"]:
             bundle = self.frameworks / name
             bundle.mkdir(parents=True)
@@ -71,6 +75,8 @@ class CatalystDistributionTests(unittest.TestCase):
         if args[:2] == ("xcrun", "otool"):
             return b"BUNDLE"
         if args[:2] == ("xcrun", "vtool"):
+            if args[-1].suffix == ".dylib":
+                return b"platform MACOS\n"
             if args[-1].parent.suffix == ".framework":
                 return self.platforms[args[-1].parent]
             return self.platforms[args[-1].parents[2]]
@@ -96,14 +102,33 @@ class CatalystDistributionTests(unittest.TestCase):
     def test_mac_jit_cores_use_the_thin_frontend(self):
         script = SCRIPT.parents[2] / "CoresRetro/RetroArch/scripts/catalyst-cores.py"
         cores = runpy.run_path(str(script))["catalog"]()[1]
-        for name in ("play", "pcsx2", "parallel_dc", "flycast"):
+        for name in ("play", "pcsx2", "parallel_dc", "flycast", "cemu", "armsx2", "rpcs3"):
             self.assertEqual(cores[name]["PVJITRequirement"], "required")
             self.assertFalse(cores[name].get("PVAppStoreDisabled"))
             self.assertEqual(cores[name]["PVPrincipleClass"], cores["flycast"]["PVPrincipleClass"])
-        for name in ("play", "pcsx2"):
+        self.assertEqual(cores["cemu"]["PVSupportedSystems"], ["com.provenance.wiiu"])
+        self.assertEqual(cores["rpcs3"]["PVSupportedSystems"], ["com.provenance.ps3"])
+        for name in ("play", "pcsx2", "armsx2"):
             self.assertEqual(cores[name]["PVSupportedSystems"], ["com.provenance.ps2"])
         self.assertEqual(cores["citra"]["PVJITRequirement"], "optional")
         self.assertNotIn("flycast-jitless", cores)
+
+    def test_missing_transitive_webp_dependency_stops_upload(self):
+        (self.frameworks / "libsharpyuv.0.dylib").unlink()
+        with self.assertRaisesRegex(SystemExit, "Missing Catalyst dependency"):
+            audit.verify_cores(self.app)
+
+    def test_jit_packages_are_sideload_only_on_mobile(self):
+        scripts = SCRIPT.parents[2] / "CoresRetro/RetroArch/scripts"
+        for suffix in ("", "-tv"):
+            def active(variant):
+                lines = (scripts / f"urls{variant}{suffix}.txt").read_text().splitlines()
+                return {line.split("/")[-1] for line in lines if line.startswith("https://")}
+            for name in ("armsx2", "cemu", "pcsx2"):
+                archive = f"{name}_libretro.dylib.zip"
+                self.assertIn(archive, active(""))
+                self.assertNotIn(archive, active("-appstore"))
+            self.assertNotIn("rpcs3_libretro.dylib.zip", active(""))
 
     def test_missing_jit_entitlement_stops_upload(self):
         self.entitlements[self.app].pop("com.apple.security.cs.allow-unsigned-executable-memory")

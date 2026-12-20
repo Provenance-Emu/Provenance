@@ -1,5 +1,6 @@
 2048.libretro.framework
 a5200.libretro.framework
+armsx2.libretro.framework
 atari800.libretro.framework
 azahar.libretro.framework
 bluemsx.libretro.framework
@@ -8,6 +9,7 @@ bsnes.libretro.framework
 bsnes.mercury.accuracy.libretro.framework
 bsnes.mercury.balanced.libretro.framework
 bsnes.mercury.performance.libretro.framework
+cemu.libretro.framework
 citra.libretro.framework
 desmume.libretro.framework
 dolphin.libretro.framework
@@ -75,6 +77,7 @@ puae.libretro.framework
 puae2021.libretro.framework
 quicknes.libretro.framework
 race.libretro.framework
+rpcs3.libretro.framework
 same.cdi.libretro.framework
 sameboy.libretro.framework
 sameduck.libretro.framework

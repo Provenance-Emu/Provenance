@@ -1,4 +1,7 @@
 https://buildbot.libretro.com/nightly/apple/ios-arm64/latest/snes9x_libretro_ios.dylib.zip
+https://buildbot.libretro.com/nightly/apple/ios-arm64/latest/armsx2_libretro.dylib.zip
+https://buildbot.libretro.com/nightly/apple/ios-arm64/latest/cemu_libretro.dylib.zip
+https://buildbot.libretro.com/nightly/apple/ios-arm64/latest/pcsx2_libretro.dylib.zip
 https://buildbot.libretro.com/nightly/apple/ios-arm64/latest/dolphin_libretro.dylib.zip
 #https://buildbot.libretro.com/nightly/apple/ios-arm64/latest/vitaquake2_libretro_ios.dylib.zip
 #https://buildbot.libretro.com/nightly/apple/ios-arm64/latest/vitaquake2-rogue_libretro_ios.dylib.zip

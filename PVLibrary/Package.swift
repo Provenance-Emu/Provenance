@@ -66,7 +66,7 @@ let package = Package(
         .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.1")),
         .package(url: "https://github.com/Provenance-Emu/PVHashing.git", exact: "1.0.1"),
         .package(url: "https://github.com/Provenance-Emu/PVLibrarySnapshot.git", exact: "1.2.0"),
-        .package(url: "https://github.com/Provenance-Emu/PVSystems.git", from: "1.0.4"),
+        .package(url: "https://github.com/Provenance-Emu/PVSystems.git", revision: "ed5ba5232af0ea450c74173a726a1181d4f55a34"),
         .package(url: "https://github.com/Provenance-Emu/PVLookup.git", from: "1.2.2"),
         // Only CloudSyncSafetyNet.swift imports it: its SyncProvider and SyncStatus share names with PVLibrary's.
         .package(url: "https://github.com/Provenance-Emu/PVCloudSync.git", from: "1.2.0"),

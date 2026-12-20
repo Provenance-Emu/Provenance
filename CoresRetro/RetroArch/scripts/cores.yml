@@ -53,6 +53,30 @@ cores:
     enabled: true
 
   # App Store exclusions — present in sideload builds, commented in appstore builds
+  - name: armsx2
+    ios: true
+    tvos: true
+    appstore: false
+    enabled: true
+    filename: "armsx2_libretro.dylib"
+    appstore_excluded_reason: "Requires JIT"
+
+  - name: cemu
+    ios: true
+    tvos: true
+    appstore: false
+    enabled: true
+    filename: "cemu_libretro.dylib"
+    appstore_excluded_reason: "Requires JIT"
+
+  - name: pcsx2
+    ios: true
+    tvos: true
+    appstore: false
+    enabled: true
+    filename: "pcsx2_libretro.dylib"
+    appstore_excluded_reason: "Requires JIT"
+
   - name: dolphin
     # GameCube / Wii
     ios: true

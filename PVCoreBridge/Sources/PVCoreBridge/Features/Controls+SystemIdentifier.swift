@@ -88,7 +88,7 @@ public extension SystemIdentifier {
         case .PCFX: return PVPCFXButton.self
         case .PokemonMini: return PVPMButton.self
         case .PS2: return PVPS2Button.self
-        case .PS3: return PVPS2Button.self
+        case .PS3, .WiiU: return PVPS2Button.self
         case .PSP: return PVPSPButton.self
         case .PSX: return PVPSXButton.self
         case .Quake: return PVDOSButton.self  // TODO: Add me

@@ -11,14 +11,17 @@ import PVSupport
 
 #if canImport(OpenGL)
 import OpenGL
-import GLUT
 #elseif canImport(OpenGLES)
 import OpenGLES.ES3
 #endif
 
 @objc public extension MupenGameCore {
 #if canImport(OpenGLES) || canImport(OpenGL)
+    #if targetEnvironment(macCatalyst)
+    override var rendersToOpenGL: Bool { false }
+    #else
     override var rendersToOpenGL: Bool { true }
+    #endif
     override var pixelType: GLenum { UInt32(0x8367) }   // OpenEMU: GL_UNSIGNED_INT_8_8_8_8_REV
     override var pixelFormat: GLenum { UInt32(GL_BGRA) } // OpenEMU: GL_BGRA
     override var internalPixelFormat: GLenum { UInt32(GL_RGB8) } // OpenEMU: GL_RGB8
@@ -28,7 +31,13 @@ import OpenGLES.ES3
 #else
     override var rendersToOpenGL: Bool { false }
 #endif
-    override var videoBuffer: UnsafeRawPointer? { nil }
+    override var videoBuffer: UnsafeRawPointer? {
+        #if targetEnvironment(macCatalyst)
+        return _bridge.catalystVideoBuffer()
+        #else
+        return nil
+        #endif
+    }
     
     override var bufferSize: CGSize { .init(width: Int(_bridge.videoWidth), height: Int(_bridge.videoHeight)) }
     override var screenRect: CGRect { .init(x: 0, y: 0, width: Int(_bridge.videoWidth), height: Int(_bridge.videoHeight)) }

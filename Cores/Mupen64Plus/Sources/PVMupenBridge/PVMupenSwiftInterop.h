@@ -16,6 +16,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 @protocol PVMupenGameCoreOptionsClass <NSObject>
 + (BOOL)boolForOption:(NSString *)option;
++ (BOOL)canRecompile;
 + (NSInteger)intForOption:(NSString *)option;
 + (float)floatForOption:(NSString *)option;
 @property (class, nonatomic, readonly) BOOL useRice;

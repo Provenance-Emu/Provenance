@@ -13,6 +13,13 @@ struct LibretroMetadata {
 }
 
 enum LibretroMetadataReader {
+    /// Static initializers in these libraries can allocate executable memory.
+    /// Only the launch path may load them after the runtime JIT check.
+    static func requiresLaunchForProbe(_ url: URL) -> Bool {
+        let name = url.lastPathComponent.split(whereSeparator: { $0 == "." || $0 == "_" }).first
+        return name.map { ["armsx2", "cemu", "pcsx2", "rpcs3"].contains(String($0)) } ?? false
+    }
+
     /// In-memory cache: identifier → metadata (cleared each launch)
     private static let cacheStorage = OSAllocatedUnfairLock<[String: LibretroMetadata]>(initialState: [:])
 
@@ -235,6 +242,7 @@ enum LibretroMetadataReader {
     }
 
     private static func probeViadlopen(executableURL: URL, identifier: String) -> LibretroMetadata? {
+        guard !requiresLaunchForProbe(executableURL) else { return nil }
         guard let handle = dlopen(executableURL.path, RTLD_LOCAL | RTLD_LAZY) else {
             ELOG("RetroArch metadata: dlopen failed for \(identifier): \(String(cString: dlerror()))")
             return nil

@@ -3104,10 +3104,8 @@ static bool thin_environment(unsigned cmd, void *data) {
     // Resolve symlinks so the comparison is reliable.
     NSString *resolvedBIOS = biosDir.stringByResolvingSymlinksInPath;
     NSString *resolvedSys  = systemDir.stringByResolvingSymlinksInPath;
-    BOOL nestedPS2BIOS = NO;
-#if TARGET_OS_MACCATALYST
-    nestedPS2BIOS = [self.coreIdentifier isEqualToString:@"pcsx2.libretro.framework"];
-#endif
+    BOOL nestedPS2BIOS = [self.coreIdentifier isEqualToString:@"pcsx2.libretro.framework"] ||
+                         [self.coreIdentifier isEqualToString:@"armsx2.libretro.framework"];
     if (!nestedPS2BIOS && [resolvedBIOS isEqualToString:resolvedSys]) {
         DLOG(@"ThinFrontend: _syncBIOSResources — systemDir == BIOSPath, nothing to sync");
         return;
@@ -3137,7 +3135,7 @@ static bool thin_environment(unsigned cmd, void *data) {
     NSString *coreSubdir = [PVSystemDirectoryHelper
                             retroArchSystemDirectoryNameForIdentifier:self.systemIdentifier];
     if (nestedPS2BIOS) {
-        // ParaLLEl PS2 scans only <system>/pcsx2/bios, even when <system> is BIOSPath.
+        // Both PCSX2 derivatives scan only <system>/pcsx2/bios, even when <system> is BIOSPath.
         coreSubdir = @"pcsx2/bios";
         [destDirs removeAllObjects];
     }
@@ -3584,6 +3582,18 @@ static bool thin_environment(unsigned cmd, void *data) {
                                      userInfo:@{NSLocalizedDescriptionKey:
                                          @"The previous game on this core is still shutting down. "
                                          @"Try again in a moment, or restart the app."}];
+        }
+        return NO;
+    }
+
+    // These builds can allocate executable memory in static constructors, before retro_init.
+    if (([self.coreIdentifier isEqualToString:@"armsx2.libretro.framework"] ||
+         [self.coreIdentifier isEqualToString:@"pcsx2.libretro.framework"] ||
+         [self.coreIdentifier isEqualToString:@"cemu.libretro.framework"] ||
+         [self.coreIdentifier isEqualToString:@"rpcs3.libretro.framework"]) && !pvjit_acquired()) {
+        if (error) {
+            *error = [NSError errorWithDomain:@"PVThinLibretroFrontend" code:403
+                                     userInfo:@{NSLocalizedDescriptionKey: @"This core requires JIT. Enable JIT before launching a game."}];
         }
         return NO;
     }
