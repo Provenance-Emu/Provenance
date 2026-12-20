@@ -55,6 +55,7 @@ struct MetricKitCrashReportTests {
 
     @Test("Uses the attributed thread, innermost frame first")
     func flattensAttributedThread() {
+        #expect(segfault().sentryTags["crash.binary_uuid"] == segfault().culprit?.binaryUUID)
         let names = segfault().frames.map(\.binaryName)
         #expect(names == ["libsystem_platform.dylib", "PVCoreBridgeRetro", "virtualjaguar.libretro"])
     }

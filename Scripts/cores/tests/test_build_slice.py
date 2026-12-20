@@ -322,7 +322,19 @@ class XCFrameworkTests(unittest.TestCase):
         self.assertFalse(build_slice.xcframework_has_slice(self.azahar, "ios-sim"))
         self.assertFalse(build_slice.xcframework_has_slice(self.azahar, "tvos"))
 
-    def test_azahar_only_when_requested(self):
+    def test_azahar_simulator_restores_slice_after_device_only_pack(self):
+        import plistlib
+        path = self.azahar.legacy_dir / "PVlibAzahar.xcframework" / "Info.plist"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        device = {"LibraryPath": "PVlibAzahar.framework", "SupportedPlatform": "tvos"}
+        path.write_bytes(plistlib.dumps({"AvailableLibraries": [device]}))
+        self.assertTrue(build_slice.needs_xcframework(self.azahar, "tvos-sim", False, False))
+        sim = dict(device, SupportedPlatformVariant="simulator")
+        path.write_bytes(plistlib.dumps({"AvailableLibraries": [device, sim]}))
+        self.assertTrue(build_slice.xcframework_has_slice(self.azahar, "tvos-sim"))
+        self.assertTrue(build_slice.needs_xcframework(self.azahar, "tvos-sim", True, False))
+
+    def test_azahar_device_only_when_requested(self):
         self.assertFalse(build_slice.needs_xcframework(self.azahar, "ios", True, False))
         self.assertTrue(build_slice.needs_xcframework(self.azahar, "ios", False, True))
 
@@ -518,6 +530,21 @@ class FastPathTests(unittest.TestCase):
         spec = self.repo.specs["azahar"]
         self.assertEqual(record["key"], build_slice.compute_key(spec, "ios", self.runner, {}))
 
+    def test_present_simulator_from_unknown_key_is_repacked_once(self):
+        import plistlib
+        spec = self.repo.specs["azahar"]
+        plist = spec.legacy_dir / "PVlibAzahar.xcframework/Info.plist"
+        plist.parent.mkdir(parents=True, exist_ok=True)
+        plist.write_bytes(plistlib.dumps({"AvailableLibraries": [{"SupportedPlatform": "tvos", "SupportedPlatformVariant": "simulator"}]}))
+        args = ["azahar", "tvos-sim", "--no-fetch", "--repo-root", str(self.repo_root), "--cache-dir", str(self.cache)]
+        build_slice.main(args, runner=self.runner, env={}, builder=self.builder)
+        record = next((self.cache / "azahar/tvos-sim").glob("prepared-*.json"))
+        record.unlink()
+        for _ in range(2):
+            build_slice.main(args, runner=self.runner, env={}, builder=self.builder)
+        self.assertEqual(self.packs, ["azahar", "azahar"])
+        self.assertEqual(self.builds, ["tvos-sim"])
+
     def test_xcframework_packed_once_per_key(self):
         spec = self.repo.specs["azahar"]
         plist = spec.legacy_dir / "PVlibAzahar.xcframework/Info.plist"
@@ -594,6 +621,28 @@ class AzaharCMakeCacheTests(unittest.TestCase):
                      patch.object(self.azahar, "run", side_effect=configured) as run:
                     builder.configure("TVOS", out)
                     run.assert_called_once()
+
+    def test_sim_pack_preserves_device_across_volumes_and_on_failure(self):
+        import errno
+        with tempfile.TemporaryDirectory() as tmp, patch.object(self.azahar, "XCFRAMEWORK_DIR", Path(tmp)):
+            root = Path(tmp)
+            write(root / "PVlibAzahar.xcframework/ios-arm64-simulator/PVlibAzahar.framework/PVlibAzahar", "ios-sim")
+            device = write(root / "PVlibAzahar.xcframework/tvos-arm64/PVlibAzahar.framework/PVlibAzahar", "device")
+            write(root / "PVlibAzahar-tvos-sim.framework/PVlibAzahar", "simulator")
+            builder = object.__new__(self.azahar.AzaharBuilder)
+            builder.verbose = False
+
+            def pack(cmd, verbose):
+                inputs = [Path(cmd[i + 1]) / "PVlibAzahar" for i, arg in enumerate(cmd) if arg == "-framework"]
+                self.assertEqual([f.read_text() for f in inputs], ["ios-sim", "device", "simulator"])
+                write(Path(cmd[cmd.index("-output") + 1]) / "Info.plist", "packed")
+
+            with patch.object(self.azahar, "run", side_effect=RuntimeError), self.assertRaises(RuntimeError):
+                builder.create_xcframework()
+            self.assertEqual(device.read_text(), "device")
+            with patch.object(self.azahar.os, "link", side_effect=OSError(errno.EXDEV, "cross-device")), patch.object(self.azahar, "run", side_effect=pack):
+                result = builder.create_xcframework()
+            self.assertEqual((result / "Info.plist").read_text(), "packed")
 
     def test_compatible_tree_is_preserved(self):
         with tempfile.TemporaryDirectory() as tmp:

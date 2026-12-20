@@ -109,7 +109,6 @@ jobs:
     # unset to use GitHub-hosted xcode-27. Pull requests from forks ALWAYS run on the
     # hosted runner - never run untrusted fork code on the self-hosted machine.
     runs-on: ${{ (vars.MACOS_RUNNER_LABELS != '' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON(vars.MACOS_RUNNER_LABELS) || 'xcode-27' }}
-    continue-on-error: ${{ matrix.optional || false }}
     # The archive step alone has measured 104 min on a cold Xcode build, and
     # since DerivedData is no longer cached (see the Cache SPM step) cold is
     # now the steady state, not an outlier. 120 left almost no margin and a
@@ -135,11 +134,11 @@ jobs:
           fi
           echo "DEVELOPER_DIR=$DEV" >> "$GITHUB_ENV"
           DEVELOPER_DIR="$DEV" xcodebuild -version | grep -E '^Xcode 27([.]|$)'
-          # Xcode 26+ ships the Metal compiler as a separate component. The Studio's Xcode 27
-          # had none ("cannot execute tool 'metal' due to missing Metal Toolchain"), and every
-          # app build compiles shaders. Installed system-wide, so this is a no-op once present.
-          if ! DEVELOPER_DIR="$DEV" xcodebuild -showComponent MetalToolchain | grep -q 'Status: installed'; then
+          # A noninteractive runner can fail to query component metadata even
+          # when the mounted Metal toolchain works. Probe the compiler first.
+          if ! DEVELOPER_DIR="$DEV" xcrun metal -v; then
             DEVELOPER_DIR="$DEV" xcodebuild -downloadComponent MetalToolchain
+            DEVELOPER_DIR="$DEV" xcrun metal -v
           fi
 
       # Cached submodules can carry LFS checkout hooks. Configure the runner's
@@ -404,12 +403,8 @@ jobs:
         run: |
           rm -rf ./build
           mkdir -p ./build
-          # Purge stale per-project module caches to prevent precompiled headers
-          # from masking source changes in submodules (e.g. Dolphin Config.h).
-          # -mindepth 2 spares the shared DerivedData/ModuleCache.noindex: other
-          # runners on the same Mac may be compiling against it right now. The
-          # archive below uses its own MODULE_CACHE_DIR under RUNNER_TEMP.
-          find ~/Library/Developer/Xcode/DerivedData -mindepth 2 -maxdepth 2 -name ModuleCache.noindex -type d -exec rm -rf {} + 2>/dev/null || true
+          # The archive uses a job-local MODULE_CACHE_DIR. Other DerivedData
+          # trees can belong to active simulator builds sharing this Mac.
 
       - name: Patch Info.plist for Alpha (bundle ID + display name)
         if: env.IS_ALPHA == 'true'
@@ -488,6 +483,11 @@ jobs:
           link_maps=$(mktemp -d "$RUNNER_TEMP/azahar-link-maps.XXXXXX")
           echo "AZAHAR_LINK_MAPS=$link_maps" >> "$GITHUB_ENV"
           package_flags=()
+          # Reused org runners can retain an incomplete SourcePackages tree.
+          # Keep dedicated Studio caches, isolate generic runner checkouts per job.
+          if [[ "$RUNNER_ENVIRONMENT" == self-hosted && "${PV_STUDIO_LOCAL_CACHES:-}" != true ]]; then
+            package_flags+=(-derivedDataPath "$RUNNER_TEMP/ProvenanceArchive")
+          fi
           # A core built from source drops its Core-<Name> package, so the resolved
           # file no longer matches the graph.
           if [[ "${PV_STUDIO_LOCAL_CACHES:-}" == true && -z "${PV_SOURCE_CORES:-}" ]]; then

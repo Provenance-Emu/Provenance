@@ -38,6 +38,7 @@ extension SystemIdentifier {
         case .N64:           return "n64"
         case .GameCube:      return "gamecube"
         case .Wii:           return "wii"
+        case .WiiU:          return "wiiu"
 
         // Sega
         case .Genesis:       return "genesis"
@@ -129,6 +130,7 @@ extension SystemIdentifier {
         case .N64:           return "N64"
         case .GameCube:      return "GameCube"
         case .Wii:           return "Wii"
+        case .WiiU:          return "Wii U"
 
         // Sega
         case .Genesis:       return "Genesis"

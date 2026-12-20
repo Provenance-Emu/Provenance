@@ -39,7 +39,7 @@
 		<key>NSExtensionPointIdentifier</key>
 		<string>com.apple.tv-top-shelf</string>
 		<key>NSExtensionPrincipalClass</key>
-		<string>$(PRODUCT_MODULE_NAME).ServiceProvider</string>
+		<string>ServiceProvider</string>
 	</dict>
 	<key>NSUbiquitousContainers</key>
 	<dict>

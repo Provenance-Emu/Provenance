@@ -15,6 +15,7 @@
 //  `nil`, which shows the static Top Shelf image.
 //
 import Foundation
+import UIKit
 import ImageIO
 import os
 import PVLibrarySnapshotConfig
@@ -46,13 +47,14 @@ public final class ServiceProvider: TVTopShelfContentProvider {
 
         var sections: [TVTopShelfItemCollection<TVTopShelfSectionedItem>] = []
         var covers = 0
+        var activeImages = Set<String>()
 
         func addSection(_ title: String, _ prefix: String, _ games: [LibrarySnapshotGame]) {
             let items = games.prefix(Self.maxGamesPerSection).map { game -> TVTopShelfSectionedItem in
                 // The same game can appear in two sections, so identifiers carry the section.
                 let item = TVTopShelfSectionedItem(identifier: "\(prefix)-\(game.id)")
                 item.title = game.title
-                let coverURL = game.coverURL
+                let coverURL = Self.shelfImage(for: game)
                 switch Self.artworkShape(at: coverURL) {
                 case .poster: item.imageShape = .poster
                 case .square: item.imageShape = .square
@@ -61,6 +63,7 @@ public final class ServiceProvider: TVTopShelfContentProvider {
                 if let url = coverURL, FileManager.default.fileExists(atPath: url.path) {
                     item.setImageURL(url, for: .screenScale1x)
                     item.setImageURL(url, for: .screenScale2x)
+                    activeImages.insert(url.lastPathComponent)
                     covers += 1
                 }
                 if let launch = game.launchURL {
@@ -93,7 +96,48 @@ public final class ServiceProvider: TVTopShelfContentProvider {
             favorites=\(snapshot.favorites.count) added=\(snapshot.recentlyAdded.count) \
             sections=\(sections.count) covers=\(covers)
             """)
+        Self.titleCards.prune(keeping: activeImages, limit: 6 * Self.maxGamesPerSection)
         return sections
+    }
+
+    private static let titleCards = ShelfTitleCards(container: ProvenanceSnapshot.appGroup.containerURL)
+
+    private static func shelfImage(for game: LibrarySnapshotGame) -> URL? {
+        let title = game.title.isEmpty ? game.filename : game.title
+        do {
+            return try titleCards.image(cover: game.coverURL, title: title) { renderTitleCard(title) }
+        } catch {
+            log.error("Unable to cache Top Shelf title artwork: \(error.localizedDescription, privacy: .public)")
+            return nil
+        }
+    }
+
+    private static func renderTitleCard(_ title: String) -> Data {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let bounds = CGRect(x: 0, y: 0, width: 640, height: 360)
+        let data = UIGraphicsImageRenderer(bounds: bounds, format: format).jpegData(withCompressionQuality: 0.92) { renderer in
+            let context = renderer.cgContext
+            let colors = [UIColor(red: 0.32, green: 0.12, blue: 0.56, alpha: 1).cgColor,
+                          UIColor(red: 0.05, green: 0.04, blue: 0.17, alpha: 1).cgColor]
+            if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors as CFArray, locations: nil) {
+                context.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: bounds.width, y: bounds.height), options: [])
+            }
+            let accent = UIColor(red: 0.49, green: 0.95, blue: 0.89, alpha: 1)
+            UIImage(systemName: "gamecontroller.fill")?.withTintColor(accent, renderingMode: .alwaysOriginal)
+                .draw(in: CGRect(x: 43, y: 40, width: 72, height: 46))
+            let style = NSMutableParagraphStyle()
+            style.lineBreakMode = .byTruncatingTail
+            let font = UIFont.systemFont(ofSize: 66, weight: .bold)
+            let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: UIColor.white, .paragraphStyle: style]
+            let text = NSAttributedString(string: title, attributes: attributes)
+            let layout = NSStringDrawingContext()
+            layout.minimumScaleFactor = 0.58
+            text.draw(with: CGRect(x: 40, y: 143, width: 560, height: 170),
+                      options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], context: layout)
+        }
+        return data
     }
 
     /// ImageIO reads dimensions without decoding the cover into a pixel buffer.
