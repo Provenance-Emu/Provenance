@@ -38,8 +38,14 @@ import OpenGLES.ES3
         return nil
         #endif
     }
-    
-    override var bufferSize: CGSize { .init(width: Int(_bridge.videoWidth), height: Int(_bridge.videoHeight)) }
-    override var screenRect: CGRect { .init(x: 0, y: 0, width: Int(_bridge.videoWidth), height: Int(_bridge.videoHeight)) }
-    override var aspectSize: CGSize { .init(width: Int(_bridge.videoWidth), height: Int(_bridge.videoHeight)) }
+
+    override var bufferSize: CGSize {
+        #if targetEnvironment(macCatalyst)
+        return _bridge.catalystBufferSize
+        #else
+        return .init(width: Int(_bridge.videoWidth), height: Int(_bridge.videoHeight))
+        #endif
+    }
+    override var screenRect: CGRect { .init(origin: .zero, size: bufferSize) }
+    override var aspectSize: CGSize { bufferSize }
 }

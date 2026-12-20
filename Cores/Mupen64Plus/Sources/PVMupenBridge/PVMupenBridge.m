@@ -92,11 +92,21 @@
 #import <UIKit/UIKit.h>
 #endif
 
+#if TARGET_OS_MACCATALYST
+@interface PVMupenFrame : NSObject
+@property (nonatomic) CGSize size;
+@property (nonatomic, strong) NSMutableData *pixels;
+@end
+@implementation PVMupenFrame
+@end
+#endif
+
 #if TARGET_OS_OSX || TARGET_OS_MACCATALYST
 @interface PVMupenBridge () <PVN64SystemResponderClient>
 #if TARGET_OS_MACCATALYST
-@property (atomic, strong) NSData *catalystFrame;
-@property (nonatomic, strong) NSData *presentedFrame;
+@property (nonatomic, strong) PVMupenFrame *catalystFrame;
+@property (nonatomic, strong) PVMupenFrame *presentedFrame;
+@property (nonatomic, strong) NSArray<PVMupenFrame *> *framePool;
 #endif
 #else
 @interface PVMupenBridge () <PVN64SystemResponderClient, GLKViewDelegate>
@@ -856,9 +866,28 @@ static const NSTimeInterval kMupenPALRefreshRate  = 50.0;
              sVICount, self.videoWidth, self.videoHeight);
     }
 #if TARGET_OS_MACCATALYST
-    const void *frame = PVMupenReadGL(catalystRenderer, self.videoWidth, self.videoHeight);
+    const int width = self.videoWidth, height = self.videoHeight;
+    const void *frame = PVMupenReadGL(catalystRenderer, width, height);
     if (frame) {
-        self.catalystFrame = [NSData dataWithBytes:frame length:(size_t)self.videoWidth * self.videoHeight * 4];
+        // The producer owns the spare until publication. Never overwrite the
+        // frame Metal is reading, even when it skips a presentation tick.
+        if (!self.framePool) self.framePool = @[[PVMupenFrame new], [PVMupenFrame new], [PVMupenFrame new]];
+        PVMupenFrame *next = nil;
+        @synchronized (self) {
+            for (PVMupenFrame *slot in self.framePool) {
+                if (slot != self.presentedFrame && slot != self.catalystFrame) {
+                    next = slot;
+                    break;
+                }
+            }
+        }
+        next.size = CGSizeMake(width, height);
+        size_t length = (size_t)width * height * 4;
+        if (next.pixels.length != length) next.pixels = [NSMutableData dataWithLength:length];
+        memcpy(next.pixels.mutableBytes, frame, length);
+        @synchronized (self) {
+            self.catalystFrame = next;
+        }
     }
 #else
     [self.renderDelegate didRenderFrameOnAlternateThread];
@@ -867,14 +896,21 @@ static const NSTimeInterval kMupenPALRefreshRate  = 50.0;
 
 #if TARGET_OS_MACCATALYST
 - (BOOL)resizeCatalystVideo:(int)width height:(int)height {
-    if (!PVMupenResizeGL(catalystRenderer, width, height)) return NO;
-    self.catalystFrame = nil;
-    return YES;
+    return PVMupenResizeGL(catalystRenderer, width, height);
 }
 
 - (const void *)catalystVideoBuffer {
-    self.presentedFrame = self.catalystFrame;
-    return self.presentedFrame.bytes;
+    @synchronized (self) {
+        self.presentedFrame = self.catalystFrame;
+        return self.presentedFrame.pixels.bytes;
+    }
+}
+
+- (CGSize)catalystBufferSize {
+    @synchronized (self) {
+        PVMupenFrame *frame = self.presentedFrame ?: self.catalystFrame;
+        return frame ? frame.size : CGSizeMake(self.videoWidth, self.videoHeight);
+    }
 }
 #endif
 

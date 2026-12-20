@@ -19,6 +19,7 @@ public final class MupenGameCoreOptions: NSObject, CoreOptions, CoreOptional, Se
     //
     //    }
     
+    /// True when the ARM64 Catalyst dynarec is built and the process has acquired JIT.
     @objc public static var canRecompile: Bool {
         #if targetEnvironment(macCatalyst) && arch(arm64)
         return DOLJitManager.acquired

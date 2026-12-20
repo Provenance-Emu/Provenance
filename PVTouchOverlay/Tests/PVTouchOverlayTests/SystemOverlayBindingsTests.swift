@@ -6,6 +6,15 @@ import PVSystems
 
 @Suite("System bindings")
 struct SystemOverlayBindingsTests {
+    @Test("Wii U displays Nintendo labels while retaining dual-stick responder tokens")
+    func wiiUGamePad() throws {
+        let binding = try #require(SystemOverlayBindings.binding(for: .WiiU))
+        #expect(binding.label(.a) == "B" && binding.tokens[.a] == "cross")
+        #expect(binding.label(.b) == "A" && binding.tokens[.b] == "circle")
+        #expect(binding.label(.x) == "X" && binding.label(.y) == "Y")
+        #expect(binding.label(.l2) == "ZL" && binding.label(.r2) == "ZR")
+    }
+
     @Test("Every bound system has a binding whose families' non-omittable slots are all tokenised",
           arguments: SystemOverlayBindings.boundSystems)
     func complete(system: SystemIdentifier) throws {

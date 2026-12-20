@@ -4,6 +4,16 @@ import XCTest
 /// Tests for PVDynamicLibretroCoreScanner and CoreLoader.mergeDiscoveredLibretroCores.
 final class TestDynamicLibretroScanner: XCTestCase {
 
+    func testJITCoreMetadataWaitsForLaunch() {
+        for name in ["armsx2", "cemu", "pcsx2", "rpcs3"] {
+            for suffix in [".libretro.framework", "_libretro.dylib", ""] {
+                let url = URL(fileURLWithPath: "/cores/" + name + suffix)
+                XCTAssertTrue(LibretroMetadataReader.requiresLaunchForProbe(url), url.path)
+            }
+        }
+        XCTAssertFalse(LibretroMetadataReader.requiresLaunchForProbe(URL(fileURLWithPath: "/cores/pcsx_rearmed_libretro.dylib")))
+    }
+
     // MARK: - Feature flag gate
 
     /// When the legacy direct UserDefaults key is explicitly `false`, merge must not run

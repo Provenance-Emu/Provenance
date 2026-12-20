@@ -111,6 +111,8 @@ typedef enum PVN64Button: NSInteger PVN64Button;
 - (void) swapBuffers;
 #if TARGET_OS_MACCATALYST
 - (BOOL)resizeCatalystVideo:(int)width height:(int)height;
+/// Size of the frame retained by the presenter, independent of the plugin's next mode.
+@property (nonatomic, readonly) CGSize catalystBufferSize;
 - (const void * _Nullable)catalystVideoBuffer;
 #endif
 
