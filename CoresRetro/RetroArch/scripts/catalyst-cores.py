@@ -24,7 +24,7 @@ ENGINES = {
     ),
 }
 # These entries are excluded from mobile App Store builds for their JIT requirement.
-REQUIRED_JIT = {"flycast", "play", "parallel_dc", "pcsx2"}
+REQUIRED_JIT = {"flycast", "play", "parallel_dc", "pcsx2", "armsx2", "cemu", "rpcs3"}
 MAC_JIT = REQUIRED_JIT | {"dolphin", "parallel_n64"}
 OPTIONAL_JIT = {"azahar", "citra", "dolphin", "parallel_n64", "mednafen_psx", "ppsspp"}
 
@@ -53,7 +53,7 @@ def catalog():
     cores["virtualjaguar"]["PVProjectVersion"] = "3.15.0"
     # Mac-only Buildbot cores inherit system mappings from their mobile counterparts.
     for name, source, project, repo, author, license_name, license_file in (
-        ("pcsx2", "play", "ParaLLEl PS2", "parallel-ps2", "PCSX2 Team", "GPL-3.0-or-later", "COPYING.GPLv3"),
+        ("rpcs3", "play", "RPCS3", "rpcs3-libretro", "RPCS3 Team", "GPL-2.0-only", "LICENSE"),
         ("parallel_dc", "flycast", "ParaLLEl DC", "parallel-dc", "flyinghead and libretro", "GPL-2.0-only", "LICENSE"),
         ("citra", "azahar", "Citra", "citra", "Citra Emulation Project", "GPL-2.0-or-later", "license.txt"),
     ):
@@ -64,6 +64,9 @@ def catalog():
             PVProjectName=project, PVProjectURL=url, PVProjectVersion="libretro", PVCopyright=author,
             PVLicenseName=license_name, PVLicenseURL=f"{url}/blob/master/{license_file}",
         )
+    cores["rpcs3"]["PVProjectURL"] = "https://git.libretro.com/libretro/rpcs3-libretro"
+    cores["rpcs3"]["PVLicenseURL"] = cores["rpcs3"]["PVProjectURL"] + "/-/blob/libretro/LICENSE"
+    cores["rpcs3"]["PVSupportedSystems"] = ["com.provenance.ps3"]
     for name in OPTIONAL_JIT:
         cores[name]["PVJITRequirement"] = "optional"
     for name in REQUIRED_JIT:
@@ -123,6 +126,60 @@ def buildbot_payload(name, cache):
         return source.read(filename)
 
 
+DEPENDENCIES = {
+    "armsx2": {"libwebp.7", "libSDL3.0", "liblz4.1", "libjpeg.62", "libpng16.16", "libzstd.1",
+               "libplutosvg.0", "libfreetype.6", "libplutovg.1", "libsharpyuv.0"},
+    "cemu": {"libusb-1.0.0"},
+}
+
+
+def relocate(binary, frameworks, allowed, molten=False):
+    for line in run("otool", "-L", binary).splitlines()[2:]:
+        old = line.strip().split(" (compatibility version")[0]
+        if old.startswith(("/System/Library/", "/usr/lib/")):
+            continue
+        leaf = Path(old).name
+        if molten and old == "@rpath/libMoltenVK.dylib":
+            new = "@rpath/MoltenVK.framework/MoltenVK"
+        elif leaf in {n + ".dylib" for n in allowed}:
+            new = ("@loader_path/" if binary.parent == frameworks else "@loader_path/../../../") + leaf
+        else:
+            raise ValueError(f"{binary} needs {old}")
+        run("install_name_tool", "-change", old, new, binary)
+
+
+def embed_dependencies(cache, frameworks, resources):
+    script = Path(__file__).with_name("build-catalyst-deps.sh")
+    digest = hashlib.sha256(script.read_bytes() + script.with_name("catalyst-deps.lock").read_bytes()).hexdigest()
+    root = cache / digest
+    if not (root / "complete").exists():
+        # Autotools expands --prefix unquoted in link commands. Archive paths
+        # include "Provenance (AppStore)", so build outside of DerivedData.
+        with tempfile.TemporaryDirectory(prefix="pv-deps-", dir="/private/tmp") as scratch:
+            build = Path(scratch)
+            subprocess.run(["bash", script, build], check=True)
+            (root / "install/lib").mkdir(parents=True, exist_ok=True)
+            for name in set().union(*DEPENDENCIES.values()):
+                source = build / "install/lib" / (name + ".dylib")
+                shutil.copyfile(source, root / "install/lib" / source.name)
+            for pattern in ("*/LICENSE*", "*/COPYING*", "freetype/docs/FTL.TXT", "jpeg-turbo/README.ijg", "lz4/lib/LICENSE"):
+                for src in (build / "src").glob(pattern):
+                    if src.is_file():
+                        dest = root / "licenses" / src.relative_to(build / "src")
+                        dest.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copyfile(src, dest)
+        (root / "complete").touch()
+    for names in DEPENDENCIES.values():
+        for name in sorted(names):
+            dest = frameworks / (name + ".dylib")
+            shutil.copyfile(root / "install/lib" / dest.name, dest)
+            dest.chmod(0o755)
+            run("install_name_tool", "-id", "@rpath/" + dest.name, dest)
+            relocate(dest, frameworks, names)
+            sign(dest)
+    shutil.copytree(root / "licenses", resources / "CatalystLicenses", dirs_exist_ok=True)
+
+
 def embed(name, entry, frameworks, cache):
     filename = f"{name}_libretro.dylib"
     payload = engine_payload(name, cache) if name in ENGINES else buildbot_payload(name, cache)
@@ -139,14 +196,7 @@ def embed(name, entry, frameworks, cache):
     exports = set(run("nm", "-gjU", binary).splitlines())
     if not {"_retro_init", "_retro_run", "_retro_load_game", "_retro_set_environment"} <= exports:
         raise ValueError(f"{name} has incomplete libretro exports")
-    if name == "citra":
-        # Resolve the upstream dylib against the signed copy shared by all Vulkan cores.
-        run("install_name_tool", "-change", "@rpath/libMoltenVK.dylib", "@rpath/MoltenVK.framework/MoltenVK", binary)
-    for dependency in run("otool", "-L", binary).splitlines()[2:]:
-        if name == "citra" and dependency.strip().startswith("@rpath/MoltenVK.framework/MoltenVK "):
-            continue
-        if not dependency.strip().startswith(("/System/Library/", "/usr/lib/")):
-            raise ValueError(f"{name} needs {dependency}")
+    relocate(binary, frameworks, DEPENDENCIES.get(name, ()), molten=name in {"citra", "rpcs3"})
     run("install_name_tool", "-id", f"@rpath/{bundle.name}/Versions/A/{binary.name}", binary)
     # Apple checks the Mach-O's own plist as well as the framework's Info.plist
     # (ITMS-90334). MAME, for example, embeds org.mamedev.mame.
@@ -161,6 +211,8 @@ def embed(name, entry, frameworks, cache):
         path = bundle / link
         if not path.is_symlink():
             path.symlink_to(target)
+    if name == "armsx2":
+        subprocess.run(["bash", Path(__file__).with_name("armsx2-resources.sh"), cache, resources], check=True)
     sign(bundle)
 
 
@@ -175,6 +227,7 @@ def main():
     dest = frameworks / molten.name
     run("ditto", "--arch", "arm64", molten, dest)
     sign(dest)
+    embed_dependencies(cache, frameworks, resources)
     data, cores = catalog()
     with ThreadPoolExecutor(max_workers=5) as pool:
         list(pool.map(lambda name: embed(name, cores[name], frameworks, cache), cores))

@@ -14,6 +14,17 @@ import Foundation
 @Suite("ThinCoreOptionDefinition")
 struct ThinCoreOptionDefinitionTests {
 
+    @Test(arguments: [true, false])
+    func catalystCoreDefaults(jit: Bool) {
+        let armsx2 = PVThinLibretroCore.catalystDefaults(for: "armsx2.libretro.framework", jit: jit)
+        let cemu = PVThinLibretroCore.catalystDefaults(for: "cemu.libretro.framework", jit: jit)
+        let rpcs3 = PVThinLibretroCore.catalystDefaults(for: "rpcs3.libretro.framework", jit: jit)
+        #expect(armsx2 == ["armsx2_renderer": "Vulkan"])
+        #expect(cemu == ["cemu_cpu_mode": jit ? "multicore_recompiler" : "singlecore_interpreter"])
+        #expect(rpcs3 == ["rpcs3_renderer": "vulkan", "rpcs3_ppu_decoder": jit ? "llvm" : "interpreter",
+                          "rpcs3_spu_decoder": jit ? "llvm" : "interpreter"])
+    }
+
     private func choices(_ pairs: [(String, String)]) -> [ThinCoreOptionDefinition.Choice] {
         pairs.map { ThinCoreOptionDefinition.Choice(value: $0.0, label: $0.1) }
     }

@@ -121,6 +121,9 @@ EXPORT m64p_error CALL VidExt_SetVideoMode(int Width, int Height, int BitsPerPix
     ILOG(@"Video mode (%i,%i) %ibpp %@, was (%i,%i)",
          Width, Height, BitsPerPixel, windowMode, current.videoWidth, current.videoHeight);
 
+#if TARGET_OS_MACCATALYST
+    if (![current resizeCatalystVideo:Width height:Height]) return M64ERR_SYSTEM_FAIL;
+#endif
     current.videoWidth = Width;
     current.videoHeight = Height;
     current.videoBitDepth = BitsPerPixel;

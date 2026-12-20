@@ -575,6 +575,7 @@ public final class PVDynamicLibretroCoreScanner: Sendable {
         #if !canImport(Darwin)
         return nil
         #else
+        guard !LibretroMetadataReader.requiresLaunchForProbe(executableURL) else { return nil }
         guard let handle = dlopen(executableURL.path, RTLD_LOCAL | RTLD_LAZY) else {
             DLOG("DynamicLibretroScanner: dlopen failed for \(executableURL.lastPathComponent): \(String(cString: dlerror()))")
             return nil

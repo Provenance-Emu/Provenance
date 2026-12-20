@@ -944,6 +944,13 @@ class PVThinLibretroCore: PVEmulatorCore, @unchecked Sendable {
         switch identifier {
         case "dolphin.libretro.framework":
             return ["dolphin_cpu_core": jit ? "4" : "5", "dolphin_dsp_jit": jit ? "enabled" : "disabled"]
+        case "armsx2.libretro.framework":
+            return ["armsx2_renderer": "Vulkan"]
+        case "cemu.libretro.framework":
+            return ["cemu_cpu_mode": jit ? "multicore_recompiler" : "singlecore_interpreter"]
+        case "rpcs3.libretro.framework":
+            return ["rpcs3_renderer": "vulkan", "rpcs3_ppu_decoder": jit ? "llvm" : "interpreter",
+                    "rpcs3_spu_decoder": jit ? "llvm" : "interpreter"]
         case "pcsx2.libretro.framework":
             return ["pcsx2_renderer": "Vulkan", "pcsx2_ee_cpu": jit ? "Recompiler" : "Interpreter"]
         case "citra.libretro.framework":

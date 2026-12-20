@@ -78,6 +78,8 @@ paths = [
   "CoresRetro/RetroArch/scripts/make_frameworks.sh",
   "CoresRetro/RetroArch/scripts/make_frameworks_retroarch.sh",
   "CoresRetro/RetroArch/scripts/catalyst-cores.py",
+  "CoresRetro/RetroArch/scripts/build-catalyst-deps.sh",
+  "CoresRetro/RetroArch/scripts/armsx2-resources.sh",
   "CoresRetro/RetroArch/scripts/code-sign-cores.sh",
   "CoresRetro/RetroArch/scripts/validate_frameworks.sh",
 ]

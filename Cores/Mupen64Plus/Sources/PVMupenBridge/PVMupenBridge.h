@@ -46,6 +46,9 @@ typedef enum PVN64Button: NSInteger PVN64Button;
 {
 //@private
     @public
+#if TARGET_OS_MACCATALYST
+    void *_Nullable catalystRenderer;
+#endif
     uint8_t padData[4][19];
     int8_t xAxis[4];
     int8_t yAxis[4];
@@ -106,6 +109,12 @@ typedef enum PVN64Button: NSInteger PVN64Button;
 - (nullable NSString *) gbCartSavePathForPort:(NSInteger)port;
 
 - (void) swapBuffers;
+#if TARGET_OS_MACCATALYST
+- (BOOL)resizeCatalystVideo:(int)width height:(int)height;
+/// Size of the frame retained by the presenter, independent of the plugin's next mode.
+@property (nonatomic, readonly) CGSize catalystBufferSize;
+- (const void * _Nullable)catalystVideoBuffer;
+#endif
 
 /// Name of the GL framebuffer the presenter reads game pixels from, or 0 when it has none.
 ///

@@ -26,9 +26,8 @@ import PVMupenBridge         // SwiftPM package: the ObjC bridge target (m64p_* 
 import UIKit
 #endif
 
-#if os(macOS)
+#if os(macOS) || targetEnvironment(macCatalyst)
 import OpenGL.GL3
-import GLUT
 #elseif !os(watchOS)
 import OpenGLES
 import GLKit

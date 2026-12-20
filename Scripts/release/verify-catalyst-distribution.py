@@ -4,6 +4,7 @@ import argparse
 from pathlib import Path
 import plistlib
 import re
+import runpy
 import subprocess
 import sys
 
@@ -74,6 +75,20 @@ def verify_cores(app: Path) -> None:
     for entry in entries:
         if entry.get("PVAppStoreDisabled") or entry.get("PVDisabled") or not entry.get("PVSupportedSystems"):
             raise SystemExit(f"Unplayable Catalyst catalog entry: {entry['PVCoreIdentifier']}")
+    packager = Path(__file__).resolve().parents[2] / "CoresRetro/RetroArch/scripts/catalyst-cores.py"
+    dependencies = runpy.run_path(str(packager))["DEPENDENCIES"]
+    for library in sorted(set().union(*dependencies.values())):
+        binary = frameworks / (library + ".dylib")
+        if not binary.is_file() or binary.is_symlink():
+            raise SystemExit(f"Missing Catalyst dependency: {binary}")
+        tool("codesign", "--verify", binary)
+        headers = tool("xcrun", "vtool", "-arch", "arm64", "-show-build", binary)
+        if not re.search(rb"(?m)^\s*platform MACOS\s*$", headers):
+            raise SystemExit(f"Wrong arm64 platform for {binary.name}")
+    resources = frameworks / "armsx2.libretro.framework/Resources/ARMSX2Resources"
+    for item in ("GameIndex.yaml", "shaders/vulkan", "fonts"):
+        if not (resources / item).exists():
+            raise SystemExit(f"Missing ARMSX2 resource: {item}")
     for name in sorted(installed | {"MoltenVK.framework", "PVCoreBridgeRetro.framework"}):
         binary = frameworks / name / Path(name).stem
         if not binary.is_file():

@@ -40,7 +40,6 @@
 
 #if TARGET_OS_MACCATALYST || TARGET_OS_OSX
 @import OpenGL.GL3;
-@import GLUT;
 #else
 @import OpenGLES.ES3;
 @import GLKit;

@@ -219,7 +219,7 @@ public extension FocusedApp {
         slug: "catalyst",
         title: "Catalyst",
         cores: [
-            .freeDO, .bliss, .crabEmu, .atari800, .visualBoyAdvance,
+            .mupen64Plus, .freeDO, .bliss, .crabEmu, .atari800, .visualBoyAdvance,
             .stella, .snes9x, .fceu, .genesis, .mednafen, .proSystem, .picoDrive, .tgbDual
         ],
         optInVariable: "TUIST_DEV_CATALYST"

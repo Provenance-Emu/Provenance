@@ -84,6 +84,7 @@ SYSTEM_UTI_MAP = {
     "com.provenance.ds":           ("ds",           "Nintendo DS"),
     "com.provenance.3ds":          ("3ds",          "Nintendo 3DS"),
     "com.provenance.gamecube":     ("gamecube",     "GameCube"),
+    "com.provenance.wiiu":         ("wiiu",         "Wii U"),
     "com.provenance.wii":          ("wii",          "Wii"),
     "com.provenance.genesis":      ("genesis",      "Sega Genesis / Mega Drive"),
     "com.provenance.mastersystem": ("mastersystem", "Sega Master System"),

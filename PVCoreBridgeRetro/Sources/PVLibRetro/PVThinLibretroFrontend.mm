@@ -3104,10 +3104,8 @@ static bool thin_environment(unsigned cmd, void *data) {
     // Resolve symlinks so the comparison is reliable.
     NSString *resolvedBIOS = biosDir.stringByResolvingSymlinksInPath;
     NSString *resolvedSys  = systemDir.stringByResolvingSymlinksInPath;
-    BOOL nestedPS2BIOS = NO;
-#if TARGET_OS_MACCATALYST
-    nestedPS2BIOS = [self.coreIdentifier isEqualToString:@"pcsx2.libretro.framework"];
-#endif
+    BOOL nestedPS2BIOS = [self.coreIdentifier isEqualToString:@"pcsx2.libretro.framework"] ||
+                         [self.coreIdentifier isEqualToString:@"armsx2.libretro.framework"];
     if (!nestedPS2BIOS && [resolvedBIOS isEqualToString:resolvedSys]) {
         DLOG(@"ThinFrontend: _syncBIOSResources — systemDir == BIOSPath, nothing to sync");
         return;
@@ -3137,7 +3135,7 @@ static bool thin_environment(unsigned cmd, void *data) {
     NSString *coreSubdir = [PVSystemDirectoryHelper
                             retroArchSystemDirectoryNameForIdentifier:self.systemIdentifier];
     if (nestedPS2BIOS) {
-        // ParaLLEl PS2 scans only <system>/pcsx2/bios, even when <system> is BIOSPath.
+        // Both PCSX2 derivatives scan only <system>/pcsx2/bios, even when <system> is BIOSPath.
         coreSubdir = @"pcsx2/bios";
         [destDirs removeAllObjects];
     }
@@ -3588,6 +3586,29 @@ static bool thin_environment(unsigned cmd, void *data) {
         return NO;
     }
 
+#if !TARGET_OS_MACCATALYST && (TARGET_OS_IOS || TARGET_OS_TV)
+    if (@available(iOS 17.4, tvOS 17.4, *)) {
+        // Supported by the mobile ARMSX2 binary.
+    } else if ([self.coreIdentifier isEqualToString:@"armsx2.libretro.framework"]) {
+        if (error) {
+            *error = [NSError errorWithDomain:@"PVThinLibretroFrontend" code:404
+                                     userInfo:@{NSLocalizedDescriptionKey: @"ARMSX2 requires iOS or tvOS 17.4 or later."}];
+        }
+        return NO;
+    }
+#endif
+    // These builds can allocate executable memory in static constructors, before retro_init.
+    if (([self.coreIdentifier isEqualToString:@"armsx2.libretro.framework"] ||
+         [self.coreIdentifier isEqualToString:@"pcsx2.libretro.framework"] ||
+         [self.coreIdentifier isEqualToString:@"cemu.libretro.framework"] ||
+         [self.coreIdentifier isEqualToString:@"rpcs3.libretro.framework"]) && !pvjit_acquired()) {
+        if (error) {
+            *error = [NSError errorWithDomain:@"PVThinLibretroFrontend" code:403
+                                     userInfo:@{NSLocalizedDescriptionKey: @"This core requires JIT. Enable JIT before launching a game."}];
+        }
+        return NO;
+    }
+
     ILOG(@"ThinFrontend: loading core at %@", corePath);
     _loadedCorePath = [corePath copy];
     _dylibHandle = dlopen(corePath.UTF8String, RTLD_LOCAL | RTLD_LAZY);
@@ -3799,6 +3820,23 @@ static NSString * const kThinArchiveExtractionDirectory = @"ThinLibretroContent"
 
     ILOG(@"ThinFrontend: startWithROMPath[%@] begin path=%@",
          self.coreIdentifier ?: @"?", romPath.lastPathComponent);
+
+    if ([self.coreIdentifier isEqualToString:@"armsx2.libretro.framework"]) {
+        // Keep user-provided resources intact. The packaged shaders and GameIndex are
+        // required even when the BIOS is already in the core's nested directory.
+        NSString *root = [[self _systemSpecificDirectory] stringByAppendingPathComponent:@"pcsx2"];
+        NSString *destination = [root stringByAppendingPathComponent:@"resources"];
+        NSFileManager *files = NSFileManager.defaultManager;
+        if (!root || ![files createDirectoryAtPath:root withIntermediateDirectories:YES attributes:nil error:error]) return NO;
+        if (![files fileExistsAtPath:destination]) {
+            NSString *framework = _loadedCorePath.stringByDeletingLastPathComponent;
+#if TARGET_OS_MACCATALYST
+            framework = [framework stringByAppendingPathComponent:@"Resources"];
+#endif
+            NSString *source = [framework stringByAppendingPathComponent:@"ARMSX2Resources"];
+            if (![files copyItemAtPath:source toPath:destination error:error]) return NO;
+        }
+    }
 
     // A new session may call into the core again. Nothing can be inside the
     // gate here: the emulation loop is not running yet, and -startEmulation

@@ -9,6 +9,9 @@
 import Foundation
 import PVSupport
 import PVCoreBridge
+#if targetEnvironment(macCatalyst) && arch(arm64)
+import JITManager
+#endif
 
 @objc
 public final class MupenGameCoreOptions: NSObject, CoreOptions, CoreOptional, Sendable {
@@ -16,6 +19,15 @@ public final class MupenGameCoreOptions: NSObject, CoreOptions, CoreOptional, Se
     //
     //    }
     
+    /// True when the ARM64 Catalyst dynarec is built and the process has acquired JIT.
+    @objc public static var canRecompile: Bool {
+        #if targetEnvironment(macCatalyst) && arch(arm64)
+        return DOLJitManager.acquired
+        #else
+        return false
+        #endif
+    }
+
     // MARK: Dual-Joystick
     // Use Pure Interpreter if 0, Cached Interpreter if 1, or Dynamic Recompiler if 2 or more
     static var dualJoystick: CoreOption {
@@ -90,8 +102,8 @@ public final class MupenGameCoreOptions: NSObject, CoreOptions, CoreOptional, Se
                                         values:[
                                             .init(title: "Pure Interpreter", description: "Slowest", value: 0),
                                             .init(title: "Cached Interpreter", description: "Default", value: 1),
-                                            .init(title: "Dynamic Recompiler", description: "Fastest but requires JIT or will crash", value: 2)],
-                                        defaultValue: 1))
+                                            .init(title: "Dynamic Recompiler", description: "Requires JIT", value: 2)],
+                                        defaultValue: canRecompile ? 2 : 1))
         
         coreOptions.append(.bool(.init(title: "Disable Extra Memory",
                                        description: "Disable 4MB expansion RAM pack. May be necessary for some games.",

@@ -1022,6 +1022,84 @@
 			<key>PVAppStoreDisabled</key>
 			<true/>
 			<key>PVCopyright</key>
+			<string>ARMSX2 Team</string>
+			<key>PVCoreIdentifier</key>
+			<string>armsx2.libretro.framework</string>
+			<key>PVJITRequirement</key>
+			<string>required</string>
+			<key>PVLicenseName</key>
+			<string>GPL-3.0-or-later</string>
+			<key>PVLicenseURL</key>
+			<string>https://github.com/ARMSX2/ARMSX2/blob/6982e723fe03c67f5101561c87029e216cc48db7/COPYING.GPLv3</string>
+			<key>PVPrincipleClass</key>
+			<string>PVRetroArch.PVRetroArchCoreCore</string>
+			<key>PVProjectName</key>
+			<string>ARMSX2</string>
+			<key>PVProjectURL</key>
+			<string>https://git.libretro.com/libretro/armsx2</string>
+			<key>PVProjectVersion</key>
+			<string>libretro</string>
+			<key>PVSupportedSystems</key>
+			<array>
+				<string>com.provenance.ps2</string>
+			</array>
+		</dict>
+		<dict>
+			<key>PVAppStoreDisabled</key>
+			<true/>
+			<key>PVCopyright</key>
+			<string>Cemu Team</string>
+			<key>PVCoreIdentifier</key>
+			<string>cemu.libretro.framework</string>
+			<key>PVJITRequirement</key>
+			<string>required</string>
+			<key>PVLicenseName</key>
+			<string>MPL-2.0</string>
+			<key>PVLicenseURL</key>
+			<string>https://git.libretro.com/libretro/cemu-libretro/-/blob/libretro/LICENSE.txt</string>
+			<key>PVPrincipleClass</key>
+			<string>PVRetroArch.PVRetroArchCoreCore</string>
+			<key>PVProjectName</key>
+			<string>Cemu</string>
+			<key>PVProjectURL</key>
+			<string>https://git.libretro.com/libretro/cemu-libretro</string>
+			<key>PVProjectVersion</key>
+			<string>libretro</string>
+			<key>PVSupportedSystems</key>
+			<array>
+				<string>com.provenance.wiiu</string>
+			</array>
+		</dict>
+		<dict>
+			<key>PVAppStoreDisabled</key>
+			<true/>
+			<key>PVCopyright</key>
+			<string>PCSX2 Team</string>
+			<key>PVCoreIdentifier</key>
+			<string>pcsx2.libretro.framework</string>
+			<key>PVJITRequirement</key>
+			<string>required</string>
+			<key>PVLicenseName</key>
+			<string>GPL-3.0-or-later</string>
+			<key>PVLicenseURL</key>
+			<string>https://github.com/libretro/parallel-ps2/blob/master/COPYING.GPLv3</string>
+			<key>PVPrincipleClass</key>
+			<string>PVRetroArch.PVRetroArchCoreCore</string>
+			<key>PVProjectName</key>
+			<string>ParaLLEl PS2</string>
+			<key>PVProjectURL</key>
+			<string>https://github.com/libretro/parallel-ps2</string>
+			<key>PVProjectVersion</key>
+			<string>libretro</string>
+			<key>PVSupportedSystems</key>
+			<array>
+				<string>com.provenance.ps2</string>
+			</array>
+		</dict>
+		<dict>
+			<key>PVAppStoreDisabled</key>
+			<true/>
+			<key>PVCopyright</key>
 			<string>Copyright © 2012-2024 Jean-Philip Desjardins</string>
 			<key>PVCoreIdentifier</key>
 			<string>play.libretro.framework</string>

@@ -488,9 +488,9 @@ def cmd_validate(manifest: CoreManifest, verbose: bool) -> None:
     seen: set = set()
 
     for core in all_ios:
-        if not core.enabled:
+        if not core.enabled or core.local:
             if verbose:
-                print(f"  [SKIP] disabled  {core.name}")
+                print(f"  [SKIP] disabled or local  {core.name}")
             continue
         url = core.ios_url(manifest.buildbot)
         if url not in seen:
@@ -498,9 +498,9 @@ def cmd_validate(manifest: CoreManifest, verbose: bool) -> None:
             seen.add(url)
 
     for core in all_tvos:
-        if not core.enabled:
+        if not core.enabled or core.local:
             if verbose:
-                print(f"  [SKIP] disabled  {core.name}")
+                print(f"  [SKIP] disabled or local  {core.name}")
             continue
         url = core.tvos_url(manifest.buildbot)
         if url not in seen:

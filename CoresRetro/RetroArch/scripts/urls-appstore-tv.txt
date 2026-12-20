@@ -1,4 +1,7 @@
 https://buildbot.libretro.com/nightly/apple/tvos-arm64/latest/snes9x_libretro_tvos.dylib.zip
+#https://buildbot.libretro.com/nightly/apple/tvos-arm64/latest/armsx2_libretro.dylib.zip
+#https://buildbot.libretro.com/nightly/apple/tvos-arm64/latest/cemu_libretro.dylib.zip
+#https://buildbot.libretro.com/nightly/apple/tvos-arm64/latest/pcsx2_libretro.dylib.zip
 #https://buildbot.libretro.com/nightly/apple/tvos-arm64/latest/dolphin_libretro.dylib.zip
 #https://buildbot.libretro.com/nightly/apple/tvos-arm64/latest/vitaquake2_libretro_tvos.dylib.zip
 #https://buildbot.libretro.com/nightly/apple/tvos-arm64/latest/vitaquake2-rogue_libretro_tvos.dylib.zip
@@ -63,7 +66,7 @@ https://buildbot.libretro.com/nightly/apple/tvos-arm64/latest/melonds_libretro_t
 https://buildbot.libretro.com/nightly/apple/tvos-arm64/latest/melondsds_libretro.dylib.zip
 https://buildbot.libretro.com/nightly/apple/tvos-arm64/latest/mesen_libretro_tvos.dylib.zip
 https://buildbot.libretro.com/nightly/apple/tvos-arm64/latest/mesen-s_libretro_tvos.dylib.zip
-https://buildbot.libretro.com/nightly/apple/tvos-arm64/latest/mgba_libretro_tvos.dylib.zip
+https://buildbot.libretro.com/nightly/apple/tvos-arm64/latest/mgba_libretro.dylib.zip
 #https://buildbot.libretro.com/nightly/apple/tvos-arm64/latest/minivmac_libretro_tvos.dylib.zip
 https://buildbot.libretro.com/nightly/apple/tvos-arm64/latest/mu_libretro_tvos.dylib.zip
 https://buildbot.libretro.com/nightly/apple/tvos-arm64/latest/mupen64plus_next_libretro_tvos.dylib.zip

@@ -83,7 +83,6 @@
 @import PVSupport;
 #if TARGET_OS_MACCATALYST || TARGET_OS_OSX
 @import OpenGL.GL3;
-@import GLUT;
 #else
 @import OpenGLES.ES3;
 @import GLKit;
@@ -93,8 +92,22 @@
 #import <UIKit/UIKit.h>
 #endif
 
+#if TARGET_OS_MACCATALYST
+@interface PVMupenFrame : NSObject
+@property (nonatomic) CGSize size;
+@property (nonatomic, strong) NSMutableData *pixels;
+@end
+@implementation PVMupenFrame
+@end
+#endif
+
 #if TARGET_OS_OSX || TARGET_OS_MACCATALYST
 @interface PVMupenBridge () <PVN64SystemResponderClient>
+#if TARGET_OS_MACCATALYST
+@property (nonatomic, strong) PVMupenFrame *catalystFrame;
+@property (nonatomic, strong) PVMupenFrame *presentedFrame;
+@property (nonatomic, strong) NSArray<PVMupenFrame *> *framePool;
+#endif
 #else
 @interface PVMupenBridge () <PVN64SystemResponderClient, GLKViewDelegate>
 #endif
@@ -171,6 +184,14 @@ static char *MupenGetGBCartRAM(void *cb_data, int controller_num) {
         return bridge->_gbCartSaveCStr[controller_num];
     }
 }
+
+#if TARGET_OS_MACCATALYST
+extern void *PVMupenCreateGL(int width, int height);
+extern void PVMupenDestroyGL(void *renderer);
+extern uint32_t PVMupenFBO(void *renderer);
+extern bool PVMupenResizeGL(void *renderer, int width, int height);
+extern const void *PVMupenReadGL(void *renderer, int width, int height);
+#endif
 
 @implementation PVMupenBridge {
     NSData *romData;
@@ -557,6 +578,10 @@ static void *dlopen_myself()
 	EAGLContext* context = [self bestContext];
 #endif
 
+#if TARGET_OS_MACCATALYST
+    // Rice requires legacy fixed-function GL. Use GLideN64 with our core-profile FBO.
+    success = LoadPlugin(M64PLUGIN_GFX, @"PVMupen64PlusVideoGlideN64");
+#else
     if([MupenGameCoreOptions useRice]) {
         success = LoadPlugin(M64PLUGIN_GFX, @"PVMupen64PlusVideoRice");
         ptr_PV_ForceUpdateWindowSize = dlsym(RTLD_DEFAULT, "_PV_ForceUpdateWindowSize");
@@ -575,6 +600,7 @@ static void *dlopen_myself()
         }
     }
 
+#endif
     if (!success) {
 		if(error != NULL) {
         NSDictionary *userInfo = @{
@@ -696,9 +722,17 @@ static void *dlopen_myself()
 - (void)runMupenEmuThread {
     @autoreleasepool
     {
+#if TARGET_OS_MACCATALYST
+        catalystRenderer = PVMupenCreateGL(self.videoWidth, self.videoHeight);
+        BOOL rendererReady = catalystRenderer != NULL;
+#else
         [self.renderDelegate startRenderingOnAlternateThread];
-        if(CoreDoCommand(M64CMD_EXECUTE, 0, NULL) != M64ERR_SUCCESS) {
-            ELOG(@"Core execture did not exit correctly");
+        BOOL rendererReady = YES;
+#endif
+        if (!rendererReady) {
+            ELOG(@"Could not create the Catalyst GLideN64 framebuffer");
+        } else if (CoreDoCommand(M64CMD_EXECUTE, 0, NULL) != M64ERR_SUCCESS) {
+            ELOG(@"Core execution did not exit correctly");
         } else {
             ILOG(@"Core finished executing main");
         }
@@ -716,6 +750,10 @@ static void *dlopen_myself()
         }
 
         [self pluginsUnload];
+#if TARGET_OS_MACCATALYST
+        PVMupenDestroyGL(catalystRenderer);
+        catalystRenderer = NULL;
+#endif
 
         if(CoreDoCommand(M64CMD_ROM_CLOSE, 0, NULL) != M64ERR_SUCCESS) {
             ELOG(@"Failed to close ROM");
@@ -809,6 +847,9 @@ static const NSTimeInterval kMupenPALRefreshRate  = 50.0;
 }
 
 - (uint32_t)presentationFramebufferName {
+#if TARGET_OS_MACCATALYST
+    return PVMupenFBO(catalystRenderer);
+#else
     id<PVRenderDelegate> renderDelegate = self.renderDelegate;
     if (![renderDelegate respondsToSelector:@selector(presentationFramebuffer)]) {
         return 0;
@@ -816,6 +857,7 @@ static const NSTimeInterval kMupenPALRefreshRate  = 50.0;
 
     id framebuffer = renderDelegate.presentationFramebuffer;
     return [framebuffer isKindOfClass:NSNumber.class] ? [(NSNumber *)framebuffer unsignedIntValue] : 0;
+#endif
 }
 
 - (void)swapBuffers {
@@ -823,8 +865,54 @@ static const NSTimeInterval kMupenPALRefreshRate  = 50.0;
         ILOG(@"First video plugin swap after %llu vertical interrupts, videoMode=(%d,%d)",
              sVICount, self.videoWidth, self.videoHeight);
     }
+#if TARGET_OS_MACCATALYST
+    const int width = self.videoWidth, height = self.videoHeight;
+    const void *frame = PVMupenReadGL(catalystRenderer, width, height);
+    if (frame) {
+        // The producer owns the spare until publication. Never overwrite the
+        // frame Metal is reading, even when it skips a presentation tick.
+        if (!self.framePool) self.framePool = @[[PVMupenFrame new], [PVMupenFrame new], [PVMupenFrame new]];
+        PVMupenFrame *next = nil;
+        @synchronized (self) {
+            for (PVMupenFrame *slot in self.framePool) {
+                if (slot != self.presentedFrame && slot != self.catalystFrame) {
+                    next = slot;
+                    break;
+                }
+            }
+        }
+        next.size = CGSizeMake(width, height);
+        size_t length = (size_t)width * height * 4;
+        if (next.pixels.length != length) next.pixels = [NSMutableData dataWithLength:length];
+        memcpy(next.pixels.mutableBytes, frame, length);
+        @synchronized (self) {
+            self.catalystFrame = next;
+        }
+    }
+#else
     [self.renderDelegate didRenderFrameOnAlternateThread];
+#endif
 }
+
+#if TARGET_OS_MACCATALYST
+- (BOOL)resizeCatalystVideo:(int)width height:(int)height {
+    return PVMupenResizeGL(catalystRenderer, width, height);
+}
+
+- (const void *)catalystVideoBuffer {
+    @synchronized (self) {
+        self.presentedFrame = self.catalystFrame;
+        return self.presentedFrame.pixels.bytes;
+    }
+}
+
+- (CGSize)catalystBufferSize {
+    @synchronized (self) {
+        PVMupenFrame *frame = self.presentedFrame ?: self.catalystFrame;
+        return frame ? frame.size : CGSizeMake(self.videoWidth, self.videoHeight);
+    }
+}
+#endif
 
 - (void)executeFrameSkippingFrame:(BOOL)skip {
     dispatch_semaphore_signal(mupenWaitToBeginFrameSemaphore);
