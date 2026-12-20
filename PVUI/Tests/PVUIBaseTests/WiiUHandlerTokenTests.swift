@@ -8,6 +8,9 @@ import PVTouchOverlay
 struct WiiUHandlerTokenTests {
     @Test func gamePadLabelsMatchResponderButtons() throws {
         let binding = try #require(SystemOverlayBindings.binding(for: .WiiU))
+        #expect(binding.palette == OverlayPalette.ds)
+        #expect(SystemOverlayBindings.binding(for: .PS2)?.palette == OverlayPalette.playStation)
+        #expect(SystemOverlayBindings.binding(for: .PS3)?.palette == OverlayPalette.playStation)
         #expect(binding.label(.a) == "B")
         #expect(binding.label(.b) == "A")
         #expect(binding.label(.l2) == "ZL")
