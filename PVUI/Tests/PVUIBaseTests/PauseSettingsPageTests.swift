@@ -74,4 +74,15 @@ struct PauseSettingsPageTests {
         }
         #expect(style == .classic)
     }
+
+    @Test("Quit stays destructive in search without recoloring recording controls")
+    func destructiveTint() {
+        func destructive(_ id: String, _ color: PauseMenuTileColor) -> Bool {
+            PauseMenuTile(id: id, icon: "circle", label: id, colorKey: color).usesDestructiveTint
+        }
+        #expect(destructive("quit", .pink))
+        #expect(destructive("resetOptions", .red))
+        #expect(!destructive("record", .pink))
+        #expect(!destructive("resume", .green))
+    }
 }

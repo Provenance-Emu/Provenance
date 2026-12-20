@@ -1339,7 +1339,7 @@ struct PauseTileMenuView: View {
     @ViewBuilder
     private func tileView(for tile: PauseMenuTile) -> some View {
         let widgetTheme = interfaceStyle.theme
-        let accentColor = color(for: tile.colorKey)
+        let accentColor = color(for: tile)
         let opacity: Double = tile.isEnabled ? 1.0 : 0.4
         let isFocused = focusedTileID == tile.id
 
@@ -1362,11 +1362,11 @@ struct PauseTileMenuView: View {
         }
     }
 
-    private func color(for key: PauseMenuTileColor) -> Color {
+    private func color(for control: PauseMenuTile) -> Color {
         if let theme = interfaceStyle.theme {
-            return theme.color(key == .red ? .destructive : .accent)
+            return theme.color(control.usesDestructiveTint ? .destructive : .accent)
         }
-        switch key {
+        switch control.colorKey {
         case .green:  return .retroGreen
         case .orange: return .retroOrange
         case .blue:   return .retroBlue
@@ -1852,7 +1852,7 @@ struct PauseTileMenuView: View {
                     } label: {
                         HStack(spacing: 8) {
                             Image(systemName: result.tile.icon)
-                                .foregroundColor(color(for: result.tile.colorKey))
+                                .foregroundColor(color(for: result.tile))
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(result.tile.label)
                                     .font(.system(size: tvOSAdjusted(11, tvOS: 16), weight: .semibold))
@@ -1868,7 +1868,7 @@ struct PauseTileMenuView: View {
                                     .foregroundColor(interfaceStyle.theme?.color(.onPrimary) ?? .black)
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 3)
-                                    .background(color(for: result.tile.colorKey))
+                                    .background(color(for: result.tile))
                                     .clipShape(Capsule())
                             }
                         }

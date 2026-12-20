@@ -33,3 +33,8 @@ enum PauseInterfaceStyle: String, CaseIterable, Sendable {
         Self.allCases.drop(while: { $0 != self }).dropFirst().first ?? .classic
     }
 }
+
+extension PauseMenuTile {
+    /// Quit shares Classic's pink tint with recording controls. Only the action discards progress.
+    var usesDestructiveTint: Bool { id == "quit" || colorKey == .red }
+}
