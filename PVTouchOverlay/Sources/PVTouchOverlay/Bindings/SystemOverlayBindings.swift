@@ -322,6 +322,7 @@ public enum SystemOverlayBindings {
             palette: .neoGeoPocket, hardwareSwitches: [])
     }
 
+    /// PS2 and PS3 share `PVPS2Button`. Shape names, as for the PSX binding.
     /// The Wii U GamePad uses the same two-stick responder with Nintendo face labels.
     private static func playStation2(_ system: SystemIdentifier) -> SystemOverlayBinding {
         SystemOverlayBinding(
