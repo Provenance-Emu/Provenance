@@ -215,7 +215,7 @@ let package = Package(
         .package(path: "../../PVObjCUtils"),
         .package(path: "../../PVPlists"),
         .package(name: "PVPrimitives", path: "../../PVPrimitives/"),
-        .package(url: "https://github.com/Provenance-Emu/PVSystems.git", revision: "ed5ba5232af0ea450c74173a726a1181d4f55a34"),
+        .package(url: "https://github.com/Provenance-Emu/PVSystems.git", from: "1.0.5"),
         .package(path: "../../PVSettings"),
         .package(path: "../../PVRcheevos"),
         .package(name: "PVRcheevosBridge", path: "../../PVRcheevosBridge"),
