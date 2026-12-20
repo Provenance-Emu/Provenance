@@ -59,6 +59,15 @@ struct PVFeatureFlagsTests {
         #expect(config.features["tapToRemapUI"]?.enabled == false)
     }
 
+    @Test func testPauseMenuStyleAvailability() {
+        let flags = PVFeatureFlags()
+        #expect(flags.isEnabled(.pauseMenuStyles))
+        flags.applyRemoteConfiguration(FeatureFlagsConfiguration(features: [
+            PVFeature.pauseMenuStyles.rawValue: FeatureFlag(enabled: false)
+        ]))
+        #expect(!flags.isEnabled(.pauseMenuStyles))
+    }
+
     @Test func testLibraryKeyboardShortcutsDefaultAndRemoteDisable() {
         let flags = PVFeatureFlags()
         let key = PVFeature.libraryKeyboardShortcuts.rawValue

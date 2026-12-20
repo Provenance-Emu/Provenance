@@ -26,6 +26,8 @@ public enum PVFeature: String, CaseIterable, Sendable {
     case tapToRemapUI = "tapToRemapUI"
     /// Enables the library’s hardware keyboard shortcuts.
     case libraryKeyboardShortcuts
+    /// Makes the style picker available without changing the default pause appearance.
+    case pauseMenuStyles
     /// Require PIN pairing or credentials when adding a content server, even if it allows anonymous reads.
     case requireContentServerSignIn
     /// Enables the iOS Send to RetroArch URL route. Enabled by default.

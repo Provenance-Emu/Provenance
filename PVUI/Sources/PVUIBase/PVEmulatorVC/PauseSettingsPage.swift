@@ -84,7 +84,7 @@ extension PauseTileMenuViewModel {
     }
 
     /// The controls for these preferences, in the order the page shows them.
-    static func preferenceCells() -> [PauseMenuTile] {
+    static func preferenceCells(stylesEnabled: Bool) -> [PauseMenuTile] {
         var cells: [PauseMenuTile] = [
             switchCell(id: monoAudioTileID, isOn: Defaults[.monoAudio], icon: "speaker.wave.1",
                        label: String(localized: "Mono Audio"),
@@ -107,7 +107,10 @@ extension PauseTileMenuViewModel {
             description: String(localized: "Show a slim volume bar instead of the system volume overlay.")))
         #endif
         cells.append(launchSaveCell(mode: .current))
-        cells.append(styleCell(PauseInterfaceStyle(storedValue: UserDefaults.standard.string(forKey: PauseInterfaceStyle.defaultsKey))))
+        if stylesEnabled {
+            let stored = UserDefaults.standard.string(forKey: PauseInterfaceStyle.defaultsKey)
+            cells.append(styleCell(PauseInterfaceStyle(storedValue: stored)))
+        }
         cells.append(switchCell(id: keepAwakeTileID, isOn: Defaults[.disableAutoLock], icon: "sun.max",
                                 label: String(localized: "Keep Screen On"),
                                 description: String(localized: "Stop the screen dimming and locking while you play.")))

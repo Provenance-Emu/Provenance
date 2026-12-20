@@ -239,7 +239,11 @@ struct PauseTileMenuView: View {
     @AppStorage(PauseInterfaceStyle.defaultsKey, store: .standard)
     private var storedStyle = PauseInterfaceStyle.classic.rawValue
 
-    private var interfaceStyle: PauseInterfaceStyle { PauseInterfaceStyle(storedValue: storedStyle) }
+    private var stylesEnabled: Bool { featureFlags.featureStates[.pauseMenuStyles] == true }
+
+    private var interfaceStyle: PauseInterfaceStyle {
+        stylesEnabled ? PauseInterfaceStyle(storedValue: storedStyle) : .classic
+    }
 
     /// Whether core option writes should be scoped to the current game hash (if available).
     @AppStorage(CoreOptionsScope.perGameDefaultsKey) private var coreOptionsPerGame = true
@@ -1000,7 +1004,7 @@ struct PauseTileMenuView: View {
         case PauseTileMenuViewModel.systemButtonsTileID:
             Defaults[.missingButtonsAlwaysOn].toggle()
             rebuildSections()
-        case PauseTileMenuViewModel.styleTileID:
+        case PauseTileMenuViewModel.styleTileID where stylesEnabled:
             storedStyle = interfaceStyle.next.rawValue
         case PauseTileMenuViewModel.launchSaveTileID:
             PauseLaunchSaveMode.current.next.apply()
@@ -1035,7 +1039,8 @@ struct PauseTileMenuView: View {
             return
         }
 
-        if tile.id == PauseTileMenuViewModel.styleTileID {
+        // swiftlint:disable:next tiles_deprecated
+        if stylesEnabled, tile.id == PauseTileMenuViewModel.styleTileID {
             guard let style = PauseInterfaceStyle(rawValue: lpOption.id) else { return }
             storedStyle = style.rawValue
             return
@@ -1333,7 +1338,7 @@ struct PauseTileMenuView: View {
     @ViewBuilder
     private func tileView(for tile: PauseMenuTile) -> some View {
         let widgetTheme = interfaceStyle.theme
-        let accentColor = widgetTheme?.color(tile.colorKey == .red ? .destructive : .accent) ?? color(for: tile.colorKey)
+        let accentColor = color(for: tile.colorKey)
         let opacity: Double = tile.isEnabled ? 1.0 : 0.4
         let isFocused = focusedTileID == tile.id
 
@@ -1357,6 +1362,9 @@ struct PauseTileMenuView: View {
     }
 
     private func color(for key: PauseMenuTileColor) -> Color {
+        if let theme = interfaceStyle.theme {
+            return theme.color(key == .red ? .destructive : .accent)
+        }
         switch key {
         case .green:  return .retroGreen
         case .orange: return .retroOrange
@@ -1856,7 +1864,7 @@ struct PauseTileMenuView: View {
                             if let badge = result.tile.badge {
                                 Text(badge)
                                     .font(.system(size: tvOSAdjusted(9, tvOS: 12), weight: .bold))
-                                    .foregroundColor(.black)
+                                    .foregroundColor(interfaceStyle.theme?.color(.onPrimary) ?? .black)
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 3)
                                     .background(color(for: result.tile.colorKey))
@@ -2366,6 +2374,9 @@ struct PauseTileMenuView: View {
             alignment: .center
         )
         #endif
+        .onReceive(featureFlags.$featureStates.map { $0[.pauseMenuStyles] == true }.removeDuplicates().dropFirst().receive(on: DispatchQueue.main)) { _ in
+            rebuildSections()
+        }
         .onChange(of: storedStyle) { _ in
             // Refresh the badge and checked option even when another window changed the style.
             rebuildSections()

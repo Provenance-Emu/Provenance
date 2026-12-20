@@ -32,7 +32,9 @@ struct PauseSettingsPageTests {
     @MainActor
     @Test("Every switch cell maps to a setting, and the launch cell offers each mode")
     func cells() {
-        let cells = PauseTileMenuViewModel.preferenceCells()
+        let hidden = PauseTileMenuViewModel.preferenceCells(stylesEnabled: false)
+        #expect(!hidden.contains { $0.id == PauseTileMenuViewModel.styleTileID })
+        let cells = PauseTileMenuViewModel.preferenceCells(stylesEnabled: true)
         #expect(cells.filter { $0.id == PauseTileMenuViewModel.styleTileID }.count == 1)
         let switchIDs = cells.map(\.id).filter {
             $0 != PauseTileMenuViewModel.launchSaveTileID && $0 != PauseTileMenuViewModel.styleTileID
@@ -55,19 +57,19 @@ struct PauseSettingsPageTests {
     }
 
     @MainActor
-    @Test("The same style tile stays open and offers exactly one checked choice")
+    @Test("The same style control stays open and offers exactly one checked choice")
     func styleSelection() {
         var style = PauseInterfaceStyle.classic
         for expected in [PauseInterfaceStyle.classic, .afterglow, .workbench, .bubble2000] {
             #expect(style == expected)
             #expect(PauseInterfaceStyle(storedValue: style.rawValue) == style)
             #expect((style.theme == nil) == (style == .classic))
-            let tile = PauseTileMenuViewModel.styleCell(style)
-            #expect(tile.id == PauseTileMenuViewModel.styleTileID)
-            #expect(!tile.dismissOnTap)
-            #expect(tile.badge == style.title)
-            #expect(tile.longPressOptions?.map(\.id) == PauseInterfaceStyle.allCases.map(\.rawValue))
-            #expect(tile.longPressOptions?.filter(\.isSelected).map(\.id) == [style.rawValue])
+            let cell = PauseTileMenuViewModel.styleCell(style)
+            #expect(cell.id == PauseTileMenuViewModel.styleTileID)
+            #expect(!cell.dismissOnTap)
+            #expect(cell.badge == style.title)
+            #expect(cell.longPressOptions?.map(\.id) == PauseInterfaceStyle.allCases.map(\.rawValue))
+            #expect(cell.longPressOptions?.filter(\.isSelected).map(\.id) == [style.rawValue])
             style = style.next
         }
         #expect(style == .classic)
