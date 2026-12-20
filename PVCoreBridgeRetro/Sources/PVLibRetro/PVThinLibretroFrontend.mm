@@ -447,6 +447,20 @@ static _Atomic bool s_midiEnabled = true;
 @import OpenGLES.EAGLIOSurface;
 #endif
 
+#if !TARGET_OS_WATCH
+// The video delegate uses GL wire values even for software frames presented via Metal.
+// Catalyst has no EAGL context. Keep these local to the frontend.
+namespace {
+constexpr GLenum kVideoBGRA = 0x80E1;
+constexpr GLenum kVideoRGB = 0x1907;
+constexpr GLenum kVideoRGBA = 0x1908;
+constexpr GLenum kVideoUnsignedByte = 0x1401;
+constexpr GLenum kVideoRGB565 = 0x8363;
+constexpr GLenum kVideoRGBA5551 = 0x8034;
+constexpr GLenum kVideoRGBA8 = 0x8058;
+}
+#endif
+
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations" // EAGLContext on iOS 17+
 
@@ -5561,24 +5575,24 @@ NSNotificationName const PVEmulatorCoreDidFailToStartNotification =
 #if !TARGET_OS_WATCH
 - (GLenum)pixelFormat {
     switch (_retroPixelFormat) {
-        case RETRO_PIXEL_FORMAT_XRGB8888: return GL_BGRA_EXT;
-        case RETRO_PIXEL_FORMAT_RGB565:   return GL_RGB;
-        default:                          return GL_RGBA;    // 0RGB1555 — upsampled
+        case RETRO_PIXEL_FORMAT_XRGB8888: return kVideoBGRA;
+        case RETRO_PIXEL_FORMAT_RGB565:   return kVideoRGB;
+        default:                          return kVideoRGBA;    // 0RGB1555 — upsampled
     }
 }
 
 - (GLenum)pixelType {
     switch (_retroPixelFormat) {
-        case RETRO_PIXEL_FORMAT_XRGB8888: return GL_UNSIGNED_BYTE;
-        case RETRO_PIXEL_FORMAT_RGB565:   return GL_UNSIGNED_SHORT_5_6_5;
-        default:                          return GL_UNSIGNED_SHORT_5_5_5_1;
+        case RETRO_PIXEL_FORMAT_XRGB8888: return kVideoUnsignedByte;
+        case RETRO_PIXEL_FORMAT_RGB565:   return kVideoRGB565;
+        default:                          return kVideoRGBA5551;
     }
 }
 
 - (GLenum)internalPixelFormat {
     switch (_retroPixelFormat) {
-        case RETRO_PIXEL_FORMAT_XRGB8888: return GL_RGBA8_OES;
-        default:                          return GL_RGB;
+        case RETRO_PIXEL_FORMAT_XRGB8888: return kVideoRGBA8;
+        default:                          return kVideoRGB;
     }
 }
 #endif
