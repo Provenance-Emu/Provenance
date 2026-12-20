@@ -44,11 +44,9 @@ SHIPPING_EXCEPTIONS: dict[str, str] = {
 # UNSURE audit row (docs/superpowers/specs/2026-10-10-core-audit.md).
 DEV_EXCEPTIONS: dict[str, str] = {
     "Cores/4DO": "UNSURE audit row; native-only 3DO with cheevos",
-    "Cores/Atari800": "deprecated core (PVCore.deprecatedCores)",
     "Cores/Bliss": "deprecated core (PVCore.deprecatedCores)",
     "Cores/CrabEMU": "deprecated core (PVCore.deprecatedCores)",
     "Cores/Gambatte": "deprecated core (PVCore.deprecatedCores)",
-    "Cores/VisualBoyAdvance-M": "deprecated core (PVCore.deprecatedCores)",
 }
 
 PACKAGE_ROW = re.compile(r'\.package\(\s*path:\s*"([^"]+)"\s*,\s*product:\s*"([^"]+)"\s*\)')

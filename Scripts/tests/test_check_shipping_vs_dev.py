@@ -13,6 +13,7 @@ _spec.loader.exec_module(_mod)
 check = _mod.check
 
 CORE_PRODUCT = '''
+    static let visualBoyAdvance = CoreProduct(id: "vba", link: .package(path: "Cores/VisualBoyAdvance-M", product: "PVVisualBoyAdvance-Dynamic"))
     static let stella = CoreProduct(id: "stella", link: .package(path: "Cores/Stella", product: "PVStella-Dynamic"))
     static let mupen = CoreProduct(
         id: "mupen64plus",
