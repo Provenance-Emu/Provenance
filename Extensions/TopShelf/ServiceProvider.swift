@@ -14,7 +14,6 @@
 //  precisely when Provenance is not running. Every failure path degrades to
 //  `nil`, which shows the static Top Shelf image.
 //
-import CryptoKit
 import Foundation
 import UIKit
 import ImageIO
@@ -97,44 +96,23 @@ public final class ServiceProvider: TVTopShelfContentProvider {
             favorites=\(snapshot.favorites.count) added=\(snapshot.recentlyAdded.count) \
             sections=\(sections.count) covers=\(covers)
             """)
-        Self.pruneTitleCards(keeping: activeImages)
+        Self.titleCards.prune(keeping: activeImages, limit: 6 * Self.maxGamesPerSection)
         return sections
     }
 
-    private static var titleCardDirectory: URL? {
-        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("TopShelfTitles", isDirectory: true)
-    }
+    private static let titleCards = ShelfTitleCards(container: ProvenanceSnapshot.appGroup.containerURL)
 
-    /// Leave room for the last shelf while tvOS switches to the new snapshot.
-    private static func pruneTitleCards(keeping active: Set<String>) {
-        let manager = FileManager.default
-        let limit = 6 * maxGamesPerSection
-        guard let directory = titleCardDirectory,
-              let files = try? manager.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.contentModificationDateKey]),
-              files.count > limit else { return }
-        let unused = files.filter { $0.pathExtension == "jpg" && !active.contains($0.lastPathComponent) }
-        let ordered = unused.sorted {
-            let lhs = try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
-            let rhs = try? $1.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
-            return (lhs ?? .distantPast) < (rhs ?? .distantPast)
-        }
-        for url in ordered.prefix(files.count - limit) {
-            try? manager.removeItem(at: url)
-        }
-    }
-
-    /// Homebrew often has no indexed art. Give tvOS a readable image instead of its loading placeholder.
     private static func shelfImage(for game: LibrarySnapshotGame) -> URL? {
-        if let url = game.coverURL, FileManager.default.isReadableFile(atPath: url.path) {
-            return url
-        }
-        guard let cache = titleCardDirectory else { return nil }
         let title = game.title.isEmpty ? game.filename : game.title
-        let digest = SHA256.hash(data: Data(("v1:" + title).utf8))
-        let name = digest.map { String(format: "%02x", $0) }.joined()
-        let url = cache.appendingPathComponent("title-\(name).jpg")
-        if FileManager.default.fileExists(atPath: url.path) { return url }
+        do {
+            return try titleCards.image(cover: game.coverURL, title: title) { renderTitleCard(title) }
+        } catch {
+            log.error("Unable to cache Top Shelf title artwork: \(error.localizedDescription, privacy: .public)")
+            return nil
+        }
+    }
 
+    private static func renderTitleCard(_ title: String) -> Data {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = true
@@ -159,14 +137,7 @@ public final class ServiceProvider: TVTopShelfContentProvider {
             text.draw(with: CGRect(x: 40, y: 143, width: 560, height: 170),
                       options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], context: layout)
         }
-        do {
-            try FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
-            try data.write(to: url, options: .atomic)
-            return url
-        } catch {
-            log.error("Unable to cache Top Shelf title artwork: \(error.localizedDescription, privacy: .public)")
-            return nil
-        }
+        return data
     }
 
     /// ImageIO reads dimensions without decoding the cover into a pixel buffer.
