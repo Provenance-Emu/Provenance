@@ -85,6 +85,10 @@ def verify_cores(app: Path) -> None:
         headers = tool("xcrun", "vtool", "-arch", "arm64", "-show-build", binary)
         if not re.search(rb"(?m)^\s*platform MACOS\s*$", headers):
             raise SystemExit(f"Wrong arm64 platform for {binary.name}")
+    resources = frameworks / "armsx2.libretro.framework/Resources/ARMSX2Resources"
+    for item in ("GameIndex.yaml", "shaders/vulkan", "fonts"):
+        if not (resources / item).exists():
+            raise SystemExit(f"Missing ARMSX2 resource: {item}")
     for name in sorted(installed | {"MoltenVK.framework", "PVCoreBridgeRetro.framework"}):
         binary = frameworks / name / Path(name).stem
         if not binary.is_file():

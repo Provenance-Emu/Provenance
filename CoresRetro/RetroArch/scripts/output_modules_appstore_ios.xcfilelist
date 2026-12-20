@@ -66,7 +66,7 @@ $(SRCROOT)/CoresRetro/RetroArch/modules/melonds_libretro_ios.dylib
 $(SRCROOT)/CoresRetro/RetroArch/modules/melondsds_libretro.dylib
 $(SRCROOT)/CoresRetro/RetroArch/modules/mesen_libretro_ios.dylib
 $(SRCROOT)/CoresRetro/RetroArch/modules/mesen-s_libretro_ios.dylib
-$(SRCROOT)/CoresRetro/RetroArch/modules/mgba_libretro_ios.dylib
+$(SRCROOT)/CoresRetro/RetroArch/modules/mgba_libretro.dylib
 #$(SRCROOT)/CoresRetro/RetroArch/modules/minivmac_libretro_ios.dylib
 $(SRCROOT)/CoresRetro/RetroArch/modules/mu_libretro_ios.dylib
 $(SRCROOT)/CoresRetro/RetroArch/modules/mupen64plus_next_libretro_ios.dylib

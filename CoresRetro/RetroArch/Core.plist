@@ -1030,13 +1030,13 @@
 			<key>PVLicenseName</key>
 			<string>GPL-3.0-or-later</string>
 			<key>PVLicenseURL</key>
-			<string>https://github.com/libretro/armsx2/blob/master/LICENSE</string>
+			<string>https://github.com/ARMSX2/ARMSX2/blob/6982e723fe03c67f5101561c87029e216cc48db7/COPYING.GPLv3</string>
 			<key>PVPrincipleClass</key>
 			<string>PVRetroArch.PVRetroArchCoreCore</string>
 			<key>PVProjectName</key>
 			<string>ARMSX2</string>
 			<key>PVProjectURL</key>
-			<string>https://github.com/libretro/armsx2</string>
+			<string>https://git.libretro.com/libretro/armsx2</string>
 			<key>PVProjectVersion</key>
 			<string>libretro</string>
 			<key>PVSupportedSystems</key>
@@ -1056,13 +1056,13 @@
 			<key>PVLicenseName</key>
 			<string>MPL-2.0</string>
 			<key>PVLicenseURL</key>
-			<string>https://github.com/libretro/Cemu/blob/master/LICENSE.txt</string>
+			<string>https://git.libretro.com/libretro/cemu-libretro/-/blob/libretro/LICENSE.txt</string>
 			<key>PVPrincipleClass</key>
 			<string>PVRetroArch.PVRetroArchCoreCore</string>
 			<key>PVProjectName</key>
 			<string>Cemu</string>
 			<key>PVProjectURL</key>
-			<string>https://github.com/libretro/Cemu</string>
+			<string>https://git.libretro.com/libretro/cemu-libretro</string>
 			<key>PVProjectVersion</key>
 			<string>libretro</string>
 			<key>PVSupportedSystems</key>

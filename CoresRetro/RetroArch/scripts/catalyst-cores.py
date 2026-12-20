@@ -64,6 +64,8 @@ def catalog():
             PVProjectName=project, PVProjectURL=url, PVProjectVersion="libretro", PVCopyright=author,
             PVLicenseName=license_name, PVLicenseURL=f"{url}/blob/master/{license_file}",
         )
+    cores["rpcs3"]["PVProjectURL"] = "https://git.libretro.com/libretro/rpcs3-libretro"
+    cores["rpcs3"]["PVLicenseURL"] = cores["rpcs3"]["PVProjectURL"] + "/-/blob/libretro/LICENSE"
     cores["rpcs3"]["PVSupportedSystems"] = ["com.provenance.ps3"]
     for name in OPTIONAL_JIT:
         cores[name]["PVJITRequirement"] = "optional"
@@ -200,6 +202,8 @@ def embed(name, entry, frameworks, cache):
         path = bundle / link
         if not path.is_symlink():
             path.symlink_to(target)
+    if name == "armsx2":
+        subprocess.run(["bash", Path(__file__).with_name("armsx2-resources.sh"), cache, resources], check=True)
     sign(bundle)
 
 

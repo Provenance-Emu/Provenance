@@ -238,7 +238,7 @@ public extension DeltaSkinManager {
             return "dc"
 
         // Sony
-        case .PSX, .PS2, .PS3:
+        case .PSX, .PS2, .PS3, .WiiU:
             return "ps1"
         case .PSP:
             return "psp"

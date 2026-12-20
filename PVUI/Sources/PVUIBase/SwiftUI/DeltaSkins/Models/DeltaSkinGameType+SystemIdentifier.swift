@@ -23,7 +23,7 @@ extension DeltaSkinGameType {
         case .SegaCD: self = .segaCD
         case .Saturn: self = .saturn
         case .VirtualBoy: self = .virtualBoy
-        case .PSX, .PS2, .PS3: self = .psx
+        case .PSX, .PS2, .PS3, .WiiU: self = .psx
         case .PSP: self = .psp
         case ._3DS: self = .threeDS
         case .PokemonMini: self = .pokemonMini

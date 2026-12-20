@@ -20,6 +20,7 @@ on:
       - "CoresRetro/RetroArch/Core.plist"
       - "CoresRetro/RetroArch/scripts/catalyst-cores.py"
       - "CoresRetro/RetroArch/scripts/build-catalyst-deps.sh"
+      - "CoresRetro/RetroArch/scripts/armsx2-resources.sh"
       - "CoresRetro/RetroArch/scripts/catalyst-deps.lock"
       - "Scripts/release/catalyst-cores.txt"
       - "Scripts/release/verify-catalyst-distribution.py"

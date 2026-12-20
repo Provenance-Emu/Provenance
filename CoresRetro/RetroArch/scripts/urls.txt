@@ -66,7 +66,7 @@ https://buildbot.libretro.com/nightly/apple/ios-arm64/latest/melonds_libretro_io
 https://buildbot.libretro.com/nightly/apple/ios-arm64/latest/melondsds_libretro.dylib.zip
 https://buildbot.libretro.com/nightly/apple/ios-arm64/latest/mesen_libretro_ios.dylib.zip
 https://buildbot.libretro.com/nightly/apple/ios-arm64/latest/mesen-s_libretro_ios.dylib.zip
-https://buildbot.libretro.com/nightly/apple/ios-arm64/latest/mgba_libretro_ios.dylib.zip
+https://buildbot.libretro.com/nightly/apple/ios-arm64/latest/mgba_libretro.dylib.zip
 https://buildbot.libretro.com/nightly/apple/ios-arm64/latest/minivmac_libretro_ios.dylib.zip
 https://buildbot.libretro.com/nightly/apple/ios-arm64/latest/mu_libretro_ios.dylib.zip
 https://buildbot.libretro.com/nightly/apple/ios-arm64/latest/mupen64plus_next_libretro_ios.dylib.zip

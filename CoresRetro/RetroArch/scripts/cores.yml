@@ -513,6 +513,7 @@ cores:
     appstore: true
     enabled: true
   - name: mgba
+    filename: "mgba_libretro.dylib"
     # Game Boy Advance
     ios: true
     tvos: true

@@ -46,6 +46,10 @@ class CatalystDistributionTests(unittest.TestCase):
             bundle.mkdir(parents=True)
             (bundle / bundle.stem).touch()
             self.platforms[bundle] = b"platform MACCATALYST\n" if name == "PVCoreBridgeRetro.framework" else b"platform MACOS\n"
+        arm = self.frameworks / "armsx2.libretro.framework/Resources/ARMSX2Resources"
+        (arm / "shaders/vulkan").mkdir(parents=True)
+        (arm / "fonts").mkdir()
+        (arm / "GameIndex.yaml").touch()
         resources = self.app / "Contents/Resources"
         resources.mkdir()
         (resources / "CatalystRetroArch.plist").write_bytes(plistlib.dumps({"PVCores": entries}))
@@ -112,6 +116,11 @@ class CatalystDistributionTests(unittest.TestCase):
             self.assertEqual(cores[name]["PVSupportedSystems"], ["com.provenance.ps2"])
         self.assertEqual(cores["citra"]["PVJITRequirement"], "optional")
         self.assertNotIn("flycast-jitless", cores)
+
+    def test_missing_arm_resources_stop_upload(self):
+        (self.frameworks / "armsx2.libretro.framework/Resources/ARMSX2Resources/GameIndex.yaml").unlink()
+        with self.assertRaisesRegex(SystemExit, "Missing ARMSX2 resource"):
+            audit.verify_cores(self.app)
 
     def test_missing_transitive_webp_dependency_stops_upload(self):
         (self.frameworks / "libsharpyuv.0.dylib").unlink()

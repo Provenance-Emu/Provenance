@@ -346,6 +346,13 @@ for dylib in $(find "$BASE_DIR"/modules -maxdepth 1 -type f -regex '.*libretro.*
     fwName="${intermediate//_/.}"
     fwDir="${OUTDIR}/${fwName}.framework"
 
+    # Preserve the ARMSX2 device minimum (17.4) even on older app deployment targets.
+    framework_minimum="$DEPLOYMENT_TARGET"
+    if [ "$fwName" = armsx2.libretro ]; then
+        framework_minimum=$(vtool -show-build "$dylib" | awk '$1 == "minos" {print $2; exit}')
+        framework_minimum="${framework_minimum:-$DEPLOYMENT_TARGET}"
+    fi
+
     # These cores ship native simulator binaries. Keep their platform load commands
     # intact and reject a stale binary from the other destination.
     case "$fwName" in
@@ -372,6 +379,9 @@ for dylib in $(find "$BASE_DIR"/modules -maxdepth 1 -type f -regex '.*libretro.*
 
     # Compute hash of the input dylib to detect changes
     DYLIB_HASH=$(md5 -q "$dylib" 2>/dev/null || md5sum "$dylib" | awk '{print $1}')
+    if [ "$fwName" = armsx2.libretro ]; then
+        DYLIB_HASH="$DYLIB_HASH-$framework_minimum-$(shasum -a 256 "$BASE_DIR/scripts/armsx2-resources.sh" | cut -d' ' -f1)"
+    fi
     echo "${DYLIB_BASE}:${DYLIB_HASH}" >> "$NEW_CACHE_FILE"
 
     # Skip if dylib unchanged AND framework already exists with executable
@@ -405,11 +415,11 @@ for dylib in $(find "$BASE_DIR"/modules -maxdepth 1 -type f -regex '.*libretro.*
     # Apply packaging metadata to the framework copy so the source hash stays valid.
     if ! "$native_slice" && { [ "$MF_PLATFORM_FAMILY" = "iOS" ] || [ "$MF_PLATFORM_FAMILY" = "tvOS" ]; }; then
         build_sdk=$(vtool -show-build "$dylib" | grep sdk | awk '{print $2}')
-        if ! vtool -set-build-version "${PLATFORM}" "${DEPLOYMENT_TARGET}" "${build_sdk}" -set-build-tool "$PLATFORM" ld 1115.7.3 -set-source-version 0.0 -replace -output "$fwDir/$fwName" "$fwDir/$fwName"; then
+        if ! vtool -set-build-version "${PLATFORM}" "${framework_minimum}" "${build_sdk}" -set-build-tool "$PLATFORM" ld 1115.7.3 -set-source-version 0.0 -replace -output "$fwDir/$fwName" "$fwDir/$fwName"; then
             echo "MakeFrameworks: WARNING — vtool failed for ${fwName}; build version metadata may be missing" >&2
         fi
     fi
-    if ! sed -e "s,%CORE%,$fwName," -e "s,%BUNDLE%,$fwName," -e "s,%IDENTIFIER%,$fwName," -e "s,%OSVER%,$DEPLOYMENT_TARGET," "$BASE_DIR"/fw.tmpl > "$fwDir/Info.plist"; then
+    if ! sed -e "s,%CORE%,$fwName," -e "s,%BUNDLE%,$fwName," -e "s,%IDENTIFIER%,$fwName," -e "s,%OSVER%,$framework_minimum," "$BASE_DIR"/fw.tmpl > "$fwDir/Info.plist"; then
         echo "MakeFrameworks: ERROR — Info.plist creation failed for ${fwName}" >&2
         FW_FAIL=$((FW_FAIL + 1))
         continue
@@ -430,6 +440,9 @@ for dylib in $(find "$BASE_DIR"/modules -maxdepth 1 -type f -regex '.*libretro.*
         continue
     fi
 
+    if [ "$fwName" = armsx2.libretro ]; then
+        bash "$BASE_DIR/scripts/armsx2-resources.sh" "${DERIVED_FILE_DIR:-${TMPDIR:-/tmp}}/ARMSX2" "$fwDir" || exit 1
+    fi
     echo "MakeFrameworks: signing $fwName"
     if ! codesign --force --verbose --sign "${CODE_SIGN_IDENTITY_FOR_ITEMS}" "$fwDir"; then
         echo "MakeFrameworks: ERROR — codesign failed for ${fwName}" >&2

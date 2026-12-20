@@ -145,7 +145,7 @@ jobs:
           # Xcode 26+ ships the Metal compiler as a separate component. The Studio's Xcode 27
           # had none ("cannot execute tool 'metal' due to missing Metal Toolchain"), and every
           # app build compiles shaders. Installed system-wide, so this is a no-op once present.
-          if ! DEVELOPER_DIR="$DEV" xcodebuild -showComponent MetalToolchain | grep -q 'Status: installed'; then
+          if ! DEVELOPER_DIR="$DEV" xcrun --sdk macosx metal --version; then
             DEVELOPER_DIR="$DEV" xcodebuild -downloadComponent MetalToolchain
           fi
 
