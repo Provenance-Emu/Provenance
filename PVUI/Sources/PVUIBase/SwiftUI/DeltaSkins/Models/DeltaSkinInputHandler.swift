@@ -2076,7 +2076,7 @@ open class DeltaSkinInputHandler: ObservableObject {
         let s = id.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
 
         switch system {
-        case .PSX, .PS2, .PS3, .PSP:
+        case .PSX, .PS2, .PS3, .PSP, .WiiU:
             // Prefer PS shape names/symbols
             /*
              case "triangle", "x", "▵": self = .triangle

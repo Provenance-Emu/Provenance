@@ -2673,7 +2673,7 @@ struct PauseTileMenuView: View {
                 fireMomentaryRelease { r.didRelease(.select, forPlayer: player) }
             default: break
             }
-        case .PS2, .PS3:
+        case .PS2, .PS3, .WiiU:
             guard let r = core as? PVPS2SystemResponderClient else { return }
             switch btn {
             case "start":
