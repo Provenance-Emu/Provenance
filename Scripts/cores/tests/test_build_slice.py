@@ -322,7 +322,19 @@ class XCFrameworkTests(unittest.TestCase):
         self.assertFalse(build_slice.xcframework_has_slice(self.azahar, "ios-sim"))
         self.assertFalse(build_slice.xcframework_has_slice(self.azahar, "tvos"))
 
-    def test_azahar_only_when_requested(self):
+    def test_azahar_simulator_restores_slice_after_device_only_pack(self):
+        import plistlib
+        path = self.azahar.legacy_dir / "PVlibAzahar.xcframework" / "Info.plist"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        device = {"LibraryPath": "PVlibAzahar.framework", "SupportedPlatform": "tvos"}
+        path.write_bytes(plistlib.dumps({"AvailableLibraries": [device]}))
+        self.assertTrue(build_slice.needs_xcframework(self.azahar, "tvos-sim", False, False))
+        sim = dict(device, SupportedPlatformVariant="simulator")
+        path.write_bytes(plistlib.dumps({"AvailableLibraries": [device, sim]}))
+        self.assertFalse(build_slice.needs_xcframework(self.azahar, "tvos-sim", False, False))
+        self.assertTrue(build_slice.needs_xcframework(self.azahar, "tvos-sim", True, False))
+
+    def test_azahar_device_only_when_requested(self):
         self.assertFalse(build_slice.needs_xcframework(self.azahar, "ios", True, False))
         self.assertTrue(build_slice.needs_xcframework(self.azahar, "ios", False, True))
 
