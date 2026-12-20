@@ -36,7 +36,7 @@ let package = Package(
         .package(name: "PVPlists", path: "../PVPlists/"),
         .package(name: "PVObjCUtils", path: "../PVObjCUtils/"),
         .package(name: "PVPrimitives", path: "../PVPrimitives/"),
-        .package(url: "https://github.com/Provenance-Emu/PVSystems.git", exact: "1.0.4"),
+        .package(url: "https://github.com/Provenance-Emu/PVSystems.git", exact: "1.0.5"),
         .package(name: "PVSettings", path: "../PVSettings/"),
         .package(url: "https://github.com/sindresorhus/Defaults.git", from: "9.0.2"),
 
