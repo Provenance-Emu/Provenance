@@ -403,12 +403,8 @@ jobs:
         run: |
           rm -rf ./build
           mkdir -p ./build
-          # Purge stale per-project module caches to prevent precompiled headers
-          # from masking source changes in submodules (e.g. Dolphin Config.h).
-          # -mindepth 2 spares the shared DerivedData/ModuleCache.noindex: other
-          # runners on the same Mac may be compiling against it right now. The
-          # archive below uses its own MODULE_CACHE_DIR under RUNNER_TEMP.
-          find ~/Library/Developer/Xcode/DerivedData -mindepth 2 -maxdepth 2 -name ModuleCache.noindex -type d -exec rm -rf {} + 2>/dev/null || true
+          # The archive uses a job-local MODULE_CACHE_DIR. Other DerivedData
+          # trees can belong to active simulator builds sharing this Mac.
 
       - name: Patch Info.plist for Alpha (bundle ID + display name)
         if: env.IS_ALPHA == 'true'
@@ -487,6 +483,11 @@ jobs:
           link_maps=$(mktemp -d "$RUNNER_TEMP/azahar-link-maps.XXXXXX")
           echo "AZAHAR_LINK_MAPS=$link_maps" >> "$GITHUB_ENV"
           package_flags=()
+          # Reused org runners can retain an incomplete SourcePackages tree.
+          # Keep dedicated Studio caches, isolate generic runner checkouts per job.
+          if [[ "$RUNNER_ENVIRONMENT" == self-hosted && "${PV_STUDIO_LOCAL_CACHES:-}" != true ]]; then
+            package_flags+=(-derivedDataPath "$RUNNER_TEMP/ProvenanceArchive")
+          fi
           # A core built from source drops its Core-<Name> package, so the resolved
           # file no longer matches the graph.
           if [[ "${PV_STUDIO_LOCAL_CACHES:-}" == true && -z "${PV_SOURCE_CORES:-}" ]]; then
