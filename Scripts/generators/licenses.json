@@ -1232,6 +1232,60 @@
       ]
     },
     {
+      "name": "ARMSX2",
+      "identifier": "armsx2.libretro.framework",
+      "projectURL": "https://git.libretro.com/libretro/armsx2",
+      "version": "libretro",
+      "license": "GPL-3.0-or-later",
+      "licenseURL": "https://github.com/ARMSX2/ARMSX2/blob/6982e723fe03c67f5101561c87029e216cc48db7/COPYING.GPLv3",
+      "copyrightHolder": [
+        "ARMSX2 Team"
+      ],
+      "upstreamProjectURL": null,
+      "forkNotes": null,
+      "appStoreCompatible": null,
+      "isRetroArch": true,
+      "supportedSystems": [
+        "com.provenance.ps2"
+      ]
+    },
+    {
+      "name": "Cemu",
+      "identifier": "cemu.libretro.framework",
+      "projectURL": "https://git.libretro.com/libretro/cemu-libretro",
+      "version": "libretro",
+      "license": "MPL-2.0",
+      "licenseURL": "https://git.libretro.com/libretro/cemu-libretro/-/blob/libretro/LICENSE.txt",
+      "copyrightHolder": [
+        "Cemu Team"
+      ],
+      "upstreamProjectURL": null,
+      "forkNotes": null,
+      "appStoreCompatible": null,
+      "isRetroArch": true,
+      "supportedSystems": [
+        "com.provenance.wiiu"
+      ]
+    },
+    {
+      "name": "ParaLLEl PS2",
+      "identifier": "pcsx2.libretro.framework",
+      "projectURL": "https://github.com/libretro/parallel-ps2",
+      "version": "libretro",
+      "license": "GPL-3.0-or-later",
+      "licenseURL": "https://github.com/libretro/parallel-ps2/blob/master/COPYING.GPLv3",
+      "copyrightHolder": [
+        "PCSX2 Team"
+      ],
+      "upstreamProjectURL": null,
+      "forkNotes": null,
+      "appStoreCompatible": null,
+      "isRetroArch": true,
+      "supportedSystems": [
+        "com.provenance.ps2"
+      ]
+    },
+    {
       "name": "Play!",
       "identifier": "play.libretro.framework",
       "projectURL": "https://docs.libretro.com/library/play/",
