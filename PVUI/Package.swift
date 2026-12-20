@@ -47,7 +47,7 @@ let package = Package(
         .package(url: "https://github.com/Provenance-Emu/SkinKit", .exact("0.17.2")),
         .package(url: "https://github.com/Provenance-Emu/PVDependencies.git", from: "1.0.2"),
         /// Direct dependency so `PVUIBase` can `import GamepadKit` (the synthesized-pad wrapper PVSupport configures).
-        .package(url: "https://github.com/Provenance-Emu/GamepadKit.git", .exact("0.4.0")),
+        .package(url: "https://github.com/Provenance-Emu/GamepadKit.git", .exact("0.4.1")),
         .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.1")),
         .package(path: "../PVPatreon"),
         .package(path: "../PVSupport"),
