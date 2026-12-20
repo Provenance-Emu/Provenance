@@ -99,7 +99,7 @@ public extension SystemIdentifier {
             return PVDreamcastSystemResponderClient.self
         case .Wii:
             return PVWiiSystemResponderClient.self
-        case .PS2, .PS3:
+        case .PS2, .PS3, .WiiU:
             return PVPS2SystemResponderClient.self
         case .GameCube:
             return PVGameCubeSystemResponderClient.self
