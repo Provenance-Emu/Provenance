@@ -500,7 +500,7 @@ public class ImportProgressViewModel: ObservableObject {
         ILOG("ImportProgressViewModel: Setting up file copy progress subscription.")
 
         FileCopyProgressTracker.shared.progressPublisher
-            .throttle(for: .milliseconds(100), scheduler: DispatchQueue.main, latest: true)
+            .receive(on: DispatchQueue.main)
             .sink { [weak self] operations in
                 guard let self else { return }
 
