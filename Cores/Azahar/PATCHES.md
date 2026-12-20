@@ -7,8 +7,8 @@ into `provenance` (merge the tag, not upstream master), then
 `git -C Cores/Azahar/azahar submodule update --init --recursive`, and
 `make prepare-azahar AZAHAR_SLICE=ios` (add `REMOTE=1` to build on the Studio).
 
-Upstream base: 2127.1 = b354888d38e94d3d0df487ffa8be5759b1741ff4 (2026-11-29)
-Fork head:     05f08e339180fc972db19dac7323188020fd5195
+Upstream base: 2127.1.1 = 5f885223e336d9059835cc37255a3999f7dcb042 (2026-12-14)
+Fork head:     89147bda9730ec6822ea4200c7193bcde0adfe06
 
 | # | Commit subject | Status |
 |---|---|---|
