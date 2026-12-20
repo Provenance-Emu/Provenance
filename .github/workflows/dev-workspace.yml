@@ -161,7 +161,8 @@ jobs:
           # reaches the package targets; DevSettings' copy only covers the app target.
           args=()
           if [ "$TUIST_DEV_CATALYST" = 1 ]; then
-            args+=(CODE_SIGNING_ALLOWED=NO ARCHS=arm64 "CONFIGURATION_BUILD_DIR=$RUNNER_TEMP/catalyst-products")
+            # Keep host-side SwiftPM build tools in Build/Products/Debug.
+            args+=(CODE_SIGNING_ALLOWED=NO ARCHS=arm64)
           fi
           xcodebuild build "${args[@]}" \
             -workspace Provenance-Dev.xcworkspace \
@@ -169,13 +170,15 @@ jobs:
             -destination "${{ matrix.destination }}" \
             -skipPackagePluginValidation -skipMacroValidation \
             EXCLUDED_ARCHS=x86_64 \
-            2>&1 | tee /tmp/dev-xcodebuild.log | grep -E "(: (fatal )?error:|BUILD (SUCCEEDED|FAILED)|The following build commands failed)" | tail -60
+            2>&1 | tee /tmp/dev-xcodebuild.log | grep -E "(^error:|: (fatal )?error:|BUILD (SUCCEEDED|FAILED)|The following build commands failed)" | tail -60
 
       - name: Check Catalyst catalog and framework validation
         if: matrix.scheme == 'Provenance-Dev-Catalyst'
         run: |
           python3 -m unittest Scripts.tests.test_verify_catalyst_distribution
-          python3 Scripts/release/verify-catalyst-distribution.py --cores-only "$RUNNER_TEMP/catalyst-products/Provenance-Dev-Catalyst.app"
+          apps=("$HOME"/Library/Developer/Xcode/DerivedData/Provenance-Dev-*/Build/Products/Debug-maccatalyst/Provenance-Dev-Catalyst.app)
+          [[ ${#apps[@]} == 1 && -d "${apps[0]}" ]] || { echo "::error::Expected one Catalyst app in DerivedData"; exit 1; }
+          python3 Scripts/release/verify-catalyst-distribution.py --cores-only "${apps[0]}"
 
       - name: Upload log on failure
         if: failure()

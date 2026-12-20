@@ -2,7 +2,7 @@
 
 The Catalyst lane uses the shipping `Provenance (AppStore)` scheme and the iOS bundle identifier on Apple silicon. Dispatch **TestFlight** with platform `catalyst`. Choose **Compile and audit a Catalyst archive without signing or uploading** for a build that needs no signing credentials.
 
-The shipping target includes native Catalyst cores and a thin libretro frontend. `CoresRetro/RetroArch/scripts/catalyst-cores.py` reads the shared core catalog, fetches arm64 macOS nightlies from the libretro buildbot, logs their SHA-256 digests, and packages versioned frameworks and MoltenVK. The Mac catalog includes stock Flycast, Dolphin, Azahar, PPSSPP, ParaLLEl-N64, Mupen64Plus-Next and Beetle PSX. The iOS JIT-less Flycast fork stays in the mobile lane. Virtual Jaguar uses the checksum-pinned Core-VirtualJaguar release. The packager links its native Mac archive into a libretro dylib. The remaining nightly artifacts can change between clean builds.
+The shipping target includes native Catalyst cores and a thin libretro frontend. `CoresRetro/RetroArch/scripts/catalyst-cores.py` reads the shared core catalog, fetches arm64 macOS nightlies from the libretro buildbot, logs their SHA-256 digests, and packages versioned frameworks and MoltenVK. The Mac catalog includes stock Flycast, Dolphin, Azahar, PPSSPP, ParaLLEl-N64, Mupen64Plus-Next and Beetle PSX. The iOS JIT-less Flycast fork stays in the mobile lane. Virtual Jaguar and EP128Emu use checksum-pinned Core-VirtualJaguar and Core-ep128emu releases. The packager links each Mac archive into a libretro dylib. The legacy EP128Emu bridge requires GL APIs unavailable on Catalyst. The remaining nightly artifacts can change between clean builds.
 
 ## Developer build and CI
 

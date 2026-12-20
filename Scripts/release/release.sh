@@ -135,7 +135,9 @@ if $BUILD_ONLY; then
 fi
 
 # TestFlight archives resolve the engine from its pinned, checksum-verified release.
-if [[ "$PLATFORM" != catalyst ]] && should_run testflight; then
+if [[ "$PLATFORM" == catalyst ]]; then
+    export PV_PPSSPP_USE_BINARY=0
+elif should_run testflight; then
     export PV_PPSSPP_USE_BINARY="${PV_PPSSPP_USE_BINARY:-release}"
 fi
 
