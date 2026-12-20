@@ -24,8 +24,9 @@ ENGINES = {
     ),
 }
 # These entries are excluded from mobile App Store builds for their JIT requirement.
-MAC_JIT = {"flycast", "dolphin", "parallel_n64"}
-OPTIONAL_JIT = {"azahar", "dolphin", "parallel_n64", "mednafen_psx", "ppsspp"}
+REQUIRED_JIT = {"flycast", "play", "parallel_dc", "pcsx2"}
+MAC_JIT = REQUIRED_JIT | {"dolphin", "parallel_n64"}
+OPTIONAL_JIT = {"azahar", "citra", "dolphin", "parallel_n64", "mednafen_psx", "ppsspp"}
 
 
 def catalog():
@@ -50,9 +51,24 @@ def catalog():
     ep.update(PVCoreIdentifier="ep128emu.libretro.framework", PVPrincipleClass=cores["flycast"]["PVPrincipleClass"])
     cores["ep128emu"] = ep
     cores["virtualjaguar"]["PVProjectVersion"] = "3.15.0"
+    # Mac-only Buildbot cores inherit system mappings from their mobile counterparts.
+    for name, source, project, repo, author, license_name, license_file in (
+        ("pcsx2", "play", "ParaLLEl PS2", "parallel-ps2", "PCSX2 Team", "GPL-3.0-or-later", "COPYING.GPLv3"),
+        ("parallel_dc", "flycast", "ParaLLEl DC", "parallel-dc", "flyinghead and libretro", "GPL-2.0-only", "LICENSE"),
+        ("citra", "azahar", "Citra", "citra", "Citra Emulation Project", "GPL-2.0-or-later", "license.txt"),
+    ):
+        url = f"https://github.com/libretro/{repo}"
+        cores[name] = dict(
+            PVCoreIdentifier=name.replace("_", ".") + ".libretro.framework",
+            PVPrincipleClass=cores[source]["PVPrincipleClass"], PVSupportedSystems=cores[source]["PVSupportedSystems"],
+            PVProjectName=project, PVProjectURL=url, PVProjectVersion="libretro", PVCopyright=author,
+            PVLicenseName=license_name, PVLicenseURL=f"{url}/blob/master/{license_file}",
+        )
     for name in OPTIONAL_JIT:
         cores[name]["PVJITRequirement"] = "optional"
-    cores["flycast"]["PVJITRequirement"] = "required"
+    for name in REQUIRED_JIT:
+        cores[name]["PVJITRequirement"] = "required"
+    cores["play"]["PVProjectVersion"] = "0.77"
     data["PVCores"] = list(cores.values())
     return data, cores
 
@@ -62,9 +78,10 @@ def run(*args):
 
 
 def sign(bundle):
-    if os.getenv("CODE_SIGNING_ALLOWED") != "NO":
-        identity = os.getenv("EXPANDED_CODE_SIGN_IDENTITY") or "-"
-        run("codesign", "--force", "--timestamp=none", "--sign", identity, bundle)
+    # install_name_tool invalidates the upstream signature. Even unsigned development
+    # builds need ad-hoc signatures for arm64 dyld to load the embedded code.
+    identity = os.getenv("EXPANDED_CODE_SIGN_IDENTITY") if os.getenv("CODE_SIGNING_ALLOWED") != "NO" else None
+    run("codesign", "--force", "--timestamp=none", "--sign", identity or "-", bundle)
 
 
 def engine_payload(name, cache):
@@ -122,7 +139,12 @@ def embed(name, entry, frameworks, cache):
     exports = set(run("nm", "-gjU", binary).splitlines())
     if not {"_retro_init", "_retro_run", "_retro_load_game", "_retro_set_environment"} <= exports:
         raise ValueError(f"{name} has incomplete libretro exports")
+    if name == "citra":
+        # Resolve the upstream dylib against the signed copy shared by all Vulkan cores.
+        run("install_name_tool", "-change", "@rpath/libMoltenVK.dylib", "@rpath/MoltenVK.framework/MoltenVK", binary)
     for dependency in run("otool", "-L", binary).splitlines()[2:]:
+        if name == "citra" and dependency.strip().startswith("@rpath/MoltenVK.framework/MoltenVK "):
+            continue
         if not dependency.strip().startswith(("/System/Library/", "/usr/lib/")):
             raise ValueError(f"{name} needs {dependency}")
     run("install_name_tool", "-id", f"@rpath/{bundle.name}/Versions/A/{binary.name}", binary)

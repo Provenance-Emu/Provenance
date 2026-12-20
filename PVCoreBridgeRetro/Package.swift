@@ -244,7 +244,7 @@ let package = Package(
             linkerSettings: [
                 // Keep Objective-C categories when this target is linked through the Swift product.
                 .unsafeFlags(["-Xlinker", "-ObjC"]),
-                .linkedFramework("OpenGL", .when(platforms: [.macOS])),
+                .linkedFramework("OpenGL", .when(platforms: [.macOS, .macCatalyst])),
                 .linkedFramework("OpenGLES", .when(platforms: [.iOS, .tvOS])),
                 .linkedFramework("Metal"), .linkedFramework("AVFoundation"),
                 .linkedFramework("AudioToolbox"), .linkedFramework("Accelerate"),

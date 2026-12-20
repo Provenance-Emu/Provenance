@@ -8,6 +8,7 @@ bsnes.libretro.framework
 bsnes.mercury.accuracy.libretro.framework
 bsnes.mercury.balanced.libretro.framework
 bsnes.mercury.performance.libretro.framework
+citra.libretro.framework
 desmume.libretro.framework
 dolphin.libretro.framework
 dosbox.pure.libretro.framework
@@ -60,8 +61,11 @@ nestopia.libretro.framework
 noods.libretro.framework
 o2em.libretro.framework
 opera.libretro.framework
+parallel.dc.libretro.framework
 parallel.n64.libretro.framework
 pcsx.rearmed.libretro.framework
+pcsx2.libretro.framework
+play.libretro.framework
 pokemini.libretro.framework
 potator.libretro.framework
 ppsspp.libretro.framework

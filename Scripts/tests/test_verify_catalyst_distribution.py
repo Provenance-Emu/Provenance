@@ -77,6 +77,18 @@ class CatalystDistributionTests(unittest.TestCase):
     def test_all_five_extensions_and_jit_entitlements_pass(self):
         audit.verify(self.app, "3.4.0", "100")
 
+    def test_mac_jit_cores_use_the_thin_frontend(self):
+        script = SCRIPT.parents[2] / "CoresRetro/RetroArch/scripts/catalyst-cores.py"
+        cores = runpy.run_path(str(script))["catalog"]()[1]
+        for name in ("play", "pcsx2", "parallel_dc", "flycast"):
+            self.assertEqual(cores[name]["PVJITRequirement"], "required")
+            self.assertFalse(cores[name].get("PVAppStoreDisabled"))
+            self.assertEqual(cores[name]["PVPrincipleClass"], cores["flycast"]["PVPrincipleClass"])
+        for name in ("play", "pcsx2"):
+            self.assertEqual(cores[name]["PVSupportedSystems"], ["com.provenance.ps2"])
+        self.assertEqual(cores["citra"]["PVJITRequirement"], "optional")
+        self.assertNotIn("flycast-jitless", cores)
+
     def test_missing_jit_entitlement_stops_upload(self):
         self.entitlements[self.app].pop("com.apple.security.cs.allow-unsigned-executable-memory")
         with self.assertRaisesRegex(SystemExit, "missing JIT entitlements"):

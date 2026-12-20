@@ -22,7 +22,7 @@ Manual TestFlight selection **all** includes the internal Mac build. Scheduled a
 
 ## Gameplay checks
 
-Test a game on each target core. Use the in-game Core Options to check the CPU backend. With JIT available, expect Dolphin JITARM64, Azahar CPU JIT, PPSSPP JIT, ParaLLEl-N64 dynamic recompiler and Beetle PSX dynarec. Repeat with JIT unavailable for the interpreter paths. Stock Flycast manages its own CPU selection and is marked JIT-required. The Mac Mupen64Plus-Next build exposes only interpreters.
+Test a game on each target core. Use the in-game Core Options to check the CPU backend. With JIT available, expect Dolphin JITARM64, Azahar CPU JIT, PPSSPP JIT, ParaLLEl-N64 dynamic recompiler and Beetle PSX dynarec. Repeat with JIT unavailable for the interpreter paths. Play!, ParaLLEl PS2, stock Flycast and ParaLLEl DC require JIT in the Mac catalog. Play! uses a desktop GL framebuffer and sends BGRA frames to Metal. ParaLLEl PS2 uses Vulkan and looks for the user's PS2 BIOS under `pcsx2/bios` in the libretro system directory. Citra uses the shared MoltenVK framework and has a CPU JIT toggle. The Mac Mupen64Plus-Next build exposes only interpreters.
 
 Resize during gameplay, switch full screen with Control-Command-F and check that the game, bezel and pointer remain aligned. Use Command-P to pause and resume, Command-S to save, Command-L to load, Shift-Command-M to open the game menu, and Shift-Command-W to request exit. Check the arrow keys, Return and Escape in the menu. Cancel exit once before confirming it.
 

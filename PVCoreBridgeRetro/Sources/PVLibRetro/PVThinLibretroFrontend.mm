@@ -20,6 +20,9 @@
 #import "PVThinLibretroFrontend.h"
 #import "PVRetroArchStateDecoder.h"
 #import "PVThinCoreCallGate.h"
+#if TARGET_OS_MACCATALYST
+#include "PVCatalystPlayGL.hpp"
+#endif
 #if SWIFT_PACKAGE
 @import PVLibRetroSupport;
 #else
@@ -642,6 +645,9 @@ static const size_t kThinNetpacketQueueLimitBytes = 32 * 1024 * 1024;
     @package
     struct retro_hw_render_callback _hwRenderCallback;
     BOOL _hwRenderRequested;
+#if TARGET_OS_MACCATALYST
+    PVCatalystPlayGL _playGL;
+#endif
 
 #if !TARGET_OS_MACCATALYST && !TARGET_OS_OSX
     EAGLContext *_glContext;
@@ -3098,7 +3104,11 @@ static bool thin_environment(unsigned cmd, void *data) {
     // Resolve symlinks so the comparison is reliable.
     NSString *resolvedBIOS = biosDir.stringByResolvingSymlinksInPath;
     NSString *resolvedSys  = systemDir.stringByResolvingSymlinksInPath;
-    if ([resolvedBIOS isEqualToString:resolvedSys]) {
+    BOOL nestedPS2BIOS = NO;
+#if TARGET_OS_MACCATALYST
+    nestedPS2BIOS = [self.coreIdentifier isEqualToString:@"pcsx2.libretro.framework"];
+#endif
+    if (!nestedPS2BIOS && [resolvedBIOS isEqualToString:resolvedSys]) {
         DLOG(@"ThinFrontend: _syncBIOSResources — systemDir == BIOSPath, nothing to sync");
         return;
     }
@@ -3126,6 +3136,11 @@ static bool thin_environment(unsigned cmd, void *data) {
     NSMutableArray<NSString *> *destDirs = [NSMutableArray arrayWithObject:systemDir];
     NSString *coreSubdir = [PVSystemDirectoryHelper
                             retroArchSystemDirectoryNameForIdentifier:self.systemIdentifier];
+    if (nestedPS2BIOS) {
+        // ParaLLEl PS2 scans only <system>/pcsx2/bios, even when <system> is BIOSPath.
+        coreSubdir = @"pcsx2/bios";
+        [destDirs removeAllObjects];
+    }
     if (coreSubdir.length > 0) {
         NSString *nested = [systemDir stringByAppendingPathComponent:coreSubdir];
         if (![nested.stringByResolvingSymlinksInPath isEqualToString:resolvedSys]) {
@@ -3146,6 +3161,11 @@ static bool thin_environment(unsigned cmd, void *data) {
     NSUInteger copied = 0;
     for (NSString *file in files) {
         NSString *src = [biosDir stringByAppendingPathComponent:file];
+        if (nestedPS2BIOS) {
+            NSNumber *regular = nil;
+            [[NSURL fileURLWithPath:src] getResourceValue:&regular forKey:NSURLIsRegularFileKey error:nil];
+            if (!regular.boolValue) continue;
+        }
         for (NSString *destDir in destDirs) {
             NSString *dst = [destDir stringByAppendingPathComponent:file];
             BOOL replacing = [fm fileExistsAtPath:dst];
@@ -4601,6 +4621,9 @@ static NSString * const kThinArchiveExtractionDirectory = @"ThinLibretroContent"
         [EAGLContext setCurrentContext:_glContext];
     }
 #endif
+#if TARGET_OS_MACCATALYST
+    if (_playGL.active()) _playGL.makeCurrent();
+#endif
     if (_hwRenderCallback.context_destroy) {
         ILOG(@"ThinFrontend: calling context_destroy before retro_deinit");
         _hwRenderCallback.context_destroy();
@@ -4900,6 +4923,23 @@ static NSString * const kThinArchiveExtractionDirectory = @"ThinLibretroContent"
     const double runStart = CACurrentMediaTime();
     @try {
         try {
+#if TARGET_OS_MACCATALYST
+            if (_playGL.active()) {
+                if (!_playGL.framebuffer()) {
+                    const auto &geometry = _rawAVInfo.geometry;
+                    if (!_playGL.prepare(geometry.max_width ?: geometry.base_width, geometry.max_height ?: geometry.base_height)) {
+                        _coreDidThrow = YES;
+                        [self notifyCoreDeadWithReason:@"Could not create Play! framebuffer"];
+                        return;
+                    }
+                    _hwRenderCallback.context_reset();
+                } else if (!_playGL.makeCurrent()) {
+                    _coreDidThrow = YES;
+                    [self notifyCoreDeadWithReason:@"Could not activate Play! OpenGL context"];
+                    return;
+                }
+            }
+#endif
             _sym.retro_run();
         } catch (const std::exception &e) {
             WLOG(@"ThinFrontend: core threw std::exception in retro_run: %s — marking core dead",
@@ -5837,6 +5877,13 @@ NSNotificationName const PVEmulatorCoreDidFailToStartNotification =
 // ---------------------------------------------------------------------------
 
 - (void)_thinVideoRefresh:(const void *)data width:(unsigned)w height:(unsigned)h pitch:(size_t)pitch {
+#if TARGET_OS_MACCATALYST
+    if (data == RETRO_HW_FRAME_BUFFER_VALID && _playGL.active()) {
+        data = _playGL.read(w, h, _hwRenderCallback.bottom_left_origin);
+        if (!data) return;
+        pitch = (size_t)w * 4;
+    }
+#endif
     // Track actual rendered dimensions so screenRect reflects reality.
     if (w > 0 && h > 0) {
         _lastRenderedWidth  = w;
@@ -7798,7 +7845,22 @@ static const double kThinPaceLogWindow = 10.0;
     // that context_reset and subsequent retro_run() calls share the same GL context.
     return YES;
 #else
-    WLOG(@"ThinFrontend: HW rendering not supported on macOS/Catalyst");
+#if TARGET_OS_MACCATALYST
+    // Only Play! has been checked for same-thread desktop GL rendering.
+    if ([self.coreIdentifier isEqualToString:@"play.libretro.framework"] &&
+        hwCb->context_type == RETRO_HW_CONTEXT_OPENGL_CORE && hwCb->context_reset && _playGL.open()) {
+        hwCb->get_current_framebuffer = []() -> uintptr_t {
+            PVThinLibretroFrontend *frontend = _thinCurrentTLS ?: s_thinHWActive;
+            return frontend ? frontend->_playGL.framebuffer() : 0;
+        };
+        hwCb->get_proc_address = thin_hw_get_proc_address;
+        _hwRenderCallback = *hwCb;
+        _retroPixelFormat = RETRO_PIXEL_FORMAT_XRGB8888;
+        // The Metal presenter consumes the CPU buffer, not the GLES IOSurface.
+        return YES;
+    }
+#endif
+    WLOG(@"ThinFrontend: unsupported desktop HW context for %@", self.coreIdentifier);
     return false;
 #endif
 }
@@ -9268,9 +9330,15 @@ static const double kThinPaceLogWindow = 10.0;
 #endif // HAVE_VULKAN
 
 - (void)teardownHardwareContext {
+#if TARGET_OS_MACCATALYST
+    if (_playGL.active()) _playGL.makeCurrent();
+#endif
     if (_hwRenderCallback.context_destroy) {
         _hwRenderCallback.context_destroy();
     }
+#if TARGET_OS_MACCATALYST
+    _playGL.close();
+#endif
 
 #if HAVE_VULKAN
     if (_hwRenderCallback.context_type == RETRO_HW_CONTEXT_VULKAN) {
