@@ -40,6 +40,9 @@ public struct RetroAchievementsView: View {
 
     // RetroAchievements client
     @State private var client: RetroAchievementsClient?
+    #if os(tvOS)
+    @State private var browsingAchievements = false
+    #endif
 
     // Authentication method enum
     enum AuthMethod: String, CaseIterable {
@@ -86,6 +89,19 @@ public struct RetroAchievementsView: View {
                 VStack(spacing: 24) {
                     // Header
                     headerView
+
+                    #if os(tvOS)
+                    if let client {
+                        Button {
+                            browsingAchievements = true
+                        } label: {
+                            Label("Browse achievements", systemImage: "trophy.fill")
+                        }
+                        .fullScreenCover(isPresented: $browsingAchievements) {
+                            TVAchievementBrowser(client: client)
+                        }
+                    }
+                    #endif
 
                     // Main content based on authentication state
                     if let profile = userProfile {

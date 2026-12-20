@@ -377,6 +377,12 @@ extension RetroAchievementsClient {
         )
     }
 
+    /// Load an achievement set without starting a gameplay session.
+    public func achievementCatalog(gameID: Int) async throws -> AchievementCatalog {
+        guard let session = await getCurrentSession() else { throw RetroError.authenticationFailed }
+        return try await networkClient.catalog(gameID: gameID, username: session.user.user, token: session.token)
+    }
+
     /// Get extended game information with user progress
     /// - Parameters:
     ///   - gameId: The game ID to query
