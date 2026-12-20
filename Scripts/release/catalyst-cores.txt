@@ -12,6 +12,7 @@ desmume.libretro.framework
 dolphin.libretro.framework
 dosbox.pure.libretro.framework
 ecwolf.libretro.framework
+ep128emu.libretro.framework
 fbalpha2012.cps1.libretro.framework
 fbalpha2012.cps2.libretro.framework
 fbalpha2012.cps3.libretro.framework

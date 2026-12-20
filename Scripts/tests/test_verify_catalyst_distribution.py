@@ -92,13 +92,14 @@ class CatalystDistributionTests(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "does not share the host app group"):
             audit.verify(self.app, None, None)
 
-    def test_jaguar_rejects_an_unverified_engine_before_linking(self):
+    def test_rejects_unverified_engines_before_linking(self):
         script = SCRIPT.parents[2] / "CoresRetro/RetroArch/scripts/catalyst-cores.py"
         packager = runpy.run_path(str(script))
         cache = self.app.parent
-        (cache / f"VirtualJaguar-{packager['JAGUAR_TAG']}.zip").write_bytes(b"invalid")
-        with self.assertRaisesRegex(ValueError, "checksum mismatch"):
-            packager["jaguar_payload"](cache)
+        for name, (repo, tag, _, _, _) in packager["ENGINES"].items():
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "checksum mismatch"):
+                (cache / f"{repo}-{tag}.zip").write_bytes(b"invalid")
+                packager["engine_payload"](name, cache)
 
     def test_missing_from_both_catalog_and_bundle_stops_upload(self):
         name = "virtualjaguar.libretro.framework"
