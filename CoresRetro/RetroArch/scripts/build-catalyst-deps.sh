@@ -31,7 +31,7 @@ build() {
     cmake --build "build/$project" --parallel 5
     cmake --install "build/$project"
 }
-(cd src/libusb && ./configure --disable-static --prefix="$prefix" LDFLAGS=-Wl,-headerpad_max_install_names && make -j5 install)
+(cd src/libusb && ac_cv_func_pipe2=no ./configure --disable-static --prefix="$prefix" LDFLAGS=-Wl,-headerpad_max_install_names && make -j5 install)
 build plutovg -DPLUTOVG_BUILD_EXAMPLES=OFF
 build plutosvg -DPLUTOSVG_BUILD_EXAMPLES=OFF -DPLUTOSVG_ENABLE_FREETYPE=OFF
 build libpng -DPNG_TESTS=OFF -DPNG_TOOLS=OFF -DPNG_STATIC=OFF

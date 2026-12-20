@@ -104,11 +104,10 @@ jobs:
           # rather than something you just changed. `make` / Xcode still build
           # the "Provenance-Lite (AppStore)" scheme on demand.
 
-    # Runner toggle: set the repo variable MACOS_RUNNER_LABELS (JSON array, e.g.
-    # ["self-hosted","macOS","ARM64","studio"]) to run this job on the Mac Studio; leave it
-    # unset to use GitHub-hosted xcode-27. Pull requests from forks ALWAYS run on the
-    # hosted runner - never run untrusted fork code on the self-hosted machine.
-    runs-on: ${{ (vars.MACOS_RUNNER_LABELS != '' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON(vars.MACOS_RUNNER_LABELS) || 'xcode-27' }}
+    # Studio's launch daemons lack the GUI session Xcode 27.3's AppSSO
+    # client needs during package resolution. Keep PR archives on hosted
+    # runners and leave the signing runner available for TestFlight.
+    runs-on: ${{ (github.event_name != 'pull_request' && vars.MACOS_RUNNER_LABELS != '') && fromJSON(vars.MACOS_RUNNER_LABELS) || 'xcode-27' }}
     continue-on-error: ${{ matrix.optional || false }}
     # The archive step alone has measured 104 min on a cold Xcode build, and
     # since DerivedData is no longer cached (see the Cache SPM step) cold is

@@ -153,7 +153,21 @@ def embed_dependencies(cache, frameworks, resources):
     digest = hashlib.sha256(script.read_bytes() + script.with_name("catalyst-deps.lock").read_bytes()).hexdigest()
     root = cache / digest
     if not (root / "complete").exists():
-        subprocess.run(["bash", script, root], check=True)
+        # Autotools expands --prefix unquoted in link commands. Archive paths
+        # include "Provenance (AppStore)", so build outside of DerivedData.
+        with tempfile.TemporaryDirectory(prefix="pv-deps-", dir="/private/tmp") as scratch:
+            build = Path(scratch)
+            subprocess.run(["bash", script, build], check=True)
+            (root / "install/lib").mkdir(parents=True, exist_ok=True)
+            for name in set().union(*DEPENDENCIES.values()):
+                source = build / "install/lib" / (name + ".dylib")
+                shutil.copyfile(source, root / "install/lib" / source.name)
+            for pattern in ("*/LICENSE*", "*/COPYING*", "freetype/docs/FTL.TXT", "jpeg-turbo/README.ijg", "lz4/lib/LICENSE"):
+                for src in (build / "src").glob(pattern):
+                    if src.is_file():
+                        dest = root / "licenses" / src.relative_to(build / "src")
+                        dest.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copyfile(src, dest)
         (root / "complete").touch()
     for names in DEPENDENCIES.values():
         for name in sorted(names):
@@ -163,12 +177,7 @@ def embed_dependencies(cache, frameworks, resources):
             run("install_name_tool", "-id", "@rpath/" + dest.name, dest)
             relocate(dest, frameworks, names)
             sign(dest)
-    for pattern in ("*/LICENSE*", "*/COPYING*", "freetype/docs/FTL.TXT", "jpeg-turbo/README.ijg", "lz4/lib/LICENSE"):
-        for src in (root / "src").glob(pattern):
-            if src.is_file():
-                dest = resources / "CatalystLicenses" / src.relative_to(root / "src")
-                dest.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(src, dest)
+    shutil.copytree(root / "licenses", resources / "CatalystLicenses", dirs_exist_ok=True)
 
 
 def embed(name, entry, frameworks, cache):
