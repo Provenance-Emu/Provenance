@@ -48,6 +48,7 @@ public final class ServiceProvider: TVTopShelfContentProvider {
 
         var sections: [TVTopShelfItemCollection<TVTopShelfSectionedItem>] = []
         var covers = 0
+        var activeImages = Set<String>()
 
         func addSection(_ title: String, _ prefix: String, _ games: [LibrarySnapshotGame]) {
             let items = games.prefix(Self.maxGamesPerSection).map { game -> TVTopShelfSectionedItem in
@@ -63,6 +64,7 @@ public final class ServiceProvider: TVTopShelfContentProvider {
                 if let url = coverURL, FileManager.default.fileExists(atPath: url.path) {
                     item.setImageURL(url, for: .screenScale1x)
                     item.setImageURL(url, for: .screenScale2x)
+                    activeImages.insert(url.lastPathComponent)
                     covers += 1
                 }
                 if let launch = game.launchURL {
@@ -95,7 +97,30 @@ public final class ServiceProvider: TVTopShelfContentProvider {
             favorites=\(snapshot.favorites.count) added=\(snapshot.recentlyAdded.count) \
             sections=\(sections.count) covers=\(covers)
             """)
+        Self.pruneTitleCards(keeping: activeImages)
         return sections
+    }
+
+    private static var titleCardDirectory: URL? {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("TopShelfTitles", isDirectory: true)
+    }
+
+    /// Leave room for the last shelf while tvOS switches to the new snapshot.
+    private static func pruneTitleCards(keeping active: Set<String>) {
+        let manager = FileManager.default
+        let limit = 6 * maxGamesPerSection
+        guard let directory = titleCardDirectory,
+              let files = try? manager.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.contentModificationDateKey]),
+              files.count > limit else { return }
+        let unused = files.filter { $0.pathExtension == "jpg" && !active.contains($0.lastPathComponent) }
+        let ordered = unused.sorted {
+            let lhs = try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+            let rhs = try? $1.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+            return (lhs ?? .distantPast) < (rhs ?? .distantPast)
+        }
+        for url in ordered.prefix(files.count - limit) {
+            try? manager.removeItem(at: url)
+        }
     }
 
     /// Homebrew often has no indexed art. Give tvOS a readable image instead of its loading placeholder.
@@ -103,7 +128,7 @@ public final class ServiceProvider: TVTopShelfContentProvider {
         if let url = game.coverURL, FileManager.default.isReadableFile(atPath: url.path) {
             return url
         }
-        guard let cache = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return nil }
+        guard let cache = titleCardDirectory else { return nil }
         let title = game.title.isEmpty ? game.filename : game.title
         let digest = SHA256.hash(data: Data(("v1:" + title).utf8))
         let name = digest.map { String(format: "%02x", $0) }.joined()
@@ -135,6 +160,7 @@ public final class ServiceProvider: TVTopShelfContentProvider {
                       options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], context: layout)
         }
         do {
+            try FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
             try data.write(to: url, options: .atomic)
             return url
         } catch {
