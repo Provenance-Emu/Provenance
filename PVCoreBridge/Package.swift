@@ -36,7 +36,8 @@ let package = Package(
         .package(name: "PVPlists", path: "../PVPlists/"),
         .package(name: "PVObjCUtils", path: "../PVObjCUtils/"),
         .package(name: "PVPrimitives", path: "../PVPrimitives/"),
-        .package(url: "https://github.com/Provenance-Emu/PVSystems.git", from: "1.0.4"),
+        // Keep fresh resolutions aligned with Package.resolved until the Wii U switches land (#4069).
+        .package(url: "https://github.com/Provenance-Emu/PVSystems.git", exact: "1.0.4"),
         .package(name: "PVSettings", path: "../PVSettings/"),
         .package(url: "https://github.com/sindresorhus/Defaults.git", from: "9.0.2"),
 
