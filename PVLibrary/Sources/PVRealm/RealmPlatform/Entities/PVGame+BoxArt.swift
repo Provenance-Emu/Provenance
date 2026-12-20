@@ -48,7 +48,7 @@ public extension PVGame {
             return .sgx
 
         // DVD-case systems
-        case .PS2, .GameCube, .Wii:
+        case .PS2, .GameCube, .Wii, .WiiU:
             return .dvdCase
 
         // Blu-ray case

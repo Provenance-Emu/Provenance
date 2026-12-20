@@ -1075,8 +1075,8 @@ open class DeltaSkinInputHandler: ObservableObject {
                     DLOG("Forwarded joystick event via PVPSXSystemResponderClient: button=\(button.stringValue), x=\(x), y=\(y)")
                     return
                 }
-            case .PS2, .PS3:
-                // PS2/PS3 have both left and right analog sticks
+            case .PS2, .PS3, .WiiU:
+                // PS2, PS3 and Wii U have both left and right analog sticks
                 if let responder = core as? PVPS2SystemResponderClient {
                     let button: PVPS2Button = isLeftStick ? .leftAnalog : .rightAnalog
                     responder.didMoveJoystick(button, withXValue: CGFloat(x), withYValue: CGFloat(y), forPlayer: 0)
@@ -1274,7 +1274,7 @@ open class DeltaSkinInputHandler: ObservableObject {
                 let b = PVPSPButton(id)
                 isPressed ? r.didPush(b, forPlayer: 0) : r.didRelease(b, forPlayer: 0)
             }
-        case .PS2, .PS3:
+        case .PS2, .PS3, .WiiU:
             if let r = core as? PVPS2SystemResponderClient {
                 let b = PVPS2Button(id)
                 isPressed ? r.didPush(b, forPlayer: 0) : r.didRelease(b, forPlayer: 0)
@@ -1694,7 +1694,7 @@ open class DeltaSkinInputHandler: ObservableObject {
                 isPressed ? r.didPush(b, forPlayer: 0) : r.didRelease(b, forPlayer: 0)
                 return true
             }
-        case .PS2, .PS3:
+        case .PS2, .PS3, .WiiU:
             if let r = core as? PVPS2SystemResponderClient {
                 let b = PVPS2Button(id)
                 isPressed ? r.didPush(b, forPlayer: 0) : r.didRelease(b, forPlayer: 0)
