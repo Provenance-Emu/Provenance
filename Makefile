@@ -5,7 +5,7 @@ SHELL := /bin/bash
 # `export` makes the values visible to recipes (release.sh, fastlane, etc.).
 -include .env
 export
-.PHONY: prepare-azahar prepare-dolphin core-git-fsmonitor dev dev-generate dev-ui dev-azahar dev-thin dev-n64 dev-dolphin dev-ppsspp dev-coreless dev-harness help ios update tvos lite ci maint maint-status maint-run-stale maint-hooks \
+.PHONY: tvos-sim prepare-azahar prepare-dolphin core-git-fsmonitor dev dev-generate dev-ui dev-azahar dev-thin dev-n64 dev-dolphin dev-ppsspp dev-coreless dev-harness help ios update tvos lite ci maint maint-status maint-run-stale maint-hooks \
 	generate-all generate-cheatdb generate-contributors generate-core-lists \
 	generate-default-skins generate-licenses generate-uti generate-changelog \
 	lookup-databases update-cheatdb update-skin-catalog update-core-versions update-core-licenses \
@@ -250,6 +250,15 @@ ios: | update developer_ios
 
 ## Update & build for tvOS
 tvos: | update developer_tvos
+
+## Build the unified app and Top Shelf for Apple Silicon tvOS Simulator.
+## A device release can replace Azahar's bundle with a single device slice.
+## Prepare both native dependencies before Xcode resolves binary targets.
+tvos-sim: submodules
+	$(MAKE) prepare-azahar AZAHAR_SLICE=tvos-sim
+	python3 Cores/Dolphin/dolphin-ios/Tools/core/fetch_core.py
+	xcodebuild build -workspace Provenance.xcworkspace -scheme "Provenance (AppStore)" -configuration Debug \
+		-destination "generic/platform=tvOS Simulator" ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGN_IDENTITY=-
 
 ## Open the workspace
 open: prepare-azahar prepare-dolphin

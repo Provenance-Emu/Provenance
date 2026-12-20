@@ -33,8 +33,8 @@ Cores/Dolphin/dolphin-ios/build/xcframework/PVlibDolphin-<slice>.framework) beco
 into the cache, so PVAzahar's PVAZAHAR_ARCHIVE path and PVDolphin's references don't change.
 On a miss the wrapped builder builds that one slice (its per-platform methods, not its main(),
 which would also repack the xcframework), the product moves into the cache and is linked.
---xcframework repacks <Product>.xcframework for distribution; Dolphin also repacks it when it
-is missing, since SwiftPM resolves the xcframework at planning time.
+--xcframework repacks <Product>.xcframework for distribution; Dolphin and simulator builds also
+restore missing slices before SwiftPM resolves binary targets.
 
 Remote: `--remote` (or PV_CORE_REMOTE=1|HOST, `make prepare-dolphin REMOTE=1`) builds a cache
 miss on the Studio instead: the build inputs are rsynced to ~/Builds/pv-slices/<core> there, the
@@ -451,8 +451,10 @@ def xcframework_has_slice(spec: CoreSpec, slice_name: str) -> bool:
 
 
 def needs_xcframework(spec: CoreSpec, slice_name: str, produced: bool, requested: bool) -> bool:
-    """Azahar links the per-slice archive; Dolphin links the multi-slice xcframework at planning time."""
+    """Simulator packages need the XCFramework even after device-only release preparation."""
     if requested:
+        return True
+    if SLICE_PLATFORMS[slice_name][1] == "simulator":
         return True
     if spec.name != "dolphin":
         return False
@@ -864,6 +866,7 @@ def main(argv: Optional[List[str]] = None, runner: Runner = default_runner,
     framework = ensure_slice(spec, args.slice, cache, key, inputs, args.force, builder)
     prepare_headers(spec, framework)
     packed = record.get("xcframework") == key and xcframework_has_slice(spec, args.slice)
+    # A present variant may have been packed from a different cached revision.
     if needs_xcframework(spec, args.slice, produced, args.xcframework) and not (packed and not produced):
         pack_xcframework(spec)
         packed = True
