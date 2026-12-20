@@ -454,7 +454,9 @@ def needs_xcframework(spec: CoreSpec, slice_name: str, produced: bool, requested
     """Simulator packages need the XCFramework even after device-only release preparation."""
     if requested:
         return True
-    if spec.name != "dolphin" and SLICE_PLATFORMS[slice_name][1] != "simulator":
+    if SLICE_PLATFORMS[slice_name][1] == "simulator":
+        return True
+    if spec.name != "dolphin":
         return False
     return produced or not xcframework_has_slice(spec, slice_name)
 
@@ -864,6 +866,7 @@ def main(argv: Optional[List[str]] = None, runner: Runner = default_runner,
     framework = ensure_slice(spec, args.slice, cache, key, inputs, args.force, builder)
     prepare_headers(spec, framework)
     packed = record.get("xcframework") == key and xcframework_has_slice(spec, args.slice)
+    # A present variant may have been packed from a different cached revision.
     if needs_xcframework(spec, args.slice, produced, args.xcframework) and not (packed and not produced):
         pack_xcframework(spec)
         packed = True

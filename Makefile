@@ -254,7 +254,7 @@ tvos: | update developer_tvos
 ## Build the unified app and Top Shelf for Apple Silicon tvOS Simulator.
 ## A device release can replace Azahar's bundle with a single device slice.
 ## Prepare both native dependencies before Xcode resolves binary targets.
-tvos-sim:
+tvos-sim: submodules
 	$(MAKE) prepare-azahar AZAHAR_SLICE=tvos-sim
 	python3 Cores/Dolphin/dolphin-ios/Tools/core/fetch_core.py
 	xcodebuild build -workspace Provenance.xcworkspace -scheme "Provenance (AppStore)" -configuration Debug \

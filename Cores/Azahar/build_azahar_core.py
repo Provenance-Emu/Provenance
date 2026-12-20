@@ -236,9 +236,11 @@ class AzaharBuilder:
             for platform, p in PLATFORMS.items():
                 name = p["slice"]
                 fw = XCFRAMEWORK_DIR / f"{LIB_NAME}-{name}.framework"
-                # Device preparation can leave only the packed library after cache eviction.
-                if not (fw / LIB_NAME).is_file() and name in ("ios", "tvos"):
-                    fw = xcfw / f"{name}-arm64" / f"{LIB_NAME}.framework"
+                # Preserve previously packed variants when their standalone cache was evicted.
+                if not (fw / LIB_NAME).is_file():
+                    platform_name = name.split("-")[0]
+                    suffix = "-simulator" if name.endswith("-sim") else ""
+                    fw = xcfw / f"{platform_name}-arm64{suffix}" / f"{LIB_NAME}.framework"
                 if not (fw / LIB_NAME).is_file():
                     log(f"{platform} slice not built; xcframework will lack it", "warning")
                     continue
