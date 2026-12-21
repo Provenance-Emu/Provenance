@@ -298,6 +298,9 @@ struct SentryEventFilterTests {
         #expect(!SentryEventFilter.shouldReport(snapshot))
     }
 
+}
+
+extension SentryEventFilterTests {
     @Test("Drops symbolicated Dolphin CachedInterpreter CPU exception (ICUBE-AP)")
     func dropsSymbolicatedCachedInterpreterCPUException() {
         let snapshot = SentryEventSnapshot(
@@ -393,6 +396,9 @@ struct SentryEventFilterTests {
         #expect(SentryEventFilter.shouldReport(snapshot))
     }
 
+}
+
+extension SentryEventFilterTests {
     @Test("Drops mx_disk_write_exception in artwork pipeline")
     func dropsArtworkDiskWriteException() {
         let snapshot = SentryEventSnapshot(
@@ -611,35 +617,26 @@ struct SentryEventFilterTests {
             #expect(!SentryEventFilter.shouldReport(snapshot))
         }
     }
+}
 
-    @Test("Drops Dolphin CachedInterpreter MEM_LHZ CPU exception from iCube (ICUBE-12E)")
-    func dropsCachedInterpreterMemAccessCPUException() {
-        let frames = [
-            SentryEventFrame(function: "thread_start", filename: nil, package: "libsystem_pthread.dylib", inApp: false),
-            SentryEventFrame(function: "_pthread_start", filename: nil, package: "libsystem_pthread.dylib", inApp: false),
-            SentryEventFrame(function: "Core::EmuThread", filename: "Core.cpp", package: "iCube", inApp: true),
-            SentryEventFrame(function: "Core::CpuThread", filename: "Core.cpp", package: "iCube", inApp: true),
-            SentryEventFrame(function: "CPU::CPUManager::Run", filename: "CPU.cpp", package: "iCube", inApp: true),
-            SentryEventFrame(function: "PowerPC::PowerPCManager::RunLoop", filename: "PowerPC.cpp", package: "iCube", inApp: true),
-            SentryEventFrame(function: "CachedInterpreter::Run", filename: "CachedInterpreter.cpp", package: "iCube", inApp: true),
-            SentryEventFrame(
-                function: "CachedInterpreter::MicroOpHandlers::MEM_LHZ<T>",
-                filename: "CachedInterpreter.cpp",
-                package: "iCube",
-                inApp: true
-            ),
-            SentryEventFrame(
-                function: "(anonymous namespace)::CI_MicroMemAccess<T>",
-                filename: "CachedInterpreter.cpp",
-                package: "iCube",
-                inApp: true
-            )
-        ]
-        let tagVariants: [[String: String]] = [["emulating": "true", "jit": "none"], [:]]
+extension SentryEventFilterTests {
+    // Keep each stack free of unrelated matches such as thread_start and PowerPC::.
+    @Test("MetricKit CPU samples and fatal crashes on the same stack", arguments: [
+        ["CAImageQueueDidComposite", "layer_composited"], // ICUBE-171
+        ["CachedInterpreterIR::Specialized<T>"], // ICUBE-16Z
+        ["CachedInterpreter::InterpretDirect<T>", "Interpreter::ps_madds0"], // ICUBE-12K
+        ["CachedInterpreter::MicroOpHandlers::MEM_LHZ<T>", "(anonymous namespace)::CI_MicroMemAccess<T>"] // ICUBE-12E
+    ])
+    func metricKitCPUAndCrashReporting(functions: [String]) {
+        let systemOnly = functions.first == "CAImageQueueDidComposite"
+        let frames = functions.map {
+            SentryEventFrame(function: $0, filename: nil, package: systemOnly ? "QuartzCore" : "iCube", inApp: !systemOnly)
+        }
+        let tagVariants: [[String: String]] = [[:], ["emulating": "true", "jit": "none"]]
         for tags in tagVariants {
-            let snapshot = SentryEventSnapshot(
+            let cpu = SentryEventSnapshot(
                 mechanismType: "mx_cpu_exception",
-                exceptionValue: "MXCPUException totalCPUTime:90 sec totalSampledTime:99.34 sec",
+                exceptionValue: "MXCPUException totalCPUTime:90 sec",
                 exceptionType: "MXCPUException",
                 level: "warning",
                 transaction: nil,
@@ -648,7 +645,20 @@ struct SentryEventFilterTests {
                 tags: tags,
                 frames: frames
             )
-            #expect(!SentryEventFilter.shouldReport(snapshot))
+            #expect(!SentryEventFilter.shouldReport(cpu))
+
+            let crash = SentryEventSnapshot(
+                mechanismType: "mach",
+                exceptionValue: "EXC_BAD_ACCESS",
+                exceptionType: "EXC_BAD_ACCESS",
+                level: "fatal",
+                transaction: nil,
+                requestURL: nil,
+                title: nil,
+                tags: tags,
+                frames: frames
+            )
+            #expect(SentryEventFilter.shouldReport(crash))
         }
     }
 }
