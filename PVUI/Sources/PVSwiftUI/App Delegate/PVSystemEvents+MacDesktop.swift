@@ -15,6 +15,7 @@
 #if os(iOS)
 import Combine
 import MacDesktopKit
+import PVFeatureFlags
 import PVLibrary
 import PVLogging
 import PVRealm
@@ -76,17 +77,16 @@ enum PVMacDesktop {
     // MARK: Menu-bar item
 
     private static func iconRows() -> [MacDesktop.MenuRow] {
-        let styles = ["Original", "Filled", "Outline", "Color"]
-        let key = "mac.menuIconStyle"
-        let stored = UserDefaults.standard.string(forKey: key)
-        let selected = styles.first { $0 == stored } ?? "Original"
-        if let icon = UIImage(named: "MenuProvenance" + selected, in: .module, compatibleWith: nil) {
-            MacDesktop.updateStatusIcon(icon, templateImage: selected != "Color")
+        let enabled = PVFeatureFlags.shared.isEnabled(.macMenuIconStyles)
+        let selected = MacMenuIconStyle.selection(enabled: enabled)
+        if let icon = UIImage(named: "MenuProvenance" + selected.rawValue, in: .module, compatibleWith: nil) {
+            MacDesktop.updateStatusIcon(icon, templateImage: selected != .color)
         }
-        return styles.map { style in
-            MacDesktop.MenuRow(title: "Icon Style · \(style)", isChecked: style == selected) {
+        guard enabled else { return [] }
+        return MacMenuIconStyle.allCases.map { style in
+            MacDesktop.MenuRow(title: "Icon Style · \(style.rawValue)", isChecked: style == selected) {
                 MainActor.assumeIsolated {
-                    UserDefaults.standard.set(style, forKey: key)
+                    style.save()
                     MacDesktop.shared?.refreshStatusMenu()
                 }
             }
@@ -109,7 +109,8 @@ enum PVMacDesktop {
                 desktop.openMainWindow()
             }
         })
-        return rows + [.separator] + iconRows()
+        let icons = iconRows()
+        return icons.isEmpty ? rows : rows + [.separator] + icons
     }
 
     // MARK: Menu bar
