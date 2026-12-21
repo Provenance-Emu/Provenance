@@ -324,6 +324,37 @@ struct SentryEventFilterTests {
         #expect(!SentryEventFilter.shouldReport(snapshot))
     }
 
+    @Test("Drops symbolicated Dolphin paired-single CPU exception (ICUBE-12K)")
+    func dropsSymbolicatedPairedSingleCPUException() {
+        let snapshot = SentryEventSnapshot(
+            mechanismType: "mx_cpu_exception",
+            exceptionValue: "MXCPUException totalCPUTime:90 sec totalSampledTime:138.348 sec",
+            exceptionType: "MXCPUException",
+            level: "warning",
+            transaction: nil,
+            requestURL: nil,
+            title: nil,
+            tags: [:],
+            frames: [
+                SentryEventFrame(function: "Core::System::GetPowerPC", filename: nil, package: "iCube", inApp: true),
+                SentryEventFrame(function: "PowerPC::PowerPCManager::RunLoop", filename: nil, package: "iCube", inApp: true),
+                SentryEventFrame(function: "CachedInterpreter::Run", filename: nil, package: "iCube", inApp: true),
+                SentryEventFrame(function: "CachedInterpreter::ExecuteOneBlock", filename: nil, package: "iCube", inApp: true),
+                SentryEventFrame(function: "CachedInterpreter::InterpretDirect<T>", filename: nil, package: "iCube", inApp: true),
+                SentryEventFrame(function: "Interpreter::ps_madds0", filename: nil, package: "iCube", inApp: true),
+                SentryEventFrame(function: "(anonymous namespace)::FmaSingle", filename: nil, package: "iCube", inApp: true),
+                SentryEventFrame(function: "(anonymous namespace)::BothResultsOk", filename: nil, package: "iCube", inApp: true),
+                SentryEventFrame(
+                    function: "(anonymous namespace)::BothZeroOrFiniteAtLeast<T>",
+                    filename: nil,
+                    package: "iCube",
+                    inApp: true
+                )
+            ]
+        )
+        #expect(!SentryEventFilter.shouldReport(snapshot))
+    }
+
     @Test("Drops symbolicated Dolphin ADD_RR CPU exception tagged emulating:false (ICUBE-13Z)")
     func dropsSymbolicatedAddRRCPUExceptionAfterEmulation() {
         // MetricKit delivered the report after emulation ended, so `emulating` is false.
