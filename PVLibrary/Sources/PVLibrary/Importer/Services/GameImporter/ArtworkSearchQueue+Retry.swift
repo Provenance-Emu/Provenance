@@ -202,42 +202,31 @@ extension ArtworkSearchQueue {
                     WLOG("ArtworkSearchQueue: Skipping retry — \(data.count) bytes exceeds remaining write budget")
                     break
                 }
-                sessionWriteBudgetBytes -= data.count
-
-                let gameTitle = gameMetadata.title
+                #if !os(watchOS)
                 #if os(macOS)
-                if let artwork = NSImage(data: data) {
-                    do {
-                        let localURL = try PVMediaCache.writeImage(toDisk: artwork, withKey: artworkURLString)
-                        let saved = try await RealmContext.withBackgroundRealm { realm -> Bool in
-                            guard let gameToUpdate = realm.object(ofType: PVGame.self, forPrimaryKey: md5Hash) else { return false }
-                            try realm.write {
-                                let file = PVImageFile(withURL: localURL, relativeRoot: .documents)
-                                gameToUpdate.originalArtworkFile = file
-                            }
-                            return true
-                        }
-                        if saved {
-                            ILOG("ArtworkSearchQueue: Successfully retried and downloaded artwork for \(gameTitle ?? "Unknown")")
-                            notifyArtworkCached(gameId: md5Hash)
-                            processed += 1
-                        }
-                    } catch {
-                        WLOG("ArtworkSearchQueue: Failed to cache retried artwork for \(gameTitle ?? "Unknown"): \(error.localizedDescription)")
+                let artwork = NSImage(data: data)
+                #else
+                let artwork = UIImage(data: data)
+                #endif
+                if let artwork {
+                    // Reserve before suspension so concurrent retries cannot spend the same bytes.
+                    sessionWriteBudgetBytes -= data.count
+                    var linked = false
+                    defer {
+                        if !linked { sessionWriteBudgetBytes += data.count }
                     }
-                }
-                #elseif !os(watchOS)
-                if let artwork = UIImage(data: data) {
+                    let gameTitle = gameMetadata.title
                     do {
-                        let localURL = try PVMediaCache.writeImage(toDisk: artwork, withKey: artworkURLString)
                         let saved = try await RealmContext.withBackgroundRealm { realm -> Bool in
                             guard let gameToUpdate = realm.object(ofType: PVGame.self, forPrimaryKey: md5Hash) else { return false }
+                            let localURL = try PVMediaCache.writeImage(toDisk: artwork, withKey: artworkURLString)
                             try realm.write {
                                 let file = PVImageFile(withURL: localURL, relativeRoot: .documents)
                                 gameToUpdate.originalArtworkFile = file
                             }
                             return true
                         }
+                        linked = saved
                         if saved {
                             ILOG("ArtworkSearchQueue: Successfully retried and downloaded artwork for \(gameTitle ?? "Unknown")")
                             notifyArtworkCached(gameId: md5Hash)
