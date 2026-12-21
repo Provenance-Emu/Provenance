@@ -82,8 +82,7 @@ extension ArtworkSearchQueue {
     /// Clear `originalArtworkFile` (and delete the cached file) for games whose cached artwork is
     /// not a decodable image, so `retryFailedArtworkDownloads` downloads it again.
     func discardUndecodableArtworkFiles() async {
-        let discarded = await Task.detached(priority: .utility) { () -> [String] in
-            guard let realm = try? Realm() else { return [] }
+        let discarded = (try? await RealmContext.withBackgroundRealm { realm -> [String] in
             var suspects: [(md5: String, path: String)] = []
             let candidates = realm.objects(PVGame.self)
                 .filter("originalArtworkFile != nil AND originalArtworkURL != '' AND customArtworkURL == ''")
@@ -104,7 +103,7 @@ extension ArtworkSearchQueue {
                 }
             }
             return cleared
-        }.value
+        }) ?? []
 
         if !discarded.isEmpty {
             WLOG("ArtworkSearchQueue: Discarded \(discarded.count) cached artwork file(s) that are not images; they will be downloaded again")
@@ -124,10 +123,7 @@ extension ArtworkSearchQueue {
             return 0
         }
 
-        let gamesNeedingDownload = await Task.detached(priority: .utility) { () -> [ArtworkRetryMetadata] in
-            guard let realm = try? Realm() else {
-                return []
-            }
+        let gamesNeedingDownload = (try? await RealmContext.withBackgroundRealm { realm -> [ArtworkRetryMetadata] in
             return realm.objects(PVGame.self)
                 .filter("originalArtworkURL != '' AND originalArtworkFile == nil AND customArtworkURL == ''")
                 .map { game in
@@ -141,7 +137,7 @@ extension ArtworkSearchQueue {
                         systemID: healContext.systemID
                     )
                 }
-        }.value
+        }) ?? []
 
         guard !gamesNeedingDownload.isEmpty else {
             VLOG("ArtworkSearchQueue: No games need artwork download retry")
@@ -213,15 +209,14 @@ extension ArtworkSearchQueue {
                 if let artwork = NSImage(data: data) {
                     do {
                         let localURL = try PVMediaCache.writeImage(toDisk: artwork, withKey: artworkURLString)
-                        let saved = try await Task.detached(priority: .utility) { () -> Bool in
-                            guard let realm = try? Realm() else { return false }
+                        let saved = try await RealmContext.withBackgroundRealm { realm -> Bool in
                             guard let gameToUpdate = realm.object(ofType: PVGame.self, forPrimaryKey: md5Hash) else { return false }
                             try realm.write {
                                 let file = PVImageFile(withURL: localURL, relativeRoot: .documents)
                                 gameToUpdate.originalArtworkFile = file
                             }
                             return true
-                        }.value
+                        }
                         if saved {
                             ILOG("ArtworkSearchQueue: Successfully retried and downloaded artwork for \(gameTitle ?? "Unknown")")
                             notifyArtworkCached(gameId: md5Hash)
@@ -235,15 +230,14 @@ extension ArtworkSearchQueue {
                 if let artwork = UIImage(data: data) {
                     do {
                         let localURL = try PVMediaCache.writeImage(toDisk: artwork, withKey: artworkURLString)
-                        let saved = try await Task.detached(priority: .utility) { () -> Bool in
-                            guard let realm = try? Realm() else { return false }
+                        let saved = try await RealmContext.withBackgroundRealm { realm -> Bool in
                             guard let gameToUpdate = realm.object(ofType: PVGame.self, forPrimaryKey: md5Hash) else { return false }
                             try realm.write {
                                 let file = PVImageFile(withURL: localURL, relativeRoot: .documents)
                                 gameToUpdate.originalArtworkFile = file
                             }
                             return true
-                        }.value
+                        }
                         if saved {
                             ILOG("ArtworkSearchQueue: Successfully retried and downloaded artwork for \(gameTitle ?? "Unknown")")
                             notifyArtworkCached(gameId: md5Hash)
