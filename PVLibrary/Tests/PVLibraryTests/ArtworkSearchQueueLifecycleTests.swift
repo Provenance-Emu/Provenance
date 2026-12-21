@@ -8,6 +8,34 @@ import XCTest
 
 final class ArtworkSearchQueueLifecycleTests: XCTestCase {
 
+    func test_retryBudgetChargesOnlyLinkedArtwork() async {
+        let queue = ArtworkSearchQueue(matchingService: MockArtworkMatchingService())
+        let initial = await queue.sessionWriteBudgetBytes
+        let saved = await queue.withRetryBudget(bytes: 42) {
+            let reserved = await queue.sessionWriteBudgetBytes
+            XCTAssertEqual(reserved, initial - 42)
+            return true
+        }
+        XCTAssertTrue(saved)
+        let skipped = await queue.withRetryBudget(bytes: 17) { false }
+        XCTAssertFalse(skipped)
+        let remaining = await queue.sessionWriteBudgetBytes
+        XCTAssertEqual(remaining, initial - 42)
+    }
+
+    func test_retryBudgetRefundsThrowingLink() async {
+        let queue = ArtworkSearchQueue(matchingService: MockArtworkMatchingService())
+        let initial = await queue.sessionWriteBudgetBytes
+        do {
+            _ = try await queue.withRetryBudget(bytes: 42) { throw CancellationError() }
+            XCTFail("Expected the link error to propagate")
+        } catch {
+            XCTAssertTrue(error is CancellationError)
+        }
+        let remaining = await queue.sessionWriteBudgetBytes
+        XCTAssertEqual(remaining, initial)
+    }
+
     func test_setPaused_skipsProcessPendingSearches() async {
         let mock = MockArtworkMatchingService()
         await mock.configure(stubbedResults: [])

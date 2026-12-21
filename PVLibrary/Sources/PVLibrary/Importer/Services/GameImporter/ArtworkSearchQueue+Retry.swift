@@ -21,6 +21,21 @@ import AppKit
 
 extension ArtworkSearchQueue {
 
+    /// Reserve before suspension so concurrent retries cannot spend the same bytes.
+    /// A refused grant, missing game or failed commit must return the reservation.
+    func withRetryBudget(bytes: Int, link: () async throws -> Bool) async rethrows -> Bool {
+        guard bytes >= 0, bytes <= sessionWriteBudgetBytes else { return false }
+        sessionWriteBudgetBytes -= bytes
+        var linked = false
+        defer {
+            if !linked {
+                sessionWriteBudgetBytes = min(ArtworkRetryLimits.sessionWriteBudgetBytes, sessionWriteBudgetBytes + bytes)
+            }
+        }
+        linked = try await link()
+        return linked
+    }
+
     /// Why retries and launch repair (bulk downloads nobody asked for) should wait, if they should:
     /// Low Power Mode, no network, or cellular / hotspot / Low Data Mode. A later launch retries.
     static func retryDeferral() -> BackgroundWorkDeferral? {
@@ -209,24 +224,19 @@ extension ArtworkSearchQueue {
                 let artwork = UIImage(data: data)
                 #endif
                 if let artwork {
-                    // Reserve before suspension so concurrent retries cannot spend the same bytes.
-                    sessionWriteBudgetBytes -= data.count
-                    var linked = false
-                    defer {
-                        if !linked { sessionWriteBudgetBytes += data.count }
-                    }
                     let gameTitle = gameMetadata.title
                     do {
-                        let saved = try await RealmContext.withBackgroundRealm { realm -> Bool in
-                            guard let gameToUpdate = realm.object(ofType: PVGame.self, forPrimaryKey: md5Hash) else { return false }
-                            let localURL = try PVMediaCache.writeImage(toDisk: artwork, withKey: artworkURLString)
-                            try realm.write {
-                                let file = PVImageFile(withURL: localURL, relativeRoot: .documents)
-                                gameToUpdate.originalArtworkFile = file
+                        let saved = try await withRetryBudget(bytes: data.count) {
+                            try await RealmContext.withBackgroundRealm { realm -> Bool in
+                                guard let gameToUpdate = realm.object(ofType: PVGame.self, forPrimaryKey: md5Hash) else { return false }
+                                let localURL = try PVMediaCache.writeImage(toDisk: artwork, withKey: artworkURLString)
+                                try realm.write {
+                                    let file = PVImageFile(withURL: localURL, relativeRoot: .documents)
+                                    gameToUpdate.originalArtworkFile = file
+                                }
+                                return true
                             }
-                            return true
                         }
-                        linked = saved
                         if saved {
                             ILOG("ArtworkSearchQueue: Successfully retried and downloaded artwork for \(gameTitle ?? "Unknown")")
                             notifyArtworkCached(gameId: md5Hash)
