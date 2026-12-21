@@ -7,6 +7,7 @@ struct TVAchievementBrowser: View {
     let client: RetroAchievementsClient
     @Environment(\.dismiss) private var dismiss
     @State private var catalog = AchievementCatalog.homebrewHighlights
+    @State private var authenticated = false
     @State private var search = ""
     @State private var request: Int?
     @State private var generation = 0
@@ -54,6 +55,10 @@ struct TVAchievementBrowser: View {
         }
         .foregroundStyle(.white)
         .preferredColorScheme(.dark)
+        .task {
+            await client.waitForInitialSession()
+            authenticated = client.isAuthenticated
+        }
         .task(id: generation) { await load() }
         .onExitCommand { dismiss() }
         .alert("Couldn’t load achievements", isPresented: Binding(
@@ -86,11 +91,11 @@ struct TVAchievementBrowser: View {
                 }
             }
             Spacer()
-            if client.isAuthenticated {
+            if authenticated {
                 if request != nil { Button("Highlights") { request = nil; generation += 1 } }
                 TextField("Game ID", text: $search).keyboardType(.numberPad).frame(width: 280)
                 Button("Browse") {
-                    guard let id = Int(search), id > 0, id <= UInt32.max else {
+                    guard let id = Int(search), id > 0, UInt32(exactly: id) != nil else {
                         message = "Enter the numeric ID from a RetroAchievements game page."
                         return
                     }

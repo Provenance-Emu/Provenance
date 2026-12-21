@@ -2,6 +2,7 @@ import SwiftUI
 import PVUIBase
 import PVCheevos
 import PVSettings
+import PVFeatureFlags
 import Defaults
 import Combine
 
@@ -41,6 +42,7 @@ public struct RetroAchievementsView: View {
     // RetroAchievements client
     @State private var client: RetroAchievementsClient?
     #if os(tvOS)
+    @ObservedObject private var featureFlags = PVFeatureFlagsManager.shared
     @State private var browsingAchievements = false
     #endif
 
@@ -91,7 +93,7 @@ public struct RetroAchievementsView: View {
                     headerView
 
                     #if os(tvOS)
-                    if let client {
+                    if featureFlags.isEnabled(PVFeature.achievementBrowser.rawValue), let client {
                         Button {
                             browsingAchievements = true
                         } label: {
@@ -604,6 +606,8 @@ public struct RetroAchievementsView: View {
 
         guard let currentClient = client else { return }
 
+        await currentClient.waitForInitialSession()
+        guard !Task.isCancelled, client === currentClient else { return }
         let authenticated = currentClient.isAuthenticated
         isAuthenticated = authenticated
         if authenticated {

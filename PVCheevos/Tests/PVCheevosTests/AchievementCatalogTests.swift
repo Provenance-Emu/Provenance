@@ -45,8 +45,10 @@ struct AchievementCatalogTests {
 
     @Test func invalidInputCannotStartASession() async {
         let client = RetroNetworkClient(urlSession: MockURLSession())
-        await #expect(throws: RetroError.self) {
-            try await client.catalog(gameID: 0, username: "test", token: "example")
+        for id in [-1, 0, Int.max] {
+            await #expect(throws: RetroError.self) {
+                try await client.catalog(gameID: id, username: "test", token: "example")
+            }
         }
         await #expect(throws: RetroError.self) {
             try await client.catalog(gameID: 123, username: "", token: "")

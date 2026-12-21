@@ -1,5 +1,10 @@
 {
     "features": {
+        "achievementBrowser": {
+            "enabled": true,
+            "allowedPlatforms": ["tvos"],
+            "description": "Browse RetroAchievements from Apple TV settings."
+        },
         "romPathMigrator": {
             "enabled": true,
             "description": "Enables the ROM path migration tool."

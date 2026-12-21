@@ -403,7 +403,7 @@ extension RetroNetworkClient {
     /// Use the same read-only emulator endpoints as rcheevos. Web API keys
     /// and session-start requests are unnecessary for browsing.
     func catalog(gameID: Int, username: String, token: String) async throws -> AchievementCatalog {
-        guard gameID > 0, gameID <= UInt32.max else { throw RetroError.invalidResponse }
+        guard gameID > 0, UInt32(exactly: gameID) != nil else { throw RetroError.invalidResponse }
         guard !username.isEmpty, !token.isEmpty else { throw RetroError.authenticationFailed }
         let auth = ["u": username, "t": token, "g": String(gameID)]
         let patch: Patch = try await browse(auth.merging(["r": "patch"]) { _, new in new })

@@ -22,8 +22,16 @@ public actor RetroAchievementsClient: Sendable {
 
         // Try to restore session from storage on initialization
         Task {
-            await restoreSession()
+            await waitForInitialSession()
         }
+    }
+
+    @MainActor private lazy var initialRestoration = Task { await self.restoreSession() }
+
+    /// Wait for the single restoration started at initialization without repeating login.
+    @MainActor
+    public func waitForInitialSession() async {
+        await initialRestoration.value
     }
 
     /// Restore session from stored credentials.

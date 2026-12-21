@@ -2,11 +2,17 @@ import Foundation
 
 /// Public challenge metadata, independent of a player's progress.
 public struct AchievementCatalog: Sendable {
+    /// One published challenge in the game’s set.
     public struct Entry: Identifiable, Sendable {
+        /// RetroAchievements challenge identifier.
         public let id: Int
+        /// Name of the challenge.
         public let title: String
+        /// Conditions required to unlock the challenge.
         public let goal: String
+        /// Points awarded for the challenge.
         public let points: Int
+        /// RetroAchievements badge name used to construct the image URL.
         public let badge: String?
 
         init(_ id: Int, _ title: String, _ goal: String, _ points: Int, badge: String? = nil) {
@@ -18,8 +24,11 @@ public struct AchievementCatalog: Sendable {
         }
     }
 
+    /// RetroAchievements game identifier.
     public let gameID: Int
+    /// Title of the game.
     public let title: String
+    /// Published challenges in display order.
     public let entries: [Entry]
     /// nil means progress is unavailable. Never infer locked status from missing data.
     public let earned: Set<Int>?
