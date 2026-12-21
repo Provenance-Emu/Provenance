@@ -1,5 +1,3 @@
-import Foundation
-
 /// Public challenge metadata, independent of a player's progress.
 public struct AchievementCatalog: Sendable {
     /// One published challenge in the game’s set.

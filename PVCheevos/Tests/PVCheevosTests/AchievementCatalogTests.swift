@@ -24,6 +24,23 @@ struct AchievementCatalogTests {
         #expect(result.earned == [1])
     }
 
+    @Test func unlockResponseVariants() async throws {
+        let cases: [(String, Set<Int>?)] = [
+            ("[1,2,3,42]", [1, 2]),
+            ("[]", []),
+            (#"{"Success":false,"UserUnlocks":[]}"#, nil),
+            (#"{"Success":true}"#, nil)
+        ]
+        for (body, expected) in cases {
+            let session = MockURLSession()
+            await session.enqueueResponse(data: patch)
+            await session.enqueueResponse(data: Data(body.utf8))
+            let result = try await RetroNetworkClient(urlSession: session)
+                .catalog(gameID: 123, username: "test", token: "example")
+            #expect(result.earned == expected)
+        }
+    }
+
     @Test func noInventedProgressOnFailure() async throws {
         let session = MockURLSession()
         await session.enqueueResponse(data: patch)

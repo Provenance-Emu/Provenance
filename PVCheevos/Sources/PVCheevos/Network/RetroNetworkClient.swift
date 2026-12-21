@@ -393,11 +393,27 @@ extension RetroNetworkClient {
             let Title: String
             let Achievements: [Row]
         }
+        let Success: Bool
         let PatchData: Game
     }
 
     private struct Unlocks: Decodable {
-        let UserUnlocks: [Int]
+        let ids: [Int]
+
+        init(from decoder: Decoder) throws {
+            struct Envelope: Decodable {
+                let Success: Bool
+                let UserUnlocks: [Int]
+            }
+            let container = try decoder.singleValueContainer()
+            if let list = try? container.decode([Int].self) {
+                ids = list
+            } else {
+                let response = try container.decode(Envelope.self)
+                guard response.Success else { throw RetroError.invalidResponse }
+                ids = response.UserUnlocks
+            }
+        }
     }
 
     /// Use the same read-only emulator endpoints as rcheevos. Web API keys
@@ -408,7 +424,7 @@ extension RetroNetworkClient {
         let auth = ["u": username, "t": token, "g": String(gameID)]
         let patch: Patch = try await browse(auth.merging(["r": "patch"]) { _, new in new })
         let game = patch.PatchData
-        guard game.ID == gameID else { throw RetroError.invalidResponse }
+        guard patch.Success, game.ID == gameID else { throw RetroError.invalidResponse }
         var ids = Set<Int>()
         let entries = game.Achievements.compactMap { row -> AchievementCatalog.Entry? in
             guard row.Flags == 3, ids.insert(row.ID).inserted else { return nil }
@@ -418,7 +434,7 @@ extension RetroNetworkClient {
         let unlocks: Unlocks? = try? await browse(auth.merging(["r": "unlocks", "h": "0"]) { _, new in new })
         try Task.checkCancellation()
         return AchievementCatalog(gameID: game.ID, title: game.Title, entries: entries,
-                                  earned: unlocks.map { ids.intersection($0.UserUnlocks) })
+                                  earned: unlocks.map { ids.intersection($0.ids) })
     }
 
     private func browse<T: Decodable>(_ fields: [String: String]) async throws -> T {
@@ -441,9 +457,6 @@ extension RetroNetworkClient {
         case 429: throw RetroError.rateLimitExceeded
         case 200: break
         default: throw RetroError.invalidResponse
-        }
-        guard (try JSONSerialization.jsonObject(with: data) as? [String: Any])?["Success"] as? Bool == true else {
-            throw RetroError.invalidResponse
         }
         return try JSONDecoder().decode(T.self, from: data)
     }
