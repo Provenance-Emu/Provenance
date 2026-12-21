@@ -269,9 +269,13 @@ jobs:
             done
 
             # Preserve the previously published entry through transient outages.
-            gh api repos/Provenance-Emu/provenance-emu.github.io/contents/static/apps.json \
+            if ! apps=$(gh api repos/Provenance-Emu/provenance-emu.github.io/contents/static/apps.json \
               -H 'Accept: application/vnd.github.raw+json' |
-              jq -c --arg label "$label" '[.apps[] | select(.name == $label and (.versions | length > 0))]'
+              jq -ce --arg label "$label" '[.apps[] | select(.name == $label and (.versions | type == "array" and length > 0))]'); then
+              echo "::warning::No saved feed available for $label" >&2
+              apps='[]'
+            fi
+            printf '%s\n' "$apps"
           }
 
           IFLY_APPS=$(fetch_companion_apps iFly "${IFLY_FEED_URL:-https://ifly-emu.com/api/altstore}")
@@ -289,7 +293,8 @@ jobs:
               if ($new | length) == 0 then $old
               else $new | .[0].versions = (
                 [($old[0].versions // [])[], $new[0].versions[]]
-                | INDEX(.buildVersion) | [.[]] | sort_by(.buildVersion | tonumber) | reverse | .[:100])
+                | INDEX([.version, .buildVersion] | tojson) | [.[]]
+                | sort_by((.buildVersion | tonumber? // -1), .date) | reverse | .[:100])
               end')
           fi
           jq -e 'length > 0' <<< "$ICUBE_APPS" >/dev/null || {
