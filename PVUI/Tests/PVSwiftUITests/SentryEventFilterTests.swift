@@ -612,6 +612,35 @@ struct SentryEventFilterTests {
         }
     }
 
+    @Test("Drops Dolphin CachedInterpreterIR specialized-op CPU exception from iCube (ICUBE-16Z)")
+    func dropsCachedInterpreterIRSpecializedCPUException() {
+        let frames = [
+            SentryEventFrame(function: "thread_start", filename: nil, package: "libsystem_pthread.dylib", inApp: false),
+            SentryEventFrame(function: "Core::EmuThread", filename: "Core.cpp", package: "iCube", inApp: true),
+            SentryEventFrame(function: "Core::CpuThread", filename: "Core.cpp", package: "iCube", inApp: true),
+            SentryEventFrame(function: "CPU::CPUManager::Run", filename: "CPU.cpp", package: "iCube", inApp: true),
+            SentryEventFrame(function: "PowerPC::PowerPCManager::RunLoop", filename: "PowerPC.cpp", package: "iCube", inApp: true),
+            SentryEventFrame(function: "CachedInterpreterIR::Run", filename: "CachedInterpreterIR.cpp", package: "iCube", inApp: true),
+            SentryEventFrame(function: "CachedInterpreterIR::ExecuteOneBlock", filename: "CachedInterpreterIR.cpp", package: "iCube", inApp: true),
+            SentryEventFrame(function: "CachedInterpreterIR::Specialized<T>", filename: "CachedInterpreterIR.cpp", package: "iCube", inApp: true)
+        ]
+        let tagVariants: [[String: String]] = [["emulating": "true", "jit": "none"], [:]]
+        for tags in tagVariants {
+            let snapshot = SentryEventSnapshot(
+                mechanismType: "mx_cpu_exception",
+                exceptionValue: "MXCPUException totalCPUTime:90.009 sec totalSampledTime:144.579 sec",
+                exceptionType: "MXCPUException",
+                level: "warning",
+                transaction: nil,
+                requestURL: nil,
+                title: nil,
+                tags: tags,
+                frames: frames
+            )
+            #expect(!SentryEventFilter.shouldReport(snapshot))
+        }
+    }
+
     @Test("Drops Dolphin interpreter NI_madd_msub CPU exception from iCube (ICUBE-3T)")
     func dropsInterpreterMaddMsubCPUException() {
         let frames = [
