@@ -2,7 +2,7 @@
 """
 generate_licenses.py — Auto-generate license manifest from Core.plist files + SPM.
 
-Scans all Core.plist files under Cores/ and CoresRetro/, reads
+Scans Core.plist files under Cores/ and CoresRetro/ and the Catalyst catalog, reads
 Package.resolved for SPM dependencies, then outputs:
   - Scripts/generators/licenses.json   (structured JSON)
   - LICENSES.md             (markdown table, at repo root)
@@ -28,6 +28,7 @@ from __future__ import annotations
 import argparse
 import json
 import plistlib
+import runpy
 import sys
 import warnings
 from pathlib import Path
@@ -255,6 +256,19 @@ def scan_retroarch_cores(
                 core_data, is_retro=True, source_path=plist_path,
             )
             entries.append(entry)
+
+    # Catalyst adds cores at packaging time. Keep the plist metadata for
+    # shared identifiers and include each additional framework exactly once.
+    catalog_path = Path("CoresRetro/RetroArch/scripts/catalyst-cores.py")
+    if (repo_root / catalog_path).is_file():
+        # Only execute our own catalog code. --repo-root supplies data files.
+        catalog = runpy.run_path(str(Path(__file__).resolve().parents[2] / catalog_path))["catalog"]
+        _, catalyst_cores = catalog(repo_root)
+        for core in catalyst_cores.values():
+            identifier = core["PVCoreIdentifier"]
+            if identifier not in seen_identifiers:
+                seen_identifiers.add(identifier)
+                entries.append(_build_core_entry(core, is_retro=True, source_path=catalog_path))
 
     return entries
 
