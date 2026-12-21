@@ -15,6 +15,7 @@
 #if os(iOS)
 import Combine
 import MacDesktopKit
+import PVFeatureFlags
 import PVLibrary
 import PVLogging
 import PVRealm
@@ -75,6 +76,23 @@ enum PVMacDesktop {
 
     // MARK: Menu-bar item
 
+    private static func iconRows() -> [MacDesktop.MenuRow] {
+        let enabled = PVFeatureFlags.shared.isEnabled(.macMenuIconStyles)
+        let selected = MacMenuIconStyle.selection(enabled: enabled)
+        if let icon = UIImage(named: "MenuProvenance" + selected.rawValue, in: .module, compatibleWith: nil) {
+            MacDesktop.updateStatusIcon(icon, templateImage: selected != .color)
+        }
+        guard enabled else { return [] }
+        return MacMenuIconStyle.allCases.map { style in
+            MacDesktop.MenuRow(title: "Icon Style · \(style.rawValue)", isChecked: style == selected) {
+                MainActor.assumeIsolated {
+                    style.save()
+                    MacDesktop.shared?.refreshStatusMenu()
+                }
+            }
+        }
+    }
+
     private static func statusMenuRows() -> [MacDesktop.MenuRow] {
         var rows: [MacDesktop.MenuRow] = []
         if let last = recentGames(limit: 1).first {
@@ -91,7 +109,8 @@ enum PVMacDesktop {
                 desktop.openMainWindow()
             }
         })
-        return rows
+        let icons = iconRows()
+        return icons.isEmpty ? rows : rows + [.separator] + icons
     }
 
     // MARK: Menu bar

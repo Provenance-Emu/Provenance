@@ -1,0 +1,26 @@
+{
+  "info": {
+    "version": 1,
+    "author": "xcode"
+  },
+  "images": [
+    {
+      "filename": "MenuProvenanceOutline.png",
+      "idiom": "universal",
+      "scale": "1x"
+    },
+    {
+      "filename": "MenuProvenanceOutline@2x.png",
+      "idiom": "universal",
+      "scale": "2x"
+    },
+    {
+      "filename": "MenuProvenanceOutline@3x.png",
+      "idiom": "universal",
+      "scale": "3x"
+    }
+  ],
+  "properties": {
+    "template-rendering-intent": "template"
+  }
+}

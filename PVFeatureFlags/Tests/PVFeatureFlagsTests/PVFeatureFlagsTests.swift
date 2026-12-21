@@ -68,6 +68,14 @@ struct PVFeatureFlagsTests {
         #expect(!flags.isEnabled(.pauseMenuStyles))
     }
 
+    @Test func macMenuIconStylesCanBeDisabled() {
+        let flags = PVFeatureFlags()
+        #expect(flags.isEnabled(.macMenuIconStyles))
+        let key = PVFeature.macMenuIconStyles.rawValue
+        flags.applyRemoteConfiguration(FeatureFlagsConfiguration(features: [key: FeatureFlag(enabled: false)]))
+        #expect(!flags.isEnabled(.macMenuIconStyles))
+    }
+
     @Test func testLibraryKeyboardShortcutsDefaultAndRemoteDisable() {
         let flags = PVFeatureFlags()
         let key = PVFeature.libraryKeyboardShortcuts.rawValue

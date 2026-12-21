@@ -28,6 +28,8 @@ public enum PVFeature: String, CaseIterable, Sendable {
     case tapToRemapUI = "tapToRemapUI"
     /// Enables the library’s hardware keyboard shortcuts.
     case libraryKeyboardShortcuts
+    /// Allow custom menu bar artwork on Mac.
+    case macMenuIconStyles
     /// Makes the style picker available without changing the default pause appearance.
     case pauseMenuStyles
     /// Require PIN pairing or credentials when adding a content server, even if it allows anonymous reads.

@@ -22,6 +22,10 @@
             "enabled": true,
             "description": "Offer optional SkinKit styles in the pause menu. Classic remains the default."
         },
+        "macMenuIconStyles": {
+            "enabled": true,
+            "description": "Allow Mac users to choose a menu bar icon style."
+        },
         "libraryKeyboardShortcuts": {
             "enabled": true,
             "allowedPlatforms": ["ios"],
