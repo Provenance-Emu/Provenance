@@ -22,8 +22,16 @@ public actor RetroAchievementsClient: Sendable {
 
         // Try to restore session from storage on initialization
         Task {
-            await restoreSession()
+            await waitForInitialSession()
         }
+    }
+
+    @MainActor private lazy var initialRestoration = Task { await self.restoreSession() }
+
+    /// Wait for the single restoration started at initialization without repeating login.
+    @MainActor
+    public func waitForInitialSession() async {
+        await initialRestoration.value
     }
 
     /// Restore session from stored credentials.
@@ -375,6 +383,12 @@ extension RetroAchievementsClient {
             parameters: try await parameters(params),
             responseType: Game.self
         )
+    }
+
+    /// Load an achievement set without starting a gameplay session.
+    public func achievementCatalog(gameID: Int) async throws -> AchievementCatalog {
+        guard let session = await getCurrentSession() else { throw RetroError.authenticationFailed }
+        return try await networkClient.catalog(gameID: gameID, username: session.user.user, token: session.token)
     }
 
     /// Get extended game information with user progress

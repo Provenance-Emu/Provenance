@@ -19,6 +19,8 @@ import Combine
 
 /// Enum representing all available feature flags
 public enum PVFeature: String, CaseIterable, Sendable {
+    /// Enables the native tvOS RetroAchievements browser.
+    case achievementBrowser
     case romPathMigrator = "romPathMigrator"
     /// Enables tap-to-remap UX in the button remapping settings: instead of selecting a
     /// destination button from a list, the user presses a physical button on their controller.

@@ -377,3 +377,87 @@ public actor RetroNetworkClient: Sendable {
     }
 
 }
+
+extension RetroNetworkClient {
+    private struct Patch: Decodable {
+        struct Game: Decodable {
+            struct Row: Decodable {
+                let ID: Int
+                let Title: String
+                let Description: String
+                let Points: Int
+                let Flags: Int
+                let BadgeName: String?
+            }
+            let ID: Int
+            let Title: String
+            let Achievements: [Row]
+        }
+        let Success: Bool
+        let PatchData: Game
+    }
+
+    private struct Unlocks: Decodable {
+        let ids: [Int]
+
+        init(from decoder: Decoder) throws {
+            struct Envelope: Decodable {
+                let Success: Bool
+                let UserUnlocks: [Int]
+            }
+            let container = try decoder.singleValueContainer()
+            if let list = try? container.decode([Int].self) {
+                ids = list
+            } else {
+                let response = try container.decode(Envelope.self)
+                guard response.Success else { throw RetroError.invalidResponse }
+                ids = response.UserUnlocks
+            }
+        }
+    }
+
+    /// Use the same read-only emulator endpoints as rcheevos. Web API keys
+    /// and session-start requests are unnecessary for browsing.
+    func catalog(gameID: Int, username: String, token: String) async throws -> AchievementCatalog {
+        guard gameID > 0, UInt32(exactly: gameID) != nil else { throw RetroError.invalidResponse }
+        guard !username.isEmpty, !token.isEmpty else { throw RetroError.authenticationFailed }
+        let auth = ["u": username, "t": token, "g": String(gameID)]
+        let patch: Patch = try await browse(auth.merging(["r": "patch"]) { _, new in new })
+        let game = patch.PatchData
+        guard patch.Success, game.ID == gameID else { throw RetroError.invalidResponse }
+        var ids = Set<Int>()
+        let entries = game.Achievements.compactMap { row -> AchievementCatalog.Entry? in
+            guard row.Flags == 3, ids.insert(row.ID).inserted else { return nil }
+            return .init(row.ID, row.Title, row.Description, row.Points, badge: row.BadgeName)
+        }
+        try Task.checkCancellation()
+        let unlocks: Unlocks? = try? await browse(auth.merging(["r": "unlocks", "h": "0"]) { _, new in new })
+        try Task.checkCancellation()
+        return AchievementCatalog(gameID: game.ID, title: game.Title, entries: entries,
+                                  earned: unlocks.map { ids.intersection($0.ids) })
+    }
+
+    private func browse<T: Decodable>(_ fields: [String: String]) async throws -> T {
+        guard let url = URL(string: "https://retroachievements.org/dorequest.php") else { throw RetroError.invalidURL }
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
+        request.httpMethod = "POST"
+        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        request.setValue("Provenance/PVCheevos", forHTTPHeaderField: "User-Agent")
+        let body = try fields.map { key, value in
+            guard let encoded = value.addingPercentEncoding(withAllowedCharacters: .alphanumerics) else {
+                throw RetroError.invalidResponse
+            }
+            return key + "=" + encoded
+        }.joined(separator: "&")
+        request.httpBody = Data(body.utf8)
+        let (data, response) = try await urlSession.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw RetroError.invalidResponse }
+        switch http.statusCode {
+        case 401, 403: throw RetroError.authenticationFailed
+        case 429: throw RetroError.rateLimitExceeded
+        case 200: break
+        default: throw RetroError.invalidResponse
+        }
+        return try JSONDecoder().decode(T.self, from: data)
+    }
+}
