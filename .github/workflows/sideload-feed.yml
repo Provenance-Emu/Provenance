@@ -275,8 +275,23 @@ jobs:
           }
 
           IFLY_APPS=$(fetch_companion_apps iFly "${IFLY_FEED_URL:-https://ifly-emu.com/api/altstore}")
-          ICUBE_APPS=$(fetch_companion_apps iCube "${ICUBE_FEED_URL:-https://icube-emu.com/api/altstore}" \
-            https://raw.githubusercontent.com/Provenance-Emu/icube-emu.github.io/feeds/altstore.json)
+          # Read the mirror at its branch head instead of a cached raw URL. During
+          # a deploy the previous feed may already contain a newer build or backfill.
+          if ! ICUBE_APPS=$(curl -fsSL --retry 2 --max-time 30 "${ICUBE_FEED_URL:-https://icube-emu.com/api/altstore}" |
+            jq -ce '[.apps[] | select(.name == "iCube" and (.versions | length > 0))] | select(length > 0)'); then
+            previous=$(fetch_companion_apps iCube)
+            mirror=$(gh api 'repos/Provenance-Emu/icube-emu.github.io/contents/altstore.json?ref=feeds' \
+              -H 'Accept: application/vnd.github.raw+json' |
+              jq -ce '[.apps[] | select(.name == "iCube" and (.versions | length > 0))] | select(length > 0)' || echo '[]')
+            # Prefer the new metadata for duplicate build numbers. Keep the same
+            # 100-build window as iCube and never regress to a stale mirror.
+            ICUBE_APPS=$(jq -cn --argjson old "$previous" --argjson new "$mirror" '
+              if ($new | length) == 0 then $old
+              else $new | .[0].versions = (
+                [($old[0].versions // [])[], $new[0].versions[]]
+                | INDEX(.buildVersion) | [.[]] | sort_by(.buildVersion | tonumber) | reverse | .[:100])
+              end')
+          fi
           jq -e 'length > 0' <<< "$ICUBE_APPS" >/dev/null || {
             echo "::error::No current or saved iCube source available"
             exit 1
