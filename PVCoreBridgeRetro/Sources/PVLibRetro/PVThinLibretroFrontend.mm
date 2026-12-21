@@ -4062,6 +4062,7 @@ static NSString * const kThinArchiveExtractionDirectory = @"ThinLibretroContent"
                                                      selector:@selector(_blockingCoreThread)
                                                        object:nil];
         _blockingCoreThread.name = @"PVThinLibretro-BlockingCore";
+        _blockingCoreThread.stackSize = kThinLifecycleThreadStackSize;
         [_blockingCoreThread start];
 
         // Wait for the first video_refresh call (= first frame produced). On the
