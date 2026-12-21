@@ -104,11 +104,12 @@ jobs:
           # rather than something you just changed. `make` / Xcode still build
           # the "Provenance-Lite (AppStore)" scheme on demand.
 
-    # Full PR archives exhaust the hosted Mac's disk. Use Studio's GUI
-    # session for trusted PRs because Xcode AppSSO can crash in a daemon.
+    # Full archives exhaust the hosted Mac's disk. Prefer Studio's GUI session
+    # for trusted PRs and branch pushes because Xcode AppSSO can crash in a daemon.
     # Fork PRs always stay on GitHub-hosted runners.
     runs-on: >-
-      ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+      ${{ ((github.event_name == 'push' ||
+          (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))
           && vars.TESTFLIGHT_RUNNER_LABELS != '' && fromJSON(vars.TESTFLIGHT_RUNNER_LABELS))
           || (github.event_name != 'pull_request' && vars.MACOS_RUNNER_LABELS != '' && fromJSON(vars.MACOS_RUNNER_LABELS))
           || 'xcode-27' }}
