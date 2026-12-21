@@ -2805,6 +2805,100 @@
         "com.provenance.retroarch",
         "com.provenance.tic80"
       ]
+    },
+    {
+      "name": "Azahar",
+      "identifier": "azahar.libretro.framework",
+      "projectURL": "https://azahar-emu.org",
+      "version": "libretro",
+      "license": "GPL-2.0-or-later",
+      "licenseURL": "https://github.com/azahar-emu/azahar/blob/master/LICENSE.txt",
+      "copyrightHolder": [
+        "Copyright © 2014-2026 Citra Emulator Project / Azahar Emulator Project"
+      ],
+      "upstreamProjectURL": null,
+      "forkNotes": null,
+      "appStoreCompatible": null,
+      "isRetroArch": true,
+      "supportedSystems": [
+        "com.provenance.3ds"
+      ]
+    },
+    {
+      "name": "EP128Emu",
+      "identifier": "ep128emu.libretro.framework",
+      "projectURL": "https://ep128emu.sourceforge.net/about.html",
+      "version": "v1.2.13",
+      "license": "GPL-2.0-or-later",
+      "licenseURL": "https://ep128emu.sourceforge.net/about.html",
+      "copyrightHolder": [
+        "Copyright © 2003-2024 István Varga"
+      ],
+      "upstreamProjectURL": null,
+      "forkNotes": null,
+      "appStoreCompatible": null,
+      "isRetroArch": true,
+      "supportedSystems": [
+        "com.provenance.ep128",
+        "com.provenance.zxspectrum"
+      ]
+    },
+    {
+      "name": "RPCS3",
+      "identifier": "rpcs3.libretro.framework",
+      "projectURL": "https://git.libretro.com/libretro/rpcs3-libretro",
+      "version": "libretro",
+      "license": "GPL-2.0-only",
+      "licenseURL": "https://git.libretro.com/libretro/rpcs3-libretro/-/blob/libretro/LICENSE",
+      "copyrightHolder": [
+        "RPCS3 Team"
+      ],
+      "upstreamProjectURL": null,
+      "forkNotes": null,
+      "appStoreCompatible": null,
+      "isRetroArch": true,
+      "supportedSystems": [
+        "com.provenance.ps3"
+      ]
+    },
+    {
+      "name": "ParaLLEl DC",
+      "identifier": "parallel.dc.libretro.framework",
+      "projectURL": "https://github.com/libretro/parallel-dc",
+      "version": "libretro",
+      "license": "GPL-2.0-only",
+      "licenseURL": "https://github.com/libretro/parallel-dc/blob/master/LICENSE",
+      "copyrightHolder": [
+        "flyinghead and libretro"
+      ],
+      "upstreamProjectURL": null,
+      "forkNotes": null,
+      "appStoreCompatible": null,
+      "isRetroArch": true,
+      "supportedSystems": [
+        "com.provenance.dreamcast",
+        "com.provenance.naomi",
+        "com.provenance.naomi2",
+        "com.provenance.atomiswave"
+      ]
+    },
+    {
+      "name": "Citra",
+      "identifier": "citra.libretro.framework",
+      "projectURL": "https://github.com/libretro/citra",
+      "version": "libretro",
+      "license": "GPL-2.0-or-later",
+      "licenseURL": "https://github.com/libretro/citra/blob/master/license.txt",
+      "copyrightHolder": [
+        "Citra Emulation Project"
+      ],
+      "upstreamProjectURL": null,
+      "forkNotes": null,
+      "appStoreCompatible": null,
+      "isRetroArch": true,
+      "supportedSystems": [
+        "com.provenance.3ds"
+      ]
     }
   ]
 }

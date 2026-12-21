@@ -29,8 +29,8 @@ MAC_JIT = REQUIRED_JIT | {"dolphin", "parallel_n64"}
 OPTIONAL_JIT = {"azahar", "citra", "dolphin", "parallel_n64", "mednafen_psx", "ppsspp"}
 
 
-def catalog():
-    data = plistlib.loads((ROOT / "CoresRetro/RetroArch/Core.plist").read_bytes())
+def catalog(root=ROOT):
+    data = plistlib.loads((root / "CoresRetro/RetroArch/Core.plist").read_bytes())
     cores = {}
     for entry in data["PVCores"]:
         name = entry["PVCoreIdentifier"].removesuffix(".libretro.framework").replace(".", "_")
@@ -42,12 +42,12 @@ def catalog():
         if name in MAC_JIT:
             entry["PVAppStoreDisabled"] = False
         cores[name] = entry
-    azahar = plistlib.loads((ROOT / "Cores/Azahar/PVAzahar/Core.plist").read_bytes())
+    azahar = plistlib.loads((root / "Cores/Azahar/PVAzahar/Core.plist").read_bytes())
     azahar.update(PVCoreIdentifier="azahar.libretro.framework", PVProjectVersion="libretro",
                   PVPrincipleClass=cores["flycast"]["PVPrincipleClass"])
     cores["azahar"] = azahar
     # EP128Emu's mobile wrapper subclasses the legacy GL bridge, unavailable on Catalyst.
-    ep = plistlib.loads((ROOT / "Cores/ep128emu/PVEP128Emu/Core.plist").read_bytes())
+    ep = plistlib.loads((root / "Cores/ep128emu/PVEP128Emu/Core.plist").read_bytes())
     ep.update(PVCoreIdentifier="ep128emu.libretro.framework", PVPrincipleClass=cores["flycast"]["PVPrincipleClass"])
     cores["ep128emu"] = ep
     cores["virtualjaguar"]["PVProjectVersion"] = "3.15.0"

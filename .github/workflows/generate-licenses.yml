@@ -6,6 +6,8 @@ on:
     paths:
       - 'Cores/**/Core.plist'
       - 'CoresRetro/**/Core.plist'
+      - 'CoresRetro/RetroArch/scripts/catalyst-cores.py'
+      - 'Scripts/release/catalyst-cores.txt'
       - 'Scripts/generators/generate_licenses.py'
       - 'Provenance.xcworkspace/xcshareddata/swiftpm/Package.resolved'
   workflow_dispatch:
@@ -48,14 +50,20 @@ jobs:
           python3 Scripts/generators/generate_licenses.py
           echo "Generated LICENSES.md and Scripts/generators/licenses.json"
 
-      - name: Warn on dropped license entries
+      - name: Check Catalyst coverage and warn on dropped license entries
         run: |
           python3 - <<'PY'
           import json, subprocess
+          from pathlib import Path
           old = subprocess.run(['git', 'show', 'HEAD:Scripts/generators/licenses.json'],
                                capture_output=True, text=True).stdout
           old_ids = {e['identifier'] for e in json.loads(old)['entries']} if old else set()
           new_ids = {e['identifier'] for e in json.load(open('Scripts/generators/licenses.json'))['entries']}
+          required = {line.strip() for line in Path("Scripts/release/catalyst-cores.txt").read_text().splitlines()
+                      if line.strip() and not line.lstrip().startswith("#")}
+          missing = required - new_ids
+          if missing:
+              raise SystemExit(f"Missing Catalyst license entries: {sorted(missing)}")
           for ident in sorted(old_ids - new_ids):
               print(f"::warning::license entry dropped: {ident} (core removed, or its Core.plist is in a submodule this job doesn't fetch?)")
           PY
