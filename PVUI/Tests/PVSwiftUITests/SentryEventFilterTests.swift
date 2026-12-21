@@ -622,15 +622,14 @@ extension SentryEventFilterTests {
 extension SentryEventFilterTests {
     // Keep each stack free of unrelated matches such as thread_start and PowerPC::.
     @Test("MetricKit CPU samples and fatal crashes on the same stack", arguments: [
-        ["CAImageQueueDidComposite", "layer_composited"], // ICUBE-171
-        ["CachedInterpreterIR::Specialized<T>"], // ICUBE-16Z
-        ["CachedInterpreter::InterpretDirect<T>", "Interpreter::ps_madds0"], // ICUBE-12K
-        ["CachedInterpreter::MicroOpHandlers::MEM_LHZ<T>", "(anonymous namespace)::CI_MicroMemAccess<T>"] // ICUBE-12E
+        ("ICUBE-171", "QuartzCore", false, ["CAImageQueueDidComposite", "layer_composited"]),
+        ("ICUBE-16Z", "iCube", true, ["CachedInterpreterIR::Specialized<T>"]),
+        ("ICUBE-12K", "iCube", true, ["CachedInterpreter::InterpretDirect<T>", "Interpreter::ps_madds0"]),
+        ("ICUBE-12E", "iCube", true, ["CachedInterpreter::MicroOpHandlers::MEM_LHZ<T>", "(anonymous namespace)::CI_MicroMemAccess<T>"])
     ])
-    func metricKitCPUAndCrashReporting(functions: [String]) {
-        let systemOnly = functions.first == "CAImageQueueDidComposite"
+    func metricKitCPUAndCrashReporting(ticket: String, binary: String, inApp: Bool, functions: [String]) {
         let frames = functions.map {
-            SentryEventFrame(function: $0, filename: nil, package: systemOnly ? "QuartzCore" : "iCube", inApp: !systemOnly)
+            SentryEventFrame(function: $0, filename: nil, package: binary, inApp: inApp)
         }
         let tagVariants: [[String: String]] = [[:], ["emulating": "true", "jit": "none"]]
         for tags in tagVariants {
@@ -645,7 +644,7 @@ extension SentryEventFilterTests {
                 tags: tags,
                 frames: frames
             )
-            #expect(!SentryEventFilter.shouldReport(cpu))
+            #expect(!SentryEventFilter.shouldReport(cpu), "\(ticket)")
 
             let crash = SentryEventSnapshot(
                 mechanismType: "mach",
@@ -658,7 +657,7 @@ extension SentryEventFilterTests {
                 tags: tags,
                 frames: frames
             )
-            #expect(SentryEventFilter.shouldReport(crash))
+            #expect(SentryEventFilter.shouldReport(crash), "\(ticket)")
         }
     }
 }
