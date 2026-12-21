@@ -129,6 +129,29 @@ struct SentryEventFilterTests {
         #expect(!SentryEventFilter.shouldReport(snapshot))
     }
 
+    @Test("Drops mx_cpu_exception from Core Animation compositing with no app frames (ICUBE-171)")
+    func dropsSystemCompositingCPUException() {
+        let snapshot = SentryEventSnapshot(
+            mechanismType: "mx_cpu_exception",
+            exceptionValue: "MXCPUException totalCPUTime:90 sec totalSampledTime:177.877 sec",
+            exceptionType: "MXCPUException",
+            level: "warning",
+            transaction: nil,
+            requestURL: nil,
+            title: nil,
+            tags: [:],
+            frames: [
+                SentryEventFrame(function: "start_wqthread", filename: nil, package: "libsystem_pthread.dylib", inApp: false),
+                SentryEventFrame(function: "_dispatch_source_invoke", filename: nil, package: "libdispatch.dylib", inApp: false),
+                SentryEventFrame(function: "CAImageQueueDidComposite", filename: nil, package: "QuartzCore", inApp: false),
+                SentryEventFrame(function: "layer_composited", filename: nil, package: "QuartzCore", inApp: false),
+                SentryEventFrame(function: "__CFAllocateObject", filename: nil, package: "CoreFoundation", inApp: false),
+                SentryEventFrame(function: "_xzm_malloc_tc", filename: nil, package: "libsystem_malloc.dylib", inApp: false)
+            ]
+        )
+        #expect(!SentryEventFilter.shouldReport(snapshot))
+    }
+
     @Test("Drops unsymbolicated mx_cpu_exception in an emulator binary")
     func dropsEmulatorBinaryCPUException() {
         let snapshot = SentryEventSnapshot(
