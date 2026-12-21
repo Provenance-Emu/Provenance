@@ -60,7 +60,7 @@ let package = Package(
         .package(path: "../PVJIT"),
         // Close-to-menu-bar, Dock icon, first-close prompt and Open Recent for the Mac, shared
         // with iCube, iFly and the Drobo apps. Pinned to a commit until the repo is tagged.
-        .package(url: "https://github.com/Provenance-Emu/MacDesktopKit.git", revision: "92ba750c111106dce663c995a84ec6b26e544e42"),
+        .package(url: "https://github.com/Provenance-Emu/MacDesktopKit.git", revision: "7fe2204ccd328651f4f0a889c432491eeee5b2dd"),
         .package(path: "../PVCheevos"),
         /// `RcheevosHash` (console-aware ROM hashing) lives in PVRcheevos and is used
         /// by `PVEmulatorViewController+Achievements.swift` as the fallback when the
@@ -344,6 +344,7 @@ let package = Package(
                 .product(name: "Sentry", package: "sentry-cocoa")
             ],
             resources: [
+                .process("Resources/MenuIcons.xcassets"),
                 .copy("Resources/whats-new.json"),
                 .copy("Resources/roadmap.json"),
                 .process("Resources/en.lproj"),

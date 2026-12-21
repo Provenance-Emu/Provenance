@@ -75,6 +75,24 @@ enum PVMacDesktop {
 
     // MARK: Menu-bar item
 
+    private static func iconRows() -> [MacDesktop.MenuRow] {
+        let styles = ["Original", "Filled", "Outline", "Color"]
+        let key = "mac.menuIconStyle"
+        let stored = UserDefaults.standard.string(forKey: key)
+        let selected = styles.first { $0 == stored } ?? "Original"
+        if let icon = UIImage(named: "MenuProvenance" + selected, in: .module, compatibleWith: nil) {
+            MacDesktop.updateStatusIcon(icon, templateImage: selected != "Color")
+        }
+        return styles.map { style in
+            MacDesktop.MenuRow(title: "Icon Style · \(style)", isChecked: style == selected) {
+                MainActor.assumeIsolated {
+                    UserDefaults.standard.set(style, forKey: key)
+                    MacDesktop.shared?.refreshStatusMenu()
+                }
+            }
+        }
+    }
+
     private static func statusMenuRows() -> [MacDesktop.MenuRow] {
         var rows: [MacDesktop.MenuRow] = []
         if let last = recentGames(limit: 1).first {
@@ -91,7 +109,7 @@ enum PVMacDesktop {
                 desktop.openMainWindow()
             }
         })
-        return rows
+        return rows + [.separator] + iconRows()
     }
 
     // MARK: Menu bar
