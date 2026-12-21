@@ -162,6 +162,7 @@ void PVAzaharJITProbeSignalHandler(int sig) {
     const bool jit = [self probeJITAvailable];
     _jitActive = jit;
     v.use_cpu_jit.SetValue(jit);
+    v.use_shader_jit.SetValue(jit);
     v.use_fastinterp.SetValue(!jit);
     v.graphics_api.SetValue(Settings::GraphicsAPI::Vulkan);
     v.physical_device.SetValue(0);
