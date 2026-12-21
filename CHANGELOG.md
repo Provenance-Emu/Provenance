@@ -269,6 +269,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Skins** — wire std.consoleSwitches on Atari 2600, 7800 and 5200
 
 ### Fixed
+- **Nintendo 3DS** — Use the software shader interpreter on devices that cannot run JIT code (#4090)
 - **Artwork repair** — Protect library updates during artwork repair so iOS can suspend the app safely (#4089)
 - **Library grid scrolling** — Moving through a long console grid with the arrow keys or D-pad now scrolls to keep the selected game on screen (#4052)
 - **Remote game titles** — Games without a matched title show their file name without the extension, and a game card's action and size no longer get cut off. (#4051)
