@@ -611,4 +611,44 @@ struct SentryEventFilterTests {
             #expect(!SentryEventFilter.shouldReport(snapshot))
         }
     }
+
+    @Test("Drops Dolphin CachedInterpreter MEM_LHZ CPU exception from iCube (ICUBE-12E)")
+    func dropsCachedInterpreterMemAccessCPUException() {
+        let frames = [
+            SentryEventFrame(function: "thread_start", filename: nil, package: "libsystem_pthread.dylib", inApp: false),
+            SentryEventFrame(function: "_pthread_start", filename: nil, package: "libsystem_pthread.dylib", inApp: false),
+            SentryEventFrame(function: "Core::EmuThread", filename: "Core.cpp", package: "iCube", inApp: true),
+            SentryEventFrame(function: "Core::CpuThread", filename: "Core.cpp", package: "iCube", inApp: true),
+            SentryEventFrame(function: "CPU::CPUManager::Run", filename: "CPU.cpp", package: "iCube", inApp: true),
+            SentryEventFrame(function: "PowerPC::PowerPCManager::RunLoop", filename: "PowerPC.cpp", package: "iCube", inApp: true),
+            SentryEventFrame(function: "CachedInterpreter::Run", filename: "CachedInterpreter.cpp", package: "iCube", inApp: true),
+            SentryEventFrame(
+                function: "CachedInterpreter::MicroOpHandlers::MEM_LHZ<T>",
+                filename: "CachedInterpreter.cpp",
+                package: "iCube",
+                inApp: true
+            ),
+            SentryEventFrame(
+                function: "(anonymous namespace)::CI_MicroMemAccess<T>",
+                filename: "CachedInterpreter.cpp",
+                package: "iCube",
+                inApp: true
+            )
+        ]
+        let tagVariants: [[String: String]] = [["emulating": "true", "jit": "none"], [:]]
+        for tags in tagVariants {
+            let snapshot = SentryEventSnapshot(
+                mechanismType: "mx_cpu_exception",
+                exceptionValue: "MXCPUException totalCPUTime:90 sec totalSampledTime:99.34 sec",
+                exceptionType: "MXCPUException",
+                level: "warning",
+                transaction: nil,
+                requestURL: nil,
+                title: nil,
+                tags: tags,
+                frames: frames
+            )
+            #expect(!SentryEventFilter.shouldReport(snapshot))
+        }
+    }
 }
