@@ -1177,8 +1177,8 @@ static const NSTimeInterval kThinTeardownMainWaitBackground = 1.5;
 /// last frame. Off main, so generous. If the loop never exits the core is
 /// left alone: tearing it down under a live `retro_run` would crash.
 static const NSTimeInterval kThinTeardownLoopJoinWait = 10.0;
-/// Same as the emulation thread's: `retro_deinit` and friends can recurse deep.
-static const NSUInteger kThinTeardownThreadStackSize = 2 * 1024 * 1024;
+/// Boot and teardown can enter deep core and graphics-driver call stacks.
+static const NSUInteger kThinLifecycleThreadStackSize = 2 * 1024 * 1024;
 
 /// `NSError` code for a core dylib whose previous session is still tearing down.
 static const NSInteger kThinErrorCodeCoreStillTearingDown = 20;
@@ -4457,7 +4457,7 @@ static NSString * const kThinArchiveExtractionDirectory = @"ThinLibretroContent"
     }];
     thread.name = @"PVThinLibretro-Teardown";
     thread.qualityOfService = NSQualityOfServiceUserInitiated;
-    thread.stackSize = kThinTeardownThreadStackSize;
+    thread.stackSize = kThinLifecycleThreadStackSize;
     [thread start];
 
     if ([self _awaitCoreTeardown]) {
@@ -5815,6 +5815,7 @@ NSNotificationName const PVEmulatorCoreDidFailToStartNotification =
                                             object:self.romPath];
     _bootThread.name = @"PVThinLibretro-Boot";
     _bootThread.qualityOfService = NSQualityOfServiceUserInitiated;
+    _bootThread.stackSize = kThinLifecycleThreadStackSize;
     [_bootThread start];
 }
 
