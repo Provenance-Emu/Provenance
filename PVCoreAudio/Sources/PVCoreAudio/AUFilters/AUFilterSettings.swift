@@ -90,8 +90,27 @@ public extension AUEffectsPreset {
         return AUEffectsPreset(name: "Lo-Fi", chain: AUEffectsChain(nodes: [lp, dist]))
     }()
 
+    /// Soften the upper mids of bright chip synths without cutting the entire treble range.
+    static let builtinSoftTreble: AUEffectsPreset = {
+        var eq = AUEffectNode(effectType: .parametricEQ)
+        eq.parameters[AUEffectParameterKey.centerFrequency] = 3800
+        eq.parameters[AUEffectParameterKey.qFactor] = 0.8
+        eq.parameters[AUEffectParameterKey.gain] = -3
+        return AUEffectsPreset(name: "Soft Treble", chain: AUEffectsChain(nodes: [eq]))
+    }()
+
+    /// Reduce low-frequency rumble and tame peaks for small speakers.
+    static let builtinSmallSpeakers: AUEffectsPreset = {
+        var filter = AUEffectNode(effectType: .highPassFilter)
+        filter.parameters[AUEffectParameterKey.cutoffFrequency] = 110
+        let limiter = AUEffectNode(effectType: .peakLimiter)
+        return AUEffectsPreset(name: "Small Speakers", chain: AUEffectsChain(nodes: [filter, limiter]))
+    }()
+
     /// All factory presets in display order.
     static let builtinPresets: [AUEffectsPreset] = [
+        .builtinSoftTreble,
+        .builtinSmallSpeakers,
         .builtinRoom,
         .builtinRetroEcho,
         .builtinWarm,

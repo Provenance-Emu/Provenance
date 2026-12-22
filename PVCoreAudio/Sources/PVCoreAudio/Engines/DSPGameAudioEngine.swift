@@ -21,11 +21,24 @@ final public class DSPGameAudioEngine: AudioEngineProtocol {
         return engine
     }()
 
+    // Serialize asynchronous AU completion with pause, teardown and core rate changes.
+    // The render callback must never acquire this lock.
+    private let graphLock = NSRecursiveLock()
     private var src: AVAudioSourceNode?
     internal weak var gameCore: EmulatorCoreAudioDataSource!
     private var isRunning = false
     private let muteSwitchMonitor = PVMuteSwitchMonitor()
-    private var reusablePCMBuffer: AVAudioPCMBuffer?
+    private var effects: [AVAudioUnit] = []
+    private var outputBus: AVAudioMixerNode?
+    private var environment: AVAudioEnvironmentNode?
+    private weak var nativeRack: PVNativeAudioRack?
+    #if os(iOS)
+    @MainActor private lazy var nativeBinding = NativeRackBinding()
+    private var liveUnits: [UUID: AVAudioUnit] = [:]
+    #endif
+    private var sending = false
+    private var requestedSurround = false
+    private var muteTask: Task<Void, Never>?
 
     /// Audio buffer for waveform visualization
     private var audioBufferForVisualization = [Float](repeating: 0, count: 4096)
@@ -37,15 +50,6 @@ final public class DSPGameAudioEngine: AudioEngineProtocol {
         }
     }
 
-    private lazy var audioFormat: AVAudioFormat? = {
-        return AVAudioFormat(
-            commonFormat: .pcmFormatFloat32,
-            sampleRate: AVAudioSession.sharedInstance().sampleRate,
-            channels: 2,
-            interleaved: false
-        )
-    }()
-
     public init() {
         muteSwitchMonitor.startMonitoring { [weak self] isMuted in
             self?.updateOutputVolume()
@@ -53,8 +57,8 @@ final public class DSPGameAudioEngine: AudioEngineProtocol {
         configureAudioSession()
 
         // Observe changes to respectMuteSwitch setting
-        Task {
-            for await newValue in Defaults.updates(Defaults.Keys.respectMuteSwitch) {
+        muteTask = Task { [weak self] in
+            for await _ in Defaults.updates(Defaults.Keys.respectMuteSwitch) {
                 await MainActor.run { [weak self] in
                     self?.configureAudioSession()
                     self?.updateOutputVolume()
@@ -73,6 +77,7 @@ final public class DSPGameAudioEngine: AudioEngineProtocol {
     }
 
     deinit {
+        muteTask?.cancel()
         muteSwitchMonitor.stopMonitoring()
         stopAudio()
         #if !os(macOS)
@@ -85,155 +90,188 @@ final public class DSPGameAudioEngine: AudioEngineProtocol {
     }
 
     public func setupAudioGraph(for gameCore: EmulatorCoreAudioDataSource) throws {
+        graphLock.lock()
+        defer { graphLock.unlock() }
         self.gameCore = gameCore
     }
 
-    /// Type alias for the read block
-    typealias OEAudioBufferReadBlock = (UnsafeMutableRawPointer, Int) -> Int
-
-    private func updateSourceNode() {
-        if let src {
-            engine.detach(src)
-            self.src = nil
-        }
-
-        /// Create format for non-interleaved float stereo
-        guard let format = AVAudioFormat(
-            commonFormat: .pcmFormatFloat32,
-            sampleRate: AVAudioSession.sharedInstance().sampleRate,
-            channels: 2,
-            interleaved: false
-        ) else {
-            ELOG("Failed to create format")
-            return
-        }
-
-        let dspOption = Defaults[.audioEngineDSPAlgorithm]
-        let read: DSPAudioEngineRenderBlock
-
-        switch dspOption {
-            case .SIMD_LinearInterpolation:
-                read = readBlockForBuffer_SIMD_LinearInterpolation(gameCore.ringBuffer(atIndex: 0)!)
-        }
-
-        /// Create source node
-        let renderBlock: AVAudioSourceNodeRenderBlock = { isSilence, timestamp, frameCount, audioBufferList -> OSStatus in
-            let ablPointer = UnsafeMutableAudioBufferListPointer(audioBufferList)
-            let requestedFrames = Int(frameCount)
-            let outBytesPerChannel = requestedFrames * MemoryLayout<Float>.size
-
-            guard let pcmBuffer = self.obtainPCMBuffer(format: format, frameCapacity: frameCount) else {
-                // Zero-fill the requested buffer rather than reporting a short fill,
-                // which AVAudioSourceNode interprets as an explicit silent block.
-                for i in 0..<min(ablPointer.count, 2) {
-                    if let dest = ablPointer[i].mData {
-                        memset(dest, 0, outBytesPerChannel)
-                    }
-                    ablPointer[i].mDataByteSize = UInt32(outBytesPerChannel)
-                }
-                isSilence.pointee = true
-                return noErr
-            }
-
-            let bytesCopied = read(pcmBuffer)
-            let framesProduced = Int(pcmBuffer.frameLength)
-
-            if bytesCopied == 0 || framesProduced == 0 {
-                // Full silence — zero-fill the entire output buffer to avoid clicks.
-                for i in 0..<min(ablPointer.count, 2) {
-                    if let dest = ablPointer[i].mData {
-                        memset(dest, 0, outBytesPerChannel)
-                    }
-                    ablPointer[i].mDataByteSize = UInt32(outBytesPerChannel)
-                }
-                isSilence.pointee = true
-                return noErr
-            }
-
-            /// Copy valid frames to output buffers and pad any tail with silence so the
-            /// AU always receives exactly `frameCount` frames. Returning short here would
-            /// produce audible clicks at the tail of partial-fill blocks.
-            for i in 0..<min(ablPointer.count, 2) {
-                guard let source = pcmBuffer.floatChannelData?[i],
-                      let dest = ablPointer[i].mData?.assumingMemoryBound(to: Float.self) else { continue }
-                let count = framesProduced
-
-                vDSP_mmov(source, dest, vDSP_Length(count), 1, 1, 1)
-                if count < requestedFrames {
-                    // Pad tail with zeros — avoids garbage samples being played.
-                    memset(dest.advanced(by: count), 0, (requestedFrames - count) * MemoryLayout<Float>.size)
-                }
-                ablPointer[i].mDataByteSize = UInt32(outBytesPerChannel)
-            }
-
-            // TODO(audio-glitch-audit-r2): The visualization lock is acquired on the real-time
-            // audio thread and shared with the UI thread in `getWaveformData`. If the UI
-            // happens to hold this lock when the render block runs, the audio thread will
-            // BLOCK on a non-RT-safe primitive → buffer underrun click. `OSAllocatedUnfairLock`
-            // is fast in the uncontended case but is NOT real-time safe under contention.
-            //
-            // A safer pattern is a lock-free double/triple buffer or a per-frame "latest"
-            // snapshot updated by the audio thread and copied by the UI thread without
-            // mutual exclusion. For now we attempt the lock and SKIP visualization if
-            // contended, rather than blocking the audio thread.
-            //
-            // Verify: profile with Instruments "Audio" → "Real-time Thread" template while
-            // the in-game visualizer is on screen. If render-block stalls correlate with
-            // UI updates of the waveform, this is the cause.
-            if let leftChannel = pcmBuffer.floatChannelData?[0], let rightChannel = pcmBuffer.floatChannelData?[1] {
-                _ = self.audioBufferLock.withLockIfAvailable { _ in
-                    let count = min(Int(pcmBuffer.frameLength), self.audioBufferForVisualization.count)
-                    var half: Float = 0.5
-                    vDSP_vadd(leftChannel, 1, rightChannel, 1, &self.audioBufferForVisualization, 1, vDSP_Length(count))
-                    vDSP_vsmul(self.audioBufferForVisualization, 1, &half, &self.audioBufferForVisualization, 1, vDSP_Length(count))
-                }
-            }
-
-            isSilence.pointee = false
-            return noErr
-        }
-
-        src = AVAudioSourceNode(format: format, renderBlock: renderBlock)
-
-        guard let src else {
-            ELOG("Failed to create audio source node")
-            return
-        }
-
-        /// Setup audio chain without additional resampling
-        engine.attach(src)
-        engine.connect(src, to: engine.mainMixerNode, format: format)
-
-        DLOG("Audio setup - DSP source rate: \(gameCore.audioSampleRate(forBuffer: 0))Hz, Target rate: \(AVAudioSession.sharedInstance().sampleRate)Hz (DSP handles resample)")
-
-        updateOutputVolume()
+    /// Start the shared graph with the preferred output, leaving native backends in control of their own playback.
+    public func startAudio() {
+        startAudio(mode: Defaults[.dspOutput])
     }
 
-    public func startAudio() {
-        precondition(gameCore.audioBufferCount == 1,
-                     "Only one buffer supported; got \(gameCore.audioBufferCount)")
-
-        updateSourceNode()
-        engine.prepare()
-
-        isRunning = true
+    private func startAudio(mode: DSPOutput) {
+        graphLock.lock()
+        defer { graphLock.unlock() }
+        guard nativeRack == nil, let core = gameCore, core.audioBufferCount > 0, let ring = core.ringBuffer(atIndex: 0) else { return }
+        tearDownGraph()
+        let rate = core.audioSampleRate(forBuffer: 0)
+        let channels = Int(core.channelCount(forBuffer: 0))
+        let bits = Int(core.audioBitDepth)
+        #if !os(macOS)
+        let session = AVAudioSession.sharedInstance()
+        if mode == .surround && session.maximumOutputNumberOfChannels >= 6 {
+            if session.preferredOutputNumberOfChannels != 6 {
+                try? session.setPreferredOutputNumberOfChannels(6)
+            }
+            requestedSurround = session.preferredOutputNumberOfChannels == 6
+        } else if requestedSurround {
+            try? session.setPreferredOutputNumberOfChannels(2)
+            requestedSurround = false
+        }
+        #endif
+        let hardware = engine.outputNode.outputFormat(forBus: 0)
+        let target = hardware.sampleRate
+        let surround = mode == .surround && hardware.channelCount >= 6
+        let native = channels == 6 || channels == 8
+        let layout = AVAudioChannelLayout(layoutTag: channels == 8 ? kAudioChannelLayoutTag_MPEG_7_1_C : kAudioChannelLayoutTag_MPEG_5_1_A)
+        let multichannel = native || surround
+        let renderRate = native ? rate : target
+        guard rate.isFinite, rate > 0, target > 0, rate / target <= 64, [8, 16].contains(bits), [1, 2, 6, 8].contains(channels),
+              let stereo = AVAudioFormat(standardFormatWithSampleRate: target, channels: 2),
+              let layout else {
+            ELOG("Unsupported DSP format \(rate) → \(target) Hz, \(channels) channels, \(bits) bits")
+            return
+        }
+        // Native PCM uses MPEG order (L R C LFE Ls Rs [Lrs Rrs]). The mixer handles
+        // rate conversion and layout-aware downmix for narrower routes.
+        let format = multichannel ? AVAudioFormat(standardFormatWithSampleRate: renderRate, channelLayout: layout) : stereo
+        let converter = StreamingResampler(source: rate, target: target, algorithm: Defaults[.audioEngineDSPAlgorithm])
+        let reader = DSPPCMReader(ring: ring, channels: channels, bits: bits)
+        let node = AVAudioSourceNode(format: format) { [weak self] silence, _, frames, list in
+            let outputs = UnsafeMutableAudioBufferListPointer(list)
+            let count = Int(frames)
+            guard outputs.count == Int(format.channelCount),
+                  let left = outputs[0].mData?.assumingMemoryBound(to: Float.self),
+                  let right = outputs[1].mData?.assumingMemoryBound(to: Float.self) else { return kAudio_ParamError }
+            var produced = 0
+            while produced < count {
+                if native {
+                    guard reader.copyFrame(to: outputs, index: produced, request: count - produced) else { break }
+                } else {
+                    guard let pair = converter.next({ reader.pop(request: converter.needed(for: count - produced)) }) else { break }
+                    left[produced] = pair.x
+                    right[produced] = pair.y
+                    if surround {
+                        // Conservative mid/side expansion. No synthesized bass in the LFE channel.
+                        let side = (pair.x - pair.y) * 0.35
+                        outputs[2].mData?.assumingMemoryBound(to: Float.self)[produced] = (pair.x + pair.y) * 0.25
+                        outputs[3].mData?.assumingMemoryBound(to: Float.self)[produced] = 0
+                        outputs[4].mData?.assumingMemoryBound(to: Float.self)[produced] = side
+                        outputs[5].mData?.assumingMemoryBound(to: Float.self)[produced] = -side
+                    }
+                }
+                produced += 1
+            }
+            if produced < count {
+                for buffer in outputs {
+                    buffer.mData?.assumingMemoryBound(to: Float.self).advanced(by: produced).update(repeating: 0, count: count - produced)
+                }
+            }
+            silence.pointee = ObjCBool(produced == 0)
+            if let self {
+                _ = self.audioBufferLock.withLockIfAvailable { _ in
+                    let length = min(count, self.audioBufferForVisualization.count)
+                    for i in 0..<length { self.audioBufferForVisualization[i] = (left[i] + right[i]) * 0.5 }
+                }
+            }
+            return noErr
+        }
+        src = node
+        engine.attach(node)
+        if !multichannel && Defaults[.auFiltersEnabled] {
+            effects = Defaults[.auEffectsChain].activeNodes.compactMap {
+                $0.effectType.makeAVAudioUnit(parameters: $0.parameters)
+            }
+        }
+        var previous: AVAudioNode = node
+        for effect in effects {
+            engine.attach(effect)
+            engine.connect(previous, to: effect, format: format)
+            previous = effect
+        }
+        let bus = AVAudioMixerNode()
+        outputBus = bus
+        engine.attach(bus)
+        engine.connect(previous, to: bus, format: format)
+        let busFormat = multichannel ? AVAudioFormat(standardFormatWithSampleRate: target, channelLayout: layout) : stereo
+        if mode == .spatial {
+            let space = AVAudioEnvironmentNode()
+            environment = space
+            engine.attach(space)
+            engine.connect(bus, to: space, format: busFormat)
+            engine.connect(space, to: engine.mainMixerNode, format: stereo)
+            space.outputType = .headphones
+            bus.sourceMode = .ambienceBed
+            bus.renderingAlgorithm = .auto
+            #if !os(visionOS)
+            if #available(iOS 18, tvOS 18, macOS 15, *) {
+                space.isListenerHeadTrackingEnabled = Defaults[.dspHeadTracking]
+            }
+            #endif
+        } else {
+            engine.connect(bus, to: engine.mainMixerNode, format: busFormat)
+        }
+        if surround, let speakers = AVAudioChannelLayout(layoutTag: kAudioChannelLayoutTag_MPEG_5_1_A) {
+            engine.connect(engine.mainMixerNode, to: engine.outputNode, format: AVAudioFormat(standardFormatWithSampleRate: target, channelLayout: speakers))
+        }
+        #if os(iOS) && !targetEnvironment(macCatalyst)
+        if Defaults[.dspMixerSend], let send = MixerSend() {
+            bus.installTap(onBus: 0, bufferSize: 1024, format: nil) { buffer, _ in send.write(buffer) }
+            sending = true
+        }
+        #endif
         do {
             try engine.start()
+            isRunning = true
+            updateOutputVolume()
+            #if os(iOS)
+            if !multichannel { loadRack(for: node, format: format) }
+            #endif
         } catch {
-            ELOG("Unable to start AVAudioEngine: \(error.localizedDescription)")
+            ELOG("Unable to start DSP playback: \(error)")
+            stopAudio()
+            if mode != .stereo { startAudio(mode: .stereo) }
         }
     }
 
     public func stopAudio() {
+        graphLock.lock()
+        defer { graphLock.unlock() }
+        tearDownGraph()
+        #if !os(macOS)
+        if requestedSurround {
+            requestedSurround = false
+            try? AVAudioSession.sharedInstance().setPreferredOutputNumberOfChannels(2)
+        }
+        #endif
+    }
+
+    private func tearDownGraph() {
         engine.stop()
         if let src {
             engine.detach(src)
         }
+        effects.forEach { engine.detach($0) }
+        effects.removeAll()
+        #if os(iOS)
+        liveUnits.removeAll()
+        #endif
+        if sending { outputBus?.removeTap(onBus: 0) }
+        sending = false
+        if let outputBus { engine.detach(outputBus) }
+        if let environment { engine.detach(environment) }
+        outputBus = nil
+        environment = nil
+        // Discard the explicit hardware layout so a subsequent stereo route can auto-negotiate.
+        if requestedSurround { engine = AVAudioEngine() }
         src = nil
         isRunning = false
     }
 
     public func pauseAudio() {
+        graphLock.lock()
+        defer { graphLock.unlock() }
         guard isRunning else { return }
         engine.pause()
         isRunning = false
@@ -260,17 +298,6 @@ final public class DSPGameAudioEngine: AudioEngineProtocol {
             ELOG("Failed to configure audio session: \(error.localizedDescription)")
         }
         #endif
-    }
-
-    private func obtainPCMBuffer(format: AVAudioFormat, frameCapacity: AVAudioFrameCount) -> AVAudioPCMBuffer? {
-        if let existing = reusablePCMBuffer, existing.frameCapacity >= frameCapacity {
-            existing.frameLength = 0
-            return existing
-        }
-
-        reusablePCMBuffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frameCapacity)
-        reusablePCMBuffer?.frameLength = 0
-        return reusablePCMBuffer
     }
 
     private func updateOutputVolume() {
@@ -303,73 +330,49 @@ final public class DSPGameAudioEngine: AudioEngineProtocol {
               let reason = AVAudioSession.RouteChangeReason(rawValue: reasonValue)
         else { return }
 
-        // The core is held weakly: a route change after the game has quit finds it gone, and
-        // `startAudio()` would trap unwrapping it.
-        guard gameCore != nil else { return }
-
         switch reason {
-        case .newDeviceAvailable, .oldDeviceUnavailable:
-            // Note: `configureAudioSession()` and `startAudio()` swallow errors internally
-            // (neither is `throws`). The previous do/try/catch was dead code.
-            //
-            // TODO(audio-glitch-audit): On route change we currently call startAudio()
-            // again without first stopping/pausing the running engine. AVAudioEngine
-            // tolerates this but it has been observed to emit a brief click when
-            // hot-swapping between speaker and headphones. If runtime profiling
-            // confirms a click here, gate this on `isRunning` and call `stopAudio()`
-            // before re-configuring.
-            configureAudioSession()
-            startAudio()
-            updateOutputVolume() // Update volume based on new route
+        case .newDeviceAvailable, .oldDeviceUnavailable, .routeConfigurationChange:
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.graphLock.lock()
+                defer { self.graphLock.unlock() }
+                guard self.isRunning else { return }
+                self.startAudio()
+            }
         default:
             break
         }
         #endif
     }
 
-    private func handleAudioError(_ error: Error) {
-        ELOG("Audio error occurred: \(error.localizedDescription)")
+}
 
-        stopAudio()
-        Thread.sleep(forTimeInterval: 0.1)
-
-        #if !os(macOS)
-        configureAudioSession()
-        #endif
-
-        startAudio()
-        DLOG("Audio error recovery path executed")
-    }
-
-    /// Captures audio data for visualization
-    private func captureAudioDataForVisualization(_ buffer: UnsafeMutableRawPointer, _ byteCount: Int, _ channels: Int32) {
-        // Only process if we have enough data
-        guard byteCount > 0 else { return }
-
-        audioBufferLock.withLock {
-            // Process 16-bit PCM audio data
-            let samples = buffer.bindMemory(to: Int16.self, capacity: byteCount / 2)
-            let sampleCount = min(byteCount / 2, audioBufferForVisualization.count)
-
-            // For stereo, average the channels
-            if channels == 2 {
-                for i in 0..<(sampleCount / 2) {
-                    let leftSample = Float(samples[i * 2]) / Float(Int16.max)
-                    let rightSample = Float(samples[i * 2 + 1]) / Float(Int16.max)
-                    audioBufferForVisualization[i] = (leftSample + rightSample) / 2.0
-                }
-            } else {
-                // For mono, just convert to float
-                for i in 0..<sampleCount {
-                    audioBufferForVisualization[i] = Float(samples[i]) / Float(Int16.max)
-                }
+extension DSPGameAudioEngine {
+    /// Keep the shared graph from consuming the native core's mixer writer slot.
+    public func configureNativeAudio(_ rack: PVNativeAudioRack) {
+        nativeRack = rack
+        var chain: [String] = []
+        #if os(iOS)
+        let slots = Defaults[.dspRack]
+        chain = DSPInsert.nativeChain(slots)
+        // Dolphin restores archived fullState itself. Parameter-only plug-ins need
+        // the live AUParameterTree after boot and after a graph replacement.
+        if slots.contains(where: { !$0.values.isEmpty }) {
+            rack.nativeAudioReady = { [weak self] in
+                Task { @MainActor in _ = self?.activeInserts() }
             }
         }
+        #if !targetEnvironment(macCatalyst)
+        if Defaults[.dspMixerSend] { chain.append(NativeMixerInsert.registeredIdentifier) }
+        #endif
+        #endif
+        rack.configureNativeAudio(chain.joined(separator: ";"), output: Defaults[.dspOutput].rawValue, tracking: Defaults[.dspHeadTracking])
     }
 
     /// Get waveform data for visualization
     public func getWaveformData(numberOfPoints: Int) -> WaveformData {
-        audioBufferLock.withLock {
+        guard numberOfPoints > 0 else { return WaveformData(amplitudes: []) }
+        return audioBufferLock.withLock {
             // Create a result array of the requested size
             var result = [Float](repeating: 0, count: numberOfPoints)
 
@@ -403,3 +406,74 @@ final public class DSPGameAudioEngine: AudioEngineProtocol {
         }
     }
 }
+
+#if os(iOS)
+extension DSPGameAudioEngine {
+    /// Native backends resolve their own rack. Shared multichannel graphs skip stereo inserts.
+    public var supportsLiveInserts: Bool {
+        graphLock.lock()
+        defer { graphLock.unlock() }
+        return nativeRack != nil || !liveUnits.isEmpty
+    }
+
+    /// Match by component and occurrence because Dolphin skips unavailable or incompatible units.
+    /// Shared graph slots have stable IDs even when an earlier insert fails.
+    @MainActor public func activeInserts() -> [UUID: AVAudioUnit] {
+        if let nativeRack {
+            return nativeBinding.bind(Defaults[.dspRack], to: nativeRack.nativeAudioUnits().compactMap { $0 as? AVAudioUnit })
+        }
+        graphLock.lock()
+        defer { graphLock.unlock() }
+        return liveUnits
+    }
+
+    private func loadRack(for source: AVAudioSourceNode, format: AVAudioFormat) {
+        let rack = Defaults[.dspRack]
+        guard !rack.isEmpty else { return }
+        Task { @MainActor [weak self, weak source] in
+            let available = DSPInsert.available
+            var units: [(UUID, AVAudioUnit)] = []
+            for slot in rack {
+                guard let component = available.first(where: { $0.id == slot.component }) else { continue }
+                do {
+                    let unit = try await AVAudioUnit.instantiate(with: component.description, options: [.loadOutOfProcess])
+                    slot.restore(unit)
+                    guard DSPInsert.accepts(unit, format: format) else { continue }
+                    units.append((slot.id, unit))
+                } catch {
+                    ELOG("Unable to load AUv3 \(slot.name): \(error)")
+                }
+            }
+            guard let source, !units.isEmpty else { return }
+            self?.connectRack(units, source: source, format: format)
+        }
+    }
+
+    private func connectRack(_ inserts: [(UUID, AVAudioUnit)], source: AVAudioSourceNode, format: AVAudioFormat) {
+        graphLock.lock()
+        defer { graphLock.unlock() }
+        guard src === source, isRunning, let outputBus else { return }
+        let units = inserts.map { $0.1 }
+        let dry = effects.last.map { $0 as AVAudioNode } ?? source
+        engine.stop()
+        engine.disconnectNodeOutput(dry)
+        var previous = dry
+        for unit in units {
+            engine.attach(unit)
+            engine.connect(previous, to: unit, format: format)
+            previous = unit
+        }
+        engine.connect(previous, to: outputBus, format: format)
+        do {
+            try engine.start()
+            effects.append(contentsOf: units)
+            for (id, unit) in inserts { liveUnits[id] = unit }
+        } catch {
+            ELOG("Bypassing failed AUv3 rack: \(error)")
+            units.forEach { engine.detach($0) }
+            engine.connect(dry, to: outputBus, format: format)
+            do { try engine.start() } catch { stopAudio() }
+        }
+    }
+}
+#endif

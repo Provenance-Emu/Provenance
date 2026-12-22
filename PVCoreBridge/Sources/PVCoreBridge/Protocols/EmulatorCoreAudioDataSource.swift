@@ -42,3 +42,11 @@ import Foundation
     @objc(copyWaveformAmplitudesTo:maxCount:)
     func copyWaveformAmplitudes(to outBuffer: UnsafeMutablePointer<Float>, maxCount: UInt) -> UInt
 }
+
+/// Native audio backends own their graph. Configure before boot and query active inserts on the main thread.
+@objc public protocol PVNativeAudioRack: AnyObject {
+    @objc(configureNativeAudio:output:tracking:)
+    func configureNativeAudio(_ chain: String, output: String, tracking: Bool)
+    var nativeAudioReady: (() -> Void)? { get set }
+    @MainActor func nativeAudioUnits() -> [AnyObject]
+}

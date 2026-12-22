@@ -18,6 +18,7 @@ import Combine
 import SkinKitWidgets
 import SwiftUI
 import PVCoreBridge
+import PVCoreAudio
 import PVFeatureFlags
 import PVLogging
 import PVLibrary
@@ -915,6 +916,18 @@ struct PauseTileMenuView: View {
             }
             rebuildSections()
             #endif
+
+        #if os(iOS)
+        case "liveAudioUnits":
+            guard let engine = emulatorVC.gameAudio as? DSPGameAudioEngine else { return }
+            dismissThenResumeAndRun {
+                let panel = UIHostingController(rootView: LiveDSPRackView(engine: engine))
+                panel.modalPresentationStyle = .pageSheet
+                panel.sheetPresentationController?.detents = [.medium(), .large()]
+                panel.sheetPresentationController?.largestUndimmedDetentIdentifier = .medium
+                self.emulatorVC.present(panel, animated: true)
+            }
+        #endif
 
         // MARK: AirPlay
         case "airPlay":

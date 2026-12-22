@@ -59,7 +59,7 @@ final class AudioDefaultsRegistrationTests: XCTestCase {
         XCTAssertEqual(Defaults[.auEffectsChain], .empty)
         XCTAssertEqual(Defaults[.audioRingBufferType], .provenance)
         XCTAssertEqual(Defaults[.audioEngine], .avAudioEngineGameAudioEngine)
-        XCTAssertEqual(Defaults[.audioEngineDSPAlgorithm], .SIMD_LinearInterpolation)
+        XCTAssertEqual(Defaults[.audioEngineDSPAlgorithm], .sinc32)
 
         // Same expectations stated against the fallback itself, so these stay meaningful even
         // if the process running the suite ever does acquire a stored value for one of them.
@@ -67,7 +67,7 @@ final class AudioDefaultsRegistrationTests: XCTestCase {
         XCTAssertEqual(Defaults.Keys.auEffectsChain.defaultValue, .empty)
         XCTAssertEqual(Defaults.Keys.audioRingBufferType.defaultValue, .provenance)
         XCTAssertEqual(Defaults.Keys.audioEngine.defaultValue, .avAudioEngineGameAudioEngine)
-        XCTAssertEqual(Defaults.Keys.audioEngineDSPAlgorithm.defaultValue, .SIMD_LinearInterpolation)
+        XCTAssertEqual(Defaults.Keys.audioEngineDSPAlgorithm.defaultValue, .sinc32)
     }
 
     // MARK: - Absence of registration
