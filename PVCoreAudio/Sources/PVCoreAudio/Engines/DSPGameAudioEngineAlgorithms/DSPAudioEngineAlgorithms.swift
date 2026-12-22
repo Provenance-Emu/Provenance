@@ -6,25 +6,23 @@
 //
 
 import Foundation
-import AVFoundation
 import PVSettings
 
-internal typealias DSPAudioEngineRenderBlock = ((AVAudioPCMBuffer) -> Int)
-
 public enum DSPAudioEngineAlgorithms: String, CaseIterable, CustomStringConvertible {
+    case sinc32, sinc96
     case SIMD_LinearInterpolation
-    
-    static let `default`: Self = .SIMD_LinearInterpolation
-    
+
+    static let `default`: Self = .sinc32
+
     public var description: String {
         switch self {
+        case .sinc32: return "Windowed sinc • 32 taps"
+        case .sinc96: return "Windowed sinc • 96 taps"
         case .SIMD_LinearInterpolation:
-            return "SIMD Linear Interpolation"
+            return "Linear • Low CPU"
         }
     }
 }
-
-import PVSettings
 
 extension DSPAudioEngineAlgorithms: Defaults.Serializable {}
 

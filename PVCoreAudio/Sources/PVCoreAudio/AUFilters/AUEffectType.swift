@@ -135,28 +135,28 @@ public enum AUEffectType: String, Codable, CaseIterable, CustomStringConvertible
         switch self {
         case .reverb:
             return [
-                AUEffectParameterKey.wetDryMix: 20.0
+                AUEffectParameterKey.wetDryMix: 10.0
             ]
         case .delay:
             return [
                 AUEffectParameterKey.delayTime: 0.25,
                 AUEffectParameterKey.feedback: 50.0,
                 AUEffectParameterKey.lowPassCutoff: 15000.0,
-                AUEffectParameterKey.wetDryMix: 30.0
+                AUEffectParameterKey.wetDryMix: 15.0
             ]
         case .distortion:
             return [
-                AUEffectParameterKey.preGain: 6.0,
-                AUEffectParameterKey.wetDryMix: 25.0
+                AUEffectParameterKey.preGain: -6.0,
+                AUEffectParameterKey.wetDryMix: 12.0
             ]
         case .lowPassFilter:
             return [
-                AUEffectParameterKey.cutoffFrequency: 1000.0,
+                AUEffectParameterKey.cutoffFrequency: 12000.0,
                 AUEffectParameterKey.resonance: 0.0
             ]
         case .highPassFilter:
             return [
-                AUEffectParameterKey.cutoffFrequency: 80.0,
+                AUEffectParameterKey.cutoffFrequency: 40.0,
                 AUEffectParameterKey.resonance: 0.0
             ]
         case .bandPassFilter:
@@ -241,14 +241,16 @@ public enum AUEffectType: String, Codable, CaseIterable, CustomStringConvertible
             ]
         }
     }
+}
 
+extension AUEffectType {
     /// Creates an AVAudioUnit for this effect type and applies the given parameters.
     public func makeAVAudioUnit(parameters: [String: Double]) -> AVAudioUnit? {
         switch self {
         case .reverb:
             let reverb = AVAudioUnitReverb()
             reverb.loadFactoryPreset(.mediumHall)
-            reverb.wetDryMix = Float(parameters[AUEffectParameterKey.wetDryMix] ?? 20.0)
+            reverb.wetDryMix = Float(parameters[AUEffectParameterKey.wetDryMix] ?? 10.0)
             return reverb
 
         case .delay:
@@ -256,14 +258,14 @@ public enum AUEffectType: String, Codable, CaseIterable, CustomStringConvertible
             delay.delayTime = parameters[AUEffectParameterKey.delayTime] ?? 0.25
             delay.feedback = Float(parameters[AUEffectParameterKey.feedback] ?? 50.0)
             delay.lowPassCutoff = Float(parameters[AUEffectParameterKey.lowPassCutoff] ?? 15000.0)
-            delay.wetDryMix = Float(parameters[AUEffectParameterKey.wetDryMix] ?? 30.0)
+            delay.wetDryMix = Float(parameters[AUEffectParameterKey.wetDryMix] ?? 15.0)
             return delay
 
         case .distortion:
             let distortion = AVAudioUnitDistortion()
             distortion.loadFactoryPreset(.multiBrokenSpeaker)
-            distortion.preGain = Float(parameters[AUEffectParameterKey.preGain] ?? 6.0)
-            distortion.wetDryMix = Float(parameters[AUEffectParameterKey.wetDryMix] ?? 25.0)
+            distortion.preGain = Float(parameters[AUEffectParameterKey.preGain] ?? -6.0)
+            distortion.wetDryMix = Float(parameters[AUEffectParameterKey.wetDryMix] ?? 12.0)
             return distortion
 
         case .lowPassFilter, .highPassFilter, .bandPassFilter, .parametricEQ, .peakLimiter, .dynamicsProcessor:
@@ -272,29 +274,18 @@ public enum AUEffectType: String, Codable, CaseIterable, CustomStringConvertible
     }
 
     /// Returns an AVAudioUnit for filter/dynamics types that lack a high-level AVFoundation wrapper.
-    /// EQ-based types use AVAudioUnitEQ; peakLimiter/dynamicsProcessor use AVAudioUnitEffect
-    /// and apply parameters via the AU parameter tree using Apple-defined parameter addresses.
+    /// Use EQ bands for bandpass and parametric EQ, and dedicated units for resonant filters and dynamics.
     private func makeFilterUnit(parameters: [String: Double]) -> AVAudioUnit? {
         switch self {
-        case .lowPassFilter:
-            let eq = AVAudioUnitEQ(numberOfBands: 1)
-            let band = eq.bands[0]
-            band.filterType = .lowPass
-            band.frequency = Float(parameters[AUEffectParameterKey.cutoffFrequency] ?? 1000.0)
-            band.bandwidth = 1.0
-            band.gain = Float(parameters[AUEffectParameterKey.resonance] ?? 0.0)
-            band.bypass = false
-            return eq
-
-        case .highPassFilter:
-            let eq = AVAudioUnitEQ(numberOfBands: 1)
-            let band = eq.bands[0]
-            band.filterType = .highPass
-            band.frequency = Float(parameters[AUEffectParameterKey.cutoffFrequency] ?? 80.0)
-            band.bandwidth = 1.0
-            band.gain = Float(parameters[AUEffectParameterKey.resonance] ?? 0.0)
-            band.bypass = false
-            return eq
+        case .lowPassFilter, .highPassFilter:
+            // The plain EQ pass filters ignore gain. Apple's dedicated units expose resonance in dB.
+            let effect = AVAudioUnitEffect(audioComponentDescription: componentDescription)
+            let cutoff = parameters[AUEffectParameterKey.cutoffFrequency] ?? (self == .lowPassFilter ? 12000 : 40)
+            let resonance = parameters[AUEffectParameterKey.resonance] ?? 0
+            let tree = effect.auAudioUnit.parameterTree
+            tree?.parameter(withAddress: AUParameterAddress(kLowPassParam_CutoffFrequency))?.value = AUValue(cutoff)
+            tree?.parameter(withAddress: AUParameterAddress(kLowPassParam_Resonance))?.value = AUValue(resonance)
+            return effect
 
         case .bandPassFilter:
             let eq = AVAudioUnitEQ(numberOfBands: 1)

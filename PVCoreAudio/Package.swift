@@ -38,10 +38,12 @@ let package = Package(
     // MARK: - Targets
     targets: [
         // MARK: - PVCoreAudio
+        .target(name: "PVMixerTransport"),
         .target(
             name: "PVCoreAudio",
             dependencies: [
                 "PVCoreBridge",
+                "PVMixerTransport",
                 "PVSettings",
                 "Defaults",
                 .product(name: "PVAudio", package: "PVAudio"),
@@ -59,6 +61,7 @@ let package = Package(
             name: "PVCoreAudioTests",
             dependencies: [
                 "PVCoreAudio",
+                "PVMixerTransport",
                 "Defaults",
                 .product(name: "PVAudio", package: "PVAudio")
             ]
