@@ -1,4 +1,5 @@
 import AVFoundation
+import CoreAudio
 import PVAudio
 import XCTest
 @testable import PVCoreAudio
