@@ -214,6 +214,16 @@ struct ShaderCatalogTests {
         #expect(!catalog.search("", looks: [.lcd]).contains { $0.id == .slang("crt/crt-geom-mini") })
     }
 
+    @Test("looks are classified once, when the entry is built")
+    func storedLooks() throws {
+        let catalog = ShaderCatalog(libraryURL: try Self.libraryURL())
+        for entry in catalog.entries {
+            #expect(entry.looks == ShaderLook.looks(id: entry.id, category: entry.category), "\(entry.id)")
+        }
+        #expect(catalog.entry(for: .slang("crt/crt-geom-mini"))?.looks.contains(.crt) == true)
+        #expect(catalog.entry(for: .native(.gameBoy))?.looks == [.lcd, .handheld])
+    }
+
     @Test("every native filter has a descriptor per Defaults key")
     func nativeDescriptors() {
         for option in MetalFilterSelectionOption.allCases where option != .none {
