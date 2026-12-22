@@ -29,7 +29,7 @@ struct PauseMenuTheme {
 
     init(palette: any UXThemePalette, style: PauseInterfaceStyle = .classic) {
         widgetTheme = style.theme
-        isDark = style == .classic ? palette.dark : style == .afterglow
+        isDark = style == .classic ? palette.dark : ConsoleStyle(style.theme)?.dark == true
         accent = widgetTheme?.color(.accent) ?? Color(palette.defaultTintColor)
         panelTint = Color(palette.menuBackground)
     }
@@ -66,6 +66,8 @@ enum PauseMenuChromeMetrics {
 
 /// A tinted button in the panel's chrome: an exit button or a save-row control.
 struct PauseChromeButton: View {
+    var deck: ConsoleStyle? = nil
+    var key: ConsoleKey = .secondary
     let title: String
     var symbol: String?
     /// Small text after the title: the age of the newest save, a count.
@@ -85,27 +87,31 @@ struct PauseChromeButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 5) {
-                if let symbol {
-                    Image(systemName: symbol)
+            if let deck, key == .save {
+                ConsoleTile(deck, title, icon: symbol ?? "tray", value: detail, key: key, focused: isCursor, height: max(54, height))
+            } else {
+                HStack(spacing: 5) {
+                    if let symbol {
+                        Image(systemName: symbol)
+                    }
+                    if !iconOnly || symbol == nil {
+                        Text(title).lineLimit(1)
+                    }
+                    if let detail, !iconOnly {
+                        Text(detail)
+                            .font(.system(size: PauseMenuChromeMetrics.detailSize))
+                            .opacity(0.7)
+                            .lineLimit(1)
+                    }
                 }
-                if !iconOnly || symbol == nil {
-                    Text(title).lineLimit(1)
-                }
-                if let detail, !iconOnly {
-                    Text(detail)
-                        .font(.system(size: PauseMenuChromeMetrics.detailSize))
-                        .opacity(0.7)
-                        .lineLimit(1)
-                }
+                .font(.system(size: PauseMenuChromeMetrics.fontSize, weight: .semibold))
+                .minimumScaleFactor(0.8)
+                .padding(.horizontal, 10)
+                .frame(maxWidth: expands ? .infinity : nil)
+                .frame(height: height)
             }
-            .font(.system(size: PauseMenuChromeMetrics.fontSize, weight: .semibold))
-            .minimumScaleFactor(0.8)
-            .padding(.horizontal, 10)
-            .frame(maxWidth: expands ? .infinity : nil)
-            .frame(height: height)
         }
-        .buttonStyle(PauseChromeButtonStyle(tint: tint, prominent: prominent, isCursor: isCursor))
+        .buttonStyle(PauseChromeButtonStyle(deck: deck, key: key, tint: tint, prominent: prominent, isCursor: isCursor))
         .disabled(!isEnabled)
         .opacity(isEnabled ? 1 : 0.4)
         .accessibilityLabel(title)
@@ -114,12 +120,22 @@ struct PauseChromeButton: View {
 
 /// Wash, rim and cursor ring of a chrome control. On tvOS the focus engine supplies the cursor.
 struct PauseChromeButtonStyle: ButtonStyle {
+    var deck: ConsoleStyle? = nil
+    var key: ConsoleKey = .secondary
     let tint: Color
     var prominent = false
     var isCursor = false
 
-    func makeBody(configuration: Configuration) -> some View {
-        Face(configuration: configuration, tint: tint, prominent: prominent, isCursor: isCursor)
+    @ViewBuilder func makeBody(configuration: Configuration) -> some View {
+        if let deck {
+            if key == .save {
+                configuration.label.opacity(configuration.isPressed ? 0.75 : 1)
+            } else {
+                configuration.label.consoleKey(key, style: deck, focused: isCursor || configuration.isPressed)
+            }
+        } else {
+            Face(configuration: configuration, tint: tint, prominent: prominent, isCursor: isCursor)
+        }
     }
 
     private struct Face: View {
@@ -182,7 +198,15 @@ struct PauseMenuTabBar: View {
 
     @ViewBuilder private var tabs: some View {
         ForEach(pages) { tab in
-            Button { select(tab) } label: { label(for: tab) }
+            Button { select(tab) } label: {
+                if let deck = ConsoleStyle(theme.widgetTheme) {
+                    VStack(spacing: 3) {
+                        Image(systemName: tab.symbol)
+                        Text(tab.title).font(.caption.bold()).lineLimit(1).minimumScaleFactor(0.7)
+                    }.frame(maxWidth: .infinity, minHeight: 44)
+                        .consoleKey(.tab, style: deck, selected: tab == selection)
+                } else { label(for: tab) }
+            }
                 .buttonStyle(.plain)
                 .accessibilityLabel(tab.title)
                 .accessibilityAddTraits(tab == selection ? .isSelected : [])

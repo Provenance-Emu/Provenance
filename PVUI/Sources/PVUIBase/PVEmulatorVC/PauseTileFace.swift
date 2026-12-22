@@ -1,4 +1,3 @@
-import SkinKitWidgets
 import SwiftUI
 
 /// Geometry shared with controller navigation so every visible column is reachable.
@@ -72,7 +71,6 @@ struct PauseTileFace: View {
     let badge: String?
     let accent: Color
     let isFocused: Bool
-    var usesWidgets = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @ScaledMetric(relativeTo: .caption) private var labelSize = PauseTileMetrics.labelSize
@@ -111,16 +109,11 @@ struct PauseTileFace: View {
             Image(systemName: icon)
                 .font(.system(size: iconSize, weight: .regular))
                 .foregroundStyle(accent)
-                .shadow(color: usesWidgets ? .clear : accent.opacity(isFocused ? 0.6 : 0.3), radius: isFocused ? 5 : 2)
+                .shadow(color: accent.opacity(isFocused ? 0.6 : 0.3), radius: isFocused ? 5 : 2)
                 .frame(height: iconSize + PauseTileMetrics.iconSlotPadding)
                 .accessibilityHidden(true)
-            Group {
-                if usesWidgets {
-                    Text(label)
-                } else {
-                    Text(label).foregroundStyle(.primary)
-                }
-            }
+            Text(label)
+                .foregroundStyle(.primary)
                 .font(.system(size: labelSize, weight: .medium))
                 .multilineTextAlignment(.center)
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 2)
@@ -134,44 +127,35 @@ struct PauseTileFace: View {
         .frame(height: height)
     }
 
-    @ViewBuilder private var face: some View {
-        if usesWidgets {
-            content
-        } else {
-            content
-                .background {
-                    shape.fill(accent.opacity(isFocused ? RetroPauseChrome.menuCellFillOpacityFocused
-                                                         : RetroPauseChrome.menuCellFillOpacityUnfocused))
-                }
-                .overlay {
-                    shape.strokeBorder(
-                        accent.opacity(isFocused ? RetroPauseChrome.menuCellStrokeOpacityFocused
-                                                 : RetroPauseChrome.menuCellStrokeOpacityUnfocused),
-                        lineWidth: isFocused ? RetroPauseChrome.menuCellStrokeWidthFocused
-                                             : RetroPauseChrome.menuCellStrokeWidthUnfocused)
-                }
-        }
+    private var face: some View {
+        content
+            .background {
+                shape.fill(accent.opacity(isFocused ? RetroPauseChrome.menuCellFillOpacityFocused
+                                                     : RetroPauseChrome.menuCellFillOpacityUnfocused))
+            }
+            .overlay {
+                shape.strokeBorder(
+                    accent.opacity(isFocused ? RetroPauseChrome.menuCellStrokeOpacityFocused
+                                             : RetroPauseChrome.menuCellStrokeOpacityUnfocused),
+                    lineWidth: isFocused ? RetroPauseChrome.menuCellStrokeWidthFocused
+                                         : RetroPauseChrome.menuCellStrokeWidthUnfocused)
+            }
     }
 
     var body: some View {
         face
             .overlay(alignment: .topTrailing) {
                 if let badge {
-                    let value = Text(badge)
+                    Text(badge)
                         .font(.system(size: PauseTileMetrics.badgeSize, weight: .semibold))
                         .lineLimit(1)
                         .truncationMode(.middle)
                         .padding(.horizontal, 5)
                         .padding(.vertical, 2)
-                    Group {
-                        if usesWidgets {
-                            value.skinKitSurface(.badge)
-                        } else {
-                            value.foregroundStyle(.black).background(accent, in: Capsule())
-                        }
-                    }
-                    .padding(.leading, PauseTileMetrics.badgeLeadingInset)
-                    .offset(y: -4)
+                        .foregroundStyle(.black)
+                        .background(accent, in: Capsule())
+                        .padding(.leading, PauseTileMetrics.badgeLeadingInset)
+                        .offset(y: -4)
                 }
             }
             .contentShape(shape)

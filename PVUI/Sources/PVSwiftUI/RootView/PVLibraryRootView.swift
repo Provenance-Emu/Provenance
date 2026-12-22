@@ -573,8 +573,22 @@ private struct LibraryHeader: View {
             Spacer(minLength: 0)
             #endif
             headerAction("tray.and.arrow.down", title: "Import Queue", action: navigation.didTapImports)
-            headerAction("gearshape", title: "Settings", action: navigation.didTapSettings)
             headerAction("plus", title: "Add Games", action: navigation.didTapAddGames)
+            Button(action: navigation.didTapSettings) {
+                ViewThatFits(in: .horizontal) {
+                    Label("Settings", systemImage: "gearshape.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .fixedSize()
+                        .padding(.horizontal, 10)
+                    Image(systemName: "gearshape.fill").frame(width: 44)
+                }
+                .frame(minHeight: 36)
+                .background(.ultraThinMaterial, in: Capsule())
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .accessibilityLabel("App Settings")
+            .accessibilityIdentifier("library.appSettings")
         }
         .buttonStyle(.plain)
         .font(.system(size: 16, weight: .medium))
