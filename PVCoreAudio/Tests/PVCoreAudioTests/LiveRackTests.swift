@@ -13,6 +13,26 @@ final class LiveRackTests: XCTestCase {
         XCTAssertEqual(DSPInsert.nativeChain([first, second]), ["\(prefix)|0|", "\(prefix)|1|"])
     }
 
+    @MainActor
+    func testParameterOnlyStateRestoresOncePerNativeInstance() async throws {
+        let first = AVAudioUnitDelay()
+        let d = first.audioComponentDescription
+        var slot = DSPInsertSlot(component: "\(d.componentManufacturer).\(d.componentSubType)", name: "Delay")
+        let address = try XCTUnwrap(first.auAudioUnit.parameterTree?.allParameters.first { $0.flags.contains(.flag_IsWritable) }).address
+        slot.values = [String(address): 25]
+        let binding = NativeRackBinding()
+        let parameter = try XCTUnwrap(first.auAudioUnit.parameterTree?.parameter(withAddress: address))
+        _ = binding.bind([slot], to: [first])
+        XCTAssertEqual(parameter.value, 25, accuracy: 0.001)
+        parameter.value = 40
+        _ = binding.bind([slot], to: [first])
+        XCTAssertEqual(parameter.value, 40, accuracy: 0.001)
+        let replacement = AVAudioUnitDelay()
+        _ = binding.bind([slot], to: [replacement])
+        let restored = try XCTUnwrap(replacement.auAudioUnit.parameterTree?.parameter(withAddress: address))
+        XCTAssertEqual(restored.value, 25, accuracy: 0.001)
+    }
+
     #if !targetEnvironment(macCatalyst)
     func testNativeSendDiscoveryAndChannelPreservation() async throws {
         let id = NativeMixerInsert.registeredIdentifier

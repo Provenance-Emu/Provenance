@@ -290,6 +290,7 @@ static void ResetDolphinStaticState() {
 
 @implementation PVDolphinCoreBridge
 {
+    void (^_nativeAudioReady)(void);
     NSString *_frontendChain;
     NSString *_frontendOutput;
     BOOL _frontendTracking;
@@ -488,10 +489,29 @@ static void ResetDolphinStaticState() {
 }
 
 /* Config at dolphin-ios/Source/Core/Core/Config */
+@synthesize nativeAudioReady = _nativeAudioReady;
+
+- (void)refreshNativeEffects {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (!self->_emulationShuttingDown.load() && self.nativeAudioReady)
+            self.nativeAudioReady();
+    });
+}
+
+- (void)nativeAudioRouteChanged:(NSNotification *)notification {
+    // Rebind on the next main-queue turn, after Dolphin's own route handlers.
+    [self refreshNativeEffects];
+}
+
 - (void)configureNativeAudio:(NSString *)chain output:(NSString *)output tracking:(BOOL)tracking {
     _frontendChain = [chain copy];
     _frontendOutput = [output copy];
     _frontendTracking = tracking;
+    if (self.nativeAudioReady) {
+        for (NSNotificationName name in @[AVAudioSessionRouteChangeNotification, AVAudioSessionMediaServicesWereResetNotification, AVAudioEngineConfigurationChangeNotification]) {
+            [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(nativeAudioRouteChanged:) name:name object:nil];
+        }
+    }
 }
 
 // The native API exposes the actual effect nodes only while a game is running.
@@ -1054,6 +1074,7 @@ static void ResetDolphinStaticState() {
         Common::SleepCurrentThread(100);
     }
     _isInitialized = true;
+    [self refreshNativeEffects];
     _isOff = false;
     ILOG(@"🐬 [SUCCESS] VM Started! Core state: %d, IsRunning: %s",
           (int)Core::GetState(Core::System::GetInstance()),
@@ -1133,6 +1154,7 @@ static void ResetDolphinStaticState() {
     Core::State state = flag ? Core::State::Paused : Core::State::Running;
     Core::SetState(Core::System::GetInstance(), state);
     [super setPauseEmulation:flag];
+    if (!flag) [self refreshNativeEffects];
 }
 
 - (void)setGameSpeed:(GameSpeed)gameSpeed {
@@ -1833,6 +1855,7 @@ static CGRect PVDolphinPixelAlignedFrame(CGRect frame, CGFloat scale) {
 /// host usually starts from the pause menu), so the menu never sits over a
 /// running game; resuming from it unpauses Dolphin as usual.
 - (void)restoreRuntimeStateAfterReboot {
+    [self refreshNativeEffects];
     [self applyAspectRatioSetting];
     [self setGameSpeed:self.gameSpeed];
     if (!self.isEmulationPaused) {

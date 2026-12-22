@@ -33,6 +33,7 @@ final public class DSPGameAudioEngine: AudioEngineProtocol {
     private var environment: AVAudioEnvironmentNode?
     private weak var nativeRack: PVNativeAudioRack?
     #if os(iOS)
+    @MainActor private lazy var nativeBinding = NativeRackBinding()
     private var liveUnits: [UUID: AVAudioUnit] = [:]
     #endif
     private var sending = false
@@ -351,7 +352,15 @@ extension DSPGameAudioEngine {
         nativeRack = rack
         var chain: [String] = []
         #if os(iOS)
-        chain = DSPInsert.nativeChain(Defaults[.dspRack])
+        let slots = Defaults[.dspRack]
+        chain = DSPInsert.nativeChain(slots)
+        // Dolphin restores archived fullState itself. Parameter-only plug-ins need
+        // the live AUParameterTree after boot and after a graph replacement.
+        if slots.contains(where: { !$0.values.isEmpty }) {
+            rack.nativeAudioReady = { [weak self] in
+                Task { @MainActor in _ = self?.activeInserts() }
+            }
+        }
         #if !targetEnvironment(macCatalyst)
         if Defaults[.dspMixerSend] { chain.append(NativeMixerInsert.registeredIdentifier) }
         #endif
@@ -403,16 +412,7 @@ extension DSPGameAudioEngine {
     /// Shared graph slots have stable IDs even when an earlier insert fails.
     @MainActor public func activeInserts() -> [UUID: AVAudioUnit] {
         if let nativeRack {
-            var remaining = nativeRack.nativeAudioUnits().compactMap { $0 as? AVAudioUnit }
-            var result: [UUID: AVAudioUnit] = [:]
-            for slot in Defaults[.dspRack] {
-                guard let index = remaining.firstIndex(where: {
-                    let d = $0.audioComponentDescription
-                    return "\(d.componentManufacturer).\(d.componentSubType)" == slot.component
-                }) else { continue }
-                result[slot.id] = remaining.remove(at: index)
-            }
-            return result
+            return nativeBinding.bind(Defaults[.dspRack], to: nativeRack.nativeAudioUnits().compactMap { $0 as? AVAudioUnit })
         }
         graphLock.lock()
         defer { graphLock.unlock() }

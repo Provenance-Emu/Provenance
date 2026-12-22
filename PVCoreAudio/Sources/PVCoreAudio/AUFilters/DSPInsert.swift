@@ -57,6 +57,29 @@ public struct DSPInsert: Identifiable {
         }
     }
 }
+/// Bind native instances once per graph. Repeated UI refreshes must not reset unsaved edits.
+@MainActor final class NativeRackBinding {
+    private let restored = NSHashTable<AVAudioUnit>.weakObjects()
+
+    func bind(_ slots: [DSPInsertSlot], to units: [AVAudioUnit]) -> [UUID: AVAudioUnit] {
+        var remaining = units
+        var result: [UUID: AVAudioUnit] = [:]
+        for slot in slots {
+            guard let index = remaining.firstIndex(where: {
+                let d = $0.audioComponentDescription
+                return "\(d.componentManufacturer).\(d.componentSubType)" == slot.component
+            }) else { continue }
+            let unit = remaining.remove(at: index)
+            if slot.state == nil, !slot.values.isEmpty, !restored.contains(unit) {
+                slot.restore(unit)
+                restored.add(unit)
+            }
+            result[slot.id] = unit
+        }
+        return result
+    }
+}
+
 /// Separate IDs allow multiple instances of the same effect with independent settings.
 public struct DSPInsertSlot: Identifiable, Codable, Defaults.Serializable, Equatable {
     public var id = UUID()
