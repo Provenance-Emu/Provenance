@@ -90,25 +90,25 @@ struct PauseChromeButton: View {
             if let deck, key == .save {
                 ConsoleTile(deck, title, icon: symbol ?? "tray", value: detail, key: key, focused: isCursor, height: max(54, height))
             } else {
-            HStack(spacing: 5) {
-                if let symbol {
-                    Image(systemName: symbol)
+                HStack(spacing: 5) {
+                    if let symbol {
+                        Image(systemName: symbol)
+                    }
+                    if !iconOnly || symbol == nil {
+                        Text(title).lineLimit(1)
+                    }
+                    if let detail, !iconOnly {
+                        Text(detail)
+                            .font(.system(size: PauseMenuChromeMetrics.detailSize))
+                            .opacity(0.7)
+                            .lineLimit(1)
+                    }
                 }
-                if !iconOnly || symbol == nil {
-                    Text(title).lineLimit(1)
-                }
-                if let detail, !iconOnly {
-                    Text(detail)
-                        .font(.system(size: PauseMenuChromeMetrics.detailSize))
-                        .opacity(0.7)
-                        .lineLimit(1)
-                }
-            }
-            .font(.system(size: PauseMenuChromeMetrics.fontSize, weight: .semibold))
-            .minimumScaleFactor(0.8)
-            .padding(.horizontal, 10)
-            .frame(maxWidth: expands ? .infinity : nil)
-            .frame(height: height)
+                .font(.system(size: PauseMenuChromeMetrics.fontSize, weight: .semibold))
+                .minimumScaleFactor(0.8)
+                .padding(.horizontal, 10)
+                .frame(maxWidth: expands ? .infinity : nil)
+                .frame(height: height)
             }
         }
         .buttonStyle(PauseChromeButtonStyle(deck: deck, key: key, tint: tint, prominent: prominent, isCursor: isCursor))

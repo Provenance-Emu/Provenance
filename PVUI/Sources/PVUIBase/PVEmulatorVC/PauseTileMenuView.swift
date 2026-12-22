@@ -211,6 +211,8 @@ struct PauseTileMenuView: View {
     #else
     @State private var focusedTileID: String?
     #endif
+    private static let stylePickerID = "chrome.pauseStylePicker"
+    @State private var controllerStyle: PauseInterfaceStyle?
     @State private var routeStack: [PauseTileMenuRoute] = []
     #if os(tvOS)
     /// System uptime when the menu took focus; see `handleRemoteBackCommand`.
@@ -369,10 +371,11 @@ struct PauseTileMenuView: View {
             }
         }
         let saves = saveControls.filter(\.isEnabled).map(\.id)
+        let picker = stylesEnabled ? [Self.stylePickerID] : []
         /// The sheet has its exit buttons under the grid; the other shapes have them in the title row.
         return currentMode == .sheet
-            ? PauseMenuCursorGrid(above: [saves], cells: cells, below: [exitControlIDs], columns: columns)
-            : PauseMenuCursorGrid(above: [exitControlIDs, saves], cells: cells, columns: columns)
+            ? PauseMenuCursorGrid(above: [picker, saves], cells: cells, below: [exitControlIDs], columns: columns)
+            : PauseMenuCursorGrid(above: [picker + exitControlIDs, saves], cells: cells, columns: columns)
     }
     #endif
 
@@ -410,6 +413,7 @@ struct PauseTileMenuView: View {
     @discardableResult
     private func performChrome(_ id: String) -> Bool {
         switch id {
+        case Self.stylePickerID where stylesEnabled: controllerStyle = interfaceStyle
         case PauseMenuChromeID.quit: quitWithoutSaving()
         case PauseMenuChromeID.saveQuit: saveAndQuit()
         case PauseMenuChromeID.resume: requestPauseMenuClose()
@@ -455,6 +459,7 @@ struct PauseTileMenuView: View {
         /// No cursor means touch is driving the menu; leave it without one.
         guard focusedID != nil else { return }
         #endif
+        if stylesEnabled && focusedID == Self.stylePickerID { return }
         let hasValidFocus = visibleSections.contains { section in
             section.tiles.contains(where: { $0.id == focusedID && $0.isEnabled })
         } || exitControlIDs.contains(focusedID ?? "") || saveControls.contains { $0.id == focusedID && $0.isEnabled }
@@ -531,6 +536,20 @@ struct PauseTileMenuView: View {
     /// page, X and Y save and load.
     private func handleControllerCommand(_ command: PauseMenuNavigationCommand) {
         guard !isCoveredByPresentation else { return }
+        if let choice = controllerStyle {
+            let styles = PauseInterfaceStyle.allCases
+            let index = styles.firstIndex(of: choice) ?? 0
+            switch command {
+            case .up, .left: controllerStyle = styles[max(0, index - 1)]
+            case .down, .right: controllerStyle = styles[min(styles.count - 1, index + 1)]
+            case .activate:
+                storedStyle = choice.rawValue
+                controllerStyle = nil
+            case .back: controllerStyle = nil
+            default: break
+            }
+            return
+        }
         let grid = cursorGrid
         switch command {
         case .left: focusedTileID = grid.move(from: focusedTileID, .left)
@@ -1364,7 +1383,7 @@ struct PauseTileMenuView: View {
             if let style = ConsoleStyle(widgetTheme) {
                 ConsoleTile(style, tile.label, icon: tile.icon, value: tile.badge,
                             key: tile.usesDestructiveTint ? .quit : .action,
-                            focused: isFocused, height: tvOSAdjusted(74, tvOS: 116))
+                            focused: isFocused, height: themedTileHeight)
             } else {
                 PauseTileFace(label: tile.label, icon: tile.icon, badge: tile.badge,
                               accent: accentColor, isFocused: isFocused)
@@ -1447,6 +1466,11 @@ struct PauseTileMenuView: View {
                 .minimumScaleFactor(PauseTileMetrics.labelMinimumScale)
             if stylesEnabled {
                 ConsoleStylePicker(selection: $storedStyle)
+                    .overlay {
+                        if focusedTileID == Self.stylePickerID {
+                            RoundedRectangle(cornerRadius: 6).strokeBorder(lineWidth: 2).allowsHitTesting(false)
+                        }
+                    }
             }
             if let inlineInfo {
                 Text(inlineInfo)
@@ -1826,49 +1850,49 @@ struct PauseTileMenuView: View {
             .toggleStyle(.skinKit)
             .environment(\.skinKitWidgetTheme, style.theme)
         } else {
-        Button {
-            isOn.wrappedValue.toggle()
-            onToggle?(isOn.wrappedValue)
-            rebuildSections()
-        } label: {
-            HStack(spacing: tvOSAdjusted(10, tvOS: 14)) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(.system(size: tvOSAdjusted(10, tvOS: 14), weight: .semibold))
-                        .foregroundColor(.primary)
-                    Text(subtitle)
-                        .font(.system(size: tvOSAdjusted(9, tvOS: 12), weight: .medium))
-                        .foregroundColor(Color.primary.opacity(0.6))
+            Button {
+                isOn.wrappedValue.toggle()
+                onToggle?(isOn.wrappedValue)
+                rebuildSections()
+            } label: {
+                HStack(spacing: tvOSAdjusted(10, tvOS: 14)) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title)
+                            .font(.system(size: tvOSAdjusted(10, tvOS: 14), weight: .semibold))
+                            .foregroundColor(.primary)
+                        Text(subtitle)
+                            .font(.system(size: tvOSAdjusted(9, tvOS: 12), weight: .medium))
+                            .foregroundColor(Color.primary.opacity(0.6))
+                    }
+                    Spacer(minLength: 6)
+                    ZStack(alignment: isOn.wrappedValue ? .trailing : .leading) {
+                        Capsule()
+                            .fill((isOn.wrappedValue ? Color.retroCyan : Color.primary.opacity(0.20)).opacity(0.22))
+                            .overlay(
+                                Capsule()
+                                    .strokeBorder(isOn.wrappedValue ? Color.retroCyan.opacity(0.95) : Color.primary.opacity(0.45))
+                            )
+                            .frame(width: tvOSAdjusted(50, tvOS: 70), height: tvOSAdjusted(24, tvOS: 30))
+                        Circle()
+                            .fill(isOn.wrappedValue ? Color.retroCyan : Color.primary.opacity(0.85))
+                            .frame(width: tvOSAdjusted(18, tvOS: 24), height: tvOSAdjusted(18, tvOS: 24))
+                            .padding(.horizontal, tvOSAdjusted(3, tvOS: 4))
+                            .shadow(color: (isOn.wrappedValue ? Color.retroCyan : Color.primary).opacity(0.75), radius: 6, x: 0, y: 0)
+                    }
                 }
-                Spacer(minLength: 6)
-                ZStack(alignment: isOn.wrappedValue ? .trailing : .leading) {
-                    Capsule()
-                        .fill((isOn.wrappedValue ? Color.retroCyan : Color.primary.opacity(0.20)).opacity(0.22))
+                .padding(.horizontal, tvOSAdjusted(10, tvOS: 14))
+                .padding(.vertical, tvOSAdjusted(8, tvOS: 11))
+                .background(
+                    RoundedRectangle(cornerRadius: tvOSAdjusted(8, tvOS: 12))
+                        .fill(Color.primary.opacity(0.06))
                         .overlay(
-                            Capsule()
-                                .strokeBorder(isOn.wrappedValue ? Color.retroCyan.opacity(0.95) : Color.primary.opacity(0.45))
+                            RoundedRectangle(cornerRadius: tvOSAdjusted(8, tvOS: 12))
+                                .strokeBorder(RetroPauseChrome.chromeBorder)
                         )
-                        .frame(width: tvOSAdjusted(50, tvOS: 70), height: tvOSAdjusted(24, tvOS: 30))
-                    Circle()
-                        .fill(isOn.wrappedValue ? Color.retroCyan : Color.primary.opacity(0.85))
-                        .frame(width: tvOSAdjusted(18, tvOS: 24), height: tvOSAdjusted(18, tvOS: 24))
-                        .padding(.horizontal, tvOSAdjusted(3, tvOS: 4))
-                        .shadow(color: (isOn.wrappedValue ? Color.retroCyan : Color.primary).opacity(0.75), radius: 6, x: 0, y: 0)
-                }
+                )
             }
-            .padding(.horizontal, tvOSAdjusted(10, tvOS: 14))
-            .padding(.vertical, tvOSAdjusted(8, tvOS: 11))
-            .background(
-                RoundedRectangle(cornerRadius: tvOSAdjusted(8, tvOS: 12))
-                    .fill(Color.primary.opacity(0.06))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: tvOSAdjusted(8, tvOS: 12))
-                            .strokeBorder(RetroPauseChrome.chromeBorder)
-                    )
-            )
-        }
-        .buttonStyle(.plain)
-        .tvOSDisableFocusEffect()
+            .buttonStyle(.plain)
+            .tvOSDisableFocusEffect()
         }
     }
 
@@ -2010,12 +2034,21 @@ struct PauseTileMenuView: View {
         } // ScrollViewReader
     }
 
+    private var themedTileHeight: CGFloat {
+        let base = tvOSAdjusted(74, tvOS: 116)
+        guard dynamicTypeSize.isAccessibilitySize else { return base }
+        return max(base, PauseTileFace.height(accessibility: true, regular: horizontalSizeClass == .regular,
+                                             labelSize: cellLabelSize))
+    }
+
     /// The tallest first-level page's grid height, so every page is drawn that tall and the
     /// panel keeps its size when the page changes. Worked out from cell counts and fixed
     /// cell heights rather than laid out, so no hidden copy of every page is drawn.
     private func rootGridMinHeight(cols: Int, spacing: CGFloat) -> CGFloat {
-        let cellHeight = PauseTileFace.height(accessibility: dynamicTypeSize.isAccessibilitySize,
-                                              regular: horizontalSizeClass == .regular, labelSize: cellLabelSize)
+        let cellHeight = interfaceStyle.theme == nil
+            ? PauseTileFace.height(accessibility: dynamicTypeSize.isAccessibilitySize,
+                                   regular: horizontalSizeClass == .regular, labelSize: cellLabelSize)
+            : themedTileHeight
         return viewModel.pageGroupShapes.map { groups in
             PauseTileLayout.gridHeight(groups: groups, columns: cols, tileHeight: cellHeight, spacing: spacing,
                                        titleHeight: Self.sectionTitleLineHeight, titleGap: Self.sectionTitleGap,
@@ -2046,6 +2079,47 @@ struct PauseTileMenuView: View {
         }
         #endif
     }
+
+    #if os(iOS)
+    @ViewBuilder private var controllerStyleChooser: some View {
+        if let choice = controllerStyle {
+            ZStack {
+                Color.black.opacity(0.5).ignoresSafeArea().onTapGesture { controllerStyle = nil }
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        VStack(spacing: 4) {
+                            ForEach(PauseInterfaceStyle.allCases, id: \.rawValue) { style in
+                                Button {
+                                    storedStyle = style.rawValue
+                                    controllerStyle = nil
+                                } label: {
+                                    HStack {
+                                        Text(style.title)
+                                        Spacer()
+                                        if style == interfaceStyle { Image(systemName: "checkmark") }
+                                    }
+                                    .padding(.horizontal)
+                                    .frame(minHeight: 44)
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .background(choice == style ? Color.accentColor.opacity(0.3) : .clear)
+                                .id(style.rawValue)
+                            }
+                        }
+                    }
+                    .onAppear { proxy.scrollTo(choice.rawValue, anchor: .center) }
+                    .onChange(of: choice) { value in proxy.scrollTo(value.rawValue, anchor: .center) }
+                }
+                .frame(maxWidth: 360, maxHeight: 440)
+                .padding(12)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+                .padding()
+                .accessibilityAddTraits(.isModal)
+            }
+        }
+    }
+    #endif
 
     var body: some View {
         GeometryReader { geo in
@@ -2419,7 +2493,8 @@ struct PauseTileMenuView: View {
         #endif
         .onReceive(featureFlags.$featureStates.map { $0[.pauseMenuStyles] == true }
             .removeDuplicates().dropFirst().receive(on: DispatchQueue.main)) { available in
-            let lostStyleFocus = !available && focusedTileID == PauseTileMenuViewModel.styleTileID
+            let lostStyleFocus = !available && (focusedTileID == PauseTileMenuViewModel.styleTileID || focusedTileID == Self.stylePickerID)
+            if !available { controllerStyle = nil }
             rebuildSections()
             if lostStyleFocus {
                 reattachTVOSFocusIfNeeded()
@@ -2453,6 +2528,7 @@ struct PauseTileMenuView: View {
                 infoText = description(forCursor: newID)
             }
         }
+        .overlay { controllerStyleChooser }
         .onReceive(controllerInput.commands) { handleControllerCommand($0) }
         #elseif os(tvOS)
         .onAppear {
