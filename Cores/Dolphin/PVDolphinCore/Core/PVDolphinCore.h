@@ -25,6 +25,13 @@
 #define GET_CURRENT_AND_RETURN(...) __strong __typeof__(_current) current = _current; if(current == nil) return __VA_ARGS__;
 #define GET_CURRENT_OR_RETURN(...)  __strong __typeof__(_current) current = _current; if(current == nil) return __VA_ARGS__;
 
+/// How a tilt-controlled game holds the Wii Remote. Matches `MotionTiltGrip` in PVCoreBridge.
+typedef NS_ENUM(NSInteger, PVDolphinTiltGrip) {
+    PVDolphinTiltGripNone = 0,
+    PVDolphinTiltGripUpright = 1,
+    PVDolphinTiltGripSideways = 2,
+};
+
 @interface PVDolphinCoreBridge : PVCoreObjCBridge <ObjCBridgedCoreBridge, PVGameCubeSystemResponderClient, PVWiiSystemResponderClient, EmulatorCoreViewportPositioning>
 {
     uint8_t padData[4][74]; // [PVDreamcastButtonCount];
@@ -203,8 +210,14 @@
 -(void)setIRPointerNormalizedX:(CGFloat)x y:(CGFloat)y forPlayer:(NSInteger)player;
 /// The pad stopped pointing; the on-screen stick drives the pointer again.
 -(void)endIRPointerForPlayer:(NSInteger)player;
+/// What `player`'s Wii Remote accelerometer reads, m/s^2: x toward the remote's left, y toward
+/// its back, z out of the button face. A level remote at rest is (0, 0, 9.80665).
+-(void)setWiimoteAccelerationX:(CGFloat)x y:(CGFloat)y z:(CGFloat)z forPlayer:(NSInteger)player;
+/// Every Wii Remote level and at rest. Called once the input state exists.
+-(void)restWiimoteAccelerometers;
+/// The grip the running game is tilted in (`PVDolphinTiltGrip`), for its Wii Remote extension.
+-(NSInteger)tiltGripForRunningGame;
 /// Holds or lets go of Shake on a Wii Remote port (buttons 132-134).
--(void)setWiimoteTiltRoll:(CGFloat)roll pitch:(CGFloat)pitch forPlayer:(NSInteger)player;
 -(void)setWiimoteShakeHeld:(BOOL)held onPort:(int)port;
 
 // Haptic feedback setup

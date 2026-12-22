@@ -45,6 +45,7 @@ struct GamePointerSettingsView: View {
             if system == .Wii {
                 menu("Wii Remote Tilt", selection: override(\.wiiTilt)) {
                     Text("Inherit").tag(nil as WiiTiltMode?)
+                    Text("Automatic").tag(Optional(WiiTiltMode.automatic))
                     Text("Off").tag(Optional(WiiTiltMode.off))
                     Text("Upright").tag(Optional(WiiTiltMode.upright))
                     Text("Sideways").tag(Optional(WiiTiltMode.sideways))

@@ -171,4 +171,10 @@ final class ControllerPointerSettingsTests: XCTestCase {
         store.update(.game(md5: "abc")) { $0.wiiTilt = nil }
         XCTAssertEqual(store.resolved(system: .Wii, gameMD5: "abc").wiiTilt, .sideways)
     }
+
+    func testTiltIsAutomaticUntilThePlayerChoosesOtherwise() {
+        XCTAssertEqual(store.resolved(system: .Wii, gameMD5: "abc").wiiTilt, .automatic)
+        store.update(.global) { $0.wiiTilt = WiiTiltMode.off }
+        XCTAssertEqual(store.resolved(system: .Wii, gameMD5: "abc").wiiTilt, .off)
+    }
 }

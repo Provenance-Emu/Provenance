@@ -108,21 +108,31 @@ struct MouseSection: View {
             toggle("Shake Controller to Shake Wii Remote", systemImage: "iphone.radiowaves.left.and.right",
                    isOn: pointerBinding(\.shake, default: true))
             Picker("Wii Remote Tilt", selection: Binding(
-                get: { pointer.wiiTilt ?? WiiTiltMode.off },
+                get: { pointer.wiiTilt ?? WiiTiltMode.automatic },
                 set: { mode in
                     ControllerPointerSettingsStore.shared.update(.global) { $0.wiiTilt = mode }
                     pointer = ControllerPointerSettingsStore.shared.settings(for: .global)
                 }
             )) {
+                Text("Automatic").tag(WiiTiltMode.automatic)
                 Text("Off").tag(WiiTiltMode.off)
                 Text("Upright").tag(WiiTiltMode.upright)
                 Text("Sideways").tag(WiiTiltMode.sideways)
             }
-            Text("Hold the controller face up for neutral tilt.")
+            Text(Self.wiiTiltHelp)
                 .font(.retroSettingsRowSubtitle)
                 .foregroundColor(.secondary)
         }
     }
+
+    private static let wiiTiltHelp: String = {
+        let games = "Automatic tilts the Wii Remote in games played by tilting, such as New Super Mario Bros. Wii. "
+        #if os(tvOS)
+        return games + "Tilt a controller that has motion sensors; held face up, it is level."
+        #else
+        return games + "Turn the phone or tablet like a steering wheel, or tilt a controller that has motion sensors; held face up, it is level."
+        #endif
+    }()
 
     // MARK: - Controller pointer values
 

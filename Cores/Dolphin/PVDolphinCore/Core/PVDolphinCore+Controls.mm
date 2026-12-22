@@ -270,6 +270,29 @@ static bool rotateControls = false;
 static bool rotateIr = false;
 /// Wii Remote ports (4-7, indexed 0-3) whose pointer a controller's touchpad is driving.
 static bool s_padPointsIR[4] = {false, false, false, false};
+
+/// What a level Wii Remote at rest reads on its Up input, m/s^2.
+static const double kPVStandardGravity = 9.80665;
+
+/// A game played by tilting the Wii Remote, and the grips it is tilted in.
+struct PVDolphinTiltGame {
+    /// The first three characters of the game ID: every region of one game.
+    const char *idPrefix;
+    /// Tilted with the remote on its side (no extension).
+    bool sideways;
+    /// Tilted with the remote upright and a Nunchuk attached.
+    bool upright;
+};
+
+/// Games whose main controls need tilt and that never ask for the pointer while tilting.
+/// Automatic tilt (`WiiTiltMode.automatic`) is on for these and off for everything else.
+static const PVDolphinTiltGame kPVDolphinTiltGames[] = {
+    {"SMN", true, true},   // New Super Mario Bros. Wii: tilting lifts and platforms
+    {"RMC", true, false},  // Mario Kart Wii: Wii Wheel steering
+    {"REX", true, false},  // Excite Truck: steering
+    {"RSR", true, false},  // Sonic and the Secret Rings: steering
+    {"RWL", true, false},  // Wario Land: Shake It!: aiming and vehicles
+};
 CGFloat adj=10;
 CGFloat adj2=5;
 constexpr auto INPUT_DETECT_INITIAL_TIME = std::chrono::seconds(3);
@@ -328,6 +351,8 @@ s8 joyx[4], joyy[4];
     [self writeGCIniFile];
     ciface::iOS::StateManager::GetInstance()->Init();
     ILOG(@"🎮 StateManager initialized");
+    // The remotes start level and at rest; tilt (`setWiimoteAcceleration…`) moves them from there.
+    [self restWiimoteAccelerometers];
 
     // Setup haptic feedback for iOS device rumble
     [self setupHapticFeedback];
@@ -1595,13 +1620,42 @@ static void PVSetGCSIDeviceIfConfigReady(int port) {
     s_padPointsIR[[self wiimotePortForPlayer:player] - 4] = false;
 }
 
--(void)setWiimoteTiltRoll:(CGFloat)roll pitch:(CGFloat)pitch forPlayer:(NSInteger)player {
+/// The IMU accelerometer inputs read `x = Left - Right`, `y = Backward - Forward`, `z = Up - Down`
+/// (IMUAccelerometer.cpp), in m/s^2. They are bound in every generated Wii Remote profile, so
+/// Dolphin takes the remote's gravity from them and never falls back to its own level default:
+/// left at zero the remote reads free fall and Dolphin's Tilt inputs have nothing to turn.
+-(void)writeWiimoteAccelerationX:(double)x y:(double)y z:(double)z onPort:(int)port {
+    [self gamepadMoveEventOnPad:port axis:WIIMOTE_ACCEL_LEFT value:MAX(0, x)];
+    [self gamepadMoveEventOnPad:port axis:WIIMOTE_ACCEL_RIGHT value:MAX(0, -x)];
+    [self gamepadMoveEventOnPad:port axis:WIIMOTE_ACCEL_BACKWARD value:MAX(0, y)];
+    [self gamepadMoveEventOnPad:port axis:WIIMOTE_ACCEL_FORWARD value:MAX(0, -y)];
+    [self gamepadMoveEventOnPad:port axis:WIIMOTE_ACCEL_UP value:MAX(0, z)];
+    [self gamepadMoveEventOnPad:port axis:WIIMOTE_ACCEL_DOWN value:MAX(0, -z)];
+}
+
+-(void)restWiimoteAccelerometers {
+    for (int port = 4; port < 8; port++) {
+        [self writeWiimoteAccelerationX:0 y:0 z:kPVStandardGravity onPort:port];
+    }
+}
+
+-(void)setWiimoteAccelerationX:(CGFloat)x y:(CGFloat)y z:(CGFloat)z forPlayer:(NSInteger)player {
     if (!self.isWii || !_isInitialized || (!self.multiPlayer && player != 0)) return;
-    const int port = [self wiimotePortForPlayer:player];
-    [self gamepadMoveEventOnPad:port axis:WIIMOTE_TILT_LEFT value:MAX(0, -roll)];
-    [self gamepadMoveEventOnPad:port axis:WIIMOTE_TILT_RIGHT value:MAX(0, roll)];
-    [self gamepadMoveEventOnPad:port axis:WIIMOTE_TILT_FORWARD value:MAX(0, pitch)];
-    [self gamepadMoveEventOnPad:port axis:WIIMOTE_TILT_BACKWARD value:MAX(0, -pitch)];
+    [self writeWiimoteAccelerationX:x y:y z:z onPort:[self wiimotePortForPlayer:player]];
+}
+
+-(NSInteger)tiltGripForRunningGame {
+    if (!self.isWii || !_isInitialized) return PVDolphinTiltGripNone;
+    const std::string gameID = SConfig::GetInstance().GetGameID();
+    const BOOL sidewaysRemote = [s_wiimoteExtension isEqualToString:@"None"];
+    const BOOL uprightRemote = [s_wiimoteExtension isEqualToString:@"Nunchuk"];
+    for (const PVDolphinTiltGame &game : kPVDolphinTiltGames) {
+        if (gameID.rfind(game.idPrefix, 0) != 0) continue;
+        if (sidewaysRemote && game.sideways) return PVDolphinTiltGripSideways;
+        if (uprightRemote && game.upright) return PVDolphinTiltGripUpright;
+        return PVDolphinTiltGripNone;
+    }
+    return PVDolphinTiltGripNone;
 }
 
 -(void)setWiimoteShakeHeld:(BOOL)held onPort:(int)port {

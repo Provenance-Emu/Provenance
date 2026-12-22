@@ -164,6 +164,26 @@ reached only the left half of the screen, and the keyboard was off.
 - Not looked at: port device defaults (still the joypad on every port) and packaged skins
   whose picture fills the screen, where the touch mouse stays off as before.
 
+## Wii Remote tilt (written 2026-12-21; PVCoreBridge unit tests pass in the simulator, PVUI and the Dolphin core not built, nothing run on a device)
+
+After a player asked for the tilting platforms in New Super Mario Bros. Wii.
+
+- [ ] **Device check, iPhone, touch controls only.** NSMBW with the default (Nunchuk) layout
+  and with the sideways Wii Remote layout: stand on a tilting lift and turn the phone like a
+  steering wheel. Expect the lift to follow, in the same direction, in both landscape
+  orientations, and to sit level when the phone is held still at any recline.
+- [ ] Same with a DualSense or Switch Pro pad: the lift follows the pad, not the phone.
+- [ ] Shake still works in NSMBW, and a Wii game outside the tilt list (Mario Galaxy, Wii
+  Sports) plays as before. The emulated Remote now reads 1 g at rest in every Wii game; it
+  read 0 g before.
+- [ ] Mario Kart Wii with the sideways layout steers by tilt.
+- What changed: the core's Wii Remote accelerometer inputs were bound but never written, so
+  tilt had nothing to act on. The app now writes a gravity reading each frame. Wii Tilt has an
+  Automatic setting, the default, which turns tilt on for known tilt games (NSMBW, Mario Kart
+  Wii, Excite Truck, Sonic and the Secret Rings, Wario Land: Shake It!) with the grip the
+  layout implies. With no motion pad, the phone's own sensors tilt player 1.
+- Not looked at: tvOS without a motion pad (no tilt source), players 2 to 4, Nunchuk tilt.
+
 ## Backlog
 
 - [ ] **Core capability coverage.** Verify link cable, mouse, camera, microphone, and netplay support for specific shipped cores before adding badges. Extend the curated recommendations to more systems. [#3341](https://github.com/Provenance-Emu/Provenance/issues/3341)

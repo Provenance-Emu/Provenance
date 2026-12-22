@@ -94,6 +94,16 @@ import UIKit
     @objc optional func pointerEnded(forPlayer player: Int)
 }
 
+/// How a tilt-controlled game expects its motion controller to be held.
+@objc public enum MotionTiltGrip: Int, Sendable {
+    /// The running game is not known to be played by tilting.
+    case notTilted
+    /// Pointing at the screen, buttons up.
+    case upright
+    /// Turned a quarter turn, like a classic pad: its front end to the player's left.
+    case sideways
+}
+
 /// A core whose game reads a controller being shaken, such as the Wii Remote's shake.
 ///
 /// A pad's accelerometer drives it through `ControllerMotionRouter`.
@@ -104,6 +114,9 @@ import UIKit
     func setShaking(_ shaking: Bool, forPlayer player: Int)
     /// Normalized roll (right positive) and pitch (forward positive) for this player.
     @objc optional func setTilt(_ axes: CGPoint, forPlayer player: Int)
+    /// The grip the running game is tilted in, when the core knows the game is played by tilting.
+    /// Read again while the game runs: it follows the game and its controller layout.
+    @objc optional var preferredTiltGrip: MotionTiltGrip { get }
 }
 
 /// Protocol for cores that support light gun peripherals (Zapper, Super Scope, Guncon, etc.).

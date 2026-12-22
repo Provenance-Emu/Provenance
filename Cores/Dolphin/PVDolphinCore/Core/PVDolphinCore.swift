@@ -93,12 +93,20 @@ extension PVDolphinCore: PointerResponder {
     }
 }
 
-/// Shaking a pad shakes the Wii Remote (`ControllerMotionRouter`).
+/// Shaking or tilting a pad, or tilting the phone, shakes or tilts the Wii Remote
+/// (`ControllerMotionRouter`).
 extension PVDolphinCore: MotionResponder {
     public var gameSupportsShake: Bool { _bridge.isWii }
 
+    /// Tilt goes in as the accelerometer reading of a remote held still at that tilt, not through
+    /// Dolphin's Tilt inputs: those turn the gravity the accelerometer inputs supply.
     public func setTilt(_ axes: CGPoint, forPlayer player: Int) {
-        _bridge.setWiimoteTiltRoll(axes.x, pitch: axes.y, forPlayer: player)
+        let reading = WiiRemoteAcceleration.reading(roll: axes.x, pitch: axes.y)
+        _bridge.setWiimoteAccelerationX(reading.x, y: reading.y, z: reading.z, forPlayer: player)
+    }
+
+    public var preferredTiltGrip: MotionTiltGrip {
+        MotionTiltGrip(rawValue: _bridge.tiltGripForRunningGame()) ?? .notTilted
     }
 
     public func setShaking(_ shaking: Bool, forPlayer player: Int) {

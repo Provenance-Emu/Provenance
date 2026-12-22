@@ -130,7 +130,7 @@ public final class ControllerPointerSettingsStore: @unchecked Sendable {
         return Resolved(
             mode: layers.lazy.compactMap(\.mode).first ?? .automatic, curve: curve,
             shakeEnabled: layers.lazy.compactMap(\.shake).first ?? true,
-            wiiTilt: layers.lazy.compactMap(\.wiiTilt).first ?? .off,
+            wiiTilt: layers.lazy.compactMap(\.wiiTilt).first ?? .automatic,
             gyroEnabled: layers.lazy.compactMap(\.gyro).first ?? false,
             gyroFilter: GyroPointerFilter(
                 sensitivity: layers.lazy.compactMap(\.gyroSensitivity).first ?? double(Self.gyroSensitivityKey),

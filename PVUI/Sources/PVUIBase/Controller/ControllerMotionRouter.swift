@@ -2,9 +2,12 @@
 //  ControllerMotionRouter.swift
 //  PVUI
 //
-//  Shaking a pad shakes the game's controller.
+//  Shaking or tilting a pad, or tilting the phone, shakes or tilts the game's controller.
 //
 
+#if os(iOS)
+import CoreMotion
+#endif
 import Foundation
 import GameController
 import PVCoreBridge
@@ -15,10 +18,13 @@ import QuartzCore
 #if canImport(UIKit)
 import UIKit
 
-/// One game's link between the players' pads' accelerometers and the core's shake input.
+/// One game's link between the players' pads' accelerometers and the core's shake and tilt inputs.
 ///
 /// Every pad with motion sensors is sampled on each display refresh; each player has a
 /// `ShakeDetector`. Nothing here installs a handler on a controller element.
+///
+/// On a phone or tablet, player 1 tilts with the device itself when they play on the touch
+/// screen or on a pad the device sits in: neither has sensors of its own.
 @MainActor
 final class ControllerMotionRouter {
 
@@ -33,8 +39,19 @@ final class ControllerMotionRouter {
     /// The game is paused or the app is not active; nothing is delivered.
     private var isSuspended = false
     private var shakeEnabled = true
+    /// The player's setting. `automatic` is turned into `tiltMode` by asking the core.
+    private var configuredTilt: WiiTiltMode = .automatic
+    /// The tilt in use now: off, upright or sideways.
     private var tiltMode: WiiTiltMode = .off
+    /// Display refreshes until the core is next asked which grip the game is tilted in. The
+    /// answer changes when the game finishes booting and when its controller layout changes.
+    private var gripCheckCountdown = 0
     private var tiltFilters: [Int: WiiTiltFilter] = [:]
+    #if os(iOS)
+    private let deviceMotion = CMMotionManager()
+    /// Set while the device's own sensors tilt player 1.
+    private var deviceTiltFilter: WiiTiltFilter?
+    #endif
     private var sampledPads: [Int: ObjectIdentifier] = [:]
     private var settingsAreStale = true
 
@@ -60,7 +77,7 @@ final class ControllerMotionRouter {
         let link = OwnedDisplayLink(owner: self) { [weak self] in self?.tick() }
         link.start()
         displayLink = link
-        ILOG("Controller motion: shake routed to the core")
+        ILOG("Controller motion: shake and tilt routed to the core")
     }
 
     func stop() {
@@ -71,6 +88,9 @@ final class ControllerMotionRouter {
         observers.removeAll()
         for motion in activatedPads.values { motion.sensorsActive = false }
         activatedPads.removeAll()
+        #if os(iOS)
+        if deviceMotion.isDeviceMotionActive { deviceMotion.stopDeviceMotionUpdates() }
+        #endif
     }
 
     // MARK: - Sampling
@@ -78,6 +98,7 @@ final class ControllerMotionRouter {
     private func tick() {
         if settingsAreStale { reloadSettings() }
         guard let core = motionCore, let host else { return }
+        resolveTiltMode(on: core)
         guard shakeEnabled || tiltMode != .off, !host.isShowingMenu, UIApplication.shared.applicationState == .active else {
             if !isSuspended {
                 isSuspended = true
@@ -116,7 +137,72 @@ final class ControllerMotionRouter {
                 core.setTilt?(axes, forPlayer: player - 1)
             }
         }
+        #if os(iOS)
+        updateDeviceTilt(pads: pads, host: host, on: core)
+        #endif
     }
+
+    /// Turns the setting into the tilt in use. Only `automatic` needs the core, and not on every
+    /// refresh: the grip changes when the game finishes booting or its controller layout changes.
+    private func resolveTiltMode(on core: MotionResponder) {
+        var resolved = configuredTilt
+        if configuredTilt == .automatic {
+            gripCheckCountdown -= 1
+            guard gripCheckCountdown <= 0 else { return }
+            gripCheckCountdown = Self.gripCheckInterval
+            resolved = configuredTilt.resolved(for: core.preferredTiltGrip ?? .notTilted)
+        }
+        guard resolved != tiltMode else { return }
+        releaseAll()
+        tiltMode = resolved
+        ILOG("Controller motion: Wii Remote tilt is \(resolved.rawValue)")
+    }
+
+    /// Display refreshes between two questions to the core about the game's grip: about a second.
+    private static let gripCheckInterval = 60
+
+    #if os(iOS)
+    /// The player the device's own sensors tilt (1-based).
+    private static let devicePlayer = 1
+
+    /// Tilts player 1 with the phone or tablet when their controller has no sensors and moves
+    /// with the device: the touch screen, or a pad the device is mounted in.
+    private func updateDeviceTilt(pads: [Int: GCController], host: PVEmulatorViewController, on core: MotionResponder) {
+        let pad = pads[Self.devicePlayer]?.hardwareController
+        let movesWithDevice = pad.map { $0.motion == nil && $0.isAttachedToDevice } ?? true
+        guard tiltMode != .off, movesWithDevice, deviceMotion.isDeviceMotionAvailable else {
+            stopDeviceTilt(on: core)
+            return
+        }
+        if !deviceMotion.isDeviceMotionActive {
+            deviceMotion.deviceMotionUpdateInterval = 1.0 / 60
+            deviceMotion.startDeviceMotionUpdates()
+        }
+        guard let gravity = deviceMotion.deviceMotion?.gravity else { return }
+        let padGravity = WiiTiltFilter.padGravity(
+            deviceGravity: SIMD3(gravity.x, gravity.y, gravity.z), screen: Self.screenOrientation(of: host))
+        var filter = deviceTiltFilter ?? WiiTiltFilter()
+        let axes = filter.update(gravity: padGravity, mode: tiltMode)
+        deviceTiltFilter = filter
+        core.setTilt?(axes, forPlayer: Self.devicePlayer - 1)
+    }
+
+    private func stopDeviceTilt(on core: MotionResponder?) {
+        if deviceMotion.isDeviceMotionActive { deviceMotion.stopDeviceMotionUpdates() }
+        guard deviceTiltFilter != nil else { return }
+        deviceTiltFilter = nil
+        core?.setTilt?(.zero, forPlayer: Self.devicePlayer - 1)
+    }
+
+    private static func screenOrientation(of host: PVEmulatorViewController) -> DeviceScreenOrientation {
+        switch host.view.window?.windowScene?.interfaceOrientation {
+        case .portraitUpsideDown: return .portraitUpsideDown
+        case .landscapeLeft: return .landscapeLeft
+        case .landscapeRight: return .landscapeRight
+        default: return .portrait
+        }
+    }
+    #endif
 
     /// Acceleration including gravity, in g, whatever the pad reports.
     private static func totalAcceleration(of motion: GCMotion) -> SIMD3<Double> {
@@ -139,17 +225,23 @@ final class ControllerMotionRouter {
         guard let host else { return }
         let system = SystemIdentifier(rawValue: host.core.systemIdentifier ?? "")
         let settings = ControllerPointerSettingsStore.shared.resolved(system: system, gameMD5: host.core.romMD5)
-        if shakeEnabled != settings.shakeEnabled || tiltMode != settings.wiiTilt {
+        if shakeEnabled != settings.shakeEnabled {
             releaseAll()
         }
         shakeEnabled = settings.shakeEnabled
-        tiltMode = settings.wiiTilt
+        configuredTilt = settings.wiiTilt
+        // Ask the core again on the next refresh; `resolveTiltMode` releases what a change needs.
+        gripCheckCountdown = 0
     }
 
     // MARK: - Release
 
     private func releaseAll() {
-        guard let core = host?.core as? MotionResponder else {
+        let core = host?.core as? MotionResponder
+        #if os(iOS)
+        stopDeviceTilt(on: core)
+        #endif
+        guard let core else {
             detectors.removeAll()
             tiltFilters.removeAll()
             sampledPads.removeAll()
