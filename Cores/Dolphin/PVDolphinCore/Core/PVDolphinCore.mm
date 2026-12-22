@@ -95,6 +95,9 @@ static NSString *PVDolphinResourcePath(NSString *name) {
 #include "Core/BootManager.h"
 #include "Core/Config/GraphicsSettings.h"
 #include "Core/Config/MainSettings.h"
+#include "Core/Config/iOSSettings.h"
+#import <AVFoundation/AVFoundation.h>
+#include "AudioCommon/AVAudioEngineSoundStream.h"
 #include "Core/Config/SYSCONFSettings.h"
 #include "Core/ConfigManager.h"
 #include "Core/Core.h"
@@ -277,7 +280,7 @@ static void ResetDolphinStaticState() {
 }
 
 #pragma mark - Private
-@interface PVDolphinCoreBridge() {
+@interface PVDolphinCoreBridge() <PVNativeAudioRack> {
 
 }
 
@@ -287,6 +290,9 @@ static void ResetDolphinStaticState() {
 
 @implementation PVDolphinCoreBridge
 {
+    NSString *_frontendChain;
+    NSString *_frontendOutput;
+    BOOL _frontendTracking;
     //DolHost *dol_host;
     uint16_t *_soundBuffer;
     float _frameInterval;
@@ -482,6 +488,31 @@ static void ResetDolphinStaticState() {
 }
 
 /* Config at dolphin-ios/Source/Core/Core/Config */
+- (void)configureNativeAudio:(NSString *)chain output:(NSString *)output tracking:(BOOL)tracking {
+    _frontendChain = [chain copy];
+    _frontendOutput = [output copy];
+    _frontendTracking = tracking;
+}
+
+// The native API exposes the actual effect nodes only while a game is running.
+// Never hand the C++ stream pointer to the UI or retain it between calls.
+- (NSArray *)nativeAudioUnits {
+    std::unique_lock lock(_netplayBootMutex, std::try_to_lock);
+    if (!lock || _emulationShuttingDown.load() || Core::GetState(Core::System::GetInstance()) != Core::State::Running)
+        return @[];
+    auto *stream = AVAudioEngineSound::Active();
+    if (!stream)
+        return @[];
+    NSMutableArray *units = [NSMutableArray array];
+    const size_t count = stream->fxCount();
+    for (size_t i = 0; i < count; ++i) {
+        AVAudioUnit *unit = stream->fxAt(i);
+        if (unit)
+            [units addObject:unit];
+    }
+    return units;
+}
+
 - (void)setOptionValues {
     // TODO: Should we use `SetBaseIfUnspecified` here? @jmattiello
     [self parseOptions];
@@ -773,11 +804,20 @@ static void ResetDolphinStaticState() {
     // Audio Backend
     // Value 0 used to be Cubeb; Core Audio is iCube's iOS/tvOS backend and leaves Provenance's
     // AVAudioSession alone (AVAudioEngine sets the session to Playback).
+    // Dolphin owns its output instead of supplying surround samples to the frontend ring.
+    // Leave explicit Null and OpenAL selections alone.
+    const bool spatial = [_frontendOutput isEqualToString:@"spatial"];
+    const bool surround = spatial || [_frontendOutput isEqualToString:@"surround"];
+    NSString *rack = _frontendChain ?: @"";
     if (self.audioBackend == 1) {
         Config::SetBase(Config::MAIN_AUDIO_BACKEND, std::string(BACKEND_OPENAL));
     } else if (self.audioBackend == 2) {
         Config::SetBase(Config::MAIN_AUDIO_BACKEND, std::string(BACKEND_NULLSOUND));
-    } else if (self.audioBackend == 3) {
+    } else if (self.audioBackend == 3 || surround || rack.length > 0) {
+        Config::SetBase(Config::MAIN_DPL2_DECODER, surround);
+        Config::SetBase(Config::MAIN_AUDIO_SPATIAL, spatial);
+        Config::SetBase(Config::MAIN_AUDIO_SPATIAL_HEAD_TRACKING, spatial && _frontendTracking);
+        Config::SetBase(Config::MAIN_AUDIO_AU_CHAIN, std::string(rack.UTF8String));
         Config::SetBase(Config::MAIN_AUDIO_BACKEND, std::string("AVAudioEngine"));
     } else {
         Config::SetBase(Config::MAIN_AUDIO_BACKEND, std::string(BACKEND_COREAUDIO));

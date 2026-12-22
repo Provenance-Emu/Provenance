@@ -1186,6 +1186,9 @@ final class PVEmulatorViewController: PVEmulatorViewControllerRootClass, Emulato
 
         convertOldSaveStatesToNewIfNeeded()
 
+        if let dsp = gameAudio as? DSPGameAudioEngine, let native = core.bridge as? PVNativeAudioRack {
+            dsp.configureNativeAudio(native)
+        }
         try gameAudio.setupAudioGraph(for: core)
         try startAudio()
         // Snapshot the sample rate the audio graph was just built with. For the thin

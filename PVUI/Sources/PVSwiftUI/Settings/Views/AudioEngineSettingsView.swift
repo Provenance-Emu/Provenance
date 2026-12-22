@@ -13,6 +13,9 @@ struct AudioEngineSettingsView: View {
     @Default(.audioLatency) var audioLatency
     @Default(.monoAudio) var monoAudio
     @Default(.audioEngineDSPAlgorithm) var dspAlgorithm
+    @Default(.dspOutput) var output
+    @Default(.dspHeadTracking) var tracking
+    @Default(.dspMixerSend) var sendToMixer
     @Default(.auEffectsChain) var auEffectsChain
     @Default(.auFiltersEnabled) var auFiltersEnabled
 
@@ -72,12 +75,40 @@ struct AudioEngineSettingsView: View {
 
                 SettingsChoiceGroup(
                     title: "DSP Algorithm",
-                    caption: "Select which DSP algorithm to use for audio processing",
+                    caption: "32 taps balances quality and CPU. Use 96 for stronger alias rejection. Linear can alias. Restart playback to apply changes.",
                     icon: "function",
                     options: DSPAudioEngineAlgorithms.allCases,
                     optionTitle: { $0.description },
                     selection: $dspAlgorithm
                 )
+                RetroSettingsDivider()
+                SettingsChoiceGroup(
+                    title: "Output",
+                    caption: "5.1 expands stereo on compatible receivers and falls back to stereo. Dolphin uses its own surround decoder. Restart the game after changing audio settings.",
+                    icon: "speaker.wave.3",
+                    options: DSPOutput.allCases,
+                    optionTitle: { $0.title },
+                    selection: $output
+                )
+                #if !os(visionOS)
+                if #available(iOS 18, tvOS 18, macOS 15, *), output == .spatial {
+                    ThemedToggle(isOn: $tracking) { Text("Head tracking with compatible AirPods") }
+                }
+                #endif
+                if output == .surround {
+                    Text("Six-channel output bypasses stereo effects. The mixer receives the front pair.")
+                        .font(.caption)
+                }
+                #if os(iOS)
+                NavigationLink("Audio Unit effects", destination: DSPRackView())
+                #if !targetEnvironment(macCatalyst)
+                if Bundle.main.builtInPlugInsURL.map({ FileManager.default.fileExists(atPath: $0.appendingPathComponent("ProvenanceMixer.appex").path) }) == true {
+                    ThemedToggle(isOn: $sendToMixer) { Text("Send game audio to mixer") }
+                    Text("Load Provenance: Game Audio in your mixer. Sends the front pair after effects. Dolphin uses its native audio graph.")
+                        .font(.caption)
+                }
+                #endif
+                #endif
             }
 
             RetroSettingsDivider()
@@ -117,7 +148,7 @@ struct AudioEngineSettingsView: View {
 
     @ViewBuilder
     private var effectsSection: some View {
-        if audioEngine == .avAudioEngineGameAudioEngine {
+        if audioEngine != .audioUnitGameAudioEngine {
             SettingsPageSection(icon: "waveform.badge.plus", title: "Effects") {
                 NavigationLink(destination: AUFilterSettingsView()) {
                     HStack {

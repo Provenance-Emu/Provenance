@@ -8,6 +8,7 @@
 
 import Foundation
 import PVCoreBridge
+import PVCoreAudio
 import PVEmulatorCore
 import PVFeatureFlags
 import PVPrimitives
@@ -337,6 +338,19 @@ final class PauseTileMenuViewModel: ObservableObject {
             colorKey: .cyan,
             dismissOnTap: false
         ))
+
+        #if os(iOS)
+        if emulatorVC.gameAudio is DSPGameAudioEngine, !Defaults[.dspRack].isEmpty {
+            settingsTiles.append(PauseMenuTile(
+                id: "liveAudioUnits",
+                icon: "slider.horizontal.3",
+                label: String(localized: "Live Audio Units"),
+                description: String(localized: "Resume the game and adjust plug-ins while listening."),
+                colorKey: .cyan,
+                dismissOnTap: false
+            ))
+        }
+        #endif
 
         // AirPlay audio route picker — iOS / Catalyst only
         #if os(iOS) || targetEnvironment(macCatalyst)
@@ -790,7 +804,7 @@ final class PauseTileMenuViewModel: ObservableObject {
         case .options:
             let optionIDs: Set<String> = [
                 "fastForwardToggle", "gameSpeedCycle", "fpsCounterToggle", "rewindToggle",
-                "filterCycle", "shaderSettings", "airPlay",
+                "filterCycle", "shaderSettings", "airPlay", "liveAudioUnits",
                 "audioVisualizer", Self.externalDisplayTileID, Self.bezelsTileID
             ]
             let tiles = tiles(matching: optionIDs, from: rootSections)
