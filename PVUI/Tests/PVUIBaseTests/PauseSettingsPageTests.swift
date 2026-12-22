@@ -60,7 +60,8 @@ struct PauseSettingsPageTests {
     @Test("The same style control stays open and offers exactly one checked choice")
     func styleSelection() {
         var style = PauseInterfaceStyle.classic
-        for expected in [PauseInterfaceStyle.classic, .afterglow, .workbench, .bubble2000, .walnut76, .studioRGB, .atomicViolet, .aquaGT] {
+        for expected in [PauseInterfaceStyle.classic, .afterglow, .workbench, .bubble2000, .walnut76, .studioRGB, .atomicViolet, .aquaGT,
+                         .woodgrain, .win31, .win98, .starship, .aqua, .nextstep, .platinum] {
             #expect(style == expected)
             #expect(PauseInterfaceStyle(storedValue: style.rawValue) == style)
             #expect((style.theme == nil) == (style == .classic))
