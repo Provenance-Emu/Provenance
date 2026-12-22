@@ -239,7 +239,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/MacDesktopKit.git",
       "state" : {
-        "revision" : "7fe2204ccd328651f4f0a889c432491eeee5b2dd"
+        "revision" : "2444bfa3e07b2bfd50e6f638bedd127b2bb75602"
       }
     },
     {
