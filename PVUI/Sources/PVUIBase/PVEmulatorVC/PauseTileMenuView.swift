@@ -1347,7 +1347,8 @@ struct PauseTileMenuView: View {
             handle(tile)
         } label: {
             PauseTileFace(label: tile.label, icon: tile.icon, badge: tile.badge,
-                          accent: accentColor, isFocused: isFocused, usesWidgets: widgetTheme != nil)
+                          accent: accentColor, isFocused: isFocused, usesWidgets: widgetTheme != nil,
+                          iconTheme: tile.usesDestructiveTint ? nil : widgetTheme)
         }
         .buttonStyle(TileButtonStyle(isFocused: isFocused, usesWidgets: widgetTheme != nil))
         .opacity(opacity)
@@ -1424,6 +1425,12 @@ struct PauseTileMenuView: View {
                 .font(.system(size: tvOSAdjusted(15, tvOS: 22), weight: .semibold, design: .rounded))
                 .lineLimit(1)
                 .minimumScaleFactor(PauseTileMetrics.labelMinimumScale)
+            if let widget = theme.widgetTheme {
+                ViewThatFits {
+                    ConsoleTrim(widget).fixedSize()
+                    Color.clear.frame(width: 0, height: 0)
+                }
+            }
             if let inlineInfo {
                 Text(inlineInfo)
                     .font(.system(size: PauseMenuChromeMetrics.fontSize))

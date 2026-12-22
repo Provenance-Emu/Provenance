@@ -3,7 +3,7 @@ import SkinKitWidgets
 
 /// A local pause-menu preference, independent of the game skin and app palette.
 enum PauseInterfaceStyle: String, CaseIterable, Sendable {
-    case classic, afterglow, workbench, bubble2000
+    case classic, afterglow, workbench, bubble2000, walnut76, studioRGB, atomicViolet, aquaGT
 
     static let defaultsKey = "PauseTileMenu.interfaceStyle"
 
@@ -17,6 +17,10 @@ enum PauseInterfaceStyle: String, CaseIterable, Sendable {
         case .afterglow: "Afterglow"
         case .workbench: "Workbench"
         case .bubble2000: "Bubble 2000"
+        case .walnut76: "Walnut 76"
+        case .studioRGB: "Studio RGB"
+        case .atomicViolet: "Atomic Violet"
+        case .aquaGT: "Aqua GT"
         }
     }
 
@@ -26,6 +30,10 @@ enum PauseInterfaceStyle: String, CaseIterable, Sendable {
         case .afterglow: .afterglow
         case .workbench: .workbench
         case .bubble2000: .bubble2000
+        case .walnut76: .walnut76
+        case .studioRGB: .studioRGB
+        case .atomicViolet: .atomicViolet
+        case .aquaGT: .aquaGT
         }
     }
 
