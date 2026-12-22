@@ -12,6 +12,27 @@ enum PauseInterfaceStyle: String, CaseIterable, Sendable {
         self = storedValue.flatMap(Self.init(rawValue:)) ?? .classic
     }
 
+    func columns(width: CGFloat, available: Int, television: Bool) -> Int {
+        if self == .studioRGB { return 1 }
+        if television { return 6 }
+        return self != .classic && width < 550 ? min(3, available) : available
+    }
+
+    #if os(iOS)
+    /// Moving previews a selection. Only activation changes the saved preference.
+    func responding(to command: PauseMenuNavigationCommand) -> (highlight: Self?, preference: String?) {
+        let styles = Self.allCases
+        let index = styles.firstIndex(of: self) ?? 0
+        switch command {
+        case .up, .left: return (styles[max(0, index - 1)], nil)
+        case .down, .right: return (styles[min(styles.count - 1, index + 1)], nil)
+        case .activate: return (nil, rawValue)
+        case .back: return (nil, nil)
+        default: return (self, nil)
+        }
+    }
+    #endif
+
     var title: String {
         switch self {
         case .classic: String(localized: "Classic")

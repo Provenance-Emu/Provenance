@@ -73,7 +73,6 @@ struct PauseTileFace: View {
     let accent: Color
     let isFocused: Bool
     var usesWidgets = false
-    var iconTheme: WidgetTheme?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @ScaledMetric(relativeTo: .caption) private var labelSize = PauseTileMetrics.labelSize
@@ -111,7 +110,6 @@ struct PauseTileFace: View {
         VStack(spacing: PauseTileMetrics.iconLabelGap) {
             Image(systemName: icon)
                 .font(.system(size: iconSize, weight: .regular))
-                .consoleIcon(icon, theme: iconTheme, diameter: iconSize + PauseTileMetrics.iconSlotPadding)
                 .foregroundStyle(accent)
                 .shadow(color: usesWidgets ? .clear : accent.opacity(isFocused ? 0.6 : 0.3), radius: isFocused ? 5 : 2)
                 .frame(height: iconSize + PauseTileMetrics.iconSlotPadding)

@@ -537,17 +537,9 @@ struct PauseTileMenuView: View {
     private func handleControllerCommand(_ command: PauseMenuNavigationCommand) {
         guard !isCoveredByPresentation else { return }
         if let choice = controllerStyle {
-            let styles = PauseInterfaceStyle.allCases
-            let index = styles.firstIndex(of: choice) ?? 0
-            switch command {
-            case .up, .left: controllerStyle = styles[max(0, index - 1)]
-            case .down, .right: controllerStyle = styles[min(styles.count - 1, index + 1)]
-            case .activate:
-                storedStyle = choice.rawValue
-                controllerStyle = nil
-            case .back: controllerStyle = nil
-            default: break
-            }
+            let result = choice.responding(to: command)
+            if let preference = result.preference { storedStyle = preference }
+            controllerStyle = result.highlight
             return
         }
         let grid = cursorGrid
@@ -1306,12 +1298,11 @@ struct PauseTileMenuView: View {
 
     /// Uses the same measured width for layout and controller navigation.
     private func columnCount(for width: CGFloat) -> Int {
-        if interfaceStyle == .studioRGB { return 1 }
         #if os(tvOS)
-        return 6
+        return interfaceStyle.columns(width: width, available: 6, television: true)
         #else
         let count = PauseTileLayout.columns(panelWidth: width, accessibility: dynamicTypeSize.isAccessibilitySize)
-        return interfaceStyle != .classic && width < 550 ? min(3, count) : count
+        return interfaceStyle.columns(width: width, available: count, television: false)
         #endif
     }
 
@@ -2109,7 +2100,7 @@ struct PauseTileMenuView: View {
                         }
                     }
                     .onAppear { proxy.scrollTo(choice.rawValue, anchor: .center) }
-                    .onChange(of: choice) { value in proxy.scrollTo(value.rawValue, anchor: .center) }
+                    .onChange(of: choice) { _, value in proxy.scrollTo(value.rawValue, anchor: .center) }
                 }
                 .frame(maxWidth: 360, maxHeight: 440)
                 .padding(12)
