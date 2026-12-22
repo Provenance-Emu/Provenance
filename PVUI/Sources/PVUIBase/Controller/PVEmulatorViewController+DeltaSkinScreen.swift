@@ -243,9 +243,8 @@ extension PVEmulatorViewController: PVViewportLayoutDelegate {
             return
         }
 
-        // Check if skin has defined screen areas (screens, screenGroups, or gameScreenFrame)
-        // For these skins, wait for protocol delegate callback instead of using fallback calculation
-        if skinDeclaresScreenArea {
+        // The renderer also positions the game above the controls of a panel-only skin.
+        if skinRendererOwnsViewport {
             // Wait for protocol delegate callback - don't use fallback calculation
             // The protocol delegate (viewportFrameDidUpdate) will be called shortly after rotation
             // But also try immediate calculation as fallback for initial load
@@ -326,12 +325,8 @@ extension PVEmulatorViewController: PVViewportLayoutDelegate {
     /// that may not be settled yet — and is only invalidated/recomputed by a rotation
     /// (`minimalRelayout`). This recomputes deterministically once the layout settles.
     ///
-    /// Which recompute runs depends on who owns the layout for the active skin:
-    /// - Skin declares a screen area → ask the SwiftUI renderer to recompute and
-    ///   re-broadcast (`requestSkinRendererViewportRecalculation`). It is the only code
-    ///   that knows where the skin image landed.
-    /// - No declared screen area → `calculateFrameFromSkin()` (reads the *current*
-    ///   bounds/safe-area) as before.
+    /// Prefer the renderer for both explicit cutouts and inferred space above controls.
+    /// Only the renderer knows the actual image size once the artwork loads.
     ///
     /// Safe for the hot `viewDidLayoutSubviews` path:
     /// - Gated on an ACTUAL bounds/safe-area change, so repeated passes with identical
@@ -359,13 +354,13 @@ extension PVEmulatorViewController: PVViewportLayoutDelegate {
             return
         }
 
-        // Skins that declare their own screen area are positioned by the SwiftUI renderer,
+        // Skins with explicit screen frames or controls are positioned by the SwiftUI renderer,
         // which is the only code that knows where the skin image was actually drawn. Ask it
         // to recompute against the settled geometry and re-broadcast, rather than applying
         // `calculateFrameFromSkin()` — that approximation resolves the skin representation
         // and the vertical anchor independently of the renderer, so making it the last
         // writer is what leaves the render view mis-sized/off the skin's cutout.
-        if skinDeclaresScreenArea {
+        if skinRendererOwnsViewport {
             lastViewportLayoutBounds = bounds
             lastViewportLayoutSafeArea = safeArea
             requestSkinRendererViewportRecalculation(reason: "layout-settle")
@@ -402,19 +397,14 @@ extension PVEmulatorViewController: PVViewportLayoutDelegate {
     /// which uses the same notification → broadcast → delegate round-trip.
     private static let skinRendererRecalculationTimeout: TimeInterval = 0.35
 
-    /// `true` when the active skin declares where the game screen goes (a `screens`
-    /// array, a screen group, or a `gameScreenFrame`). Those skins are laid out by the
-    /// SwiftUI renderer; skins without a declared area fall back to this controller's
-    /// own calculation.
-    ///
-    /// Uses the same traits the renderer draws with, so both sides agree on *which*
-    /// representation of the skin is being asked about.
-    private var skinDeclaresScreenArea: Bool {
+    /// Mirrors the explicit and button-based paths in DeltaSkinScreenPositionWrapper.
+    private var skinRendererOwnsViewport: Bool {
         guard let skin = currentSkin else { return false }
         let traits = skinRenderTraits()
         return skin.screens(for: traits) != nil ||
                skin.screenGroups(for: traits) != nil ||
-               hasGameScreenFrame(skin, traits: traits)
+               hasGameScreenFrame(skin, traits: traits) ||
+               skin.buttons(for: traits)?.isEmpty == false
     }
 
     /// Ask the SwiftUI skin renderer to recompute the game-screen rect against the
