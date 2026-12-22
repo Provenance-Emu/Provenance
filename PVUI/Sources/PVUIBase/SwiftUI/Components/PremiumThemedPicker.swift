@@ -38,8 +38,14 @@ public struct PremiumThemedPicker<T: CaseIterable & Identifiable & CustomStringC
                 } label: {
                     label
                 }
+                #if targetEnvironment(macCatalyst)
+                // The Mac idiom throws when a UIPickerView enters the window.
+                .pickerStyle(.menu)
+                .labelsHidden()
+                #else
                 .pickerStyle(.wheel)
                 .frame(height: 100)
+                #endif
                 .onChange(of: selection) { newValue in
                     selection = newValue
                 }

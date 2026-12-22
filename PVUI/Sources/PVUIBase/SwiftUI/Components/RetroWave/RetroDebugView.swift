@@ -477,12 +477,16 @@ public struct RetroDebugView: View {
                                     Text(theme.rawValue.uppercased()).tag(theme)
                                 }
                             }
-#if !os(tvOS)
-                            .pickerStyle(.wheel)
-#else
+#if targetEnvironment(macCatalyst)
+                            .pickerStyle(.menu)
+                            .labelsHidden()
+#elseif os(tvOS)
                             .pickerStyle(.automatic)
-#endif
                             .frame(height: 100)
+#else
+                            .pickerStyle(.wheel)
+                            .frame(height: 100)
+#endif
                             .onChange(of: selectedTheme) { newValue in
                                 applyTheme(newValue)
                             }
