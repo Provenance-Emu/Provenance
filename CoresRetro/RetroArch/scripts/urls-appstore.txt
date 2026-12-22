@@ -69,7 +69,7 @@ https://buildbot.libretro.com/nightly/apple/ios-arm64/latest/mesen-s_libretro_io
 https://buildbot.libretro.com/nightly/apple/ios-arm64/latest/mgba_libretro.dylib.zip
 #https://buildbot.libretro.com/nightly/apple/ios-arm64/latest/minivmac_libretro_ios.dylib.zip
 https://buildbot.libretro.com/nightly/apple/ios-arm64/latest/mu_libretro_ios.dylib.zip
-https://github.com/Provenance-Emu/mupen64plus-libretro-nx/releases/download/apple-3.0-9a42f85/mupen64plus_next_libretro_ios.dylib.zip
+https://github.com/Provenance-Emu/mupen64plus-libretro-nx/releases/download/apple-3.0-1a05bbb/mupen64plus_next_libretro_ios.dylib.zip
 https://buildbot.libretro.com/nightly/apple/ios-arm64/latest/neocd_libretro_ios.dylib.zip
 https://buildbot.libretro.com/nightly/apple/ios-arm64/latest/nestopia_libretro_ios.dylib.zip
 https://buildbot.libretro.com/nightly/apple/ios-arm64/latest/noods_libretro_ios.dylib.zip
