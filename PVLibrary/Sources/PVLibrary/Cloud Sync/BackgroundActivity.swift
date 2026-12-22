@@ -82,7 +82,7 @@ final class SharedAssertion: @unchecked Sendable {
     typealias Requester = @Sendable (_ reason: String, _ block: @escaping @Sendable (_ expired: Bool) -> Void) -> Void
 
     /// How long a caller waits for iOS to answer the request. The answer normally
-    /// arrives within a millisecond; an unanswered request is treated as granted.
+    /// arrives within a millisecond; work requiring a grant is deferred if the request times out.
     static let defaultGrantTimeout: TimeInterval = 1
 
     private let request: Requester
@@ -103,7 +103,7 @@ final class SharedAssertion: @unchecked Sendable {
 
     /// Joins the shared activity, requesting it for the first caller.
     /// - Returns: `false`, having left again, when `waitForGrant` is set and iOS
-    ///   refused or revoked the activity. Otherwise `true`: pair it with `end()`.
+    ///   refused, revoked, or did not grant the activity in time. Otherwise `true`: pair it with `end()`.
     @discardableResult
     func begin(_ reason: String, waitForGrant: Bool = false) -> Bool {
         lock.lock()
@@ -124,7 +124,7 @@ final class SharedAssertion: @unchecked Sendable {
         }
         lock.unlock()
 
-        guard waitForGrant, assertion.waitForAnswer(timeout: grantTimeout) == .revoked else { return true }
+        guard waitForGrant, assertion.waitForAnswer(timeout: grantTimeout) != .granted else { return true }
         end()
         return false
     }
