@@ -1,6 +1,7 @@
 You are working on Provenance, a multi-platform emulator frontend for iOS/tvOS.
 
 ## Key Rules
+- Follow the shared task brief and verification rules in `AGENTS.md`.
 - Read CLAUDE.md for full project conventions, module tiers, and architecture
 - Target the `develop` branch for all PRs
 - Use conventional commits: fix:, feat:, chore:, build:, refactor:, test:, docs:
