@@ -108,11 +108,13 @@ final class BackgroundActivityTests: XCTestCase {
         XCTAssertFalse(system.isHeld)
     }
 
-    func testUnansweredRequestIsTreatedAsGranted() {
+    func testUnansweredRequestDefersWorkAndAllowsRetry() {
         let system = FakeActivitySystem(answer: .ignore)
         let shared = SharedAssertion(grantTimeout: 0.05, request: system.request)
 
-        XCTAssertTrue(shared.begin("test", waitForGrant: true))
+        XCTAssertFalse(shared.begin("test", waitForGrant: true))
+        system.answer = .grant
+        XCTAssertTrue(shared.begin("retry", waitForGrant: true))
         shared.end()
     }
 }
