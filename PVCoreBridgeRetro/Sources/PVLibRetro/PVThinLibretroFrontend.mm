@@ -1023,6 +1023,9 @@ static const size_t kThinNetpacketQueueLimitBytes = 32 * 1024 * 1024;
     /// teardown) runs inside this gate, so no two run at once and none starts
     /// after teardown has begun.
     PVThinCoreCallGate *_coreCallGate;
+    // Boot runs outside the frame gate. A resolved serialize symbol does not
+    // imply that retro_load_game has created the console it dereferences.
+    std::atomic<bool> _stateCallsReady;
     /// Signalled once by the teardown thread when it is done (cleanly or not).
     /// Created on the MAIN THREAD by -stopEmulation; nil until then.
     dispatch_semaphore_t _teardownDone;
@@ -3412,6 +3415,7 @@ static bool thin_environment(unsigned cmd, void *data) {
 - (instancetype)init {
     if ((self = [super init])) {
         _coreCallGate = [PVThinCoreCallGate new];
+        _stateCallsReady.store(false);
         _teardownCompletedCleanly.store(false);
         // The app's generic pre-extraction (`handleArchives`) stays off: it runs
         // before the dylib is loaded, so it can't tell an arcade core that reads
@@ -3841,6 +3845,7 @@ static NSString * const kThinArchiveExtractionDirectory = @"ThinLibretroContent"
     // A new session may call into the core again. Nothing can be inside the
     // gate here: the emulation loop is not running yet, and -startEmulation
     // refuses to boot while a previous teardown of this instance is in flight.
+    _stateCallsReady.store(false);
     [_coreCallGate reopen];
 
     // Clear any hint / error captured from a previous load attempt so a fresh
@@ -4252,6 +4257,7 @@ static NSString * const kThinArchiveExtractionDirectory = @"ThinLibretroContent"
 
     // Load battery save (SRAM) if one exists from a previous session
     [self loadBatterySaveData];
+    _stateCallsReady.store(true);
 
     ILOG(@"ThinFrontend: core started — %ux%u @ %.2f fps, audio %.0f Hz, saveStates: %@",
          _rawAVInfo.geometry.base_width,
@@ -4474,6 +4480,7 @@ static NSString * const kThinArchiveExtractionDirectory = @"ThinLibretroContent"
 /// join on `emulationLoopThreadLock` is unbounded, on this thread.
 - (void)_beginStopOnCallingThread {
     [_coreCallGate beginTeardown];
+    _stateCallsReady.store(false);
     _audioPaused = YES;
     // Stop peripheral interfaces
 #if PV_HAS_COREMOTION
@@ -5052,6 +5059,10 @@ NSNotificationName const PVEmulatorCoreDidFailToStartNotification =
 }
 
 - (nullable NSData *)_saveStateHoldingCoreGate {
+    if (!_stateCallsReady.load()) {
+        WLOG(@"ThinFrontend: state operation refused before game startup completed");
+        return nil;
+    }
     if (!_sym.retro_serialize_size || !_sym.retro_serialize) {
         ELOG(@"[SAVE-DIAG] ThinFrontend: core lacks retro_serialize_size or retro_serialize symbol — core does not support save states");
         return nil;
@@ -5088,6 +5099,10 @@ NSNotificationName const PVEmulatorCoreDidFailToStartNotification =
 }
 
 - (BOOL)_loadStateHoldingCoreGate:(NSData *)stateData {
+    if (!_stateCallsReady.load()) {
+        WLOG(@"ThinFrontend: state operation refused before game startup completed");
+        return NO;
+    }
     ILOG(@"[SAVE-DIAG] ThinFrontend: loadState ENTER size=%zu", (size_t)(stateData ? stateData.length : 0));
     if (!_sym.retro_unserialize) {
         ELOG(@"[SAVE-DIAG] ThinFrontend: loadState FAIL — core lacks retro_unserialize symbol");
