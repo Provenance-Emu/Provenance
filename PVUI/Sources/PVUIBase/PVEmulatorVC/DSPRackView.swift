@@ -6,6 +6,7 @@ import PVCoreAudio
 import SwiftUI
 
 public struct DSPRackView: View {
+    /// Edit the saved rack independently of any running game.
     public init() {}
 
     @Default(.dspRack) private var rack

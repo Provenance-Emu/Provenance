@@ -340,7 +340,7 @@ final class PauseTileMenuViewModel: ObservableObject {
         ))
 
         #if os(iOS)
-        if emulatorVC.gameAudio is DSPGameAudioEngine, !Defaults[.dspRack].isEmpty {
+        if let dsp = emulatorVC.gameAudio as? DSPGameAudioEngine, dsp.supportsLiveInserts, !Defaults[.dspRack].isEmpty {
             settingsTiles.append(PauseMenuTile(
                 id: "liveAudioUnits",
                 icon: "slider.horizontal.3",

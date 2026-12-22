@@ -1,10 +1,13 @@
 import AVFoundation
 import Defaults
+import PVLogging
 import PVMixerTransport
 
+/// Preferred playback route. Speaker output can fall back to stereo on limited hardware.
 public enum DSPOutput: String, CaseIterable, Defaults.Serializable {
     case stereo, surround, spatial
 
+    /// Local display name for the output picker.
     public var title: String {
         switch self {
         case .stereo: return "Stereo"
@@ -26,8 +29,14 @@ final class MixerSend {
 
     init?() {
         guard let group = Bundle.main.object(forInfoDictionaryKey: "APP_GROUP_IDENTIFIER") as? String,
-              let directory = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group),
-              let handle = PVMixerOpen(directory.appendingPathComponent("GameAudio-v1.pcm").path, 1) else { return nil }
+              let directory = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else {
+            ELOG("Mixer send disabled because the shared app group is unavailable")
+            return nil
+        }
+        guard let handle = PVMixerOpen(directory.appendingPathComponent("GameAudio-v1.pcm").path, 1) else {
+            ELOG("Mixer send disabled because the shared PCM file is unavailable or already has a writer")
+            return nil
+        }
         self.handle = handle
     }
 

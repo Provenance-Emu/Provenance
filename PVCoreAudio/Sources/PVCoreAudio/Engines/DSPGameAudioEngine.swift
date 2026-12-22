@@ -95,6 +95,7 @@ final public class DSPGameAudioEngine: AudioEngineProtocol {
         self.gameCore = gameCore
     }
 
+    /// Start the shared graph with the preferred output, leaving native backends in control of their own playback.
     public func startAudio() {
         startAudio(mode: Defaults[.dspOutput])
     }
@@ -408,6 +409,13 @@ extension DSPGameAudioEngine {
 
 #if os(iOS)
 extension DSPGameAudioEngine {
+    /// Native backends resolve their own rack. Shared multichannel graphs skip stereo inserts.
+    public var supportsLiveInserts: Bool {
+        graphLock.lock()
+        defer { graphLock.unlock() }
+        return nativeRack != nil || !liveUnits.isEmpty
+    }
+
     /// Match by component and occurrence because Dolphin skips unavailable or incompatible units.
     /// Shared graph slots have stable IDs even when an earlier insert fails.
     @MainActor public func activeInserts() -> [UUID: AVAudioUnit] {

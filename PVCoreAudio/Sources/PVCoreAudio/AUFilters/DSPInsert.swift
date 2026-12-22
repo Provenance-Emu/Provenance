@@ -20,6 +20,7 @@ public struct DSPInsert: Identifiable {
     public let description: AudioComponentDescription
     public var id: String { "\(description.componentManufacturer).\(description.componentSubType)" }
 
+    /// Discover installed AUv3 effects in display order.
     public static var available: [Self] {
         let query = AudioComponentDescription(componentType: kAudioUnitType_Effect, componentSubType: 0,
                                               componentManufacturer: 0, componentFlags: 0, componentFlagsMask: 0)
@@ -82,6 +83,7 @@ public struct DSPInsert: Identifiable {
 
 /// Separate IDs allow multiple instances of the same effect with independent settings.
 public struct DSPInsertSlot: Identifiable, Codable, Defaults.Serializable, Equatable {
+    /// Persistent identity of this occurrence, including duplicate plug-ins.
     public var id = UUID()
     public let component: String
     public let name: String
@@ -89,11 +91,13 @@ public struct DSPInsertSlot: Identifiable, Codable, Defaults.Serializable, Equat
     public var state: Data?
     public var values: [String: Float] = [:]
 
+    /// Create an active slot without a saved preset.
     public init(component: String, name: String) {
         self.component = component
         self.name = name
     }
 
+    /// Apply the saved state and bypass setting to a matching instance.
     public func restore(_ unit: AVAudioUnit) {
         let au = unit.auAudioUnit
         if let state, let dictionary = try? PropertyListSerialization.propertyList(from: state, format: nil) as? [String: Any] {
@@ -105,6 +109,7 @@ public struct DSPInsertSlot: Identifiable, Codable, Defaults.Serializable, Equat
         au.shouldBypassEffect = bypass
     }
 
+    /// Snapshot a live instance for restoration when the graph is rebuilt.
     public mutating func capture(_ unit: AVAudioUnit) throws {
         let au = unit.auAudioUnit
         state = try au.fullState.map { try PropertyListSerialization.data(fromPropertyList: $0, format: .binary, options: 0) }
