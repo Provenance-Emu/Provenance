@@ -1,4 +1,5 @@
 import AVFoundation
+import CoreAudio
 import PVAudio
 
 /// Batch reads from the ring without allocating on the render thread.
