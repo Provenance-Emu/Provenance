@@ -534,7 +534,7 @@ cores:
     enabled: true
   - name: mupen64plus_next
     # Nintendo 64
-    release_base_url: "https://github.com/Provenance-Emu/mupen64plus-libretro-nx/releases/download/apple-3.0-1a05bbb"
+    release_base_url: "https://github.com/Provenance-Emu/mupen64plus-libretro-nx/releases/download/apple-3.0-93dc038"
     ios: true
     tvos: true
     appstore: true
