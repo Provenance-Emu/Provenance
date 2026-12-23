@@ -111,6 +111,7 @@ public class GamepadManager: ObservableObject {
         isModalAlertPresented = true
     }
 
+    /// Releases one modal owner, retaining the input block for any remaining alerts.
     public func endModalInput() {
         modalInputDepth = max(0, modalInputDepth - 1)
         isModalAlertPresented = modalInputDepth > 0

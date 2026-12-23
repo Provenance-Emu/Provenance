@@ -5,6 +5,19 @@ import UIKit
 
 @MainActor
 struct ControllerFocusEngineTests {
+    @Test func activationRechecksFocusEligibility() {
+        let scope = UIView()
+        let anchor = ControllerFocusAnchorView()
+        anchor.isUserInteractionEnabled = false
+        scope.addSubview(anchor)
+        #expect(ControllerFocusEngine.canAct(on: anchor, in: scope))
+        anchor.isEnabled = false
+        #expect(!ControllerFocusEngine.canAct(on: anchor, in: scope))
+        anchor.isEnabled = true
+        anchor.removeFromSuperview()
+        #expect(!ControllerFocusEngine.canAct(on: anchor, in: scope))
+    }
+
     @Test func keyboardMasksSecureInput() {
         let field = UITextField()
         field.placeholder = "Password"

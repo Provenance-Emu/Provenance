@@ -39,6 +39,16 @@ struct GamepadNavigationSamplerTests {
         #expect(sampler.update(held: [], at: next + 0.01).isEmpty)
     }
 
+    @Test("A diagonal press and repeat move once, then release cleanly to horizontal")
+    func diagonalNavigation() {
+        var sampler = GamepadNavigationSampler()
+        _ = sampler.update(held: [], at: 0)
+        let down = ["verticalNavigation(-1.0, true)"]
+        #expect(kinds(sampler.update(held: [.down, .right], at: 1)) == down)
+        #expect(kinds(sampler.update(held: [.down, .right], at: 1.5)) == down)
+        #expect(kinds(sampler.update(held: [.right], at: 1.6)) == ["horizontalNavigation(1.0, true)"])
+    }
+
     @Test("Each button maps to the event the library listens for")
     func mapping() {
         let expected: [(GamepadNavigationButton, String)] = [

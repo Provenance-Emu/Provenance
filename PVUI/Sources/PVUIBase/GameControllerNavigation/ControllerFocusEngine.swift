@@ -36,6 +36,8 @@ public final class ControllerFocusEngine {
     public func start() {
         guard cancellable == nil else { return }
         cancellable = GamepadManager.shared.eventPublisher
+            // A dismissing alert may already be gone when the scheduled event arrives.
+            .filter { _ in !GamepadManager.shared.isModalAlertPresented }
             .receive(on: DispatchQueue.main)
             .sink { [weak self] event in
                 MainActor.assumeIsolated { self?.handle(event) }
@@ -302,7 +304,7 @@ extension ControllerFocusEngine {
 
     /// Left and right change a slider, stepper or segmented control under the cursor.
     private func adjust(_ direction: ControllerCursorDirection) -> Bool {
-        guard let focused else { return false }
+        guard let focused, Self.canAct(on: focused, in: scope) else { return false }
         let sign: Float = direction == .right ? 1 : -1
         if let slider = Self.control(UISlider.self, in: focused) {
             let step = (slider.maximumValue - slider.minimumValue) / 20
@@ -325,13 +327,32 @@ extension ControllerFocusEngine {
         return false
     }
 
+    /// A control can be hidden, disabled or recycled between focus and the next press.
+    static func canAct(on view: UIView, in scope: UIView?) -> Bool {
+        guard let scope, view.isDescendant(of: scope) else { return false }
+        if let anchor = view as? ControllerFocusAnchorView, !anchor.isEnabled { return false }
+        if let control = view as? UIControl, !control.isEnabled || !control.isUserInteractionEnabled { return false }
+        var ancestor: UIView? = view
+        while let candidate = ancestor {
+            if candidate.isHidden || candidate.alpha <= 0.01 { return false }
+            if candidate === scope { break }
+            ancestor = candidate.superview
+        }
+        return true
+    }
+
     private func activate(in scope: UIView, window: UIWindow) {
         guard let focused, focused.window != nil else {
             move(.down, in: scope, window: window)
             return
         }
+        guard Self.canAct(on: focused, in: scope) else {
+            clearFocus()
+            return
+        }
         if let anchor = focused as? ControllerFocusAnchorView
             ?? Self.firstDescendant(of: focused, where: { ($0 as? ControllerFocusAnchorView)?.isEnabled == true }) as? ControllerFocusAnchorView {
+            guard Self.canAct(on: anchor, in: scope) else { return }
             anchor.action()
         } else if let toggle = Self.control(UISwitch.self, in: focused) {
             toggle.setOn(!toggle.isOn, animated: true)
@@ -635,9 +656,11 @@ public extension View {
     /// Marks a presented screen that moves its own controller cursor, so the app-wide one
     /// stands down while that screen is the topmost one.
     @ViewBuilder
-    func bespokeControllerNavigation() -> some View {
+    func bespokeControllerNavigation(enabled: Bool = true) -> some View {
         #if os(iOS)
-        background(BespokeControllerNavigationMarker())
+        background {
+            if enabled { BespokeControllerNavigationMarker() }
+        }
         #else
         self
         #endif

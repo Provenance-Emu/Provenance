@@ -930,7 +930,9 @@ public struct RetroAlertStateView: View {
             }
             #endif
             #if os(iOS)
+            .onDisappear { gamepadManager.endModalInput() }
             .onAppear {
+                gamepadManager.beginModalInput()
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
                     focusedButton = .primary
                 }

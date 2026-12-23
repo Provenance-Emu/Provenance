@@ -52,7 +52,13 @@ public struct GamepadNavigationSampler: Sendable {
     /// Returns the events for this sample, in a stable order.
     ///
     /// The first sample after `init` or `reset()` only records what is held.
-    public mutating func update(held now: Set<GamepadNavigationButton>, at uptime: TimeInterval) -> [GamepadEvent] {
+    public mutating func update(held sample: Set<GamepadNavigationButton>, at uptime: TimeInterval) -> [GamepadEvent] {
+        // Keep the former d-pad's vertical priority for diagonals, including repeats.
+        var now = sample
+        if now.contains(.up) || now.contains(.down) {
+            now.remove(.left)
+            now.remove(.right)
+        }
         defer { held = now }
         guard let before = held else { return [] }
         var events: [GamepadEvent] = []
