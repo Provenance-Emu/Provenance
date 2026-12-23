@@ -6,7 +6,7 @@ import UIKit
 
 @MainActor
 struct ControllerDisclosureGroupTests {
-    @Test func disclosureLayout() throws {
+    @Test func disclosureLayout() async throws {
         let label = UIView()
         let content = UIView()
         let group = ControllerDisclosureGroup {
@@ -17,16 +17,25 @@ struct ControllerDisclosureGroupTests {
         .transaction { $0.disablesAnimations = true }
         let host = UIHostingController(rootView: group)
         let view = try #require(host.view)
-        view.frame = CGRect(x: 0, y: 0, width: 320, height: 240)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 240))
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+        window.layoutIfNeeded()
         view.layoutIfNeeded()
         #if os(iOS)
         let anchor = try #require(toggle(in: view))
-        let collapsed = host.sizeThatFits(in: view.bounds.size)
-        anchor.action()
-        let expanded = host.sizeThatFits(in: view.bounds.size)
-        #expect(expanded.height > collapsed.height)
-        anchor.action()
-        #expect(host.sizeThatFits(in: view.bounds.size).height == collapsed.height)
+        #expect(!content.isDescendant(of: view))
+        for expanded in [true, false] {
+            anchor.action()
+            // SwiftUI installs and removes the represented view on a later render pass.
+            for _ in 0..<100 {
+                view.layoutIfNeeded()
+                if content.isDescendant(of: view) == expanded { break }
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            #expect(content.isDescendant(of: view) == expanded)
+        }
         #else
         #expect(label.isDescendant(of: view))
         #expect(content.isDescendant(of: view))
