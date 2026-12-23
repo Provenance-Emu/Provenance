@@ -283,7 +283,14 @@ jobs:
                 jq -ce '[.apps[] | select(.name == "iFly" and (.versions | type == "array" and length > 0))]' || echo '[]')
               printf '%s\n' "$saved" "$apps" | jq -cs '
                 add | map(select(.versions[0].buildVersion | tonumber?)) |
-                if length == 0 then [] else [max_by(.versions[0].buildVersion | tonumber)] end'
+                if length == 0 then [] else
+                  # Newest source wins ties on release metadata. Keep older
+                  # builds unique to either source, without the iCube limit.
+                  sort_by(.versions[0].buildVersion | tonumber) |
+                  (map(.versions[]) | INDEX([.version, (.buildVersion | tostring)] | tojson) |
+                    [.[]] | sort_by((.buildVersion | tonumber? // -1), .date) | reverse) as $history |
+                  [last | .versions = $history]
+                end'
             else
               printf '%s\n' "$saved"
             fi
