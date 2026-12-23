@@ -116,6 +116,12 @@ struct HomeView: SwiftUI.View {
     @State private var patchImportGame: PVGame?
     @State private var showPatchApplier = false
     @State private var patchApplierGameMD5: String?
+    #if os(iOS)
+    /// The game whose menu holding A opened, as on a system page.
+    @State private var controllerMenuGame: GameCellModel?
+    @State private var holdPressStart: Date?
+    @State private var holdMenuTask: Task<Void, Never>?
+    #endif
 
     @ObservedObject private var librarySearch: LibrarySearchState
 
@@ -631,6 +637,13 @@ struct HomeView: SwiftUI.View {
                 ]
             )
         }
+        #if os(iOS)
+        .sheet(item: $controllerMenuGame) { model in
+            TVMediaContextMenuSheet(title: model.title) {
+                GameContextMenu(md5: model.md5, rootDelegate: rootDelegate, contextMenuDelegate: self)
+            }
+        }
+        #endif
         .sheet(item: $patchManagerGame) { game in
             NavigationStack {
                 PatchManagerView(gameMD5: game.md5Hash, gameTitle: game.title)
@@ -722,15 +735,55 @@ struct HomeView: SwiftUI.View {
     private var acceptsControllerInput: Bool {
         isActiveTab && !viewModel.isMenuVisible && !viewModel.isLibraryInputBlocked
             && !GamepadManager.shared.isModalAlertPresented
-            && GamepadManager.shared.isNavigationInputAvailable
+            && GamepadManager.shared.isNavigationInputAvailable && !isControllerMenuUp
+    }
+
+    private var isControllerMenuUp: Bool {
+        #if os(iOS)
+        controllerMenuGame != nil
+        #else
+        false
+        #endif
+    }
+
+    private var focusedGameModel: GameCellModel? {
+        guard let section = focusedSection, let itemId = focusedItemInSection else { return nil }
+        switch section {
+        case .recentSaveStates: return nil
+        case .recentlyPlayedGames: return recentlyPlayedGames.first { $0.id == itemId }
+        case .favorites, .mostPlayed, .allGames: return allGames.first { $0.id == itemId }
+        }
+    }
+
+    /// A short press launches the focused game; holding A opens its menu, as on a system page.
+    private func handleConfirmButton(isPressed: Bool) {
+        #if os(iOS)
+        holdMenuTask?.cancel()
+        holdMenuTask = nil
+        if isPressed {
+            holdPressStart = Date()
+            let model = focusedGameModel
+            holdMenuTask = Task { @MainActor in
+                try? await Task.sleep(nanoseconds: ConsoleGamesKeyboardNavigation.holdMenuThresholdNanoseconds)
+                guard !Task.isCancelled, holdPressStart != nil else { return }
+                holdPressStart = nil
+                controllerMenuGame = model
+            }
+        } else if let start = holdPressStart {
+            holdPressStart = nil
+            if Date().timeIntervalSince(start) < ConsoleGamesKeyboardNavigation.holdMenuThreshold { handleButtonPress() }
+        }
+        #else
+        if isPressed { handleButtonPress() }
+        #endif
     }
 
     private func handleGamepadEvent(_ event: GamepadEvent) {
         guard acceptsControllerInput else { return }
         switch event {
-        case .buttonPress(true):
+        case .buttonPress(let isPressed):
             // The Continue banner launches its own item.
-            if focusedSection != .recentSaveStates { handleButtonPress() }
+            if focusedSection != .recentSaveStates { handleConfirmButton(isPressed: isPressed) }
         case .verticalNavigation(let value, true):
             handleVerticalNavigation(value)
         case .horizontalNavigation(let value, true):
