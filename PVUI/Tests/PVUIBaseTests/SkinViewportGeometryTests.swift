@@ -4,6 +4,8 @@
 //
 
 import CoreGraphics
+import Foundation
+import SkinKitCore
 import Testing
 @testable import PVUIBase
 
@@ -18,6 +20,28 @@ struct SkinViewportGeometryTests {
     private func isClose(_ lhs: CGRect, _ rhs: CGRect, tolerance: CGFloat = 0.01) -> Bool {
         abs(lhs.minX - rhs.minX) < tolerance && abs(lhs.minY - rhs.minY) < tolerance
             && abs(lhs.width - rhs.width) < tolerance && abs(lhs.height - rhs.height) < tolerance
+    }
+
+    @Test("A portrait controller panel uses the rendered artwork even without a screen declaration")
+    func controllerPanel() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let info = """
+        {"name":"Panel","identifier":"test.panel","gameTypeIdentifier":"public.aoshuang.game.saturn",
+         "representations":{"iphone":{"edgeToEdge":{
+          "portrait":{"mappingSize":{"width":320,"height":240},"assets":{"large":"panel.png"},
+                      "items":[{"inputs":["quickSave"],"frame":{"x":190,"y":4,"width":65,"height":12}}]},
+          "landscape":{"mappingSize":{"width":812,"height":375},"assets":{"large":"empty.png"},"items":[]}
+         }}}}
+        """
+        try Data(info.utf8).write(to: directory.appendingPathComponent("info.json"))
+        let skin = try DeltaSkin(fileURL: directory)
+        let panel = DeltaSkinTraits(device: .iphone, displayType: .edgeToEdge, orientation: .portrait)
+        let empty = DeltaSkinTraits(device: .iphone, displayType: .edgeToEdge, orientation: .landscape)
+        #expect(skin.screens(for: panel) == nil)
+        #expect(SkinViewportGeometry.usesRendererViewport(for: skin, traits: panel))
+        #expect(!SkinViewportGeometry.usesRendererViewport(for: skin, traits: empty))
     }
 
     @Test("The renderer draws an iPhone portrait skin full width, resting on the bottom edge")

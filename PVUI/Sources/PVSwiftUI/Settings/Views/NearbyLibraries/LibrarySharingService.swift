@@ -383,9 +383,10 @@ struct HostPromptPresenter: LibraryHostApproving {
             choices: [
                 ("Share Everything", .default, BrowseConsent.shareEverything),
                 ("Ask for Each Game", .default, .askPerGame),
-                ("Don't Share", .cancel, .dontShare)
+                ("Not Now", .cancel, .denyOnce),
+                ("Block Device", .destructive, .dontShare)
             ],
-            fallback: .dontShare
+            fallback: .denyOnce
         )
     }
 
