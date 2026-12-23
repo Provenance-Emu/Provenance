@@ -541,6 +541,10 @@ struct HomeContinueSection: SwiftUI.View {
     /// Filtered save states based on console identifier
     /// Data driver to allow different persistence backends.
     var dataDriver: ContinuesDataDriver = RealmContinuesDataDriver()
+
+    /// Whether the screen this section sits on owns controller input. False on a library
+    /// page that is off screen, behind the side menu or under a sheet.
+    var acceptsControllerInput: Bool = true
     
     /// Total count of save states (without limit)
     @State private var totalSaveStatesCount: Int = 0
@@ -641,7 +645,6 @@ struct HomeContinueSection: SwiftUI.View {
     // Add properties for navigation
     @State private var continuousNavigationTask: Task<Void, Never>?
     @State private var delayTask: Task<Void, Never>?
-    @State private var gamepadCancellable: AnyCancellable?
     @State private var selectedPage = 0
     
     /// Keeps `viewModel.selectedItemId` and the footer selection in sync with focus and paging.
@@ -721,8 +724,10 @@ struct HomeContinueSection: SwiftUI.View {
                     .allowsHitTesting(false)
             }
         }
+        // `onReceive` rebuilds its closure with the view, so it reads the current
+        // `acceptsControllerInput`; a sink made in `onAppear` keeps the first value.
+        .onReceive(GamepadManager.shared.eventPublisher, perform: handleGamepadEvent)
         .onAppear {
-            setupGamepadHandling()
 #if !os(tvOS)
             hapticGenerator.prepare()
 #endif
@@ -743,8 +748,7 @@ struct HomeContinueSection: SwiftUI.View {
             }
         }
         .onDisappear {
-            // Cancel all tasks and subscriptions
-            gamepadCancellable?.cancel()
+            // Cancel all tasks
             delayTask?.cancel()
             continuousNavigationTask?.cancel()
             filteredSaveStatesUpdateTask?.cancel()
@@ -885,37 +889,20 @@ struct HomeContinueSection: SwiftUI.View {
         }
     }
     
-    private func setupGamepadHandling() {
-        // Cancel existing handler if it exists
-        gamepadCancellable?.cancel()
-        
-        // Use weak self to prevent retain cycles
-        gamepadCancellable = GamepadManager.shared.eventPublisher
-            .receive(on: DispatchQueue.main)
-            .sink { event in
-                // Only handle events when a controller is actually connected.
-                // Handling events while disconnected can create a hot loop of focus/page updates on iOS.
-                guard viewModel.isNavigationInputAvailable else { return }
-                // Don't consume A / d-pad while a full-screen retrowave alert
-                // (core picker, save-state picker, etc.) is presented above
-                // the home view.
-                if GamepadManager.shared.isModalAlertPresented { return }
-
-                switch event {
-                case .buttonPress(let isPressed):
-                    if isPressed {
-                        handleButtonPress()
-                    }
-                case .horizontalNavigation(let value, let isPressed):
-                    if isPressed {
-                        handleHorizontalNavigation(value)
-                    }
-                default:
-                    break
-                }
-            }
+    private func handleGamepadEvent(_ event: GamepadEvent) {
+        // Handling events while disconnected can create a hot loop of focus/page updates on iOS.
+        guard acceptsControllerInput, viewModel.isNavigationInputAvailable,
+              !GamepadManager.shared.isModalAlertPresented else { return }
+        switch event {
+        case .buttonPress(true):
+            handleButtonPress()
+        case .horizontalNavigation(let value, true):
+            handleHorizontalNavigation(value)
+        default:
+            break
+        }
     }
-    
+
     private func handleButtonPress() {
         if let focused = parentFocusedItem,
            let item = limitedItems.first(where: { $0.id == focused }),

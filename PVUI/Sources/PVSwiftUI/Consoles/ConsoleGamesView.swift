@@ -1587,7 +1587,8 @@ extension ConsoleGamesView {
                     rootDelegate: rootDelegate,
                     consoleIdentifier: console.identifier,
                     parentFocusedSection: $gamesViewModel.focusedSection,
-                    parentFocusedItem: $gamesViewModel.focusedItemInSection
+                    parentFocusedItem: $gamesViewModel.focusedItemInSection,
+                    acceptsControllerInput: acceptsLibraryInput
                 )
                 if !usesCompactPhoneChrome {
                     HomeDividerView()

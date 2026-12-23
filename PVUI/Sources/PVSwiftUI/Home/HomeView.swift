@@ -85,7 +85,6 @@ struct HomeView: SwiftUI.View {
         LibraryGameFilter.games(unfilteredGames, matching: searchText, title: \.title)
     }
 
-    @State private var gamepadCancellable: AnyCancellable?
 
     @State private var focusedSection: HomeSectionType?
     @State private var focusedItemInSection: String?
@@ -311,8 +310,10 @@ struct HomeView: SwiftUI.View {
             RetroTheme.RetroBackgroundView()
                 .environmentObject(themeManager)
         }
+        // `onReceive` rebuilds its closure with the view, so it reads the current
+        // `isActiveTab`; a sink made in `onAppear` keeps the value from that moment.
+        .onReceive(GamepadManager.shared.eventPublisher, perform: handleGamepadEvent)
         .onAppear {
-            setupGamepadHandling()
             homeViewModel.sortAscending = viewModel.sortGamesAscending
 
             // Check initial controller connection state
@@ -357,7 +358,6 @@ struct HomeView: SwiftUI.View {
         .onDisappear {
             delayTask?.cancel()
             continuousNavigationTask?.cancel()
-            gamepadCancellable?.cancel()
         }
         .onChange(of: focusedSection) { newValue in
             DLOG("Focus changed to section: \(String(describing: newValue))")
@@ -716,40 +716,28 @@ struct HomeView: SwiftUI.View {
         focusedItemInSection = items[target]
     }
 
-    private func setupGamepadHandling() {
-        gamepadCancellable = GamepadManager.shared.eventPublisher
-            .receive(on: DispatchQueue.main)
-            .sink { event in
-                guard !viewModel.isMenuVisible, !viewModel.isLibraryInputBlocked else {
-                    DLOG("🎮 HomeView: Ignoring input - menu visible")
-                    return
-                }
-                // Don't let HomeView consume A / d-pad while a full-screen
-                // retrowave alert (core picker, save-state picker, imports
-                // popover, etc.) is presented above it.
-                if GamepadManager.shared.isModalAlertPresented {
-                    return
-                }
+    /// Whether this page is the one on screen with nothing over it. The paged library keeps
+    /// Home alive beside a console page, so without this A on a console page also launched
+    /// the game Home's hidden cursor was on.
+    private var acceptsControllerInput: Bool {
+        isActiveTab && !viewModel.isMenuVisible && !viewModel.isLibraryInputBlocked
+            && !GamepadManager.shared.isModalAlertPresented
+            && GamepadManager.shared.isNavigationInputAvailable
+    }
 
-                DLOG("🎮 HomeView: Received event: \(event)")
-
-                switch event {
-                case .buttonPress(true):
-                    DLOG("🎮 HomeView: Button press detected")
-                    handleButtonPress()
-                case .verticalNavigation(let value, true):
-                    DLOG("🎮 HomeView: Vertical navigation: \(value)")
-                    DLOG("🎮 HomeView: Current section: \(String(describing: focusedSection))")
-                    DLOG("🎮 HomeView: Current item: \(String(describing: focusedItemInSection))")
-                    DLOG("🎮 HomeView: Available sections: \(availableSections)")
-                    handleVerticalNavigation(value)
-                case .horizontalNavigation(let value, true):
-                    DLOG("🎮 HomeView: Horizontal navigation: \(value)")
-                    handleHorizontalNavigation(value)
-                default:
-                    break
-                }
-            }
+    private func handleGamepadEvent(_ event: GamepadEvent) {
+        guard acceptsControllerInput else { return }
+        switch event {
+        case .buttonPress(true):
+            // The Continue banner launches its own item.
+            if focusedSection != .recentSaveStates { handleButtonPress() }
+        case .verticalNavigation(let value, true):
+            handleVerticalNavigation(value)
+        case .horizontalNavigation(let value, true):
+            handleHorizontalNavigation(value)
+        default:
+            break
+        }
     }
 
     @Default(.libraryGridColumnAdjustment) internal var libraryGridColumnAdjustment
@@ -1100,7 +1088,8 @@ struct HomeView: SwiftUI.View {
             rootDelegate: rootDelegate,
             consoleIdentifier: nil,
             parentFocusedSection: $focusedSection,
-            parentFocusedItem: $focusedItemInSection
+            parentFocusedItem: $focusedItemInSection,
+            acceptsControllerInput: acceptsControllerInput
         )
     }
 
