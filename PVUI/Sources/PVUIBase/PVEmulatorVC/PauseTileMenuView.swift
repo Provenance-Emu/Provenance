@@ -142,6 +142,7 @@ struct PauseTileMenuView: View {
 
     @State private var showingSaveStateBrowser = false
     @State private var showingScreenshotBrowser = false
+    @State private var pausedGameFrame: UIImage?
     @State private var showingControllerProfiles = false
     /// Set by "Remap Controller"; presents the remapping screen for that controller.
     @State private var controllerRemapTarget: ControllerRemapTarget?
@@ -1963,6 +1964,23 @@ struct PauseTileMenuView: View {
     private func gridScroll(sections: [PauseMenuTileSection], cols: Int, spacing: CGFloat, showsGrid: Bool) -> some View {
         ScrollViewReader { scrollProxy in
         ScrollView(.vertical, showsIndicators: true) {
+            // Keep the preview in the scrollable region so it never squeezes the exit bar.
+            if currentRoute == .root, let deck = ConsoleStyle(interfaceStyle.theme), !dynamicTypeSize.isAccessibilitySize {
+                Group {
+                    if let pausedGameFrame {
+                        ConsoleWindow(deck, image: Image(uiImage: pausedGameFrame))
+                            .frame(height: tvOSAdjusted(128, tvOS: 230))
+                            .padding(.horizontal, RetroPauseChrome.chromeInset)
+                            .padding(.bottom, spacing)
+                    } else {
+                        Color.clear.frame(height: 1).allowsHitTesting(false)
+                            .task { @MainActor in
+                                pausedGameFrame = emulatorVC.captureScreenshot()
+                            }
+                    }
+                }
+            }
+
             VStack(alignment: .leading, spacing: tvOSAdjusted(12, tvOS: 20)) {
                 Color.clear.frame(height: 0).id(Self.panelTopID)
                 if showsSearch || !searchText.isEmpty {
