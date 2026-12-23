@@ -1818,26 +1818,30 @@ struct PauseTileMenuView: View {
 
     private func coreRouteActionButton(title: String, icon: String, accent: Color, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 6) {
-                Image(systemName: icon)
-                    .font(.system(size: tvOSAdjusted(11, tvOS: 15), weight: .semibold))
-                Text(title)
-                    .font(.system(size: tvOSAdjusted(11, tvOS: 15), weight: .semibold, design: .rounded))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+            if let deck = ConsoleStyle(interfaceStyle.theme) {
+                ConsoleChoice(deck, title)
+            } else {
+                HStack(spacing: 6) {
+                    Image(systemName: icon)
+                        .font(.system(size: tvOSAdjusted(11, tvOS: 15), weight: .semibold))
+                    Text(title)
+                        .font(.system(size: tvOSAdjusted(11, tvOS: 15), weight: .semibold, design: .rounded))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+                .foregroundColor(Color.primary.opacity(0.92))
+                .padding(.horizontal, tvOSAdjusted(10, tvOS: 14))
+                .padding(.vertical, tvOSAdjusted(6, tvOS: 10))
+                .frame(maxWidth: .infinity)
+                .background(
+                    RoundedRectangle(cornerRadius: tvOSAdjusted(8, tvOS: 12))
+                        .fill(Color.primary.opacity(0.08))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: tvOSAdjusted(8, tvOS: 12))
+                                .strokeBorder(accent.opacity(RetroPauseChrome.menuCellStrokeOpacityUnfocused))
+                        )
+                )
             }
-            .foregroundColor(Color.primary.opacity(0.92))
-            .padding(.horizontal, tvOSAdjusted(10, tvOS: 14))
-            .padding(.vertical, tvOSAdjusted(6, tvOS: 10))
-            .frame(maxWidth: .infinity)
-            .background(
-                RoundedRectangle(cornerRadius: tvOSAdjusted(8, tvOS: 12))
-                    .fill(Color.primary.opacity(0.08))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: tvOSAdjusted(8, tvOS: 12))
-                            .strokeBorder(accent.opacity(RetroPauseChrome.menuCellStrokeOpacityUnfocused))
-                    )
-            )
         }
         .buttonStyle(.plain)
         .tvOSDisableFocusEffect()
@@ -1964,6 +1968,7 @@ struct PauseTileMenuView: View {
     private func gridScroll(sections: [PauseMenuTileSection], cols: Int, spacing: CGFloat, showsGrid: Bool) -> some View {
         ScrollViewReader { scrollProxy in
         ScrollView(.vertical, showsIndicators: true) {
+            Color.clear.frame(height: 0).id(Self.panelTopID)
             // Keep the preview in the scrollable region so it never squeezes the exit bar.
             if currentRoute == .root, let deck = ConsoleStyle(interfaceStyle.theme), !dynamicTypeSize.isAccessibilitySize {
                 Group {
@@ -1982,7 +1987,6 @@ struct PauseTileMenuView: View {
             }
 
             VStack(alignment: .leading, spacing: tvOSAdjusted(12, tvOS: 20)) {
-                Color.clear.frame(height: 0).id(Self.panelTopID)
                 if showsSearch || !searchText.isEmpty {
                     searchBarView
                 }
