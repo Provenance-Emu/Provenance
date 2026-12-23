@@ -40,7 +40,21 @@ public struct ShaderCatalogEntry: Identifiable, Hashable, Sendable {
     public var isHeavy: Bool { passes >= ShaderCatalog.heavyPassCount || historyFrames > 0 || usesFeedback }
 
     /// The look families this filter belongs to, for the browser's filter chips.
-    public var looks: Set<ShaderLook> { ShaderLook.looks(for: self) }
+    public let looks: Set<ShaderLook>
+
+    init(id: ShaderID, name: String, category: String, passes: Int, historyFrames: Int, usesFeedback: Bool,
+         lutCount: Int, parameters: [ShaderParameterDescriptor], directory: URL?) {
+        self.id = id
+        self.name = name
+        self.category = category
+        self.passes = passes
+        self.historyFrames = historyFrames
+        self.usesFeedback = usesFeedback
+        self.lutCount = lutCount
+        self.parameters = parameters
+        self.directory = directory
+        looks = ShaderLook.looks(id: id, category: category)
+    }
 }
 
 /// Broad visual families used to narrow the browser, independent of folders.
@@ -63,8 +77,8 @@ public enum ShaderLook: String, CaseIterable, Sendable, Identifiable {
         }
     }
 
-    static func looks(for entry: ShaderCatalogEntry) -> Set<ShaderLook> {
-        if let option = entry.id.nativeOption {
+    static func looks(id: ShaderID, category: String) -> Set<ShaderLook> {
+        if let option = id.nativeOption {
             switch option {
             case .lcd: return [.lcd]
             case .gameBoy: return [.lcd, .handheld]
@@ -73,24 +87,24 @@ public enum ShaderLook: String, CaseIterable, Sendable, Identifiable {
             default: return [.crt]
             }
         }
-        let hay = entry.id.path.lowercased()
+        let hay = id.path.lowercased()
         var looks: Set<ShaderLook> = []
         func has(_ needles: String...) -> Bool { needles.contains { hay.contains($0) } }
         if has("crt", "pvm", "bvm", "scanline", "trinitron", "lottes", "royale", "geom") { looks.insert(.crt) }
         if has("lcd", "dot", "gameboy", "gbc", "gba", "palm", "zfast-lcd") { looks.insert(.lcd) }
-        if entry.category == "handheld" || has("handheld", "gameboy", "gbc", "gba", "dmg", "psp", "nds") {
+        if category == "handheld" || has("handheld", "gameboy", "gbc", "gba", "dmg", "psp", "nds") {
             looks.insert(.handheld)
         }
         if has("ntsc", "pal/", "composite", "rf", "blargg") { looks.insert(.ntsc) }
         if has("vhs") { looks.insert(.vhs) }
         if has("bezel", "border") { looks.insert(.bezel) }
-        if entry.category == "pixel-art-scaling" || entry.category == "edge-smoothing" || has("xbr", "scalefx", "hqx", "sabr", "pixel") {
+        if category == "pixel-art-scaling" || category == "edge-smoothing" || has("xbr", "scalefx", "hqx", "sabr", "pixel") {
             looks.insert(.pixelArt)
         }
-        if ["interpolation", "anti-aliasing", "blurs", "sharpen", "denoisers", "deblur", "linear"].contains(entry.category) {
+        if ["interpolation", "anti-aliasing", "blurs", "sharpen", "denoisers", "deblur", "linear"].contains(category) {
             looks.insert(.smoothing)
         }
-        if ["native-metal", "misc", "reshade", "film", "cel", "dithering", "warp"].contains(entry.category) {
+        if ["native-metal", "misc", "reshade", "film", "cel", "dithering", "warp"].contains(category) {
             looks.insert(.effects)
         }
         return looks
