@@ -26,6 +26,8 @@ public final class ControllerFocusEngine {
     private weak var scope: UIView?
     private weak var focused: UIView?
     private let ring = ControllerFocusRingView()
+    /// The controller keyboard that is up, if any; X and Y are its shortcuts.
+    private weak var keyboard: ControllerKeyboardModel?
     private var displayLink: OwnedDisplayLink?
 
     private init() {}
@@ -52,8 +54,14 @@ public final class ControllerFocusEngine {
     private func handle(_ event: GamepadEvent) {
         guard GamepadManager.shared.isNavigationInputAvailable,
               !GamepadManager.shared.isModalAlertPresented,
-              let window = Self.keyWindow, let scope = currentScope(in: window) else {
+              let window = Self.keyWindow else {
             clearFocus()
+            return
+        }
+        guard let scope = currentScope(in: window) else {
+            clearFocus()
+            // On the library, Y types into its filter field.
+            if case .buttonY(true) = event { openLibraryFilterKeyboard(in: window) }
             return
         }
         if scope !== self.scope {
@@ -70,9 +78,25 @@ public final class ControllerFocusEngine {
             activate(in: scope, window: window)
         case .buttonB(true):
             goBack(window: window)
+        case .buttonX(true):
+            keyboard?.deleteBackward()
+        case .buttonY(true):
+            keyboard?.insert(" ")
         default:
             break
         }
+    }
+
+    /// The library is the root screen and moves its own cursor; its filter field is the one
+    /// text field there.
+    private func openLibraryFilterKeyboard(in window: UIWindow) {
+        guard let root = window.rootViewController, Self.topController(in: window) === root,
+              AppState.shared.emulationUIState.currentGame == nil,
+              let field = Self.firstDescendant(of: root.view, where: { view in
+                  guard let field = view as? UITextField, !field.isHidden, field.isEnabled else { return false }
+                  return window.bounds.intersects(field.convert(field.bounds, to: window))
+              }) as? UITextField else { return }
+        keyboard = presentKeyboard(for: field, from: root)
     }
 
     // MARK: Scope
@@ -296,7 +320,9 @@ extension ControllerFocusEngine {
             toggle.setOn(!toggle.isOn, animated: true)
             toggle.sendActions(for: .valueChanged)
         } else if let field = Self.control(UITextField.self, in: focused) {
-            field.becomeFirstResponder()
+            if let top = Self.topController(in: window) {
+                keyboard = presentKeyboard(for: field, from: top)
+            }
         } else if let cell = focused as? UICollectionViewCell, let list = Self.enclosing(UICollectionView.self, of: cell),
                   let indexPath = list.indexPath(for: cell) {
             if let button = Self.control(UIButton.self, in: cell), button.menu != nil {
