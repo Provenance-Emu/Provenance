@@ -23,6 +23,9 @@ public enum PauseMenuTrigger: String, Equatable, Sendable, CaseIterable {
     case startSelectChord
     /// `buttonHome`, for pads that have no Options button.
     case home
+    /// All four shoulder buttons held together (L1 + R1 + L2 + R2), for a pad with no
+    /// Options and no Home button, whose one Menu button is the game's Start.
+    case shoulderChord
     /// The single Menu button of a pad with nothing else (Siri Remote, first-generation MFi),
     /// delivered through `controllerPausedHandler`.
     case legacyPause
@@ -102,9 +105,11 @@ public enum PauseMenuBindingPolicy {
         if pad.hasOptions {
             triggers.append(.startSelectChord)
         } else {
-            /// No Options button: an older MFi pad. Its Home button if it has one,
-            /// otherwise its one Menu button, which is all it has.
-            triggers.append(pad.hasHome ? .home : .legacyPause)
+            /// No Options button: an older MFi pad (SteelSeries Nimbus). Its Home button
+            /// if it has one. Otherwise all four shoulders, so the menu opens from the
+            /// pad without a touch, and then its one Menu button, which is the game's
+            /// Start and opens the menu only where the player asked for that.
+            triggers.append(contentsOf: pad.hasHome ? [.home] : [.shoulderChord, .legacyPause])
         }
         return PauseMenuBindingPlan(triggers: triggers)
     }
@@ -137,10 +142,12 @@ public struct PauseMenuButtonSample: Equatable, Sendable {
     public var leftThumbstickButton = false
     public var rightThumbstickButton = false
     public var touchpadButton = false
+    /// L1, R1, L2 and R2 all held.
+    public var allShoulders = false
 
     public init(options: Bool = false, menu: Bool = false, share: Bool = false, home: Bool = false,
                 leftThumbstickButton: Bool = false, rightThumbstickButton: Bool = false,
-                touchpadButton: Bool = false) {
+                touchpadButton: Bool = false, allShoulders: Bool = false) {
         self.options = options
         self.menu = menu
         self.share = share
@@ -148,6 +155,7 @@ public struct PauseMenuButtonSample: Equatable, Sendable {
         self.leftThumbstickButton = leftThumbstickButton
         self.rightThumbstickButton = rightThumbstickButton
         self.touchpadButton = touchpadButton
+        self.allShoulders = allShoulders
     }
 
     func isActive(_ trigger: PauseMenuTrigger) -> Bool {
@@ -158,6 +166,7 @@ public struct PauseMenuButtonSample: Equatable, Sendable {
         case .thumbstickChord: return leftThumbstickButton && rightThumbstickButton
         case .startSelectChord: return options && menu
         case .home: return home
+        case .shoulderChord: return allShoulders
         case .legacyPause, .profileTrigger: return false
         }
     }
@@ -224,6 +233,7 @@ public extension PauseMenuTrigger {
         case .thumbstickChord: return String(localized: "Click both thumbsticks (L3 + R3) to open the pause menu")
         case .startSelectChord: return String(localized: "Press Select + Start together to open the pause menu")
         case .home: return String(localized: "Press Home on your controller to open the pause menu")
+        case .shoulderChord: return String(localized: "Hold all four shoulder buttons (L1 + R1 + L2 + R2) to open the pause menu")
         case .legacyPause: return String(localized: "Press Menu on your controller to open the pause menu")
         case .profileTrigger: return String(localized: "Press Home, or Select + Start, to open the pause menu")
         }
@@ -234,7 +244,7 @@ public extension PauseMenuTrigger {
         case .touchpadButton: return "hand.tap.fill"
         case .shareButton, .options: return "square.and.arrow.up"
         case .thumbstickChord: return "l.joystick.fill"
-        case .startSelectChord, .home, .legacyPause, .profileTrigger: return "gamecontroller.fill"
+        case .startSelectChord, .home, .shoulderChord, .legacyPause, .profileTrigger: return "gamecontroller.fill"
         }
     }
 }

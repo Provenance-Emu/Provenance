@@ -60,7 +60,9 @@ public extension GCController {
             home: gamepad.buttonHome?.isPressed ?? false,
             leftThumbstickButton: gamepad.leftThumbstickButton?.isPressed ?? false,
             rightThumbstickButton: gamepad.rightThumbstickButton?.isPressed ?? false,
-            touchpadButton: isTouchpadClicked)
+            touchpadButton: isTouchpadClicked,
+            allShoulders: gamepad.leftShoulder.isPressed && gamepad.rightShoulder.isPressed
+                && gamepad.leftTrigger.isPressed && gamepad.rightTrigger.isPressed)
     }
 
     /// Keeps the system's own gestures (screenshot and clip recording on Share/Create,

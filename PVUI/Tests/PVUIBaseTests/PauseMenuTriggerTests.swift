@@ -111,9 +111,9 @@ struct PauseMenuBindingPolicyTests {
         #expect(triggers(Pad.mfiWithHome, select: true) == [.home])
     }
 
-    @Test("A pad with only a Menu button pauses from it")
-    func bareMFiUsesItsMenuButton() {
-        #expect(triggers(Pad.mfiBare, select: true) == [.legacyPause])
+    @Test("A pad with only a Menu button pauses from all four shoulders, then from Menu")
+    func bareMFiUsesShouldersThenItsMenuButton() {
+        #expect(triggers(Pad.mfiBare, select: true) == [.shoulderChord, .legacyPause])
     }
 
     @Test("The Siri Remote pauses from Menu")
@@ -258,6 +258,13 @@ struct PauseMenuTriggerDetectorTests {
         let both = PauseMenuButtonSample(leftThumbstickButton: true, rightThumbstickButton: true)
         #expect(fired(Pad.dualSense, select: true, idle, left, both, left, both)
                 == [nil, nil, .thumbstickChord, nil, .thumbstickChord])
+    }
+
+    @Test("All four shoulders open the menu on a pad with only a Menu button")
+    func shoulderChordOnBarePad() {
+        let chord = PauseMenuButtonSample(allShoulders: true)
+        #expect(fired(Pad.mfiBare, select: true, idle, chord, chord, idle, chord) == [nil, .shoulderChord, nil, nil, .shoulderChord])
+        #expect(fired(Pad.dualSense, select: true, idle, chord) == [nil, nil])
     }
 
     @Test("Home opens the menu on the older pad that has nothing else")
