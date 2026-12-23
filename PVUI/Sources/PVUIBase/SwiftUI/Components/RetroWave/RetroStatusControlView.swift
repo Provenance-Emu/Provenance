@@ -137,6 +137,10 @@ public struct RetroStatusControlView: View {
             }
             ButtonSoundGenerator.shared.playSound(.switch) // Was .expand / .collapse
         }
+        .controllerFocusable {
+            withAnimation { isExpanded.toggle() }
+            ButtonSoundGenerator.shared.playSound(.switch)
+        }
         #endif
     }
 

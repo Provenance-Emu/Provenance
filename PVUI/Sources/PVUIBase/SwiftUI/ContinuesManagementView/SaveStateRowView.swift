@@ -350,6 +350,7 @@ public struct SaveStateRowView: View {
                     .onTapGesture {
                         showingLoadAlert = true
                     }
+                    .controllerFocusable { showingLoadAlert = true }
 
                     /// Labels with theme-aware styling
                     VStack(alignment: .leading, spacing: 6) {

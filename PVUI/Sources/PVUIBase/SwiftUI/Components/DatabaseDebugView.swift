@@ -47,7 +47,7 @@ struct ConditionalDisclosureGroup<Label: View, Content: View>: View {
         DisclosureGroup(
             isExpanded: $isExpanded,
             content: content,
-            label: label
+            label: { label().controllerFocusable { isExpanded.toggle() } }
         )
         #endif
     }

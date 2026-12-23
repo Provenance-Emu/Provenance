@@ -225,6 +225,9 @@ public struct RetroWaveSlider<Value: BinaryFloatingPoint>: View where Value.Stri
             }
         }
         .frame(height: 60) // Fixed height for the entire slider component
+        .controllerAdjustable { direction in
+            value = controllerValue(after: direction)
+        }
         #if os(tvOS)
         .focused($isSliderFocused)
         .focusable(true)
@@ -257,6 +260,23 @@ public struct RetroWaveSlider<Value: BinaryFloatingPoint>: View where Value.Stri
     }
 
     // MARK: - Private Methods
+
+    /// Presses it takes a controller to cross the whole range when the step is finer.
+    private static var controllerStepCount: Double { 20 }
+
+    /// The value one controller press left (-1) or right (1) of the current one: whole
+    /// steps, and at least a twentieth of the range so a fine slider is not a hundred presses.
+    private func controllerValue(after direction: Int) -> Value {
+        let lower = Double(range.lowerBound)
+        let upper = Double(range.upperBound)
+        let span = upper - lower
+        let step = Double(self.step)
+        var stride = span / Self.controllerStepCount
+        if step > 0, step < span {
+            stride = max(1, (stride / step).rounded(.up)) * step
+        }
+        return Value(min(upper, max(lower, Double(value) + Double(direction) * stride)))
+    }
     
     /// Calculate the position of the thumb along the track
     private func calculateThumbPosition(in geometry: GeometryProxy) -> CGFloat {

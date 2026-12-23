@@ -338,6 +338,7 @@ struct AppIconSelectorView: View {
                         .onTapGesture {
                             changeAppIcon(to: option)
                         }
+                        .controllerFocusable { changeAppIcon(to: option) }
                 } else {
                     // Premium icons — gated behind Plus
                     #if canImport(FreemiumKit)
@@ -346,6 +347,7 @@ struct AppIconSelectorView: View {
                             .onTapGesture {
                                 changeAppIcon(to: option)
                             }
+                            .controllerFocusable { changeAppIcon(to: option) }
                     } lockedView: {
                         iconView(for: option, isSelected: isSelected, isChanging: isChanging, isLocked: true)
                     }
@@ -355,6 +357,7 @@ struct AppIconSelectorView: View {
                         .onTapGesture {
                             changeAppIcon(to: option)
                         }
+                        .controllerFocusable { changeAppIcon(to: option) }
                     #endif
                 }
             }

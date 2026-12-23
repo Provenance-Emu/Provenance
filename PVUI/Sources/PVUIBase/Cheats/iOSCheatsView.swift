@@ -119,6 +119,7 @@ public struct iOSCheatsView: View {
                             iOSCheatRow(item: item, isPending: pendingKeys.contains(item.key))
                                 .contentShape(Rectangle())
                                 .onTapGesture { enable(item) }
+                                .controllerFocusable { enable(item) }
                                 .accessibilityAddTraits(.isButton)
                         }
                     } header: {
@@ -203,6 +204,7 @@ public struct iOSCheatsView: View {
             iOSCheatRow(item: item, isPending: false)
                 .contentShape(Rectangle())
                 .onTapGesture { toggleCheat(cheat) }
+                .controllerFocusable { toggleCheat(cheat) }
                 .accessibilityAddTraits(.isButton)
                 .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                     Button(role: .destructive) {

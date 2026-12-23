@@ -144,6 +144,7 @@ struct LabelRowView: View {
                     onLongPress?()
                 }
             }
+            .controllerFocusable(isEnabled: isEditable) { onLongPress?() }
             #endif
         }
         .padding(.horizontal, 12)
