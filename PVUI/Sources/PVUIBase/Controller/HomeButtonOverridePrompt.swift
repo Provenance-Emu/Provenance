@@ -13,11 +13,15 @@ import GamepadKit
 /// `buttonHome` never reaches the pause triggers or a remap, whatever
 /// `preferredSystemGestureState` says. No API adds the app, so this asks.
 public enum HomeButtonOverridePrompt {
+    static func canPrompt(hasActiveCore: Bool) -> Bool {
+        !hasActiveCore
+    }
+
     /// Starts watching for a pad with a Home button. Never interrupts a running game.
     @MainActor
     public static func start() {
         let prompter = HomeButtonOverridePrompter.shared
-        prompter.canPrompt = { AppState.shared.emulationUIState.core == nil }
+        prompter.canPrompt = { canPrompt(hasActiveCore: AppState.shared.emulationUIState.core != nil) }
         prompter.start()
     }
 }
