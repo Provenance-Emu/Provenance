@@ -369,7 +369,7 @@ public struct RetroAchievementsView: View {
         #if os(tvOS)
         .retroFocusButtonStyle(focusScale: 1.04, focusBorderWidth: 3, cornerRadius: 12)
         #else
-        .buttonStyle(.plain)
+        .controllerButtonStyle(.plain)
         #endif
         .disabled(isLoading || !isFormValid)
         .opacity(isFormValid ? 1.0 : 0.6)
@@ -500,7 +500,7 @@ public struct RetroAchievementsView: View {
             #if os(tvOS)
             .retroFocusButtonStyle(focusScale: 1.04, focusBorderWidth: 2.5, cornerRadius: 8, primaryColor: .red, secondaryColor: .retroPink)
             #else
-            .buttonStyle(.plain)
+            .controllerButtonStyle(.plain)
             #endif
         }
         .padding()

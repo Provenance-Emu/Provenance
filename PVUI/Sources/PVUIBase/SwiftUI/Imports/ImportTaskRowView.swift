@@ -278,6 +278,7 @@ struct ImportTaskRowView: View {
                         .contentShape(Rectangle())
                 }
                 .controllerButtonStyle(.plain)
+                .controllerFocusable { isNavigatingToSystemSelection = true }
             } else {
                 base
                     .onTapGesture { isNavigatingToSystemSelection = false }

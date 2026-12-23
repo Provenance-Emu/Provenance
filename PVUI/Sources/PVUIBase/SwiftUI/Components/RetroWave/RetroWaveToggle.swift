@@ -68,6 +68,7 @@ public struct RetroWaveToggle: View {
                 .onTapGesture {
                     toggleAction()
                 }
+                .controllerFocusable { toggleAction() }
         }
 #endif
     }

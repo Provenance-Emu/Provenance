@@ -147,6 +147,10 @@ struct GameArtworkView: View {
                 showingFrontArt.toggle()
             }
         }
+        .controllerFocusable(isEnabled: canShowBackArt) {
+            isAnimating = true
+            showingFrontArt.toggle()
+        }
         // Only show overlay with instructions when artwork is available
         .overlay(
             Group {

@@ -310,7 +310,7 @@ public struct RetroDebugView: View {
                         Button("VIEW DATABASE STATS") {
                             showDatabaseStats = true
                         }
-                        .buttonStyle(GradientButtonStyle(colors: [.retroBlue, .retroPurple], glowColor: .retroBlue))
+                        .controllerButtonStyle(GradientButtonStyle(colors: [.retroBlue, .retroPurple], glowColor: .retroBlue))
                         .frame(maxWidth: .infinity)
 #if os(tvOS)
                         .focusable(true)
@@ -320,7 +320,7 @@ public struct RetroDebugView: View {
                         Button("RESET DATABASE") {
                             showConfirmResetAlert = true
                         }
-                        .buttonStyle(GradientButtonStyle(colors: [.retroPink, .retroOrange], glowColor: .retroPink))
+                        .controllerButtonStyle(GradientButtonStyle(colors: [.retroPink, .retroOrange], glowColor: .retroPink))
                         .frame(maxWidth: .infinity)
 #if os(tvOS)
                         .focusable(true)
@@ -330,7 +330,7 @@ public struct RetroDebugView: View {
                         NavigationLink("BROWSE GAMES") {
                             DatabaseBrowserView()
                         }
-                        .buttonStyle(GradientButtonStyle(colors: [.retroPurple, .retroBlue], glowColor: .retroPurple))
+                        .controllerButtonStyle(GradientButtonStyle(colors: [.retroPurple, .retroBlue], glowColor: .retroPurple))
                         .frame(maxWidth: .infinity)
 #if os(tvOS)
                         .padding(.vertical, 8) // Add more padding for tvOS remote navigation
@@ -344,7 +344,7 @@ public struct RetroDebugView: View {
                         Button("SHOW IMPORT QUEUE") {
                             showImportQueue = true
                         }
-                        .buttonStyle(GradientButtonStyle(colors: [.retroYellow, .retroOrange], glowColor: .retroYellow))
+                        .controllerButtonStyle(GradientButtonStyle(colors: [.retroYellow, .retroOrange], glowColor: .retroYellow))
                         .frame(maxWidth: .infinity)
 #if os(tvOS)
                         .focusable(true)
@@ -365,7 +365,7 @@ public struct RetroDebugView: View {
                             // Force a scan of the import directories
                             appState.gameImporter?.startProcessing()
                         }
-                        .buttonStyle(GradientButtonStyle(colors: [.retroOrange, .retroPink], glowColor: .retroOrange))
+                        .controllerButtonStyle(GradientButtonStyle(colors: [.retroOrange, .retroPink], glowColor: .retroOrange))
                         .frame(maxWidth: .infinity)
 #if os(tvOS)
                         .focusable(true)
@@ -382,7 +382,7 @@ public struct RetroDebugView: View {
                                 }
                             }
                         }
-                        .buttonStyle(GradientButtonStyle(colors: [.retroPink, .retroPurple], glowColor: .retroPink))
+                        .controllerButtonStyle(GradientButtonStyle(colors: [.retroPink, .retroPurple], glowColor: .retroPink))
                         .frame(maxWidth: .infinity)
 #if os(tvOS)
                         .focusable(true)
@@ -397,7 +397,7 @@ public struct RetroDebugView: View {
                         NavigationLink("THEME PREVIEW") {
                             ThemePreviewView()
                         }
-                        .buttonStyle(GradientButtonStyle(colors: [.retroBlue, .retroPurple], glowColor: .retroBlue))
+                        .controllerButtonStyle(GradientButtonStyle(colors: [.retroBlue, .retroPurple], glowColor: .retroBlue))
                         .frame(maxWidth: .infinity)
 #if os(tvOS)
                         .padding(.vertical, 8)
@@ -407,7 +407,7 @@ public struct RetroDebugView: View {
                             Button("SAVE STATES") {
                                 showSaveStatesMock = true
                             }
-                            .buttonStyle(GradientButtonStyle(colors: [.retroBlue, .retroPurple]))
+                            .controllerButtonStyle(GradientButtonStyle(colors: [.retroBlue, .retroPurple]))
                             .frame(maxWidth: .infinity)
 #if os(tvOS)
                             .focusable(true)
@@ -417,7 +417,7 @@ public struct RetroDebugView: View {
                             Button("GAME INFO") {
                                 showGameMoreInfo = true
                             }
-                            .buttonStyle(GradientButtonStyle(colors: [.retroPurple, .retroPink]))
+                            .controllerButtonStyle(GradientButtonStyle(colors: [.retroPurple, .retroPink]))
                             .frame(maxWidth: .infinity)
 #if os(tvOS)
                             .focusable(true)
@@ -427,7 +427,7 @@ public struct RetroDebugView: View {
                             Button("GAME INFO (REALM)") {
                                 showGameMoreInfoRealm = true
                             }
-                            .buttonStyle(GradientButtonStyle(colors: [.retroPink, .retroOrange]))
+                            .controllerButtonStyle(GradientButtonStyle(colors: [.retroPink, .retroOrange]))
                             .frame(maxWidth: .infinity)
 #if os(tvOS)
                             .focusable(true)
@@ -437,7 +437,7 @@ public struct RetroDebugView: View {
                             Button("ARTWORK SEARCH") {
                                 showArtworkSearch = true
                             }
-                            .buttonStyle(GradientButtonStyle(colors: [.retroOrange, .retroYellow]))
+                            .controllerButtonStyle(GradientButtonStyle(colors: [.retroOrange, .retroYellow]))
                             .frame(maxWidth: .infinity)
 #if os(tvOS)
                             .focusable(true)
@@ -447,13 +447,13 @@ public struct RetroDebugView: View {
                             Button("FREE ROMS") {
                                 showFreeROMs = true
                             }
-                            .buttonStyle(GradientButtonStyle(colors: [.retroYellow, .retroBlue]))
+                            .controllerButtonStyle(GradientButtonStyle(colors: [.retroYellow, .retroBlue]))
                             .frame(maxWidth: .infinity)
 
                             Button("DELTA SKIN LIST") {
                                 showDeltaSkinList = true
                             }
-                            .buttonStyle(GradientButtonStyle(colors: [.retroBlue, .retroPurple]))
+                            .controllerButtonStyle(GradientButtonStyle(colors: [.retroBlue, .retroPurple]))
                             .frame(maxWidth: .infinity)
                             #if os(tvOS)
                             .focusable(true)
@@ -510,7 +510,7 @@ public struct RetroDebugView: View {
                         NavigationLink("BROWSE SYSTEM SKINS") {
                             SystemSkinBrowserView()
                         }
-                        .buttonStyle(GradientButtonStyle(colors: [.retroBlue, .retroPurple], glowColor: .retroBlue))
+                        .controllerButtonStyle(GradientButtonStyle(colors: [.retroBlue, .retroPurple], glowColor: .retroBlue))
                         .frame(maxWidth: .infinity)
 
 #if os(tvOS)
@@ -518,7 +518,7 @@ public struct RetroDebugView: View {
                             Button("IMPORT SKIN") {
                                 showDeltaSkinImport = true
                             }
-                            .buttonStyle(GradientButtonStyle(colors: [.retroPurple, .retroPink]))
+                            .controllerButtonStyle(GradientButtonStyle(colors: [.retroPurple, .retroPink]))
                             .frame(maxWidth: .infinity)
                             .focusable(true)
                             .padding(.vertical, 8)
@@ -526,7 +526,7 @@ public struct RetroDebugView: View {
                             Button("SKIN PREVIEW") {
                                 showDeltaSkinPreview = true
                             }
-                            .buttonStyle(GradientButtonStyle(colors: [.retroPink, .retroYellow]))
+                            .controllerButtonStyle(GradientButtonStyle(colors: [.retroPink, .retroYellow]))
                             .frame(maxWidth: .infinity)
                             .focusable(true)
                             .padding(.vertical, 8)
@@ -534,7 +534,7 @@ public struct RetroDebugView: View {
                             Button("AI ENHANCEMENTS") {
                                 showAIEnhancements = true
                             }
-                            .buttonStyle(GradientButtonStyle(colors: [.retroYellow, .retroBlue]))
+                            .controllerButtonStyle(GradientButtonStyle(colors: [.retroYellow, .retroBlue]))
                             .frame(maxWidth: .infinity)
                             .focusable(true)
                             .padding(.vertical, 8)
@@ -544,19 +544,19 @@ public struct RetroDebugView: View {
                             Button("IMPORT SKIN") {
                                 showDeltaSkinImport = true
                             }
-                            .buttonStyle(GradientButtonStyle(colors: [.retroPurple, .retroPink]))
+                            .controllerButtonStyle(GradientButtonStyle(colors: [.retroPurple, .retroPink]))
                             .frame(maxWidth: .infinity)
 
                             Button("SKIN PREVIEW") {
                                 showDeltaSkinPreview = true
                             }
-                            .buttonStyle(GradientButtonStyle(colors: [.retroPink, .retroYellow]))
+                            .controllerButtonStyle(GradientButtonStyle(colors: [.retroPink, .retroYellow]))
                             .frame(maxWidth: .infinity)
 
                             Button("AI ENHANCEMENTS") {
                                 showAIEnhancements = true
                             }
-                            .buttonStyle(GradientButtonStyle(colors: [.retroYellow, .retroBlue]))
+                            .controllerButtonStyle(GradientButtonStyle(colors: [.retroYellow, .retroBlue]))
                             .frame(maxWidth: .infinity)
                         }
 #endif

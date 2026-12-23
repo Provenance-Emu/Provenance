@@ -64,6 +64,7 @@ public struct ImportProgressView: View {
                     .onTapGesture {
                         onTap?()
                     }
+                    .controllerFocusable(isEnabled: onTap != nil) { onTap?() }
                     .fixedSize(horizontal: false, vertical: true) // Fix the height to prevent layout shifts
                 // The old code had .animation(nil, value: viewModel.importQueueItems.count)
                 // We might want a more general animation value like viewModel.shouldShow or a combination.

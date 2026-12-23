@@ -463,6 +463,12 @@ struct BIOSRow: View {
     @State private var biosStatus: BIOSStatus?
     @State private var showCopiedAlert = false
 
+    /// A matched BIOS has nothing to copy, so a press on its row does nothing.
+    private var isMatched: Bool {
+        if case .match = biosStatus?.state { return true }
+        return false
+    }
+
     var body: some View {
         HStack(spacing: 12) {
             // Status indicator circle
@@ -490,6 +496,10 @@ struct BIOSRow: View {
             if case .match = biosStatus?.state {
                 return // Don't do anything for matched BIOSes
             }
+            UIPasteboard.general.string = bios.expectedMD5.uppercased()
+            showCopiedAlert = true
+        }
+        .controllerFocusable(isEnabled: !isMatched) {
             UIPasteboard.general.string = bios.expectedMD5.uppercased()
             showCopiedAlert = true
         }

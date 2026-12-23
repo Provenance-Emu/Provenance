@@ -270,11 +270,23 @@ private struct ParameterSliderRow: View {
     let param: AUEffectParameterDefinition
     @Binding var value: Double
 
+    private var parameterStep: Double {
+        switch param.unit {
+        case "s": return param.min == 0.0001 ? 0.0001 : 0.001
+        case "oct", "": return 0.01
+        case "dB": return 0.1
+        default: return 1
+        }
+    }
+
     private var displayValue: String {
         if param.unit.isEmpty {
             return String(format: "%.2f", value)
         }
-        if param.unit == "%" || param.unit == "dB" {
+        if param.unit == "dB" {
+            return String(format: "%.1fdB", value)
+        }
+        if param.unit == "%" {
             return String(format: "%.0f%@", value, param.unit)
         }
         if param.unit == "Hz" {
@@ -282,7 +294,7 @@ private struct ParameterSliderRow: View {
                 ? String(format: "%.1fk%@", value / 1000, param.unit)
                 : String(format: "%.0f%@", value, param.unit)
         }
-        return String(format: "%.3f%@", value, param.unit)
+        return String(format: "%.*f%@", parameterStep < 0.001 ? 4 : 3, value, param.unit)
     }
 
     var body: some View {
@@ -296,7 +308,7 @@ private struct ParameterSliderRow: View {
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.primary)
             }
-            RetroWaveSlider(value: $value, in: param.min...param.max)
+            RetroWaveSlider(value: $value, in: param.min...param.max, step: parameterStep)
                 .tint(.blue)
         }
     }
