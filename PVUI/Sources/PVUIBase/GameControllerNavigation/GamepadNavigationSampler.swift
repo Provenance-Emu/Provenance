@@ -46,6 +46,23 @@ struct SimulatedButtonHolds {
     }
 }
 
+/// A departing game must not restart library polling over a newer game.
+struct NavigationSamplingGate {
+    private weak var gameplayOwner: AnyObject?
+
+    mutating func setPlaying(_ playing: Bool, owner: AnyObject) {
+        if playing {
+            gameplayOwner = owner
+        } else if gameplayOwner === owner {
+            gameplayOwner = nil
+        }
+    }
+
+    func allowsSampling(modal: Bool, simulating: Bool) -> Bool {
+        gameplayOwner == nil || modal || simulating
+    }
+}
+
 /// Turns successive samples of what the pads hold into `GamepadEvent`s.
 ///
 /// The library used to learn about presses from `valueChangedHandler`s on one controller's

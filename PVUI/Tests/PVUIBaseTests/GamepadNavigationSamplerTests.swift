@@ -82,6 +82,32 @@ struct GamepadNavigationSamplerTests {
         }
     }
 
+    @Test("Gameplay suspends polling without silencing dialogs or the next menu")
+    func gameplaySampling() {
+        final class Owner {}
+        let first = Owner()
+        let second = Owner()
+        var gate = NavigationSamplingGate()
+        gate.setPlaying(true, owner: first)
+        #expect(!gate.allowsSampling(modal: false, simulating: false))
+        #expect(gate.allowsSampling(modal: true, simulating: false))
+        #expect(gate.allowsSampling(modal: false, simulating: true))
+        gate.setPlaying(true, owner: second)
+        gate.setPlaying(false, owner: first)
+        #expect(!gate.allowsSampling(modal: false, simulating: false))
+        gate.setPlaying(false, owner: second)
+        #expect(gate.allowsSampling(modal: false, simulating: false))
+
+        var sampler = GamepadNavigationSampler()
+        _ = sampler.update(held: [], at: 0)
+        _ = sampler.update(held: [.up], at: 0.1)
+        sampler.reset()
+        #expect(sampler.update(held: [.up], at: 1).isEmpty)
+        #expect(sampler.update(held: [.up], at: 2).isEmpty)
+        _ = sampler.update(held: [], at: 3)
+        #expect(kinds(sampler.update(held: [.up], at: 4)) == ["verticalNavigation(1.0, true)"])
+    }
+
     @Test("Reset makes held buttons wait for a release again")
     func reset() {
         var sampler = GamepadNavigationSampler()

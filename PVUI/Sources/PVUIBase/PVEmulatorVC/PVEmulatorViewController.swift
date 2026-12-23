@@ -359,6 +359,7 @@ final class PVEmulatorViewController: PVEmulatorViewControllerRootClass, Emulato
             // Single authoritative pause toggle to avoid conflicting calls
             guard core.isOn, !isQuitting else { return }
             core.setPauseEmulation(isShowingMenu || isClipBufferingPromptPresented)
+            updateNavigationSampling()
             setLiveActivityPaused(isShowingMenu)
             if isShowingMenu {
                 features.sessionDidPause(.menu)
@@ -440,12 +441,20 @@ final class PVEmulatorViewController: PVEmulatorViewControllerRootClass, Emulato
     var onSuccessfulReturnToLibrary: (() -> Void)?
     private var hasRunSuccessfully = false
 
+    private var isGameplayViewVisible = false
+
+    private func updateNavigationSampling() {
+        let playing = isGameplayViewVisible && !isQuitting && !isShowingMenu && core.isRunning
+        GamepadManager.shared.setGameplayActive(playing, owner: self)
+    }
+
     private func observeRunningState() {
         runningCancellable = core.publisher(for: \.isRunning, options: [.new])
             .removeDuplicates()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] isRunning in
                 guard let self else { return }
+                self.updateNavigationSampling()
                 if isRunning {
                     self.hasRunSuccessfully = true
                     self.hideBootHUDIfNeeded()
@@ -1512,6 +1521,8 @@ final class PVEmulatorViewController: PVEmulatorViewControllerRootClass, Emulato
 
     override public func viewDidAppear(_: Bool) {
         super.viewDidAppear(true)
+        isGameplayViewVisible = true
+        updateNavigationSampling()
         #if targetEnvironment(macCatalyst)
         // UIKit owns View > Enter Full Screen (Control-Command-F).
         view.window?.windowScene?.sizeRestrictions?.allowsFullScreen = true
@@ -1600,6 +1611,8 @@ final class PVEmulatorViewController: PVEmulatorViewControllerRootClass, Emulato
 
     override public func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        isGameplayViewVisible = false
+        updateNavigationSampling()
         #if os(iOS) || os(tvOS)
         // Only stop buffering when the VC is actually leaving the hierarchy, not
         // when it's temporarily covered by a modal (settings, pause menu, etc.).
@@ -2087,6 +2100,7 @@ final class PVEmulatorViewController: PVEmulatorViewControllerRootClass, Emulato
     @MainActor
     public func quit(optionallySave canSave: Bool = true, completion: QuitCompletion? = nil) async {
         isQuitting = true
+        updateNavigationSampling()
         liveSkinSelectionTask?.cancel()
         liveSkinSelectionTask = nil
         // Before the first await below: the timer fires on main, which those

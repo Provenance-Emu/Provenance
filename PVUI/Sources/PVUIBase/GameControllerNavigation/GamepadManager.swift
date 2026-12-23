@@ -99,7 +99,11 @@ public class GamepadManager: ObservableObject {
     ///
     /// tvOS has its own focus-coordinator gating; this flag is intentionally
     /// usable on both platforms but only consulted by iOS subscribers today.
-    @Published public var isModalAlertPresented: Bool = false
+    @Published public var isModalAlertPresented: Bool = false {
+        didSet {
+            if oldValue != isModalAlertPresented { updateSampling() }
+        }
+    }
 
     private var modalInputDepth = 0
 
@@ -225,6 +229,15 @@ public class GamepadManager: ObservableObject {
     private static let stickThreshold: Float = 0.5
 
     private var sampler = GamepadNavigationSampler()
+    private var samplingGate = NavigationSamplingGate()
+
+    /// Game controls and the pause trigger monitor read the pad independently.
+    @MainActor
+    func setGameplayActive(_ active: Bool, owner: AnyObject) {
+        samplingGate.setPlaying(active, owner: owner)
+        updateSampling()
+    }
+
     #if canImport(UIKit)
     private var displayLink: OwnedDisplayLink?
     #endif
@@ -235,7 +248,7 @@ public class GamepadManager: ObservableObject {
         // Every caller is on the main thread: controller notifications are delivered to
         // `.main`, the setting's publisher hops there, and `init` runs from UI code.
         MainActor.assumeIsolated {
-            if isNavigationInputAvailable {
+            if isNavigationInputAvailable, samplingGate.allowsSampling(modal: isModalAlertPresented, simulating: isSimulatingInput) {
                 guard displayLink == nil else { return }
                 sampler.reset()
                 let link = OwnedDisplayLink(owner: self) { [weak self] in self?.sample() }
