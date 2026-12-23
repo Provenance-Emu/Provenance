@@ -27,6 +27,19 @@ struct GamepadNavigationSamplerTests {
         #expect(holds.held.isEmpty)
     }
 
+    @Test("A held direction cannot move the cursor during confirmation")
+    func confirmBeforeRepeat() {
+        for initial in [Set<GamepadNavigationButton>(), [.right]] {
+            var sampler = GamepadNavigationSampler()
+            _ = sampler.update(held: [], at: 0)
+            _ = sampler.update(held: initial, at: 0.1)
+            #expect(kinds(sampler.update(held: [.confirm, .right], at: 1)) == ["buttonPress(true)"])
+            #expect(sampler.update(held: [.confirm, .right], at: 2).isEmpty)
+            #expect(kinds(sampler.update(held: [.right], at: 3)) == ["buttonPress(false)"])
+            #expect(kinds(sampler.update(held: [.right], at: 4)) == ["horizontalNavigation(1.0, true)"])
+        }
+    }
+
     @Test("A button fires once on press and once on release")
     func buttonEdges() {
         var sampler = GamepadNavigationSampler()

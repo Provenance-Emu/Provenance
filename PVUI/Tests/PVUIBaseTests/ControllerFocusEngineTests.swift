@@ -64,6 +64,18 @@ struct ControllerFocusEngineTests {
         #expect(characters == printable)
     }
 
+    @Test func scrollingByTouchInvalidatesClippedAction() {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 480))
+        let list = UIScrollView(frame: CGRect(x: 0, y: 100, width: 320, height: 180))
+        list.contentSize = CGSize(width: 320, height: 400)
+        window.addSubview(list)
+        let button = UIButton(frame: CGRect(x: 20, y: 10, width: 100, height: 40))
+        list.addSubview(button)
+        #expect(ControllerFocusEngine.canAct(on: button, in: window))
+        list.contentOffset.y = 60
+        #expect(!ControllerFocusEngine.canAct(on: button, in: window))
+    }
+
     @Test func keyboardMasksSecureInput() {
         let field = UITextField()
         field.placeholder = "Password"

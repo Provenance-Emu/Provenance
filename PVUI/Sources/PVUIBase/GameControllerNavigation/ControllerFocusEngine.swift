@@ -25,6 +25,7 @@ public final class ControllerFocusEngine {
     private var cancellable: AnyCancellable?
     private weak var scope: UIView?
     private weak var focused: UIView?
+    private var focusedRow: IndexPath?
     private let ring = ControllerFocusRingView()
     /// The controller keyboard that is up, if any; X and Y are its shortcuts.
     private weak var keyboard: ControllerKeyboardModel?
@@ -142,22 +143,38 @@ public final class ControllerFocusEngine {
     static func items(in scope: UIView, window: UIWindow) -> [Item] {
         var found: [UIView] = []
         collect(from: scope, into: &found)
-        let visible = scope.convert(scope.bounds, to: nil).intersection(window.bounds)
         return found.compactMap { view in
-            let frame = view.convert(view.bounds, to: nil)
-            var shown = frame.intersection(visible)
-            var ancestor = view.superview
-            while let parent = ancestor, parent !== scope {
-                if parent.clipsToBounds { shown = shown.intersection(parent.convert(parent.bounds, to: nil)) }
-                ancestor = parent.superview
-            }
-            // An item counts once most of it is on screen; a row peeking under a bar does not.
-            // Icon-only actions can be narrower than 20 points. Require their full width
-            // while still rejecting clipped slivers of larger controls.
-            guard !shown.isEmpty, shown.height >= min(frame.height, 28) * 0.6,
-                  shown.width >= min(frame.width, 20) else { return nil }
+            guard let frame = visibleFrame(of: view, in: scope, window: window) else { return nil }
             return Item(view: view, frame: frame)
         }
+    }
+
+    private static func visibleFrame(of view: UIView, in scope: UIView, window: UIWindow) -> CGRect? {
+        let frame = view.convert(view.bounds, to: window)
+        var shown = frame.intersection(scope.convert(scope.bounds, to: window)).intersection(window.bounds)
+        var ancestor = view.superview
+        while let parent = ancestor, parent !== scope {
+            if parent.clipsToBounds { shown = shown.intersection(parent.convert(parent.bounds, to: window)) }
+            ancestor = parent.superview
+        }
+        // Keep narrow icons reachable, but reject clipped slivers of larger controls.
+        guard !shown.isEmpty, shown.height >= min(frame.height, 28) * 0.6,
+              shown.width >= min(frame.width, 20) else { return nil }
+        return frame
+    }
+
+    private static func rowPath(for view: UIView) -> IndexPath? {
+        var current: UIView? = view
+        while let candidate = current {
+            if let cell = candidate as? UITableViewCell {
+                return enclosing(UITableView.self, of: cell)?.indexPath(for: cell)
+            }
+            if let cell = candidate as? UICollectionViewCell {
+                return enclosing(UICollectionView.self, of: cell)?.indexPath(for: cell)
+            }
+            current = candidate.superview
+        }
+        return nil
     }
 
     static func collect(from view: UIView, into found: inout [UIView]) {
@@ -318,7 +335,7 @@ extension ControllerFocusEngine {
 
     /// Left and right change a slider, stepper or segmented control under the cursor.
     private func adjust(_ direction: ControllerCursorDirection) -> Bool {
-        guard let focused, Self.canAct(on: focused, in: scope) else { return false }
+        guard let focused, Self.rowPath(for: focused) == focusedRow, Self.canAct(on: focused, in: scope) else { return false }
         let sign: Float = direction == .right ? 1 : -1
         if let slider = Self.control(UISlider.self, in: focused) {
             let step = (slider.maximumValue - slider.minimumValue) / 20
@@ -344,6 +361,7 @@ extension ControllerFocusEngine {
     /// A control can be hidden, disabled or recycled between focus and the next press.
     static func canAct(on view: UIView, in scope: UIView?) -> Bool {
         guard let scope, view.isDescendant(of: scope) else { return false }
+        if let window = view.window, visibleFrame(of: view, in: scope, window: window) == nil { return false }
         if let anchor = view as? ControllerFocusAnchorView, !anchor.isEnabled { return false }
         if let control = view as? UIControl, !control.isEnabled || !control.isUserInteractionEnabled { return false }
         var ancestor: UIView? = view
@@ -360,7 +378,7 @@ extension ControllerFocusEngine {
             move(.down, in: scope, window: window)
             return
         }
-        guard Self.canAct(on: focused, in: scope) else {
+        guard Self.rowPath(for: focused) == focusedRow, Self.canAct(on: focused, in: scope) else {
             clearFocus()
             return
         }
@@ -500,6 +518,7 @@ extension ControllerFocusEngine {
             clearFocus()
             return
         }
+        focusedRow = Self.rowPath(for: view)
         if ring.superview !== window { window.addSubview(ring) }
         window.bringSubviewToFront(ring)
         ring.isHidden = false
@@ -517,7 +536,7 @@ extension ControllerFocusEngine {
     /// the item goes away.
     private func trackFocus() {
         guard let focused, let window = focused.window, ring.superview === window,
-              let scope, focused.isDescendant(of: scope),
+              let scope, Self.rowPath(for: focused) == focusedRow, Self.canAct(on: focused, in: scope),
               (Self.openMenu(in: window) ?? Self.topController(in: window)?.viewIfLoaded) === scope else {
             clearFocus()
             return
@@ -528,6 +547,7 @@ extension ControllerFocusEngine {
 
     private func clearFocus() {
         focused = nil
+        focusedRow = nil
         ring.isHidden = true
         ring.removeFromSuperview()
         displayLink?.stop()

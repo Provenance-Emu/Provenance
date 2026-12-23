@@ -107,6 +107,12 @@ public struct GamepadNavigationSampler: Sendable {
                     nextRepeat[button] = nil
                     continue
                 }
+                // Home and console pages confirm on release. Keep the cursor still
+                // through both edges so a repeat cannot change the selected game.
+                if now.contains(.confirm) || before.contains(.confirm) {
+                    if !wasDown || nextRepeat[button] != nil { nextRepeat[button] = uptime + Self.initialDelay }
+                    continue
+                }
                 if !wasDown {
                     nextRepeat[button] = uptime + Self.initialDelay
                 } else if let due = nextRepeat[button], uptime >= due {
