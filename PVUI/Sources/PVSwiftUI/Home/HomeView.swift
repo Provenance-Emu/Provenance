@@ -85,7 +85,6 @@ struct HomeView: SwiftUI.View {
         LibraryGameFilter.games(unfilteredGames, matching: searchText, title: \.title)
     }
 
-    @State private var gamepadCancellable: AnyCancellable?
 
     @State private var focusedSection: HomeSectionType?
     @State private var focusedItemInSection: String?
@@ -117,6 +116,12 @@ struct HomeView: SwiftUI.View {
     @State private var patchImportGame: PVGame?
     @State private var showPatchApplier = false
     @State private var patchApplierGameMD5: String?
+    #if os(iOS)
+    /// The game whose menu holding A opened, as on a system page.
+    @State private var controllerMenuGame: GameCellModel?
+    @State private var holdPressStart: Date?
+    @State private var holdMenuTask: Task<Void, Never>?
+    #endif
 
     @ObservedObject private var librarySearch: LibrarySearchState
 
@@ -311,8 +316,10 @@ struct HomeView: SwiftUI.View {
             RetroTheme.RetroBackgroundView()
                 .environmentObject(themeManager)
         }
+        // `onReceive` rebuilds its closure with the view, so it reads the current
+        // `isActiveTab`; a sink made in `onAppear` keeps the value from that moment.
+        .onReceive(GamepadManager.shared.eventPublisher, perform: handleGamepadEvent)
         .onAppear {
-            setupGamepadHandling()
             homeViewModel.sortAscending = viewModel.sortGamesAscending
 
             // Check initial controller connection state
@@ -354,10 +361,13 @@ struct HomeView: SwiftUI.View {
         }
         .task { setInitialFocus() }
         .onChange(of: viewModel.libraryDestination) { _ in setInitialFocus() }
+        .onChange(of: acceptsControllerInput) { accepts in
+            if !accepts { cancelConfirmHold() }
+        }
         .onDisappear {
+            cancelConfirmHold()
             delayTask?.cancel()
             continuousNavigationTask?.cancel()
-            gamepadCancellable?.cancel()
         }
         .onChange(of: focusedSection) { newValue in
             DLOG("Focus changed to section: \(String(describing: newValue))")
@@ -631,6 +641,13 @@ struct HomeView: SwiftUI.View {
                 ]
             )
         }
+        #if os(iOS)
+        .sheet(item: $controllerMenuGame) { model in
+            TVMediaContextMenuSheet(title: model.title) {
+                GameContextMenu(md5: model.md5, rootDelegate: rootDelegate, contextMenuDelegate: self)
+            }
+        }
+        #endif
         .sheet(item: $patchManagerGame) { game in
             NavigationStack {
                 PatchManagerView(gameMD5: game.md5Hash, gameTitle: game.title)
@@ -716,40 +733,84 @@ struct HomeView: SwiftUI.View {
         focusedItemInSection = items[target]
     }
 
-    private func setupGamepadHandling() {
-        gamepadCancellable = GamepadManager.shared.eventPublisher
-            .receive(on: DispatchQueue.main)
-            .sink { event in
-                guard !viewModel.isMenuVisible, !viewModel.isLibraryInputBlocked else {
-                    DLOG("🎮 HomeView: Ignoring input - menu visible")
-                    return
-                }
-                // Don't let HomeView consume A / d-pad while a full-screen
-                // retrowave alert (core picker, save-state picker, imports
-                // popover, etc.) is presented above it.
-                if GamepadManager.shared.isModalAlertPresented {
-                    return
-                }
+    /// Whether this page is the one on screen with nothing over it. The paged library keeps
+    /// Home alive beside a console page, so without this A on a console page also launched
+    /// the game Home's hidden cursor was on.
+    private var acceptsControllerInput: Bool {
+        isActiveTab && !viewModel.isMenuVisible && !viewModel.isLibraryInputBlocked
+            && !GamepadManager.shared.isModalAlertPresented
+            && GamepadManager.shared.isNavigationInputAvailable && !isControllerMenuUp
+    }
 
-                DLOG("🎮 HomeView: Received event: \(event)")
+    private var isControllerMenuUp: Bool {
+        #if os(iOS)
+        controllerMenuGame != nil
+        #else
+        false
+        #endif
+    }
 
-                switch event {
-                case .buttonPress(true):
-                    DLOG("🎮 HomeView: Button press detected")
-                    handleButtonPress()
-                case .verticalNavigation(let value, true):
-                    DLOG("🎮 HomeView: Vertical navigation: \(value)")
-                    DLOG("🎮 HomeView: Current section: \(String(describing: focusedSection))")
-                    DLOG("🎮 HomeView: Current item: \(String(describing: focusedItemInSection))")
-                    DLOG("🎮 HomeView: Available sections: \(availableSections)")
-                    handleVerticalNavigation(value)
-                case .horizontalNavigation(let value, true):
-                    DLOG("🎮 HomeView: Horizontal navigation: \(value)")
-                    handleHorizontalNavigation(value)
-                default:
-                    break
-                }
+    private var focusedGameModel: GameCellModel? {
+        guard let section = focusedSection, let itemId = focusedItemInSection else { return nil }
+        switch section {
+        case .recentSaveStates: return nil
+        case .recentlyPlayedGames: return recentlyPlayedGames.first { $0.id == itemId }
+        case .favorites, .mostPlayed, .allGames: return allGames.first { $0.id == itemId }
+        }
+    }
+
+    private func cancelConfirmHold() {
+        #if os(iOS)
+        holdMenuTask?.cancel()
+        holdMenuTask = nil
+        holdPressStart = nil
+        #endif
+    }
+
+    /// A short press launches the focused game; holding A opens its menu, as on a system page.
+    private func handleConfirmButton(isPressed: Bool) {
+        #if os(iOS)
+        holdMenuTask?.cancel()
+        holdMenuTask = nil
+        if isPressed {
+            holdPressStart = Date()
+            let model = focusedGameModel
+            holdMenuTask = Task { @MainActor in
+                try? await Task.sleep(nanoseconds: ConsoleGamesKeyboardNavigation.holdMenuThresholdNanoseconds)
+                guard !Task.isCancelled, acceptsControllerInput, holdPressStart != nil else { return }
+                holdPressStart = nil
+                controllerMenuGame = model
             }
+        } else if let start = holdPressStart {
+            holdPressStart = nil
+            if Date().timeIntervalSince(start) < ConsoleGamesKeyboardNavigation.holdMenuThreshold { handleButtonPress() }
+        }
+        #else
+        if isPressed { handleButtonPress() }
+        #endif
+    }
+
+    private func handleGamepadEvent(_ event: GamepadEvent) {
+        guard acceptsControllerInput else {
+            cancelConfirmHold()
+            return
+        }
+        switch event {
+        case .buttonPress(let isPressed):
+            // Home launches a focused save itself (the banner is told not to): its list is
+            // longer than the banner has loaded. Saves have no menu, so no hold.
+            if focusedSection == .recentSaveStates {
+                if isPressed { handleButtonPress() }
+            } else {
+                handleConfirmButton(isPressed: isPressed)
+            }
+        case .verticalNavigation(let value, true):
+            handleVerticalNavigation(value)
+        case .horizontalNavigation(let value, true):
+            handleHorizontalNavigation(value)
+        default:
+            break
+        }
     }
 
     @Default(.libraryGridColumnAdjustment) internal var libraryGridColumnAdjustment
@@ -1100,7 +1161,9 @@ struct HomeView: SwiftUI.View {
             rootDelegate: rootDelegate,
             consoleIdentifier: nil,
             parentFocusedSection: $focusedSection,
-            parentFocusedItem: $focusedItemInSection
+            parentFocusedItem: $focusedItemInSection,
+            acceptsControllerInput: { self.acceptsControllerInput },
+            handlesConfirm: false
         )
     }
 

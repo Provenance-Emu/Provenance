@@ -209,6 +209,8 @@ struct MainView: View {
                     .transition(.opacity.combined(with: .scale(scale: 0.98)))
             } else {
                 mainUIForCurrentMode
+                    /// Sheets inherit this, so their buttons can be pressed with a controller.
+                    .controllerFocusableButtons()
                     .transition(.opacity.combined(with: .scale(scale: 0.98)))
             }
         }

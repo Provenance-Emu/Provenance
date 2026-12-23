@@ -125,7 +125,7 @@ private struct VariantRow: View {
         #if os(tvOS)
         .retroFocusButtonStyle(showBorder: true)
         #else
-        .buttonStyle(.plain)
+        .controllerButtonStyle(.plain)
         #endif
     }
 }

@@ -308,7 +308,7 @@ public struct AllSaveStatesBrowserView: View {
                             .foregroundColor(.secondary)
                     }
                 }
-                .buttonStyle(.plain)
+                .controllerButtonStyle(.plain)
                 .disabled(exportingGameId != nil)
                 #endif
 
@@ -319,7 +319,7 @@ public struct AllSaveStatesBrowserView: View {
                         .font(.callout)
                         .foregroundColor(.secondary)
                 }
-                .buttonStyle(.plain)
+                .controllerButtonStyle(.plain)
                 #if os(tvOS)
                 .focusable()
                 #endif
@@ -365,10 +365,10 @@ public struct AllSaveStatesBrowserView: View {
             }
         }
         #if os(tvOS)
-        .buttonStyle(.card)
+        .controllerButtonStyle(.card)
         .focused($focusedItemID, equals: item.id)
         #else
-        .buttonStyle(.plain)
+        .controllerButtonStyle(.plain)
         .onDrag {
             // Provide the save state file for drag to Files / AirDrop.
             // Realm access is safe here: onDrag is called on the main thread.

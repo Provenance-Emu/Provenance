@@ -65,7 +65,7 @@ public struct RetroLogButton: View {
         } label: {
             label
         }
-        .buttonStyle(.plain)
+        .controllerButtonStyle(.plain)
         .fullScreenCover(isPresented: $showLogView) {
             ZStack {
                 // Background

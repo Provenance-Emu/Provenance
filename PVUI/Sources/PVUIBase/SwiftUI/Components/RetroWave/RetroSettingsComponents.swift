@@ -141,7 +141,7 @@ public struct RetroSettingsPickerRow: View {
         #if os(tvOS)
         .retroFocusButtonStyle(focusScale: 1.04, focusBorderWidth: 2.5, cornerRadius: 10)
         #else
-        .buttonStyle(PlainButtonStyle())
+        .controllerButtonStyle(PlainButtonStyle())
         #endif
     }
 
@@ -235,7 +235,7 @@ public struct RetroSettingsActionButton: View {
             secondaryColor: .retroPurple
         )
         #else
-        .buttonStyle(PlainButtonStyle())
+        .controllerButtonStyle(PlainButtonStyle())
         #endif
     }
 }

@@ -272,7 +272,7 @@ private struct ProposalRow: View {
         #if os(tvOS)
         .retroFocusButtonStyle(focusScale: 1.02, focusBorderWidth: 2, cornerRadius: 8)
         #else
-        .buttonStyle(.plain)
+        .controllerButtonStyle(.plain)
         #endif
     }
 }

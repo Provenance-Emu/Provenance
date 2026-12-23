@@ -60,7 +60,7 @@ struct PalettePickerView: View {
                                 isSelected: pal.id == selectedID
                             )
                         }
-                        .buttonStyle(.plain)
+                        .controllerButtonStyle(.plain)
                     }
                 }
                 .padding(16)

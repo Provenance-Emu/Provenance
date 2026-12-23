@@ -84,7 +84,7 @@ public struct RetroGameCellWrapper: View {
             )
             .shadow(radius: 2)
         }
-        .buttonStyle(PlainButtonStyle())
+        .controllerButtonStyle(PlainButtonStyle())
     }
 }
 

@@ -80,10 +80,10 @@ public struct NoConsolesView: SwiftUI.View {
 
     @ViewBuilder
     private var helpLinks: some View {
-        NavigationLink(destination: WikiHelpView()) {
+        ControllerNavigationLink(destination: WikiHelpView()) {
             Label("Help & Wiki", systemImage: "books.vertical").frame(minHeight: 44).contentShape(Rectangle())
         }
-        NavigationLink(destination: ControllerGuideView()) {
+        ControllerNavigationLink(destination: ControllerGuideView()) {
             Label("Controller Guide", systemImage: "gamecontroller").frame(minHeight: 44).contentShape(Rectangle())
         }
     }
@@ -103,7 +103,7 @@ public struct NoConsolesView: SwiftUI.View {
                     .frame(maxWidth: .infinity, minHeight: 50)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .controllerButtonStyle(.plain)
             .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 15))
             .overlay {
                 RoundedRectangle(cornerRadius: 15)

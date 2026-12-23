@@ -23,7 +23,7 @@ internal struct SecretSettingsRow: View {
     var body: some View {
         Group {
             if shouldShowFeatureFlags {
-                NavigationLink(destination: FeatureFlagsDebugView()) {
+                ControllerNavigationLink(destination: FeatureFlagsDebugView()) {
                     SettingsRow(title: "Feature Flags Debug",
                                 subtitle: "Override feature flags for testing",
                                 icon: .sfSymbol("flag.fill"))
@@ -32,7 +32,7 @@ internal struct SecretSettingsRow: View {
                 .retroFocusButtonStyle(showBorder: false)
                 #endif
 
-                NavigationLink(destination: DebugAPISettingsView()) {
+                ControllerNavigationLink(destination: DebugAPISettingsView()) {
                     SettingsRow(title: "Debug API & Screenshots",
                                 subtitle: "LAN automation API and screenshot-safe library covers",
                                 icon: .sfSymbol("camera.viewfinder"))
@@ -52,7 +52,7 @@ internal struct SecretSettingsRow: View {
             #if os(tvOS)
             .retroFocusButtonStyle(showBorder: false)
             #else
-            .buttonStyle(.plain)
+            .controllerButtonStyle(.plain)
             #endif
         }
         .sheet(isPresented: $showSecretView) {

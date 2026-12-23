@@ -92,7 +92,7 @@ struct AutoSaveFilmstripView: View {
                         themeManager.currentPalette.gameLibraryText.swiftUIColor.opacity(0.6)
                     )
             }
-            .buttonStyle(.plain)
+            .controllerButtonStyle(.plain)
         }
         .padding(.horizontal, 20)
         .frame(height: Layout.headerHeight)
@@ -179,7 +179,7 @@ struct AutoSaveFilmstripView: View {
                     )
             }
         }
-        .buttonStyle(.plain)
+        .controllerButtonStyle(.plain)
     }
 
     /// Cached async thumbnail inside the filmstrip frame.
@@ -280,7 +280,7 @@ struct AutoSaveFilmstripView: View {
                             )
                     )
             }
-            .buttonStyle(.plain)
+            .controllerButtonStyle(.plain)
 
             Spacer()
 
@@ -309,7 +309,7 @@ struct AutoSaveFilmstripView: View {
                         )
                 )
             }
-            .buttonStyle(.plain)
+            .controllerButtonStyle(.plain)
             .disabled(selectedID == nil)
         }
         .padding(.horizontal, 20)

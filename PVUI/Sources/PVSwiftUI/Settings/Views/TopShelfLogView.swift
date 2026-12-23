@@ -165,7 +165,7 @@ struct TopShelfLogView: View {
                     }
                     #if os(tvOS)
                     .focused($focusedButton, equals: .refresh)
-                    .buttonStyle(TVMediaCardButtonStyle())
+                    .controllerButtonStyle(TVMediaCardButtonStyle())
                     .tvOSDisableFocusEffect()
                     .animation(.easeInOut(duration: 0.15), value: focusedButton)
                     #endif
@@ -205,7 +205,7 @@ struct TopShelfLogView: View {
                     }
                     #if os(tvOS)
                     .focused($focusedButton, equals: .clear)
-                    .buttonStyle(TVMediaCardButtonStyle())
+                    .controllerButtonStyle(TVMediaCardButtonStyle())
                     .tvOSDisableFocusEffect()
                     .animation(.easeInOut(duration: 0.15), value: focusedButton)
                     #endif

@@ -75,6 +75,7 @@ struct GameplayBezelOptionsView: View {
         #if os(iOS)
         .onAppear { input.start() }
         .onDisappear { input.stop() }
+        .bespokeControllerNavigation()
         .onReceive(input.commands) { command in
             guard path.isEmpty else { return }
             let rows: [Destination] = emulatorVC.gameplayBezelGame == nil

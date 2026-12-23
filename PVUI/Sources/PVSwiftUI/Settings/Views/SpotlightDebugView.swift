@@ -245,7 +245,7 @@ private struct SpotlightControlsSection: View {
                             .stroke(Color.retroBlue, lineWidth: 1)
                     )
                 }
-                .buttonStyle(PlainButtonStyle())
+                .controllerButtonStyle(PlainButtonStyle())
                 .disabled(isLoading || reindexingInProgress)
 
                 // Force reindex button
@@ -276,7 +276,7 @@ private struct SpotlightControlsSection: View {
                             .stroke(Color.retroPink, lineWidth: 1)
                     )
                 }
-                .buttonStyle(PlainButtonStyle())
+                .controllerButtonStyle(PlainButtonStyle())
                 .disabled(isLoading || reindexingInProgress)
 
                 // Loading indicator
@@ -378,7 +378,7 @@ private struct SpotlightItemRow: View {
                     Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                         .foregroundColor(.retroBlue)
                 }
-                .buttonStyle(PlainButtonStyle())
+                .controllerButtonStyle(PlainButtonStyle())
             }
 
             // Item ID

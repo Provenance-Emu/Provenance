@@ -252,7 +252,7 @@ public struct LogExportSheet: View {
             .background(actionGradient)
             .cornerRadius(8)
         }
-        .buttonStyle(.plain)
+        .controllerButtonStyle(.plain)
         .sheet(isPresented: $isSharing, onDismiss: {
             // Dismissing while the share sheet is still going away is ignored, so wait for it.
             if shareCompleted { dismiss() }

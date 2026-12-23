@@ -322,7 +322,7 @@ public struct VirtualKeyboardView: View {
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .controllerButtonStyle(.plain)
         // Drag the handle vertically to reposition the sheet; a fast downward
         // flick while expanded collapses it. Scoped to the handle (not the full
         // view) so key presses are never intercepted.
@@ -368,7 +368,7 @@ public struct VirtualKeyboardView: View {
                             .foregroundColor(.white)
                             .clipShape(Capsule())
                     }
-                    .buttonStyle(.plain)
+                    .controllerButtonStyle(.plain)
                 }
             }
             .padding(.horizontal, 8)

@@ -141,7 +141,7 @@ public struct DeltaSkinAIEnhancementView: View {
                         .stroke(isSelected ? Color.clear : Color.gray.opacity(0.2), lineWidth: 1)
                 )
             }
-            .buttonStyle(PlainButtonStyle())
+            .controllerButtonStyle(PlainButtonStyle())
         }
 
         private var backgroundGradient: AnyShapeStyle {

@@ -14,6 +14,10 @@ public enum GamepadEvent {
     case shoulderLeft(Bool)
     case shoulderRight(Bool)
     case start(Bool)
+    /// X / Square.
+    case buttonX(Bool)
+    /// Y / Triangle.
+    case buttonY(Bool)
 }
 
 /// Desktop-keyboard library commands that have no gamepad equivalent.
@@ -95,7 +99,27 @@ public class GamepadManager: ObservableObject {
     ///
     /// tvOS has its own focus-coordinator gating; this flag is intentionally
     /// usable on both platforms but only consulted by iOS subscribers today.
-    @Published public var isModalAlertPresented: Bool = false
+    @Published public var isModalAlertPresented: Bool = false {
+        didSet {
+            if oldValue != isModalAlertPresented { updateSampling() }
+        }
+    }
+
+    private var modalInputDepth = 0
+
+    /// An alert or picker that answers the pad itself calls this when it appears, and
+    /// `endModalInput()` when it goes. Counted, so one alert over another keeps the
+    /// library quiet until both are gone.
+    public func beginModalInput() {
+        modalInputDepth += 1
+        isModalAlertPresented = true
+    }
+
+    /// Releases one modal owner, retaining the input block for any remaining alerts.
+    public func endModalInput() {
+        modalInputDepth = max(0, modalInputDepth - 1)
+        isModalAlertPresented = modalInputDepth > 0
+    }
     private var observers: [NSObjectProtocol] = []
     private var cancellables: Set<AnyCancellable> = []
     private let eventSubject = PassthroughSubject<GamepadEvent, Never>()
@@ -111,6 +135,10 @@ public class GamepadManager: ObservableObject {
         isKeyboardConnected = GCKeyboard.coalesced != nil
         updateNavigationInputAvailability()
         observeControllerStyleNavigationSetting()
+        #if os(iOS)
+        // After init returns: the engine subscribes to `shared`.
+        Task { @MainActor in ControllerFocusEngine.shared.start() }
+        #endif
     }
 
     private func setupNotifications() {
@@ -119,7 +147,7 @@ public class GamepadManager: ObservableObject {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            self?.connectGamepad()
+            self?.disableDefaultGestures()
             self?.isControllerConnected = true
             self?.hasPhysicalGamepad = GCController.controllers().contains { !$0.isRemote }
             self?.updateNavigationInputAvailability()
@@ -143,9 +171,6 @@ public class GamepadManager: ObservableObject {
         ) { [weak self] _ in
             self?.isKeyboardConnected = true
             self?.updateNavigationInputAvailability()
-            // PVControllerManager creates the virtual keyboard controller from the same
-            // notification; hop the run loop so it exists before we attach handlers.
-            DispatchQueue.main.async { self?.connectKeyboardControllerIfAvailable() }
         }
 
         let keyboardDisconnectObserver = NotificationCenter.default.addObserver(
@@ -162,12 +187,7 @@ public class GamepadManager: ObservableObject {
         observers.append(keyboardConnectObserver)
         observers.append(keyboardDisconnectObserver)
 
-        // Connect to any already-connected gamepad
-        connectGamepad()
-
-        // Connect to an already-attached keyboard (covers launch-time connection), if
-        // the user has opted into controller-style navigation.
-        connectKeyboardControllerIfAvailable()
+        disableDefaultGestures()
     }
 
     /// Recomputes `isNavigationInputAvailable` from its three inputs. Must be called any
@@ -181,152 +201,138 @@ public class GamepadManager: ObservableObject {
     /// discard keyboard input on Mac by default, the same failure this flag exists to fix.
     /// Off Mac the two are equivalent, so this is a no-op for iOS and tvOS.
     private func updateNavigationInputAvailability() {
-        isNavigationInputAvailable = isControllerConnected || (Self.isDesktopInputMode && isKeyboardConnected)
+        isNavigationInputAvailable = isControllerConnected || isSimulatingInput
+            || (Self.isDesktopInputMode && isKeyboardConnected)
+        updateSampling()
     }
 
     /// React to the user flipping Settings > Controllers > "Controller-Style Navigation"
-    /// at runtime — attach/detach the keyboard-controller navigation handlers and
-    /// republish `isNavigationInputAvailable` without requiring an app relaunch.
+    /// at runtime, without requiring an app relaunch.
     ///
-    /// `.receive(on: DispatchQueue.main)` mirrors the fix applied to the identical
-    /// `.GCKeyboardDidConnect`/`.GCKeyboardDidDisconnect` pattern in KeyboardMappingView:
-    /// `Defaults.publisher` delivers on whatever thread wrote the key (main for the
-    /// Settings toggle today, but not structurally guaranteed — e.g. iCloud KV sync),
-    /// and `connectKeyboardControllerIfAvailable()`/`disconnectKeyboardControllerHandlers()`
-    /// both hard-trap via `MainActor.assumeIsolated` rather than degrade gracefully off-main.
-    ///
-    /// Branches on `isDesktopInputMode`, NOT the raw `controllerStyleNavigation` default:
-    /// on Mac ("Designed for iPad") `isDesktopInputMode` is true via `isiOSAppOnMac`
-    /// regardless of this setting, so switching branches on the raw default alone would
-    /// detach keyboard navigation the moment a Mac user toggled the (iPad-only-meaningful)
-    /// setting off, even though desktop mode itself never turned off. On iPad, where
-    /// `isiOSAppOnMac` is always false, `isDesktopInputMode` reduces to exactly the raw
-    /// default, so the opt-in attach/detach behavior there is unchanged.
+    /// `Defaults.publisher` delivers on whatever thread wrote the key, so hop to main.
     private func observeControllerStyleNavigationSetting() {
         Defaults.publisher(.controllerStyleNavigation)
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in
-                guard let self else { return }
-                self.updateNavigationInputAvailability()
-                if Self.isDesktopInputMode {
-                    self.connectKeyboardControllerIfAvailable()
-                } else {
-                    self.disconnectKeyboardControllerHandlers()
-                }
-            }
+            .sink { [weak self] _ in self?.updateNavigationInputAvailability() }
             .store(in: &cancellables)
     }
 
-    /// Attach navigation handlers to PVControllerManager's virtual keyboard controller.
-    /// Virtual controllers never post GCControllerDidConnect, so connectGamepad() misses them.
-    ///
-    /// Gated on `isDesktopInputMode`: Mac ("Designed for iPad") always wants keyboard-driven
-    /// navigation since there's no touch surface to fall back on; iPad remains strictly
-    /// opt-in via `Defaults[.controllerStyleNavigation]`, so a Magic Keyboard user who never
-    /// enabled the setting must not have keystrokes routed into `eventSubject` at all. Not
-    /// `private` so `PVControllerManager.rebuildKeyboardController()` (same module) can
-    /// re-attach handlers to the freshly rebuilt virtual controller after a key rebind — see
-    /// its doc comment for why that call is necessary.
+    /// Kept for `PVControllerManager`, which calls it after it rebuilds the keyboard-backed
+    /// controller. Navigation samples that controller's state now, so there is nothing to attach.
     func connectKeyboardControllerIfAvailable() {
-        guard Self.isDesktopInputMode else { return }
+        updateNavigationInputAvailability()
+    }
+
+    // MARK: - Sampling
+
+    /// How far a stick must be pushed to count as a direction.
+    private static let stickThreshold: Float = 0.5
+
+    private var sampler = GamepadNavigationSampler()
+    private var samplingGate = NavigationSamplingGate()
+
+    /// Game controls and the pause trigger monitor read the pad independently.
+    @MainActor
+    func setGameplayActive(_ active: Bool, owner: AnyObject) {
+        samplingGate.setPlaying(active, owner: owner)
+        updateSampling()
+    }
+
+    #if canImport(UIKit)
+    private var displayLink: OwnedDisplayLink?
+    #endif
+
+    /// Samples only while something can navigate, so an idle library costs nothing.
+    private func updateSampling() {
+        #if canImport(UIKit)
+        // Every caller is on the main thread: controller notifications are delivered to
+        // `.main`, the setting's publisher hops there, and `init` runs from UI code.
         MainActor.assumeIsolated {
-            guard let keyboardController = PVControllerManager.shared.keyboardController else { return }
-            DLOG("[GamepadManager] Attaching navigation handlers to keyboard controller")
-            setupBasicControls(keyboardController)
-            setupMenuToggleHandlers(keyboardController)
+            if isNavigationInputAvailable, samplingGate.allowsSampling(modal: isModalAlertPresented, simulating: isSimulatingInput) {
+                guard displayLink == nil else { return }
+                sampler.reset()
+                let link = OwnedDisplayLink(owner: self) { [weak self] in self?.sample() }
+                link.start()
+                displayLink = link
+            } else {
+                displayLink?.stop()
+                displayLink = nil
+            }
+        }
+        #endif
+    }
+
+    /// Buttons held by `simulate(_:isHeld:)`, merged with the real pads.
+    /// Buttons the debug API holds down. Screens that sample the pads themselves add these.
+    var simulatedHeld: Set<GamepadNavigationButton> { simulatedButtons.held }
+    private var simulatedButtons = SimulatedButtonHolds()
+    private var isSimulatingInput = false
+
+    /// Holds or releases buttons as if a pad did, for the debug API (`POST /api/debug/gamepad`):
+    /// a simulator has no controller, and this drives the same path a real one takes.
+    public func simulate(_ buttons: Set<GamepadNavigationButton>, isHeld: Bool) {
+        guard !buttons.isEmpty, isHeld || isSimulatingInput else { return }
+        if !isSimulatingInput {
+            isSimulatingInput = true
+            updateNavigationInputAvailability()
+            // A sampler that just started only records what is held; give it the
+            // unpressed state first, or the first simulated press is never reported.
+            sample()
+        }
+        simulatedButtons.update(buttons, pressed: isHeld)
+        sample()
+        if simulatedHeld.isEmpty {
+            // Let subscribers consume the release before stopping the display link.
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.simulatedHeld.isEmpty else { return }
+                self.isSimulatingInput = false
+                self.updateNavigationInputAvailability()
+            }
         }
     }
 
-    /// Detach the navigation handlers this class previously attached to the virtual
-    /// keyboard controller, so keystrokes stop feeding `eventSubject` the moment
-    /// controller-style navigation is turned off at runtime — mirrors exactly the set of
-    /// elements `setupBasicControls`/`setupMenuToggleHandlers` attach to.
-    private func disconnectKeyboardControllerHandlers() {
-        MainActor.assumeIsolated {
-            guard let keyboardController = PVControllerManager.shared.keyboardController else { return }
-            DLOG("[GamepadManager] Detaching navigation handlers from keyboard controller")
-            keyboardController.extendedGamepad?.buttonA.valueChangedHandler = nil
-            keyboardController.extendedGamepad?.dpad.valueChangedHandler = nil
-            keyboardController.extendedGamepad?.buttonB.valueChangedHandler = nil
-            keyboardController.extendedGamepad?.leftShoulder.valueChangedHandler = nil
-            keyboardController.extendedGamepad?.rightShoulder.valueChangedHandler = nil
-            keyboardController.extendedGamepad?.buttonMenu.valueChangedHandler = nil
-            keyboardController.extendedGamepad?.leftTrigger.valueChangedHandler = nil
-            keyboardController.extendedGamepad?.buttonOptions?.valueChangedHandler = nil
+    private func sample() {
+        let held = MainActor.assumeIsolated { Self.heldButtons() }.union(simulatedHeld)
+        for event in sampler.update(held: held, at: ProcessInfo.processInfo.systemUptime) {
+            eventSubject.send(event)
         }
     }
-    
-    private func connectGamepad() {
-        guard let controller = GCController.current ?? GCController.controllers().first else {
-            DLOG("[GamepadManager] No gamepad connected")
-            return
-        }
 
-        DLOG("[GamepadManager] Gamepad connected and setting up handlers")
-        setupBasicControls(controller)
-        setupMenuToggleHandlers(controller)
-        disableDefaultGestures(controller)
+    /// What every connected pad holds, merged. Reads state only: no handler is installed,
+    /// so a core or a remap layer that takes an element's handler cannot silence navigation.
+    @MainActor
+    private static func heldButtons() -> Set<GamepadNavigationButton> {
+        var held: Set<GamepadNavigationButton> = []
+        for controller in PVControllerManager.shared.controllers {
+            /// The keyboard-backed controller is a snapshot; it navigates only where
+            /// keyboard-driven navigation is on (Mac, or the iPad setting).
+            if controller.isSnapshot, !isDesktopInputMode { continue }
+            guard let gamepad = controller.extendedGamepad else { continue }
+            let stick = gamepad.leftThumbstick
+            if gamepad.dpad.up.isPressed || stick.yAxis.value > stickThreshold { held.insert(.up) }
+            if gamepad.dpad.down.isPressed || stick.yAxis.value < -stickThreshold { held.insert(.down) }
+            if gamepad.dpad.left.isPressed || stick.xAxis.value < -stickThreshold { held.insert(.left) }
+            if gamepad.dpad.right.isPressed || stick.xAxis.value > stickThreshold { held.insert(.right) }
+            if gamepad.buttonA.isPressed { held.insert(.confirm) }
+            if gamepad.buttonB.isPressed { held.insert(.back) }
+            if gamepad.buttonX.isPressed { held.insert(.secondary) }
+            if gamepad.buttonY.isPressed { held.insert(.tertiary) }
+            if gamepad.leftShoulder.isPressed { held.insert(.leftShoulder) }
+            if gamepad.rightShoulder.isPressed { held.insert(.rightShoulder) }
+            if gamepad.leftTrigger.isPressed { held.insert(.leftTrigger) }
+            if gamepad.buttonOptions?.isPressed == true { held.insert(.options) }
+            if gamepad.buttonMenu.isPressed { held.insert(.start) }
+        }
+        return held
     }
-    
-    private func setupBasicControls(_ controller: GCController) {
-        controller.extendedGamepad?.buttonA.valueChangedHandler = { [weak self] _, _, pressed in
-            DispatchQueue.main.async {
-                self?.eventSubject.send(.buttonPress(pressed))
-            }
+
+    /// Options, Menu and Home open system overlays (screenshot, Game Mode, Launchpad) unless
+    /// the app says it uses them.
+    private func disableDefaultGestures() {
+        for controller in GCController.controllers() {
+            controller.extendedGamepad?.buttonOptions?.preferredSystemGestureState = .disabled
+            controller.extendedGamepad?.buttonMenu.preferredSystemGestureState = .disabled
+            controller.extendedGamepad?.buttonHome?.preferredSystemGestureState = .disabled
         }
-        
-        controller.extendedGamepad?.dpad.valueChangedHandler = { [weak self] dpad, xValue, yValue in
-            DispatchQueue.main.async {
-                if abs(yValue) == 1.0 {
-                    self?.eventSubject.send(.verticalNavigation(yValue, dpad.up.isPressed || dpad.down.isPressed))
-                } else if abs(xValue) == 1.0 {
-                    self?.eventSubject.send(.horizontalNavigation(xValue, dpad.left.isPressed || dpad.right.isPressed))
-                }
-            }
-        }
-        
-        controller.extendedGamepad?.buttonB.valueChangedHandler = { [weak self] _, _, pressed in
-            DispatchQueue.main.async {
-                self?.eventSubject.send(.buttonB(pressed))
-            }
-        }
-        
-        controller.extendedGamepad?.leftShoulder.valueChangedHandler = { [weak self] _, _, pressed in
-            DispatchQueue.main.async {
-                self?.eventSubject.send(.shoulderLeft(pressed))
-            }
-        }
-        
-        controller.extendedGamepad?.rightShoulder.valueChangedHandler = { [weak self] _, _, pressed in
-            DispatchQueue.main.async {
-                self?.eventSubject.send(.shoulderRight(pressed))
-            }
-        }
-        
-        controller.extendedGamepad?.buttonMenu.valueChangedHandler = { [weak self] _, _, pressed in
-            DispatchQueue.main.async {
-                self?.eventSubject.send(.start(pressed))
-            }
-        }
-    }
-    
-    private func setupMenuToggleHandlers(_ controller: GCController) {
-        controller.extendedGamepad?.leftTrigger.valueChangedHandler = { [weak self] button, _, _ in
-            DispatchQueue.main.async {
-                self?.eventSubject.send(.menuToggle(button.isPressed))
-            }
-        }
-        
-        controller.extendedGamepad?.buttonOptions?.valueChangedHandler = { [weak self] _, _, pressed in
-            DispatchQueue.main.async {
-                self?.eventSubject.send(.menuToggle(pressed))
-            }
-        }
-    }
-    
-    private func disableDefaultGestures(_ controller: GCController) {
-        controller.buttonOptions?.preferredSystemGestureState = .disabled
-        controller.buttonMenu?.preferredSystemGestureState    = .disabled
-        controller.buttonHome?.preferredSystemGestureState    = .disabled
     }
 }

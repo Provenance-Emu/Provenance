@@ -75,7 +75,7 @@ public struct ControllerGuideCardView: View {
                     .foregroundStyle(.white.opacity(0.45))
                     .frame(width: 24, height: 24)
             }
-            .buttonStyle(.plain)
+            .controllerButtonStyle(.plain)
             .accessibilityLabel("Dismiss controller guide")
         }
     }
@@ -98,7 +98,7 @@ public struct ControllerGuideCardView: View {
                     .padding(.vertical, 8)
                     .frame(minHeight: 32)
             }
-            .buttonStyle(.plain)
+            .controllerButtonStyle(.plain)
             .background(
                 LinearGradient(
                     gradient: Gradient(colors: [Color.retroBlue, Color.retroPurple]),

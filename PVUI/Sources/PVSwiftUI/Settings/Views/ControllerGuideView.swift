@@ -363,7 +363,7 @@ public struct ControllerGuideView: View {
         #if os(tvOS)
         .retroFocusButtonStyle(focusScale: 1.03, focusBorderWidth: 2.5, cornerRadius: 12)
         #else
-        .buttonStyle(.plain)
+        .controllerButtonStyle(.plain)
         #endif
     }
 
@@ -450,7 +450,7 @@ public struct ControllerGuideView: View {
             .padding(.vertical, 4)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .controllerButtonStyle(.plain)
     }
 
     @ViewBuilder
@@ -560,21 +560,21 @@ public struct ControllerGuideView: View {
     @ViewBuilder
     private var wikiSection: some View {
         Section {
-            NavigationLink(destination: WikiPageView(path: "info/controllers-and-controls/README.md", title: "Controllers & Controls").settingsSubpageTracking()) {
+            ControllerNavigationLink(destination: WikiPageView(path: "info/controllers-and-controls/README.md", title: "Controllers & Controls").settingsSubpageTracking()) {
                 Label("Controllers & Controls", systemImage: "books.vertical.fill")
                     .tvOSRowInset()
             }
             #if os(tvOS)
             .retroFocusButtonStyle(focusScale: 1.03, focusBorderWidth: 2.5, cornerRadius: 12)
             #endif
-            NavigationLink(destination: WikiPageView(path: "info/controllers-and-controls/bluetooth-controllers.md", title: "Bluetooth Controllers").settingsSubpageTracking()) {
+            ControllerNavigationLink(destination: WikiPageView(path: "info/controllers-and-controls/bluetooth-controllers.md", title: "Bluetooth Controllers").settingsSubpageTracking()) {
                 Label("Bluetooth Controller Setup", systemImage: "dot.radiowaves.left.and.right")
                     .tvOSRowInset()
             }
             #if os(tvOS)
             .retroFocusButtonStyle(focusScale: 1.03, focusBorderWidth: 2.5, cornerRadius: 12)
             #endif
-            NavigationLink(destination: WikiPageView(path: "info/controllers-and-controls/icade-controllers.md", title: "iCade Controllers").settingsSubpageTracking()) {
+            ControllerNavigationLink(destination: WikiPageView(path: "info/controllers-and-controls/icade-controllers.md", title: "iCade Controllers").settingsSubpageTracking()) {
                 Label("iCade / 8Bitdo Setup", systemImage: "keyboard")
                     .tvOSRowInset()
             }

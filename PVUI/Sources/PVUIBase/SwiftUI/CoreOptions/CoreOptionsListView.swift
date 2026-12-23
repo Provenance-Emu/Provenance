@@ -181,7 +181,7 @@ public struct RetroWaveCoreListItemView: View {
                                         .foregroundColor(tintColor)
                                 }
                             }
-                            .buttonStyle(PlainButtonStyle())
+                            .controllerButtonStyle(PlainButtonStyle())
                         }
                     }
 
@@ -274,7 +274,7 @@ struct RetroWaveCoreSearchBar: View {
                         Image(systemName: "xmark.circle.fill")
                             .foregroundColor(themeManager.currentPalette.defaultTintColor.swiftUIColor)
                     }
-                    .buttonStyle(PlainButtonStyle())
+                    .controllerButtonStyle(PlainButtonStyle())
                 }
             }
             .padding(8)
@@ -299,7 +299,7 @@ struct RetroWaveCoreSearchBar: View {
                     Text("Cancel")
                         .foregroundColor(themeManager.currentPalette.defaultTintColor.swiftUIColor)
                 }
-                .buttonStyle(PlainButtonStyle())
+                .controllerButtonStyle(PlainButtonStyle())
                 .transition(.move(edge: .trailing))
                 .animation(.default, value: isSearching)
             }
@@ -436,10 +436,10 @@ struct CoreOptionsListView: View {
                             RetroWaveCoreListItemView(item: item)
                         }
                         #if os(tvOS)
-                        .buttonStyle(.card)
+                        .controllerButtonStyle(.card)
                         .retroThemedFocus(cornerRadius: 12)
                         #else
-                        .buttonStyle(PlainButtonStyle())
+                        .controllerButtonStyle(PlainButtonStyle())
                         #endif
                         .padding(.horizontal)
                         .padding(.vertical, 4)

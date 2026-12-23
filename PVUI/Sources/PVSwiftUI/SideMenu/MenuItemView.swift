@@ -102,7 +102,7 @@ struct MenuItemView: SwiftUI.View {
             .padding(.vertical, 1)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .controllerButtonStyle(.plain)
         .accessibilityAddTraits(isActive ? [.isSelected] : [])
     }
 }

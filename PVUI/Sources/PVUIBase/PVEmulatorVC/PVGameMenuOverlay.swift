@@ -57,6 +57,8 @@ import FreemiumKit
                 self?.dismiss(resumeEmulation: resumeEmulation)
             }
         )
+        // The menu moves its own controller cursor.
+        .bespokeControllerNavigation()
         let hostingVC: UIViewController
         #if canImport(FreemiumKit)
         hostingVC = UIHostingController(rootView: tileView.environmentObject(FreemiumKit.shared))

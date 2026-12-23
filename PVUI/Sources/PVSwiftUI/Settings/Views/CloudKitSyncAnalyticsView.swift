@@ -54,7 +54,7 @@ public struct CloudKitSyncAnalyticsView: View {
                                 .strokeBorder(Color.retroPurple.opacity(0.35), lineWidth: 1)
                         )
                     }
-                    .buttonStyle(PlainButtonStyle())
+                    .controllerButtonStyle(PlainButtonStyle())
                 } else {
                     // Fallback on earlier versions
                 }
@@ -265,7 +265,7 @@ public struct CloudKitSyncAnalyticsView: View {
                             .strokeBorder(Color.retroCyan.opacity(0.25), lineWidth: 1)
                     )
                 }
-                .buttonStyle(PlainButtonStyle())
+                .controllerButtonStyle(PlainButtonStyle())
                 .padding(.top, 4)
             } else {
                 // Fallback on earlier versions

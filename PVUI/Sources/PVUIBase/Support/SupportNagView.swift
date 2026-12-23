@@ -220,7 +220,7 @@ public struct SupportNagView: View {
                                 .foregroundColor(.retroSecondaryText)
                                 .padding(.vertical, 12)
                         }
-                        .buttonStyle(PlainButtonStyle())
+                        .controllerButtonStyle(PlainButtonStyle())
                         .transition(.opacity)
                     }
                     Button("Don't ask again") {
@@ -229,7 +229,7 @@ public struct SupportNagView: View {
                         onDismiss()
                         dismiss()
                     }
-                    .buttonStyle(PlainButtonStyle())
+                    .controllerButtonStyle(PlainButtonStyle())
                 }
                 .padding(.horizontal, 24)
                 .padding(.top, 4)
@@ -265,7 +265,7 @@ public struct SupportNagView: View {
             .cornerRadius(12)
             .shadow(color: .retroPink.opacity(0.5), radius: 10, x: 0, y: 5)
         }
-        .buttonStyle(PlainButtonStyle())
+        .controllerButtonStyle(PlainButtonStyle())
     }
 }
 

@@ -230,7 +230,7 @@ struct RumbleProfilesView: View {
                             Image(systemName: "square.and.arrow.up")
                                 .foregroundColor(accentColor)
                         }
-                        .buttonStyle(.borderless)
+                        .controllerButtonStyle(.borderless)
                     }
                     #endif
                 }
@@ -536,7 +536,7 @@ private struct SystemProfileRow: View {
                 Image(systemName: "chevron.up.chevron.down")
                     .foregroundColor(.secondary)
             }
-            .buttonStyle(.borderless)
+            .controllerButtonStyle(.borderless)
         }
         .padding(.vertical, 2)
         #endif
@@ -627,7 +627,7 @@ private struct ControllerOverrideRow: View {
                 Image(systemName: "chevron.up.chevron.down")
                     .foregroundColor(.secondary)
             }
-            .buttonStyle(.borderless)
+            .controllerButtonStyle(.borderless)
         }
         .padding(.vertical, 2)
         #endif

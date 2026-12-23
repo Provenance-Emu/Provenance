@@ -361,7 +361,7 @@ SideMenuView: SwiftUI.View {
                     Image(systemName: "xmark")
                         .frame(width: 44, height: 44)
                 }
-                .buttonStyle(.plain)
+                .controllerButtonStyle(.plain)
                 .accessibilityLabel("Close Library Menu")
             }
             .padding(.horizontal, LibraryLayout.chromeHorizontalInset)
@@ -470,7 +470,7 @@ private struct LibraryMenuSearchField: View {
                         .foregroundStyle(foreground.opacity(0.65))
                         .frame(width: 44, height: 44)
                 }
-                .buttonStyle(.plain)
+                .controllerButtonStyle(.plain)
                 .accessibilityLabel("Clear Search")
             }
         }

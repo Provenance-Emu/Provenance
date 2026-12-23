@@ -236,7 +236,7 @@ public struct ArtworkSearchView: View {
                 .foregroundColor(isSelected ? .white : .primary)
                 .clipShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .controllerButtonStyle(.plain)
     }
 
     /// Adaptive grid column sizing per platform
@@ -280,7 +280,7 @@ public struct ArtworkSearchView: View {
                                 }
                                 .contentShape(Rectangle())
                             }
-                            .buttonStyle(.plain)
+                            .controllerButtonStyle(.plain)
                             .padding(.horizontal)
 
                             if !collapsedGroups.contains(source) {
@@ -487,9 +487,9 @@ public struct ArtworkSearchView: View {
             .cornerRadius(10)
         }
         #if os(tvOS)
-        .buttonStyle(.card)
+        .controllerButtonStyle(.card)
         #else
-        .buttonStyle(.plain)
+        .controllerButtonStyle(.plain)
         #endif
     }
 
@@ -521,7 +521,7 @@ public struct ArtworkSearchView: View {
                     .padding(.horizontal)
                     .padding(.vertical, 8)
             }
-            .buttonStyle(.bordered)
+            .controllerButtonStyle(.bordered)
         }
         .padding()
     }
@@ -602,9 +602,9 @@ struct ArtworkGridItem: View {
             .cornerRadius(10)
         }
         #if os(tvOS)
-        .buttonStyle(.card)
+        .controllerButtonStyle(.card)
         #else
-        .buttonStyle(.plain)
+        .controllerButtonStyle(.plain)
         #endif
         .fullScreenCover(isPresented: $showDetail) {
             if shouldScrollOnDismiss {

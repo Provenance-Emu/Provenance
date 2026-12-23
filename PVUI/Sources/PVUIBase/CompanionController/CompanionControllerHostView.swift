@@ -114,7 +114,7 @@ public struct CompanionControllerHostView: View {
                 Label("Connect", systemImage: "wifi")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .controllerButtonStyle(.borderedProminent)
             .disabled(hostInput.isEmpty)
             .padding(.horizontal)
         }
@@ -170,7 +170,7 @@ public struct CompanionControllerHostView: View {
                 .padding(.horizontal)
 
             Button("Retry") { session.retry() }
-                .buttonStyle(.borderedProminent)
+                .controllerButtonStyle(.borderedProminent)
         }
         .padding()
     }

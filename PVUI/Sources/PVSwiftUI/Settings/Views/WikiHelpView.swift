@@ -111,7 +111,7 @@ public struct WikiHelpView: View {
     private func navItemRow(_ item: WikiNavItem) -> AnyView {
         if item.children.isEmpty {
             return AnyView(
-                NavigationLink(destination: WikiPageView(path: item.path, title: item.title)) {
+                ControllerNavigationLink(destination: WikiPageView(path: item.path, title: item.title)) {
                     Label(item.title, systemImage: iconForPath(item.path))
                 }
             )
@@ -122,7 +122,7 @@ public struct WikiHelpView: View {
                         navItemRow(child)
                     }
                 } label: {
-                    NavigationLink(destination: WikiPageView(path: item.path, title: item.title)) {
+                    ControllerNavigationLink(destination: WikiPageView(path: item.path, title: item.title)) {
                         Label(item.title, systemImage: iconForPath(item.path))
                     }
                 }
@@ -142,7 +142,7 @@ public struct WikiHelpView: View {
     }
 
     private func tvOSRow<Destination: View>(title: String, icon: String, destination: Destination) -> some View {
-        NavigationLink(destination: destination) {
+        ControllerNavigationLink(destination: destination) {
             SettingsRow(title: title, icon: .sfSymbol(icon))
         }
         .retroFocusButtonStyle(showBorder: false)

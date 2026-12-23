@@ -248,7 +248,7 @@ struct ProgrammaticOverlayView: View {
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .controllerButtonStyle(.plain)
         .opacity(max(globalOpacity, 0.05))
         .accessibilityLabel("Console Controls")
         .accessibilityValue(expanded ? "Expanded" : "Collapsed")

@@ -144,7 +144,7 @@ public struct RipperProgressSheet: View {
             )
             .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.borderedProminent)
+        .controllerButtonStyle(.borderedProminent)
         .tint(.red)
         .controlSize(.large)
         .padding(.bottom, 8)

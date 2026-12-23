@@ -99,7 +99,7 @@ struct PVToastItemView: View {
                     }
                     .font(.system(size: 13, weight: .bold))
                     .foregroundColor(toast.type.color)
-                    .buttonStyle(PlainButtonStyle())
+                    .controllerButtonStyle(PlainButtonStyle())
                 }
                 if !toast.isPersistent {
                     Button(action: onDismiss) {
@@ -107,7 +107,7 @@ struct PVToastItemView: View {
                             .foregroundColor(RetroTheme.retroPurple.opacity(0.8))
                             .font(.system(size: 14))
                     }
-                    .buttonStyle(PlainButtonStyle())
+                    .controllerButtonStyle(PlainButtonStyle())
                     .accessibilityLabel("Dismiss notification")
                 }
                 #endif

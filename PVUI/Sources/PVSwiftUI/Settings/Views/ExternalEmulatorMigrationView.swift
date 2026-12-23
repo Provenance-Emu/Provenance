@@ -272,7 +272,7 @@ public struct ExternalEmulatorMigrationView: View {
         VStack(alignment: .leading, spacing: 12) {
             sectionHeader(title: Text("migration.section.manual", bundle: .module), icon: "folder.fill", color: .blue)
 
-            NavigationLink(destination: ManualFileImportGuideView()) {
+            ControllerNavigationLink(destination: ManualFileImportGuideView()) {
                 HStack(spacing: 14) {
                     ZStack {
                         Circle()
@@ -332,7 +332,7 @@ public struct ExternalEmulatorMigrationView: View {
         VStack(alignment: .leading, spacing: 12) {
             sectionHeader(title: Text("migration.section.ecosystem", bundle: .module), icon: "link.circle.fill", color: .purple)
 
-            NavigationLink(destination: EcosystemIntegrationView()) {
+            ControllerNavigationLink(destination: EcosystemIntegrationView()) {
                 HStack(spacing: 14) {
                     ZStack {
                         Circle()
@@ -365,7 +365,7 @@ public struct ExternalEmulatorMigrationView: View {
                         .stroke(Color.purple.opacity(0.2), lineWidth: 1)
                 )
             }
-            .buttonStyle(.plain)
+            .controllerButtonStyle(.plain)
         }
     }
     #endif

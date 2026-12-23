@@ -227,7 +227,7 @@ public struct PendingPatchesView: View {
         RetroSettingsActionButton(title: title, icon: icon, color: color, action: action)
         #else
         Button(title, role: role, action: action)
-            .buttonStyle(.bordered)
+            .controllerButtonStyle(.bordered)
         #endif
     }
 

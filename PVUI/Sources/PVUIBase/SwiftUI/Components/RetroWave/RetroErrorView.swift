@@ -51,7 +51,7 @@ public struct RetroErrorView: View {
                         .cornerRadius(10)
                 }
                 .padding(.top, 20)
-                .buttonStyle(ProvenanceButtonStyle(isDestructive: false))
+                .controllerButtonStyle(ProvenanceButtonStyle(isDestructive: false))
             }
             
             Spacer()

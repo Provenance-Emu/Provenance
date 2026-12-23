@@ -177,7 +177,7 @@ struct ControllerSettingsView: View {
             if !controllerManager.controllers.isEmpty {
                 Section {
                     ForEach(controllerManager.controllers, id: \.self) { controller in
-                        NavigationLink(destination: ButtonRemappingView(controller: controller)) {
+                        ControllerNavigationLink(destination: ButtonRemappingView(controller: controller)) {
                             HStack(spacing: 16) {
                                 Image(systemName: controllerIcon(controller))
                                     .imageScale(.large)
@@ -303,7 +303,7 @@ struct ControllerSettingsView: View {
                     #if os(tvOS)
                     .retroFocusButtonStyle(focusScale: 1.04, focusBorderWidth: 2.5, cornerRadius: 12)
                     #else
-                    .buttonStyle(.plain)
+                    .controllerButtonStyle(.plain)
                     #endif
                 }
             } header: {
@@ -434,28 +434,28 @@ struct ControllerSettingsView: View {
 
             // MARK: - Help & Guides (keyboard info collapsed into sub-navigation)
             Section {
-                NavigationLink(destination: KeyboardControlsGuideView(keyboardMappingDocs: keyboardMappingDocs, accentColor: accentColor)) {
+                ControllerNavigationLink(destination: KeyboardControlsGuideView(keyboardMappingDocs: keyboardMappingDocs, accentColor: accentColor)) {
                     Label("Keyboard Controls", systemImage: "keyboard")
                         .tvOSRowInset()
                 }
                 #if os(tvOS)
                 .retroFocusButtonStyle(focusScale: 1.04, focusBorderWidth: 2.5, cornerRadius: 12)
                 #endif
-                NavigationLink(destination: ControllerGuideView()) {
+                ControllerNavigationLink(destination: ControllerGuideView()) {
                     Label("Controller Guide", systemImage: "gamecontroller.fill")
                         .tvOSRowInset()
                 }
                 #if os(tvOS)
                 .retroFocusButtonStyle(focusScale: 1.04, focusBorderWidth: 2.5, cornerRadius: 12)
                 #endif
-                NavigationLink(destination: ControllerInputTestView()) {
+                ControllerNavigationLink(destination: ControllerInputTestView()) {
                     Label("Controller Input Test", systemImage: "waveform.path.ecg")
                         .tvOSRowInset()
                 }
                 #if os(tvOS)
                 .retroFocusButtonStyle(focusScale: 1.04, focusBorderWidth: 2.5, cornerRadius: 12)
                 #endif
-                NavigationLink(destination: WikiPageView(path: "info/controllers-and-controls/README.md", title: "Controllers & Controls").settingsSubpageTracking()) {
+                ControllerNavigationLink(destination: WikiPageView(path: "info/controllers-and-controls/README.md", title: "Controllers & Controls").settingsSubpageTracking()) {
                     Label("Full Controller Wiki", systemImage: "books.vertical.fill")
                         .tvOSRowInset()
                 }
@@ -669,7 +669,7 @@ private struct SlotModeResetButton: View {
         #else
         Button("Reset", role: .destructive, action: action)
             .font(.caption)
-            .buttonStyle(.borderless)
+            .controllerButtonStyle(.borderless)
         #endif
     }
 }
@@ -928,7 +928,7 @@ struct ButtonRemappingView: View {
                         .foregroundColor(.secondary)
                 }
 
-                NavigationLink(destination: ControllerProfilesView(controller: controller)
+                ControllerNavigationLink(destination: ControllerProfilesView(controller: controller)
                     .onDisappear { loadActiveProfileName() }
                 ) {
                     Label("Manage Profiles", systemImage: "list.bullet.rectangle.portrait")
@@ -1001,7 +1001,7 @@ struct ButtonRemappingView: View {
                     #if os(tvOS)
                     .retroFocusButtonStyle(focusScale: 1.08, focusBorderWidth: 2, cornerRadius: 8)
                     #else
-                    .buttonStyle(.plain)
+                    .controllerButtonStyle(.plain)
                     #endif
                 }
             } footer: {

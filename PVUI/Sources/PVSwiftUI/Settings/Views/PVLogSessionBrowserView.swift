@@ -242,13 +242,13 @@ public struct PVLogSessionBrowserView: View {
                         .foregroundColor(RetroTheme.retroBlue)
                         .font(.system(size: 14))
                 }
-                .buttonStyle(.plain)
+                .controllerButtonStyle(.plain)
                 Button { selectedEntry = entry } label: {
                     Image(systemName: "doc.text.magnifyingglass")
                         .foregroundColor(RetroTheme.retroPink)
                         .font(.system(size: 14))
                 }
-                .buttonStyle(.plain)
+                .controllerButtonStyle(.plain)
             }
             #endif
         }

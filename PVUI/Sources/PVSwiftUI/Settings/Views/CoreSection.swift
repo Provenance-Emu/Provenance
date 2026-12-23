@@ -207,7 +207,7 @@ struct CoreSection: View {
                             RoundedRectangle(cornerRadius: 6)
                                 .fill(Color.retroBlack.opacity(0.4))
                         )
-                        .buttonStyle(PlainButtonStyle())
+                        .controllerButtonStyle(PlainButtonStyle())
 
                         if isExpanded {
                             VStack(alignment: .leading, spacing: 6) {

@@ -97,7 +97,7 @@ private struct StatusControlFullscreenView: View {
                             .foregroundColor(RetroTheme.retroBlue)
                             .shadow(color: RetroTheme.retroBlue.opacity(0.7), radius: 3, x: 0, y: 0)
                     }
-                    .buttonStyle(RetroTheme.RetroButtonStyle())
+                    .controllerButtonStyle(RetroTheme.RetroButtonStyle())
                 }
                 .padding()
                 .background(RetroTheme.retroDarkBlue.opacity(0.7))

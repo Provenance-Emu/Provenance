@@ -203,7 +203,7 @@ public struct LogFilesSheet: View {
                         .foregroundColor(RetroTheme.retroPink)
                         .font(.system(size: 14))
                 }
-                .buttonStyle(.plain)
+                .controllerButtonStyle(.plain)
                 .accessibilityLabel("View \(file.name)")
 
                 ShareLink(item: file.url) {
@@ -211,14 +211,14 @@ public struct LogFilesSheet: View {
                         .foregroundColor(RetroTheme.retroBlue)
                         .font(.system(size: 14))
                 }
-                .buttonStyle(.plain)
+                .controllerButtonStyle(.plain)
 
                 Button { pendingDelete = file } label: {
                     Image(systemName: "trash")
                         .foregroundColor(isActive ? .gray : RetroTheme.retroPink.opacity(0.7))
                         .font(.system(size: 14))
                 }
-                .buttonStyle(.plain)
+                .controllerButtonStyle(.plain)
                 .disabled(isActive)
                 .accessibilityLabel(isActive ? "Active log file can't be deleted" : "Delete \(file.name)")
             }

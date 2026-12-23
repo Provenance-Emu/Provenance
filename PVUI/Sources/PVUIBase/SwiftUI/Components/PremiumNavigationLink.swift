@@ -18,12 +18,12 @@ struct PremiumNavigationLink<Label: View, Destination: View>: View {
 #if canImport(FreemiumKit)
     var body: some View {
         PaidFeatureView {
-            NavigationLink(destination: destination) {
+            ControllerNavigationLink(destination: destination) {
                 label
             }
         } lockedView: {
             ZStack {
-                NavigationLink(destination: EmptyView()) {
+                ControllerNavigationLink(destination: EmptyView()) {
                     HStack {
                         label
                         Spacer()
@@ -61,7 +61,7 @@ struct PremiumNavigationLink<Label: View, Destination: View>: View {
     }
 #else
     var body: some View {
-        NavigationLink(destination: destination) {
+        ControllerNavigationLink(destination: destination) {
             label
         }
     }

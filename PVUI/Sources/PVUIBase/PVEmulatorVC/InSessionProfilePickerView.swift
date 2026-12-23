@@ -134,7 +134,7 @@ struct InSessionProfilePickerView: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .controllerButtonStyle(.plain)
     }
 
     // MARK: Actions

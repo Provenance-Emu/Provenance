@@ -161,6 +161,9 @@ public struct RetroTheme {
             #else
             // On iOS, use the original tap gesture approach
             toggleContent(configuration: configuration)
+                .controllerFocusable {
+                    withAnimation { configuration.isOn.toggle() }
+                }
                 .onTapGesture {
                     withAnimation {
                         configuration.isOn.toggle()

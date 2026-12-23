@@ -257,12 +257,12 @@ public struct SmartCoreSelectionView: View {
                 // Block sidebar / root / home gamepad subscribers from
                 // "leaking" A and d-pad input through to the views behind
                 // the picker.
-                GamepadManager.shared.isModalAlertPresented = true
+                GamepadManager.shared.beginModalInput()
                 #endif
             }
             .onDisappear {
                 #if os(iOS)
-                GamepadManager.shared.isModalAlertPresented = false
+                GamepadManager.shared.endModalInput()
                 #endif
             }
             .tvOSDisableFocusEffect()

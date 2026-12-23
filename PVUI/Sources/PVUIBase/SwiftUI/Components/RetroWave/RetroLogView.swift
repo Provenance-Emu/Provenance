@@ -127,6 +127,9 @@ public struct RetroLogView: View {
                 .onReceive(GamepadManager.shared.eventPublisher) { event in
                     handleController(event, scrollView: scrollView)
                 }
+                // Settings relies on the shared cursor for Back. The TV Media shell
+                // supplies its own log handler and Back interceptor.
+                .bespokeControllerNavigation(enabled: controllerInputGate != nil)
                 #endif
             }
         }

@@ -85,7 +85,7 @@ struct CloudSyncKeptFilesView: View {
             .font(.caption)
             .foregroundStyle(.secondary)
             #if !os(tvOS)
-            .buttonStyle(.borderless)
+            .controllerButtonStyle(.borderless)
             #endif
         }
     }

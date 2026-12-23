@@ -359,6 +359,7 @@ final class PVEmulatorViewController: PVEmulatorViewControllerRootClass, Emulato
             // Single authoritative pause toggle to avoid conflicting calls
             guard core.isOn, !isQuitting else { return }
             core.setPauseEmulation(isShowingMenu || isClipBufferingPromptPresented)
+            updateNavigationSampling()
             setLiveActivityPaused(isShowingMenu)
             if isShowingMenu {
                 features.sessionDidPause(.menu)
@@ -440,12 +441,20 @@ final class PVEmulatorViewController: PVEmulatorViewControllerRootClass, Emulato
     var onSuccessfulReturnToLibrary: (() -> Void)?
     private var hasRunSuccessfully = false
 
+    private var isGameplayViewVisible = false
+
+    private func updateNavigationSampling() {
+        let playing = isGameplayViewVisible && !isQuitting && !isShowingMenu && core.isRunning
+        GamepadManager.shared.setGameplayActive(playing, owner: self)
+    }
+
     private func observeRunningState() {
         runningCancellable = core.publisher(for: \.isRunning, options: [.new])
             .removeDuplicates()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] isRunning in
                 guard let self else { return }
+                self.updateNavigationSampling()
                 if isRunning {
                     self.hasRunSuccessfully = true
                     self.hideBootHUDIfNeeded()
@@ -878,24 +887,17 @@ final class PVEmulatorViewController: PVEmulatorViewControllerRootClass, Emulato
                 //                let customError = error as! CreateEmulatorError
                 //
                 //                presentingViewController?.presentError(customError.localizedDescription, source: self.view)
-            } catch let error as CloudSyncError {
-                // Handle CloudSyncError cases
-                if case .downloadCancelled = error {
-                    // Download was cancelled - just dismiss, don't show error
-                    ILOG("Emulator creation cancelled due to download cancellation")
-                    await MainActor.run {
-                        self.hideBootHUDIfNeeded()
-                        self.dismiss(animated: true)
-                    }
-                    return
+            } catch CloudSyncError.downloadCancelled {
+                ILOG("Emulator creation cancelled due to download cancellation")
+                await MainActor.run {
+                    self.hideBootHUDIfNeeded()
+                    self.dismissAndCloseEmulator()
                 }
-                // Fall through to show error for other CloudSyncError cases
-                let neError = error as NSError
             } catch {
                 let neError = error as NSError
                 Task { @MainActor in
                     self.hideBootHUDIfNeeded()
-                    self.present(PVAlert(
+                    self.presentBlockingAlert(PVAlert(
                         title: neError.localizedDescription,
                         message: neError.localizedRecoverySuggestion,
                         type: .error,
@@ -999,7 +1001,6 @@ final class PVEmulatorViewController: PVEmulatorViewControllerRootClass, Emulato
             /// sync): ask nearby libraries and servers instead of starting a download that
             /// cannot finish.
             guard await recoverMissingROM() else {
-                await MainActor.run { self.dismiss(animated: true) }
                 throw CreateEmulatorError.fileDoesNotExist(path: game.file?.url?.path)
             }
             didDownloadOnDemand = true
@@ -1019,15 +1020,12 @@ final class PVEmulatorViewController: PVEmulatorViewControllerRootClass, Emulato
                 /// again" report. Resolution happens after rehydration instead.
                 didDownloadOnDemand = true
             } catch {
-                // Download was cancelled or failed - dismiss emulator and return
+                // The launch caller owns dismissal and releases library input through the scene coordinator.
                 ELOG("Download cancelled or failed for \(game.title): \(error.localizedDescription)")
                 /// A failed download (not a cancelled one) gets one try from nearby libraries.
                 if Self.isRecoverableDownloadFailure(error), await recoverMissingROM() {
                     didDownloadOnDemand = true
                 } else {
-                    await MainActor.run {
-                        self.dismiss(animated: true)
-                    }
                     throw error
                 }
             }
@@ -1062,9 +1060,6 @@ final class PVEmulatorViewController: PVEmulatorViewControllerRootClass, Emulato
         /// Ensure we have a valid ROM URL before attempting to load
         guard let romURL = romPathMaybe, !romURL.path.isEmpty else {
             ELOG("Cannot create emulator: ROM path is nil or empty for \(game.title)")
-            await MainActor.run {
-                self.dismiss(animated: true)
-            }
             throw CreateEmulatorError.gameHasNilRomPath
         }
         /// Ensure file exists locally and is not an iCloud placeholder
@@ -1073,9 +1068,6 @@ final class PVEmulatorViewController: PVEmulatorViewControllerRootClass, Emulato
             #if !os(tvOS)
             UIPasteboard.general.string = romURL.path
             #endif
-            await MainActor.run {
-                self.dismiss(animated: true)
-            }
             throw CreateEmulatorError.fileDoesNotExist(path: romURL.path)
         }
 
@@ -1529,6 +1521,8 @@ final class PVEmulatorViewController: PVEmulatorViewControllerRootClass, Emulato
 
     override public func viewDidAppear(_: Bool) {
         super.viewDidAppear(true)
+        isGameplayViewVisible = true
+        updateNavigationSampling()
         #if targetEnvironment(macCatalyst)
         // UIKit owns View > Enter Full Screen (Control-Command-F).
         view.window?.windowScene?.sizeRestrictions?.allowsFullScreen = true
@@ -1617,6 +1611,8 @@ final class PVEmulatorViewController: PVEmulatorViewControllerRootClass, Emulato
 
     override public func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        isGameplayViewVisible = false
+        updateNavigationSampling()
         #if os(iOS) || os(tvOS)
         // Only stop buffering when the VC is actually leaving the hierarchy, not
         // when it's temporarily covered by a modal (settings, pause menu, etc.).
@@ -2104,6 +2100,7 @@ final class PVEmulatorViewController: PVEmulatorViewControllerRootClass, Emulato
     @MainActor
     public func quit(optionallySave canSave: Bool = true, completion: QuitCompletion? = nil) async {
         isQuitting = true
+        updateNavigationSampling()
         liveSkinSelectionTask?.cancel()
         liveSkinSelectionTask = nil
         // Before the first await below: the timer fires on main, which those

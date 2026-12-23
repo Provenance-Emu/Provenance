@@ -278,7 +278,7 @@ public struct CloudKitDiagnosticView: View {
                         )
                         .shadow(color: .retroPink.opacity(0.5), radius: 6)
                 }
-                .buttonStyle(.plain)
+                .controllerButtonStyle(.plain)
             }
             .frame(maxWidth: .infinity, minHeight: 200)
             .padding(20)
@@ -425,7 +425,7 @@ struct CloudKitRecordDetailRow: View {
                 .padding(.vertical, 8)
                 .padding(.horizontal, 10)
             }
-            .buttonStyle(.plain)
+            .controllerButtonStyle(.plain)
 
             if isExpanded {
                 VStack(alignment: .leading, spacing: 6) {

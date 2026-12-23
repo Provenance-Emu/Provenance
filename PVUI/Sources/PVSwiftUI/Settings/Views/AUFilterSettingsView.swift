@@ -129,7 +129,7 @@ struct AUFilterSettingsView: View {
                     Image(systemName: "plus.circle.fill")
                         .foregroundStyle(.blue)
                 }
-                .buttonStyle(.plain)
+                .controllerButtonStyle(.plain)
             }
         } footer: {
             #if os(tvOS)
@@ -228,7 +228,7 @@ private struct EffectNodeRow: View {
                             .foregroundStyle(.red)
                             .frame(width: 24, height: 24)
                     }
-                    .buttonStyle(.plain)
+                    .controllerButtonStyle(.plain)
                 }
                 #endif
 
@@ -239,7 +239,7 @@ private struct EffectNodeRow: View {
                         .foregroundStyle(.secondary)
                         .frame(width: 24, height: 24)
                 }
-                .buttonStyle(.plain)
+                .controllerButtonStyle(.plain)
             }
 
             // Parameter sliders (expanded)
@@ -346,7 +346,7 @@ private struct PresetRow: View {
             Button("Load") {
                 onLoad()
             }
-            .buttonStyle(.bordered)
+            .controllerButtonStyle(.bordered)
             .tint(.blue)
             .font(.caption)
 
@@ -356,7 +356,7 @@ private struct PresetRow: View {
                 } label: {
                     Image(systemName: "trash")
                 }
-                .buttonStyle(.plain)
+                .controllerButtonStyle(.plain)
                 .foregroundStyle(.red)
             }
         }

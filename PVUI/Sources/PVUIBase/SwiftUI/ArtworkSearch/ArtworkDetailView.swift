@@ -244,7 +244,7 @@ struct ArtworkDetailView: View {
                         }
                         .padding(.horizontal)
                         #if os(tvOS)
-                        .buttonStyle(.card)
+                        .controllerButtonStyle(.card)
                         #endif
                     }
                 }

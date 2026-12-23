@@ -171,7 +171,7 @@ private struct MIDIEndpointRow: View {
                 .padding(.vertical, 9)
                 .background(rowBackground())
             }
-            .buttonStyle(.plain)
+            .controllerButtonStyle(.plain)
 
             // Device list — shown when expanded
             if expanded {
@@ -264,7 +264,7 @@ private struct EndpointOptionRow: View {
                     )
             )
         }
-        .buttonStyle(.plain)
+        .controllerButtonStyle(.plain)
     }
 }
 
@@ -305,7 +305,7 @@ private struct AutoDetectButton: View {
                 : palette.gameLibraryText.swiftUIColor.opacity(0.75)
             )
         }
-        .buttonStyle(.plain)
+        .controllerButtonStyle(.plain)
         .animation(.easeInOut(duration: 0.2), value: midi.isAutoDetecting)
     }
 

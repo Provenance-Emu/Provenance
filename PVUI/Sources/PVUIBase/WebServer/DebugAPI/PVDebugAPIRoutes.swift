@@ -20,6 +20,7 @@
 //    GET  /api/debug/uitree               key-window UIView tree (UIKit only)
 //    POST /api/debug/navigate?url=provenance://screen/...
 //    POST /api/debug/dismiss              dismiss presented sheets / alerts
+//    POST /api/debug/gamepad {buttons, duration_ms}   press navigation buttons as a pad would
 //    GET  /api/debug/alert                the showing alert: title, message, buttons
 //    POST /api/debug/alert {button: title}   answer it (system alerts: DEBUG builds only)
 //    POST /api/debug/boot   {md5 | title [, system, core]}
@@ -90,6 +91,24 @@ public enum PVDebugAPIRoutes {
                 guard let window = keyWindow() else { return .error("no key window", status: 503) }
                 return .ok(["root": describe(window, depth: 0)])
             }
+        }
+
+        // Presses navigation buttons as a pad would, through GamepadManager's sampling.
+        // `buttons` is a comma list of GamepadNavigationButton names (up, down, left, right,
+        // confirm, back, secondary, tertiary, leftShoulder, rightShoulder, leftTrigger,
+        // options, start).
+        registry.register("POST", "/api/debug/gamepad") { request in
+            let names = (request.value("buttons") ?? request.value("button") ?? "")
+                .split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+            let buttons = Set(names.compactMap(GamepadNavigationButton.init(rawValue:)))
+            guard !buttons.isEmpty, buttons.count == names.count else {
+                return .error("unknown button; use: " + GamepadNavigationButton.allCases.map(\.rawValue).joined(separator: ", "))
+            }
+            let milliseconds = min(max(Int(request.value("duration_ms") ?? "") ?? 100, 20), 10_000)
+            await MainActor.run { GamepadManager.shared.simulate(buttons, isHeld: true) }
+            try? await Task.sleep(for: .milliseconds(milliseconds))
+            await MainActor.run { GamepadManager.shared.simulate(buttons, isHeld: false) }
+            return .ok(["buttons": names, "duration_ms": milliseconds])
         }
 
         // Same dispatch order as ProvenanceApp.handle(appURL:) for screen/debug hosts.

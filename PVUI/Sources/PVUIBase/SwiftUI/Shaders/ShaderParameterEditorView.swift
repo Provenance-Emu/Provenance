@@ -193,7 +193,7 @@ public struct ShaderParameterEditorView: View {
                 #if os(tvOS)
                 .retroFocusButtonStyle(focusScale: 1.1, primaryColor: .retroCyan)
                 #else
-                .buttonStyle(.plain)
+                .controllerButtonStyle(.plain)
                 #endif
                 .accessibilityLabel(String(localized: "Reset \(parameter.label)"))
             }

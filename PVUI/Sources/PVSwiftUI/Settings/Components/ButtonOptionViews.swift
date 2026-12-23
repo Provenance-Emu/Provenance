@@ -53,7 +53,7 @@ struct ButtonEffectOptionItem: View {
             )
             .shadow(color: selectedEffect == effect ? RetroTheme.retroPink.opacity(0.5) : Color.clear, radius: 8)
         }
-        .buttonStyle(PlainButtonStyle())
+        .controllerButtonStyle(PlainButtonStyle())
         .padding(.horizontal)
     }
 }
@@ -124,7 +124,7 @@ struct ButtonSoundOptionItem: View {
             )
             .shadow(color: selectedSound == sound ? RetroTheme.retroPink.opacity(0.5) : Color.clear, radius: 8)
         }
-        .buttonStyle(PlainButtonStyle())
+        .controllerButtonStyle(PlainButtonStyle())
         .padding(.horizontal)
     }
 }

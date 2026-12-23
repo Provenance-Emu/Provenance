@@ -136,7 +136,7 @@ public struct SystemSelectionView: View {
             .padding(.horizontal, 20)
             .padding(.vertical, 16)
         }
-        .buttonStyle(TVMediaCardButtonStyle())
+        .controllerButtonStyle(TVMediaCardButtonStyle())
         .background(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .fill(Color.retroText.opacity(isFocused ? 0.06 : 0.03))

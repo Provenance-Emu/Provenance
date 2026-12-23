@@ -67,7 +67,7 @@ public struct WikiPageView: View {
                     .font(.custom("Menlo", size: 14), for: .codeBlock)
                     .padding()
             }
-            .buttonStyle(.card)
+            .controllerButtonStyle(.card)
         }
         #else
         WikiContentView(page: page, fragment: fragment)

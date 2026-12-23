@@ -506,7 +506,7 @@ public struct RetroGameLibraryView: View {
                 .foregroundColor(.retroPink)
                 .shadow(color: Color.retroPink.opacity(0.5), radius: 3, x: 0, y: 0)
             }
-            .buttonStyle(PlainButtonStyle())
+            .controllerButtonStyle(PlainButtonStyle())
             #endif
             // Sort button
             if #available(tvOS 17.0, *) {
@@ -1445,7 +1445,7 @@ extension RetroGameLibraryView {
             .background(Color.retroDarkBlue.opacity(0.55), in: RoundedRectangle(cornerRadius: 10))
             .contentShape(Rectangle())
         }
-        .buttonStyle(PlainButtonStyle())
+        .controllerButtonStyle(PlainButtonStyle())
     }
 
     /// Creates a grid of games for a system

@@ -324,7 +324,7 @@ public struct JITStatusIndicatorView: View {
                             )
                     )
                 }
-                .buttonStyle(PlainButtonStyle())
+                .controllerButtonStyle(PlainButtonStyle())
                 .accessibilityLabel(viewModel.indicatorAccessibilityLabel)
                 .accessibilityHint("Tap to see details about the current emulation mode")
             }

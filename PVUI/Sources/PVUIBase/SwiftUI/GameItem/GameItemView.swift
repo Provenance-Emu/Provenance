@@ -135,7 +135,7 @@ public struct GameItemView: SwiftUI.View {
             }
             #if os(tvOS)
             /// On tvOS, use card button style for native focus effects (bloom/lift)
-            .buttonStyle(.card)
+            .controllerButtonStyle(.card)
             #else
             /// On non-tvOS, apply custom focus effects
             .modifier(FocusEffectsModifier(isFocused: shouldShowFocus))
@@ -285,7 +285,7 @@ public struct GameItemPresentableView<Presentable: GameItemPresentable>: SwiftUI
                 loadArtworkIfNeeded()
             }
             #if os(tvOS)
-            .buttonStyle(.card)
+            .controllerButtonStyle(.card)
             #else
             .modifier(FocusEffectsModifier(isFocused: shouldShowFocus))
             #endif

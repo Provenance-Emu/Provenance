@@ -94,7 +94,7 @@ public struct VirtualInputToggleOverlayView: View {
                 .shadow(color: isActive ? .blue.opacity(0.5) : .clear, radius: 6, x: 0, y: 0)
                 .animation(.easeInOut(duration: 0.15), value: isActive)
         }
-        .buttonStyle(PlainButtonStyle())
+        .controllerButtonStyle(PlainButtonStyle())
         .accessibilityLabel(accessibilityLabel)
     }
 }

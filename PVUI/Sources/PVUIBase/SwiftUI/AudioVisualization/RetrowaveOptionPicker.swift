@@ -103,7 +103,7 @@ public struct RetrowaveOptionPicker<T: Hashable>: View {
                 .clipShape(RoundedRectangle(cornerRadius: isFirst ? 10 : isLast ? 10 : 0))
                 .contentShape(Rectangle())
         }
-        .buttonStyle(PlainButtonStyle())
+        .controllerButtonStyle(PlainButtonStyle())
     }
 }
 

@@ -141,7 +141,7 @@ struct AppearanceView: View {
 
                             // Add the new navigation link wrapped in PaidFeatureView
                             PaidFeatureView {
-                                NavigationLink(destination: MissingArtworkStyleView()) {
+                                ControllerNavigationLink(destination: MissingArtworkStyleView()) {
                                     SettingsRow(
                                         title: "Missing Artwork Style",
                                         subtitle: "Current style: \(missingArtworkStyle.description)",

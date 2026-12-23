@@ -70,7 +70,7 @@ public struct RetroWavePickerView<T: Hashable & Identifiable>: View {
                 )
                 .shadow(color: RetroTheme.retroPink.opacity(isExpanded ? 0.5 : 0), radius: 8)
             }
-            .buttonStyle(PlainButtonStyle())
+            .controllerButtonStyle(PlainButtonStyle())
             
             // Options list when expanded
             if isExpanded {
@@ -101,7 +101,7 @@ public struct RetroWavePickerView<T: Hashable & Identifiable>: View {
                                     Color.clear
                             )
                         }
-                        .buttonStyle(PlainButtonStyle())
+                        .controllerButtonStyle(PlainButtonStyle())
                         
                         if option.id != options.last?.id {
                             Divider()

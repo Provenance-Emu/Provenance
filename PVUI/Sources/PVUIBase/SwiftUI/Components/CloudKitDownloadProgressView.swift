@@ -241,7 +241,7 @@ public struct CloudKitDownloadProgressView: View {
                 )
                 .shadow(color: accent.opacity(filled ? 0.5 : 0.25), radius: 5)
         }
-        .buttonStyle(.plain)
+        .controllerButtonStyle(.plain)
     }
 
     // MARK: - Background

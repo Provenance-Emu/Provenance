@@ -310,7 +310,7 @@ public struct DiscRipperView: View {
             )
             .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.borderedProminent)
+        .controllerButtonStyle(.borderedProminent)
         .controlSize(.large)
         .disabled(viewModel.selectedTracks.isEmpty || viewModel.toc == nil || viewModel.isRipping)
     }
@@ -361,7 +361,7 @@ private struct TrackRowView: View {
                 }
             }
         }
-        .buttonStyle(.plain)
+        .controllerButtonStyle(.plain)
     }
 
     private var trackTitle: String {

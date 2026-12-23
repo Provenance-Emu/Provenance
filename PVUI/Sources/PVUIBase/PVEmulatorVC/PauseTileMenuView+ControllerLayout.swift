@@ -123,7 +123,7 @@ struct ControllerLayoutPauseSheet: View {
             .contentShape(Rectangle())
             .background(RoundedRectangle(cornerRadius: 8).fill(Color.primary.opacity(isSelected ? 0.12 : 0.04)))
         }
-        .buttonStyle(.plain)
+        .controllerButtonStyle(.plain)
     }
 
     /// Stores the choice, then switches a core that can apply it while running. "All games"

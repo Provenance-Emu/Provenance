@@ -444,7 +444,7 @@ public struct RetroAlertButton: View {
         #endif
         #if os(tvOS)
 //        .buttonStyle(PlainButtonStyle())
-        .buttonStyle(TVMediaCardButtonStyle())
+        .controllerButtonStyle(TVMediaCardButtonStyle())
         .tvOSDisableFocusEffect()
         .animation(.easeInOut(duration: 0.15), value: isFocused)
         #endif
@@ -930,7 +930,9 @@ public struct RetroAlertStateView: View {
             }
             #endif
             #if os(iOS)
+            .onDisappear { gamepadManager.endModalInput() }
             .onAppear {
+                gamepadManager.beginModalInput()
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
                     focusedButton = .primary
                 }

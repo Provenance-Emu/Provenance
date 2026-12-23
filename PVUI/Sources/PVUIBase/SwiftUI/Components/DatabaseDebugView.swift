@@ -34,7 +34,7 @@ struct ConditionalDisclosureGroup<Label: View, Content: View>: View {
                     Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
                 }
             }
-            .buttonStyle(PlainButtonStyle())
+            .controllerButtonStyle(PlainButtonStyle())
             .focusable(true)
             if isExpanded {
                 content()
