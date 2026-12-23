@@ -114,18 +114,18 @@ struct LibraryStorageView: View {
                     SettingsRow(title: "Choose a folder…", subtitle: "Keep ROMs and BIOS files in a folder in Files, where other apps can see them.",
                                 icon: .sfSymbol("folder.badge.plus"))
                 }
-                .buttonStyle(.plain)
+                .controllerButtonStyle(.plain)
                 .disabled(!model.canChooseFolder || model.hasPendingMove)
                 Button { model.moveToAppStorage() } label: {
                     SettingsRow(title: "Use App storage", subtitle: "Copy the library back into On My iPhone › Provenance.",
                                 icon: .sfSymbol("iphone"))
                 }
-                .buttonStyle(.plain)
+                .controllerButtonStyle(.plain)
                 .disabled(!model.canMoveToAppStorage || model.hasPendingMove)
-                NavigationLink(destination: CloudSyncSettingsView()) {
+                ControllerNavigationLink(destination: CloudSyncSettingsView()) {
                     SettingsRow(title: "iCloud Drive", subtitle: "Managed in Cloud Sync Settings.", icon: .sfSymbol("icloud"))
                 }
-                .buttonStyle(.plain)
+                .controllerButtonStyle(.plain)
                 Text("Core settings files always stay in On My iPhone › Provenance.")
                     .font(.footnote)
                     .foregroundColor(.retroText.opacity(0.6))
@@ -139,7 +139,7 @@ struct LibraryStorageView: View {
                 SettingsRow(title: "Rescan Library", subtitle: "Pick up files other apps added to or removed from the folder.",
                             icon: .sfSymbol("arrow.clockwise"))
             }
-            .buttonStyle(.plain)
+            .controllerButtonStyle(.plain)
         }
     }
 

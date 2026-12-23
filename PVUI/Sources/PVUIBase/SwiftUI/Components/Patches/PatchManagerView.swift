@@ -216,7 +216,7 @@ private struct PatchRowView: View {
                     Button(patch.showAsLibraryTile ? "Hide Tile" : "Add Tile", action: onToggleTile)
                 }
             }
-            .buttonStyle(.bordered)
+            .controllerButtonStyle(.bordered)
             .disabled(isBusy)
 
             HStack(spacing: 12) {
@@ -224,7 +224,7 @@ private struct PatchRowView: View {
                 Button("Export Copy", action: onExport)
                 Button("Delete", role: .destructive, action: onDelete)
             }
-            .buttonStyle(.bordered)
+            .controllerButtonStyle(.bordered)
             .disabled(isBusy)
         }
         .padding(.vertical, 4)

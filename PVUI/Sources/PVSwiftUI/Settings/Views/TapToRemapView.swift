@@ -89,7 +89,7 @@ struct TapToRemapView: View {
                     Button("Confirm") {
                         onCapture(detected)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .controllerButtonStyle(.borderedProminent)
                     .controlSize(.large)
 
                     Button("Try Again") {
@@ -97,7 +97,7 @@ struct TapToRemapView: View {
                         isListening = true
                         startListening()
                     }
-                    .buttonStyle(.bordered)
+                    .controllerButtonStyle(.bordered)
                     .controlSize(.large)
                 }
                 .padding(.top, 4)

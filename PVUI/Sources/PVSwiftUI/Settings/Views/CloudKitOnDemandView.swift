@@ -651,7 +651,7 @@ final class CloudKitOnDemandViewModel: ObservableObject {
                                     )
                                     .shadow(color: .retroPink.opacity(0.5), radius: 6)
                             }
-                            .buttonStyle(.plain)
+                            .controllerButtonStyle(.plain)
                         }
                         .padding()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -862,7 +862,7 @@ private struct CloudKitRecordRow: View {
                     )
                 }
                 #if !os(tvOS)
-                .buttonStyle(.borderless)
+                .controllerButtonStyle(.borderless)
                 #endif
                 .disabled(viewModel.activeOperations[record.recordID.recordName] == true)
             } else {
@@ -915,7 +915,7 @@ private struct CloudKitErrorView: View {
                         )
                         .shadow(color: .retroOrange.opacity(0.5), radius: 6)
                 }
-                .buttonStyle(.plain)
+                .controllerButtonStyle(.plain)
             }
             .padding(24)
             .background(

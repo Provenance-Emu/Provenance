@@ -573,10 +573,10 @@ public struct RetroRecentSaveStatesStrip: View {
                             }
                         }
                         #if os(tvOS)
-                        .buttonStyle(.card)
+                        .controllerButtonStyle(.card)
                         .focused($focusedID, equals: item.id)
                         #else
-                        .buttonStyle(.plain)
+                        .controllerButtonStyle(.plain)
                         #endif
                     }
                     #if os(tvOS)
@@ -606,14 +606,14 @@ public struct RetroRecentSaveStatesStrip: View {
                         .scaleEffect(viewAllFocused ? 1.05 : 1.0)
                         .animation(.easeInOut(duration: 0.2), value: viewAllFocused)
                     }
-                    .buttonStyle(.plain)
+                    .controllerButtonStyle(.plain)
                     .focused($viewAllFocused)
                     #else
                     Button(action: onViewAll) {
                         Label("View All", systemImage: "rectangle.stack.badge.play")
                             .font(.callout.weight(.semibold))
                     }
-                    .buttonStyle(.plain)
+                    .controllerButtonStyle(.plain)
                     #endif
                 }
                 .padding(.vertical, 4)

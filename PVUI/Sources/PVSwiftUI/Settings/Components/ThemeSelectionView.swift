@@ -150,7 +150,7 @@ struct StandardThemeRow: View {
                 }
             }
         }
-        .buttonStyle(ThemeButtonStyle(isSelected: isSelected, accentColor: RetroTheme.retroBlue))
+        .controllerButtonStyle(ThemeButtonStyle(isSelected: isSelected, accentColor: RetroTheme.retroBlue))
         #if os(tvOS)
         .tvOSDisableFocusEffect()
         #endif
@@ -192,7 +192,7 @@ struct CGAThemeRow: View {
                 }
             }
         }
-        .buttonStyle(ThemeButtonStyle(isSelected: isSelected, accentColor: Color(cgaTheme.palette.defaultTintColor)))
+        .controllerButtonStyle(ThemeButtonStyle(isSelected: isSelected, accentColor: Color(cgaTheme.palette.defaultTintColor)))
         #if os(tvOS)
         .tvOSDisableFocusEffect()
         #endif
@@ -260,7 +260,7 @@ struct RetroWaveThemeRow: View {
                 }
             }
         }
-        .buttonStyle(ThemeButtonStyle(isSelected: isSelected, accentColor: Color(ProvenanceThemes.retrowave.palette.defaultTintColor)))
+        .controllerButtonStyle(ThemeButtonStyle(isSelected: isSelected, accentColor: Color(ProvenanceThemes.retrowave.palette.defaultTintColor)))
         #if os(tvOS)
         .tvOSDisableFocusEffect()
         #endif
@@ -325,12 +325,12 @@ struct ThemeSelectionBackButton: View {
                 .shadow(color: RetroTheme.retroPink.opacity(isFocused ? 0.6 : 0.3), radius: isFocused ? 10 : 5)
         }
         #if os(tvOS)
-        .buttonStyle(TVMediaFlatButtonStyle(isFocused: isFocused))
+        .controllerButtonStyle(TVMediaFlatButtonStyle(isFocused: isFocused))
         .tvOSDisableFocusEffect()
         .scaleEffect(isFocused ? 1.08 : 1.0)
         .animation(.spring(response: 0.25, dampingFraction: 0.8), value: isFocused)
         #else
-        .buttonStyle(PlainButtonStyle())
+        .controllerButtonStyle(PlainButtonStyle())
         #endif
         .padding(.vertical, 20)
     }

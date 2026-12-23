@@ -131,7 +131,7 @@ struct PortDeviceRow: View {
                         )
                 )
             }
-            .buttonStyle(.plain)
+            .controllerButtonStyle(.plain)
             .focused($focusedID, equals: mainID)
             .tvOSDisableFocusEffect()
             .animation(.spring(response: 0.25, dampingFraction: 0.72), value: isMainFocused)
@@ -193,7 +193,7 @@ struct PortDeviceRow: View {
                                     )
                             )
                         }
-                        .buttonStyle(.plain)
+                        .controllerButtonStyle(.plain)
                         .focused($focusedID, equals: id)
                         .tvOSDisableFocusEffect()
                         .animation(.spring(response: 0.25, dampingFraction: 0.72), value: isItemFocused)

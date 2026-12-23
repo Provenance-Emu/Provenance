@@ -173,7 +173,7 @@ public struct FreeROMsView: View {
             Button("Retry") {
                 loadROMs()
             }
-            .buttonStyle(.borderedProminent)
+            .controllerButtonStyle(.borderedProminent)
         }
     }
 
@@ -285,7 +285,7 @@ public struct FreeROMsView: View {
                     )
             )
         }
-        .buttonStyle(TVMediaCardButtonStyle())
+        .controllerButtonStyle(TVMediaCardButtonStyle())
         .tvOSDisableFocusEffect()
     }
 
@@ -310,7 +310,7 @@ public struct FreeROMsView: View {
                         .font(.system(size: 24))
                         .foregroundColor(RetroTheme.retroPink)
                 }
-                .buttonStyle(TVMediaCardButtonStyle())
+                .controllerButtonStyle(TVMediaCardButtonStyle())
                 .tvOSDisableFocusEffect()
             }
         }
@@ -402,7 +402,7 @@ public struct FreeROMsView: View {
                 .padding(.horizontal, headerHorizontalPadding)
                 .background(systemHeaderBackground(isFocused: focusedSystemId == system.id, systemId: system.id))
             }
-            .buttonStyle(TVMediaCardButtonStyle())
+            .controllerButtonStyle(TVMediaCardButtonStyle())
             .tvOSDisableFocusEffect()
             .focused($focusedSystemId, equals: system.id)
             .scaleEffect(focusedSystemId == system.id ? 1.03 : 1.0)
@@ -425,7 +425,7 @@ public struct FreeROMsView: View {
                             )
                     )
             }
-            .buttonStyle(TVMediaCardButtonStyle())
+            .controllerButtonStyle(TVMediaCardButtonStyle())
             .tvOSDisableFocusEffect()
             .focused($focusedHeaderAction, equals: "dl-\(system.id)")
             .scaleEffect(focusedHeaderAction == "dl-\(system.id)" ? 1.1 : 1.0)
@@ -480,7 +480,7 @@ public struct FreeROMsView: View {
             .padding(.horizontal, headerHorizontalPadding)
             .background(systemHeaderBackground(isFocused: false, systemId: system.id))
         }
-        .buttonStyle(PlainButtonStyle())
+        .controllerButtonStyle(PlainButtonStyle())
     }
 
     private var emptyView: some View {
@@ -750,7 +750,7 @@ struct ROMRowView: View {
         } label: {
             rowContent
         }
-        .buttonStyle(TVMediaCardButtonStyle())
+        .controllerButtonStyle(TVMediaCardButtonStyle())
         .tvOSDisableFocusEffect()
         .focused($isFocused)
         .scaleEffect(isFocused ? 1.03 : 1.0)

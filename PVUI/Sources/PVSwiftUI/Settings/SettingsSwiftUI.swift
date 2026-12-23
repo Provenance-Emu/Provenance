@@ -522,7 +522,7 @@ struct TVOSSettingsSection<Content: View>: View {
                 )
                 .shadow(color: headerFocused ? Color.retroPink.opacity(0.3) : .clear, radius: 15, x: 0, y: 5)
             }
-            .buttonStyle(TVOSSettingsSectionButtonStyle())
+            .controllerButtonStyle(TVOSSettingsSectionButtonStyle())
             .focused($headerFocused)
             .scaleEffect(headerFocused ? 1.02 : 1.0)
             .animation(.spring(response: 0.25, dampingFraction: 0.8), value: headerFocused)
@@ -757,6 +757,7 @@ public struct PVSettingsView: View {
             }
         }
         .navigationViewStyle(StackNavigationViewStyle())
+        .controllerFocusableButtons()
         .environment(\.colorScheme, themeManager.currentPalette.dark ? .dark : .light)
         #if os(tvOS)
         .environment(\.settingsSubpageDepth, $settingsSubpageDepth)
@@ -1100,7 +1101,7 @@ struct SettingsRow: View {
         #if os(tvOS)
         .padding(.vertical, 14)
         .padding(.horizontal, 20)
-        .buttonStyle(.plain) // remove default tvOS focus overlay; rely on our styling
+        .controllerButtonStyle(.plain) // remove default tvOS focus overlay; rely on our styling
         .background(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(
@@ -1187,7 +1188,7 @@ private struct SettingsMenuPickerRow<Value: Hashable>: View {
 
     var body: some View {
         #if os(tvOS)
-        NavigationLink(destination: TVOSSettingsChoiceView(title: title,
+        ControllerNavigationLink(destination: TVOSSettingsChoiceView(title: title,
                                                           icon: symbol,
                                                           choices: choices,
                                                           selection: $selection,
@@ -1221,7 +1222,7 @@ private struct AppSection: View {
         Section {
 
             /// Information about PVSystems
-            NavigationLink(destination: SystemSettingsView()) {
+            ControllerNavigationLink(destination: SystemSettingsView()) {
                 SettingsRow(title: "Systems",
                             subtitle: "Information on system cores, their bioses, links and stats.",
                             icon: .sfSymbol("square.stack.3d.down.forward"))
@@ -1231,7 +1232,7 @@ private struct AppSection: View {
             #endif
 
             /// Links to projects
-            NavigationLink(destination: CoreProjectsView()) {
+            ControllerNavigationLink(destination: CoreProjectsView()) {
                 SettingsRow(title: "Cores",
                             subtitle: "Emulator cores provided by these projects.",
                             icon: .sfSymbol("square.3.layers.3d.middle.filled"))
@@ -1240,7 +1241,7 @@ private struct AppSection: View {
             .retroFocusButtonStyle(showBorder: false)
             #endif
 
-            NavigationLink(destination: ThemeSelectionView()) {
+            ControllerNavigationLink(destination: ThemeSelectionView()) {
                 SettingsRow(title: "Theme",
                             value: themeManager.currentPalette.description,
                             icon: .sfSymbol("paintpalette"))
@@ -1251,7 +1252,7 @@ private struct AppSection: View {
 
             #if !os(tvOS)
             /// App icon selection section — all users can browse, premium icons gated inside
-            NavigationLink(destination: AppIconSelectorView()) {
+            ControllerNavigationLink(destination: AppIconSelectorView()) {
                 HStack {
                     SettingsRow(title: NSLocalizedString("settings.app.change_app_icon", bundle: .module, comment: ""),
                                 icon: .sfSymbol("app"))
@@ -1273,7 +1274,7 @@ private struct CoreOptionsSection: View {
         Section {
 
             #if os(tvOS)
-            NavigationLink(destination: TVOSSettingsChoiceView(title: "Core Language",
+            ControllerNavigationLink(destination: TVOSSettingsChoiceView(title: "Core Language",
                                                               icon: "globe",
                                                               choices: CoreLanguageSetting.allCases,
                                                               selection: $coreLanguage,
@@ -1296,7 +1297,7 @@ private struct CoreOptionsSection: View {
             }
             #endif
 
-            NavigationLink(destination: CoreOptionsView().settingsSubpageTracking()) {
+            ControllerNavigationLink(destination: CoreOptionsView().settingsSubpageTracking()) {
                 SettingsRow(title: "Core Options",
                             subtitle: "Configure emulator core settings.",
                             icon: .sfSymbol("gearshape.2"))
@@ -1474,7 +1475,7 @@ private struct SavesSection: View {
 
 #if os(tvOS)
     private var timedAutosaveInterval: some View {
-        NavigationLink(destination: TVOSSettingsChoiceView(title: intervalTitle,
+        ControllerNavigationLink(destination: TVOSSettingsChoiceView(title: intervalTitle,
                                                           icon: "timer",
                                                           choices: AutoSaveIntervalRules.choices(including: timedAutoSaveInterval),
                                                           selection: $timedAutoSaveInterval,
@@ -1557,7 +1558,7 @@ private struct SocialLinksSection: View {
 private struct DocumentationSection: View {
     var body: some View {
         Section {
-            NavigationLink(destination: WikiHelpView()) {
+            ControllerNavigationLink(destination: WikiHelpView()) {
                 SettingsRow(title: "Help & Wiki",
                             subtitle: "Browse the Provenance wiki for guides, FAQs, and tips.",
                             icon: .sfSymbol("books.vertical.fill"))
@@ -1653,7 +1654,7 @@ private struct ExtraInfoSection: View {
             }
             #else
             /// Open source licenses
-            NavigationLink(destination: LicensesView()) {
+            ControllerNavigationLink(destination: LicensesView()) {
                 SettingsRow(title: "Licenses",
                             subtitle: "Open-source libraries Provenance uses and their respective licenses.",
                             icon: .sfSymbol("doc.text"))
@@ -1724,7 +1725,7 @@ private struct AudioSection: View {
                                      })
             }
             #endif
-            NavigationLink(destination: AudioEngineSettingsView()) {
+            ControllerNavigationLink(destination: AudioEngineSettingsView()) {
                 SettingsRow(title: "Audio Engine",
                             subtitle: "Configure audio engine, buffer and latency settings.",
                             icon: .sfSymbol("waveform.circle"))
@@ -1836,7 +1837,7 @@ private struct VideoSection: View {
                             icon: .sfSymbol("speedometer"),
                             showChevron: false)
             }
-            NavigationLink(destination: FilterSettingsView()) {
+            ControllerNavigationLink(destination: FilterSettingsView()) {
                 SettingsRow(title: "Display Filters",
                             subtitle: "Configure CRT and LCD filter effects.",
                             icon: .sfSymbol("tv.fill"))
@@ -1845,7 +1846,7 @@ private struct VideoSection: View {
             .retroFocusButtonStyle(showBorder: false)
             #endif
             #if os(iOS) || os(tvOS)
-            NavigationLink(destination: BezelOptionsView()) {
+            ControllerNavigationLink(destination: BezelOptionsView()) {
                 SettingsRow(title: "Bezels",
                             subtitle: "A TV or monitor around the game picture.",
                             icon: .sfSymbol("tv"))
@@ -1855,7 +1856,7 @@ private struct VideoSection: View {
             #endif
             #endif
             #if os(iOS)
-            NavigationLink(destination: ExternalDisplaySettingsView()) {
+            ControllerNavigationLink(destination: ExternalDisplaySettingsView()) {
                 SettingsRow(title: "External Display",
                             subtitle: "Configure how the game appears on a connected TV or monitor.",
                             icon: .sfSymbol("tv.and.hifispeaker.fill"))
@@ -1870,7 +1871,7 @@ private struct RecordingSection: View {
 #if os(iOS)
         Section {
             PaidFeatureView {
-                NavigationLink(destination: RecordingSettingsView()) {
+                ControllerNavigationLink(destination: RecordingSettingsView()) {
                     SettingsRow(
                         title: "Recording & Streaming",
                         subtitle: "Configure microphone, auto-save, HUD button, and clip duration.",
@@ -1922,7 +1923,7 @@ private struct ControllerRowsSection: View {
 
     var body: some View {
         Group {
-            NavigationLink(destination: ControllerGuideView()) {
+            ControllerNavigationLink(destination: ControllerGuideView()) {
                 SettingsRow(title: "Controller Guide",
                             subtitle: "Supported controllers, pairing steps, and platform notes.",
                             icon: .sfSymbol("books.vertical.fill"))
@@ -1930,7 +1931,7 @@ private struct ControllerRowsSection: View {
             #if os(tvOS)
             .retroFocusButtonStyle(showBorder: false)
             #endif
-            NavigationLink(destination: ControllerSettingsView()) {
+            ControllerNavigationLink(destination: ControllerSettingsView()) {
                 SettingsRow(title: "Controller Selection",
                             subtitle: "Configure external controller mappings.",
                             icon: .sfSymbol("gamecontroller"))
@@ -1938,7 +1939,7 @@ private struct ControllerRowsSection: View {
             #if os(tvOS)
             .retroFocusButtonStyle(showBorder: false)
             #endif
-            NavigationLink(destination: ICadeControllerView().tvOSSubpageFocusContainment()) {
+            ControllerNavigationLink(destination: ICadeControllerView().tvOSSubpageFocusContainment()) {
                 SettingsRow(title: "iCade / 8Bitdo",
                             subtitle: "Configure iCade and 8Bitdo controller settings.",
                             icon: .sfSymbol("keyboard"))
@@ -1966,7 +1967,7 @@ private struct ControllerRowsSection: View {
                             showChevron: false)
             }
             #endif
-            NavigationLink(destination: MouseInputSettingsView()) {
+            ControllerNavigationLink(destination: MouseInputSettingsView()) {
                 SettingsRow(title: "Mouse Input",
                             subtitle: "Configure input source and sensitivity for mouse emulation",
                             icon: .sfSymbol("computermouse"))
@@ -1975,7 +1976,7 @@ private struct ControllerRowsSection: View {
             .retroFocusButtonStyle(showBorder: false)
             #endif
             #if !os(tvOS)
-            NavigationLink(destination: KeyboardMappingView()) {
+            ControllerNavigationLink(destination: KeyboardMappingView()) {
                 SettingsRow(title: "Keyboard Mapping",
                             subtitle: "Remap keyboard keys to controller buttons.",
                             icon: .sfSymbol("keyboard.badge.ellipsis"))
@@ -2037,7 +2038,7 @@ private struct AnalogDeadzoneSection: View {
             #if os(tvOS)
             .retroFocusButtonStyle(showBorder: false)
             #else
-            .buttonStyle(.plain)
+            .controllerButtonStyle(.plain)
             #endif
             .sheet(isPresented: $showingCompatibility) {
                 CoreDeadzoneCompatibilityView()
@@ -2188,7 +2189,7 @@ private struct HapticsRumbleSection: View {
                     .padding(.horizontal)
                 }
             }
-            NavigationLink(destination: RumbleProfilesView()) {
+            ControllerNavigationLink(destination: RumbleProfilesView()) {
                 SettingsRow(title: "Rumble Profiles",
                             subtitle: "Customize per-system and per-controller haptic profiles.",
                             icon: .sfSymbol("slider.horizontal.3"))
@@ -2232,7 +2233,7 @@ private struct HapticsRumbleSection: View {
                     .padding(.horizontal)
                 }
             }
-            NavigationLink(destination: RumbleProfilesView()) {
+            ControllerNavigationLink(destination: RumbleProfilesView()) {
                 SettingsRow(title: "Rumble Profiles",
                             subtitle: "Customize per-system and per-controller haptic profiles.",
                             icon: .sfSymbol("slider.horizontal.3"))
@@ -2434,7 +2435,7 @@ private struct LibrarySection: View {
             //                            icon: .sfSymbol("xserve"))
             //            }
             //#endif
-            NavigationLink(destination: AppearanceView()) {
+            ControllerNavigationLink(destination: AppearanceView()) {
                 SettingsRow(title: "Appearance",
                             subtitle: "Visual options for Game Library",
                             icon: .sfSymbol("eye"))
@@ -2443,7 +2444,7 @@ private struct LibrarySection: View {
             .retroFocusButtonStyle(showBorder: false)
             #endif
 
-            NavigationLink(destination: ExternalEmulatorMigrationView()) {
+            ControllerNavigationLink(destination: ExternalEmulatorMigrationView()) {
                 #if os(tvOS)
                 SettingsRow(title: NSLocalizedString("migration.settings.nav_title", bundle: .module, comment: ""),
                             subtitle: NSLocalizedString("migration.settings.row.subtitle.tvos", bundle: .module, comment: ""),
@@ -2461,7 +2462,7 @@ private struct LibrarySection: View {
             #if !os(tvOS)
             // The same leaf also sits under Import from Another Emulator; this row is the
             // front door, so the sibling apps are not three levels down.
-            NavigationLink(destination: EcosystemIntegrationView()) {
+            ControllerNavigationLink(destination: EcosystemIntegrationView()) {
                 SettingsRow(title: NSLocalizedString("ecosystem.nav.title", bundle: .module, comment: ""),
                             subtitle: NSLocalizedString("ecosystem.settings.row.subtitle", bundle: .module, comment: ""),
                             icon: .sfSymbol("app.connected.to.app.below.fill"))
@@ -2483,14 +2484,14 @@ private struct LibrarySection2: View {
             SettingsSubheading(title: "Storage & Sync")
 
             #if !os(tvOS)
-            NavigationLink(destination: LibraryStorageView()) {
+            ControllerNavigationLink(destination: LibraryStorageView()) {
                 SettingsRow(title: "Storage Location",
                             subtitle: "App storage, iCloud Drive, or a folder you choose in Files.",
                             icon: .sfSymbol("externaldrive"))
             }
             #endif
 
-            NavigationLink(destination: CloudSyncSettingsView()) {
+            ControllerNavigationLink(destination: CloudSyncSettingsView()) {
                 SettingsRow(title: "Cloud Sync Settings",
                             subtitle: "Manage free save, progress and settings sync, and library sync options.",
                             icon: .sfSymbol("icloud"))
@@ -2499,7 +2500,7 @@ private struct LibrarySection2: View {
             .retroFocusButtonStyle(showBorder: false)
             #endif
 
-            NavigationLink(destination: BackupRestoreView()) {
+            ControllerNavigationLink(destination: BackupRestoreView()) {
                 SettingsRow(title: "Backup & Restore",
                             subtitle: "Manually back up and restore saves, database, and artwork.",
                             icon: .sfSymbol("archivebox"))
@@ -2534,7 +2535,7 @@ private struct LibrarySection2: View {
             SettingsSubheading(title: "Library Tools")
 
             #if os(iOS) || os(tvOS)
-            NavigationLink(destination: RomMLibraryView().settingsSubpageTracking()) {
+            ControllerNavigationLink(destination: RomMLibraryView().settingsSubpageTracking()) {
                 SettingsRow(title: "RomM",
                             subtitle: "Browse and download games from your RomM server.",
                             icon: .sfSymbol("server.rack"))
@@ -2543,7 +2544,7 @@ private struct LibrarySection2: View {
             .retroFocusButtonStyle(showBorder: false)
             #endif
 
-            NavigationLink(destination: NearbyLibrariesView()) {
+            ControllerNavigationLink(destination: NearbyLibrariesView()) {
                 SettingsRow(title: "Nearby Libraries",
                             subtitle: "Browse iFly, iCube and Provenance libraries on this Wi-Fi network.",
                             icon: .sfSymbol("antenna.radiowaves.left.and.right"))
@@ -2573,7 +2574,7 @@ private struct LibrarySection2: View {
             }
             #endif
 
-            NavigationLink(destination: BatchArtworkMatchingView()) {
+            ControllerNavigationLink(destination: BatchArtworkMatchingView()) {
                 SettingsRow(title: "Batch Artwork Matcher",
                             subtitle: "Find and apply artwork for multiple games at once.",
                             icon: .sfSymbol("photo.on.rectangle.angled"))
@@ -2582,7 +2583,7 @@ private struct LibrarySection2: View {
             .retroFocusButtonStyle(showBorder: false)
             #endif
 
-            NavigationLink(destination: PendingPatchesView().settingsSubpageTracking()) {
+            ControllerNavigationLink(destination: PendingPatchesView().settingsSubpageTracking()) {
                 SettingsRow(title: "Patches / ROM Tools",
                             subtitle: "Patch Applier, batch apply, online search, create BPS/IPS, and manage imports.",
                             icon: .sfSymbol("bandage"))
@@ -2591,7 +2592,7 @@ private struct LibrarySection2: View {
             .retroFocusButtonStyle(showBorder: false)
             #endif
 
-            NavigationLink(destination: ROMTitleNormalizationView()) {
+            ControllerNavigationLink(destination: ROMTitleNormalizationView()) {
                 SettingsRow(title: "Normalize Existing Library",
                             subtitle: "Preview and clean up ROM annotation tags from current library titles.",
                             icon: .sfSymbol("text.badge.checkmark"))
@@ -2692,7 +2693,7 @@ private struct AdvancedSection: View {
                             showChevron: false)
             }
 
-            NavigationLink(destination: AppGroupFileBrowserView()) {
+            ControllerNavigationLink(destination: AppGroupFileBrowserView()) {
                 SettingsRow(title: "App Group File Browser",
                             subtitle: "Browse files in the app group container for debugging.",
                             icon: .sfSymbol("folder.badge.gear"))
@@ -2703,7 +2704,7 @@ private struct AdvancedSection: View {
 
             #if os(tvOS)
             // TopShelf Log Viewer
-            NavigationLink(destination: TopShelfLogView()) {
+            ControllerNavigationLink(destination: TopShelfLogView()) {
                 SettingsRow(title: "TopShelf Log",
                             subtitle: "View logs from the TopShelf extension.",
 
@@ -2714,7 +2715,7 @@ private struct AdvancedSection: View {
 
             #if !os(tvOS)
             // Spotlight Debug View
-            NavigationLink(destination: SpotlightDebugView()) {
+            ControllerNavigationLink(destination: SpotlightDebugView()) {
                 SettingsRow(title: "Spotlight Debug",
                             subtitle: "View and manage Spotlight indexing for games and save states.",
                             icon: .sfSymbol("magnifyingglass.circle"))
@@ -2722,7 +2723,7 @@ private struct AdvancedSection: View {
             #endif
 
             // Log view
-            NavigationLink(destination: RetroLogView().tvOSSubpageFocusContainment()) {
+            ControllerNavigationLink(destination: RetroLogView().tvOSSubpageFocusContainment()) {
                 SettingsRow(title: "Logs",
                             subtitle: "View, search, and export app logs.",
                             icon: .sfSymbol("doc.text.magnifyingglass"))
@@ -2733,7 +2734,7 @@ private struct AdvancedSection: View {
             #endif
 
             // Session log file browser
-            NavigationLink(destination: PVLogSessionBrowserView().settingsSubpageTracking()) {
+            ControllerNavigationLink(destination: PVLogSessionBrowserView().settingsSubpageTracking()) {
                 SettingsRow(title: "Session Logs",
                             subtitle: "View and manage file-based session log archives.",
                             icon: .sfSymbol("doc.on.doc"))
@@ -3028,7 +3029,7 @@ private struct RetroAchievementsSection: View {
 
     var body: some View {
         Section {
-            NavigationLink(destination: RetroAchievementsView()) {
+            ControllerNavigationLink(destination: RetroAchievementsView()) {
                 SettingsRow(title: "RetroAchievements",
                             subtitle: cheevosStatus,
                             icon: .sfSymbol("trophy.fill"))

@@ -113,7 +113,7 @@ public struct CheatExportView: View {
                 Label(isCopied ? "Copied!" : "Copy Code", systemImage: isCopied ? "checkmark" : "doc.on.doc")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.bordered)
+            .controllerButtonStyle(.bordered)
             .tint(isCopied ? .green : .accentColor)
             .animation(.easeInOut(duration: 0.2), value: isCopied)
 
@@ -125,7 +125,7 @@ public struct CheatExportView: View {
                     Label("Share QR Code", systemImage: "qrcode")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .controllerButtonStyle(.borderedProminent)
             }
         }
     }

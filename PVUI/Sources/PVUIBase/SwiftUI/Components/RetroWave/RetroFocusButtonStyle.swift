@@ -217,7 +217,7 @@ public extension View {
     ) -> some View {
         #if os(tvOS)
         if #available(tvOS 16.0, *) {
-            self.buttonStyle(RetroFocusButtonStyle(
+            self.controllerButtonStyle(RetroFocusButtonStyle(
                 focusScale: focusScale,
                 focusBorderWidth: focusBorderWidth,
                 cornerRadius: cornerRadius,
@@ -229,10 +229,10 @@ public extension View {
                 showScale: showScale
             ))
         } else {
-            self.buttonStyle(.plain)
+            self.controllerButtonStyle(.plain)
         }
         #else
-        self.buttonStyle(.plain)
+        self.controllerButtonStyle(.plain)
         #endif
     }
 }
@@ -370,7 +370,7 @@ public struct RetroFocusableButtonModifier<FocusValue: Hashable>: ViewModifier {
 
     public func body(content: Content) -> some View {
         content
-            .buttonStyle(TVMediaCardButtonStyle())
+            .controllerButtonStyle(TVMediaCardButtonStyle())
             .tvOSDisableFocusEffect()
             .focused(focusBinding, equals: focusValue)
             .scaleEffect(isFocused ? focusScale : 1.0)
@@ -431,10 +431,10 @@ public extension View {
                 showBorder: showBorder
             ))
         } else {
-            self.buttonStyle(.plain)
+            self.controllerButtonStyle(.plain)
         }
         #else
-        self.buttonStyle(.plain)
+        self.controllerButtonStyle(.plain)
         #endif
     }
 }

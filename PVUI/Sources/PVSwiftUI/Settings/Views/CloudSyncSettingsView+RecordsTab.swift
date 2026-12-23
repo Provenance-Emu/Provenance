@@ -294,7 +294,7 @@ struct CloudKitRecordsManagementView: View {
                         )
                 )
             }
-            .buttonStyle(PlainButtonStyle())
+            .controllerButtonStyle(PlainButtonStyle())
 
             // Delete Buttons
             if stats.count > 0 {
@@ -318,7 +318,7 @@ struct CloudKitRecordsManagementView: View {
                         .background(Color.red.opacity(0.1))
                         .cornerRadius(8)
                     }
-                    .buttonStyle(PlainButtonStyle())
+                    .controllerButtonStyle(PlainButtonStyle())
                     .disabled(viewModel.isDeletingRecords)
 
                     // Nuke option (fire and forget, faster)
@@ -339,7 +339,7 @@ struct CloudKitRecordsManagementView: View {
                         .background(Color.orange.opacity(0.1))
                         .cornerRadius(8)
                     }
-                    .buttonStyle(PlainButtonStyle())
+                    .controllerButtonStyle(PlainButtonStyle())
                     .disabled(viewModel.isDeletingRecords)
                 }
                 .padding(.horizontal)
@@ -541,7 +541,7 @@ struct CloudKitRecordsManagementView: View {
                     .font(.caption)
                     .foregroundColor(.retroSecondaryText)
             }
-            .buttonStyle(PlainButtonStyle())
+            .controllerButtonStyle(PlainButtonStyle())
 
             // Quick delete button
             if !viewModel.isSelectionMode {

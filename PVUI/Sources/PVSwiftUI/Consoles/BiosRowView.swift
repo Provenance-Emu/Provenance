@@ -136,7 +136,7 @@ struct BiosRowView: SwiftUI.View {
                 }
             }
         }
-        .buttonStyle(.plain)
+        .controllerButtonStyle(.plain)
         .disabled(state == .downloading)
         .accessibilityLabel("\(bios.descriptionText): \(state.title)")
     }

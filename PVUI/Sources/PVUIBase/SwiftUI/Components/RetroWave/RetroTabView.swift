@@ -195,7 +195,7 @@ public struct RetroTabView<Content: View>: View {
             .contentShape(Rectangle())
         }
 #if os(tvOS)
-        .buttonStyle(PlainButtonStyle())
+        .controllerButtonStyle(PlainButtonStyle())
         // Apply focus styling for tvOS
         .scaleEffect(tabBarFocused && focusedTabIndex == index ? 1.1 : 1.0)
         .brightness(tabBarFocused && focusedTabIndex == index ? 0.1 : 0)
@@ -207,7 +207,7 @@ public struct RetroTabView<Content: View>: View {
             }
         }
 #else
-        .buttonStyle(PlainButtonStyle())
+        .controllerButtonStyle(PlainButtonStyle())
 #endif
     }
 

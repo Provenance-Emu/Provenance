@@ -277,7 +277,7 @@ struct ImportTaskRowView: View {
                     base
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .controllerButtonStyle(.plain)
             } else {
                 base
                     .onTapGesture { isNavigatingToSystemSelection = false }
@@ -305,7 +305,7 @@ struct ImportTaskRowView: View {
                         base
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.borderless)
+                    .controllerButtonStyle(.borderless)
                     .focused($isFocusedTV)
                     .scaleEffect(isFocusedTV ? 1.04 : 1.0)
                     .tvOSDisableFocusEffect()
@@ -342,7 +342,7 @@ struct ImportTaskRowView: View {
                                 .shadow(color: RetroTheme.retroPink.opacity(isFocusedRemove ? 0.8 : 0.4), radius: isFocusedRemove ? 8 : 4, x: 0, y: 0)
                         )
                 }
-                .buttonStyle(.borderless)
+                .controllerButtonStyle(.borderless)
                 .focused($isFocusedRemove)
                 .scaleEffect(isFocusedRemove ? 1.04 : 1.0)
                 .tvOSDisableFocusEffect()

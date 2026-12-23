@@ -379,7 +379,7 @@ struct HomeContinueItemView: SwiftUI.View {
                     )
             )
         }
-        .buttonStyle(.plain)
+        .controllerButtonStyle(.plain)
     }
 
     // MARK: - Filmstrip Sheet

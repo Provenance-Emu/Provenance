@@ -110,7 +110,7 @@ struct SettingsSidebarContainer<PaneContent: View>: View {
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .controllerButtonStyle(.plain)
             }
             Spacer()
             Text("settings.title", bundle: .module)
@@ -126,7 +126,7 @@ struct SettingsSidebarContainer<PaneContent: View>: View {
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .controllerButtonStyle(.plain)
             }
         }
         .padding(.horizontal, 24)
@@ -151,7 +151,7 @@ struct SettingsSidebarContainer<PaneContent: View>: View {
                     } label: {
                         sidebarLabel(pane)
                     }
-                    .buttonStyle(.plain)
+                    .controllerButtonStyle(.plain)
                     .accessibilityAddTraits(selectedPane == pane ? .isSelected : [])
                 }
             }
@@ -195,7 +195,7 @@ struct SettingsSidebarContainer<PaneContent: View>: View {
                         } label: {
                             tabChip(pane)
                         }
-                        .buttonStyle(.plain)
+                        .controllerButtonStyle(.plain)
                         .accessibilityAddTraits(selectedPane == pane ? .isSelected : [])
                         .id(pane)
                     }

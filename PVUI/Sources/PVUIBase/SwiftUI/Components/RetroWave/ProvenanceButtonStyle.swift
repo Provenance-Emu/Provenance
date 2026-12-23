@@ -52,6 +52,6 @@ public struct ProvenanceButtonStyle: ButtonStyle {
 
 public extension View {
     public func provenanceButton(isDestructive: Bool = false) -> some View {
-        self.buttonStyle(ProvenanceButtonStyle(isDestructive: isDestructive))
+        self.controllerButtonStyle(ProvenanceButtonStyle(isDestructive: isDestructive))
     }
 }

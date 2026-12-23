@@ -67,6 +67,6 @@ public struct RetroOptionButton<T: CustomStringConvertible>: View {
                     radius: 3
                 )
         }
-        .buttonStyle(PlainButtonStyle())
+        .controllerButtonStyle(PlainButtonStyle())
     }
 }

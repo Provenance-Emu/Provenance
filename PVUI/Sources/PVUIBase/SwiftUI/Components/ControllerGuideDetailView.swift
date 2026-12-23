@@ -121,7 +121,7 @@ public struct ControllerGuideDetailView: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
             }
-            .buttonStyle(.plain)
+            .controllerButtonStyle(.plain)
             .accessibilityLabel(isExpanded ? "Collapse \(controller.name)" : "Expand \(controller.name)")
             .accessibilityHint(isExpanded ? "Hides pairing steps" : "Shows pairing steps")
 

@@ -169,9 +169,9 @@ public final class ControllerFocusEngine {
         guard let current = focused, current.window != nil,
               let origin = candidates.first(where: { $0.view === current })?.frame
                 ?? Optional(current.convert(current.bounds, to: nil)) else {
-            // First press: start on the first row, else the first control.
-            let rows = candidates.filter { Self.isRow($0.view) || $0.view is ControllerFocusAnchorView }
-            let start = (rows.isEmpty ? candidates : rows).min {
+            // First press: start on the first thing in the content, not on a bar button.
+            let content = candidates.filter { Self.enclosing(UIScrollView.self, of: $0.view) != nil && !($0.view is UITextField) }
+            let start = (content.isEmpty ? candidates : content).min {
                 ($0.frame.minY, $0.frame.minX) < ($1.frame.minY, $1.frame.minX)
             }
             setFocus(start?.view)
@@ -382,6 +382,10 @@ extension ControllerFocusEngine {
 extension ControllerFocusEngine {
 
     private func setFocus(_ view: UIView?) {
+        // Leaving a text field puts the keyboard away.
+        if let editing = focused, editing !== view, let field = Self.control(UITextField.self, in: editing), field.isFirstResponder {
+            field.resignFirstResponder()
+        }
         focused = view
         guard let view, let window = view.window else {
             clearFocus()
@@ -480,6 +484,29 @@ private struct ControllerFocusAnchor: UIViewRepresentable {
     }
 }
 
+/// A button style that also tells the controller cursor where the button is. Use through
+/// `.controllerButtonStyle(_:)` wherever a button is given its own style.
+public struct ControllerFocusableStyledButton<Base: PrimitiveButtonStyle>: PrimitiveButtonStyle {
+    let base: Base
+
+    public func makeBody(configuration: Configuration) -> some View {
+        Button(configuration)
+            .buttonStyle(base)
+            .background(ControllerFocusAnchor(action: configuration.trigger))
+    }
+}
+
+/// The same for a style that only draws the button (`ButtonStyle`).
+public struct ControllerFocusableDrawnButton<Base: ButtonStyle>: PrimitiveButtonStyle {
+    let base: Base
+
+    public func makeBody(configuration: Configuration) -> some View {
+        Button(configuration)
+            .buttonStyle(base)
+            .background(ControllerFocusAnchor(action: configuration.trigger))
+    }
+}
+
 /// Wraps whatever button style is in effect and tells the cursor where the button is and
 /// how to press it. A SwiftUI button has no view and takes its touches inside SwiftUI, so
 /// nothing in UIKit can press it from outside.
@@ -529,6 +556,26 @@ public extension View {
         #endif
     }
 
+    /// `buttonStyle(_:)` that keeps the buttons reachable by the controller cursor on iOS.
+    @ViewBuilder
+    func controllerButtonStyle<S: PrimitiveButtonStyle>(_ style: S) -> some View {
+        #if os(iOS)
+        buttonStyle(ControllerFocusableStyledButton(base: style))
+        #else
+        buttonStyle(style)
+        #endif
+    }
+
+    /// `buttonStyle(_:)` that keeps the buttons reachable by the controller cursor on iOS.
+    @ViewBuilder
+    func controllerButtonStyle<S: ButtonStyle>(_ style: S) -> some View {
+        #if os(iOS)
+        buttonStyle(ControllerFocusableDrawnButton(base: style))
+        #else
+        buttonStyle(style)
+        #endif
+    }
+
     /// Marks a presented screen that moves its own controller cursor, so the app-wide one
     /// stands down while that screen is the topmost one.
     @ViewBuilder
@@ -538,5 +585,31 @@ public extension View {
         #else
         self
         #endif
+    }
+}
+
+/// A `NavigationLink` the controller cursor can open. A link takes its touches inside
+/// SwiftUI and ignores button styles, so nothing outside it can press it; this one can also
+/// be opened through its binding.
+public struct ControllerNavigationLink<Destination: View, Label: View>: View {
+    private let destination: Destination
+    private let label: Label
+    @State private var isActive = false
+
+    public init(destination: Destination, @ViewBuilder label: () -> Label) {
+        self.destination = destination
+        self.label = label()
+    }
+
+    public init(@ViewBuilder destination: () -> Destination, @ViewBuilder label: () -> Label) {
+        self.destination = destination()
+        self.label = label()
+    }
+
+    public var body: some View {
+        // The binding form is deprecated in favour of value links, which would mean a route
+        // type per screen; it is the only form one view can drive for both touch and pad.
+        NavigationLink(destination: destination, isActive: $isActive) { label }
+            .controllerFocusable { isActive = true }
     }
 }

@@ -240,7 +240,7 @@ public struct SaveImportWizardView: View {
                     .frame(maxWidth: 280)
                     .padding(.vertical, 14)
             }
-            .buttonStyle(SaveImportNeonButtonStyle(color: .retroPink))
+            .controllerButtonStyle(SaveImportNeonButtonStyle(color: .retroPink))
             #else
             tvOSNoPickerHint
             #endif
@@ -355,7 +355,7 @@ public struct SaveImportWizardView: View {
                             .frame(maxWidth: 280)
                             .padding(.vertical, 12)
                     }
-                    .buttonStyle(SaveImportNeonButtonStyle(color: .retroGreen))
+                    .controllerButtonStyle(SaveImportNeonButtonStyle(color: .retroGreen))
                 }
 
                 Button {
@@ -370,7 +370,7 @@ public struct SaveImportWizardView: View {
                         .frame(maxWidth: 280)
                         .padding(.vertical, 12)
                 }
-                .buttonStyle(SaveImportNeonButtonStyle(color: .retroBlue, filled: false))
+                .controllerButtonStyle(SaveImportNeonButtonStyle(color: .retroBlue, filled: false))
             }
         }
     }
@@ -416,7 +416,7 @@ public struct SaveImportWizardView: View {
                     .frame(maxWidth: 280)
                     .padding(.vertical, 14)
             }
-            .buttonStyle(SaveImportNeonButtonStyle(color: .retroPink))
+            .controllerButtonStyle(SaveImportNeonButtonStyle(color: .retroPink))
 
             Spacer()
         }
@@ -536,7 +536,7 @@ public struct SaveImportWizardView: View {
                 .font(.headline)
                 .frame(maxWidth: 200)
                 .padding(.vertical, 14)
-                .buttonStyle(SaveImportNeonButtonStyle(color: .retroPink))
+                .controllerButtonStyle(SaveImportNeonButtonStyle(color: .retroPink))
 
             Spacer()
         }

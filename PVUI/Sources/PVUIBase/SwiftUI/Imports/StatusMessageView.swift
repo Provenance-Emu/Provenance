@@ -88,7 +88,7 @@ public struct StatusMessageView: View {
                     .foregroundColor(RetroTheme.retroPurple.opacity(0.8))
                     .font(.system(size: 14))
             }
-            .buttonStyle(PlainButtonStyle())
+            .controllerButtonStyle(PlainButtonStyle())
         }
         .padding(.vertical, 8)
         .padding(.horizontal, 12)

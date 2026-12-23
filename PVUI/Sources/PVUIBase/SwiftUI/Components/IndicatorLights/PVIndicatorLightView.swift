@@ -36,7 +36,7 @@ public struct PVIndicatorLightView: View {
         }) {
             indicatorContent
         }
-        .buttonStyle(IndicatorButtonStyle())
+        .controllerButtonStyle(IndicatorButtonStyle())
         .modifier(IndicatorDetailsPresentation(showPopover: $showPopover, state: state))
         .scaleEffect(isExpanded ? 1.2 : 1.0)
         .animation(.spring(response: 0.3, dampingFraction: 0.6), value: isExpanded)

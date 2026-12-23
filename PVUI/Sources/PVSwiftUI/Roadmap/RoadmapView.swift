@@ -113,7 +113,7 @@ struct EpicRowView: View {
                         Image(systemName: "arrow.up.right.square")
                             .foregroundStyle(.secondary)
                     }
-                    .buttonStyle(.plain)
+                    .controllerButtonStyle(.plain)
                 }
             }
 
@@ -207,7 +207,7 @@ private struct FilterChip: View {
                 .background(isSelected ? color : color.opacity(0.1))
                 .clipShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .controllerButtonStyle(.plain)
     }
 }
 

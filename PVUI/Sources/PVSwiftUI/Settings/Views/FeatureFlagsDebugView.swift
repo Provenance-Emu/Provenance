@@ -444,10 +444,10 @@ private struct DebugControlsSection: View {
                 }
                 #if os(tvOS)
                 .focused($focusedButton, equals: .clearOverrides)
-                .buttonStyle(TVMediaCardButtonStyle())
+                .controllerButtonStyle(TVMediaCardButtonStyle())
                 .tvOSDisableFocusEffect()
                 #else
-                .buttonStyle(PlainButtonStyle())
+                .controllerButtonStyle(PlainButtonStyle())
                 #endif
 
                 RetroDebugButton(
@@ -464,10 +464,10 @@ private struct DebugControlsSection: View {
                 .disabled(isReindexingSpotlight)
                 #if os(tvOS)
                 .focused($focusedButton, equals: .reindexSpotlight)
-                .buttonStyle(TVMediaCardButtonStyle())
+                .controllerButtonStyle(TVMediaCardButtonStyle())
                 .tvOSDisableFocusEffect()
                 #else
-                .buttonStyle(PlainButtonStyle())
+                .controllerButtonStyle(PlainButtonStyle())
                 #endif
 
                 RetroDebugButton(
@@ -479,10 +479,10 @@ private struct DebugControlsSection: View {
                 }
                 #if os(tvOS)
                 .focused($focusedButton, equals: .refreshFlags)
-                .buttonStyle(TVMediaCardButtonStyle())
+                .controllerButtonStyle(TVMediaCardButtonStyle())
                 .tvOSDisableFocusEffect()
                 #else
-                .buttonStyle(PlainButtonStyle())
+                .controllerButtonStyle(PlainButtonStyle())
                 #endif
 
                 RetroDebugButton(
@@ -495,10 +495,10 @@ private struct DebugControlsSection: View {
                 }
                 #if os(tvOS)
                 .focused($focusedButton, equals: .loadTest)
-                .buttonStyle(TVMediaCardButtonStyle())
+                .controllerButtonStyle(TVMediaCardButtonStyle())
                 .tvOSDisableFocusEffect()
                 #else
-                .buttonStyle(PlainButtonStyle())
+                .controllerButtonStyle(PlainButtonStyle())
                 #endif
             }
             .padding(.horizontal, 4)
@@ -524,10 +524,10 @@ private struct DebugControlsSection: View {
             .padding(.horizontal, 4)
             #if os(tvOS)
             .focused($focusedButton, equals: .resetDefault)
-            .buttonStyle(TVMediaCardButtonStyle())
+            .controllerButtonStyle(TVMediaCardButtonStyle())
             .tvOSDisableFocusEffect()
             #else
-            .buttonStyle(PlainButtonStyle())
+            .controllerButtonStyle(PlainButtonStyle())
             #endif
         }
         .padding(.vertical, 8)
@@ -704,7 +704,7 @@ private struct LibraryLocationRow: View {
                             .clipShape(RoundedRectangle(cornerRadius: 6))
                     }
                     .disabled(progress != nil)
-                    .buttonStyle(.plain)
+                    .controllerButtonStyle(.plain)
                 }
             }
             #endif

@@ -240,7 +240,7 @@ struct BiosesView: View {
             .frame(height: Constants.guideRowHeight)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .controllerButtonStyle(.plain)
     }
 #endif
 

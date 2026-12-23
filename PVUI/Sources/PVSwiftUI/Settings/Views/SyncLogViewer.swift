@@ -505,7 +505,7 @@ public struct SyncLogViewer: View {
                         Image(systemName: "xmark.circle.fill")
                             .foregroundColor(.retroSecondaryText)
                     }
-                    .buttonStyle(PlainButtonStyle())
+                    .controllerButtonStyle(PlainButtonStyle())
                 }
             }
             .padding(.horizontal, 12)
@@ -544,7 +544,7 @@ public struct SyncLogViewer: View {
                             )
                     )
             }
-            .buttonStyle(PlainButtonStyle())
+            .controllerButtonStyle(PlainButtonStyle())
 
             // Clear logs
             Button(action: {
@@ -566,7 +566,7 @@ public struct SyncLogViewer: View {
                             .strokeBorder(Color.retroOrange.opacity(0.4), lineWidth: 1)
                     )
             }
-            .buttonStyle(PlainButtonStyle())
+            .controllerButtonStyle(PlainButtonStyle())
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
@@ -617,7 +617,7 @@ public struct SyncLogViewer: View {
                                     .font(.system(size: 11, weight: .bold))
                             }
                         }
-                        .buttonStyle(PlainButtonStyle())
+                        .controllerButtonStyle(PlainButtonStyle())
                     }
                 }
                 .padding(.horizontal, 2)
@@ -657,7 +657,7 @@ public struct SyncLogViewer: View {
                                 }
                             }
                         }
-                        .buttonStyle(PlainButtonStyle())
+                        .controllerButtonStyle(PlainButtonStyle())
                     }
                 }
                 .padding(.horizontal, 2)
@@ -701,7 +701,7 @@ public struct SyncLogViewer: View {
                             .strokeBorder(Color.retroCyan.opacity(0.3), lineWidth: 1)
                     )
                 }
-                .buttonStyle(PlainButtonStyle())
+                .controllerButtonStyle(PlainButtonStyle())
 
                 Spacer()
 
@@ -729,7 +729,7 @@ public struct SyncLogViewer: View {
                                 .strokeBorder(Color.retroPurple.opacity(0.5), lineWidth: 1)
                         )
                 }
-                .buttonStyle(PlainButtonStyle())
+                .controllerButtonStyle(PlainButtonStyle())
             }
 #if !os(tvOS)
             if showDateRangePicker {
@@ -922,7 +922,7 @@ public struct SyncLogViewer: View {
                     .foregroundColor(currentPage > 0 ? .retroCyan : .retroText.opacity(0.3))
             }
             .disabled(currentPage <= 0)
-            .buttonStyle(PlainButtonStyle())
+            .controllerButtonStyle(PlainButtonStyle())
 
             Spacer()
 
@@ -976,7 +976,7 @@ public struct SyncLogViewer: View {
                     .foregroundColor(currentPage < (viewModel.filteredEntries.count - 1) / itemsPerPage ? .retroCyan : .retroText.opacity(0.3))
             }
             .disabled(currentPage >= (viewModel.filteredEntries.count - 1) / itemsPerPage)
-            .buttonStyle(PlainButtonStyle())
+            .controllerButtonStyle(PlainButtonStyle())
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)

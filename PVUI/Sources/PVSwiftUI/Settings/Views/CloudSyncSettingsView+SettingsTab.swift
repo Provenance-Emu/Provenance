@@ -235,7 +235,7 @@ extension CloudSyncSettingsView {
                     )
             )
         }
-        .buttonStyle(PlainButtonStyle())
+        .controllerButtonStyle(PlainButtonStyle())
     }
     #endif
     
@@ -338,10 +338,10 @@ extension CloudSyncSettingsView {
             )
         }
         #if os(tvOS)
-        .buttonStyle(TVMediaPlainButtonStyle())
+        .controllerButtonStyle(TVMediaPlainButtonStyle())
         .tvOSDisableFocusEffect()
         #else
-        .buttonStyle(PlainButtonStyle())
+        .controllerButtonStyle(PlainButtonStyle())
         #endif
     }
 }

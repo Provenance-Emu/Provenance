@@ -286,7 +286,7 @@ public struct TVOSCheatsView: View {
             }) {
                 headerLabel("DONE", systemImage: "xmark")
             }
-            .buttonStyle(.plain)
+            .controllerButtonStyle(.plain)
 
             Spacer()
 
@@ -298,17 +298,17 @@ public struct TVOSCheatsView: View {
             Spacer()
 
             HStack(spacing: 16) {
-                NavigationLink(destination: WikiPageView(path: "info/cheats.md", title: "Cheats Guide")) {
+                ControllerNavigationLink(destination: WikiPageView(path: "info/cheats.md", title: "Cheats Guide")) {
                     headerLabel("HELP", systemImage: "questionmark.circle")
                 }
-                .buttonStyle(.plain)
+                .controllerButtonStyle(.plain)
 
                 Button(action: {
                     Task { await loader.refresh() }
                 }) {
                     headerLabel("REFRESH", systemImage: "arrow.clockwise")
                 }
-                .buttonStyle(.plain)
+                .controllerButtonStyle(.plain)
                 .disabled(loader.isLoading)
                 .opacity(loader.isLoading ? 0.5 : 1.0)
 
@@ -333,7 +333,7 @@ public struct TVOSCheatsView: View {
                             ))
                     )
                 }
-                .buttonStyle(.plain)
+                .controllerButtonStyle(.plain)
             }
         }
         .padding(.horizontal, 80)
@@ -454,7 +454,7 @@ extension TVOSCheatsView {
                 }) {
                     headerLabel("RETRY", systemImage: "arrow.clockwise")
                 }
-                .buttonStyle(.plain)
+                .controllerButtonStyle(.plain)
             }
             .padding(.vertical, 16)
         } else if isEmpty {
@@ -654,7 +654,7 @@ private struct TVOSOfferedCheatRow: View {
             .shadow(color: isFocused ? accentColor.opacity(0.5) : .clear, radius: 15)
             .animation(.easeOut(duration: 0.15), value: isFocused)
         }
-        .buttonStyle(.plain)
+        .controllerButtonStyle(.plain)
         .focused($isFocused)
     }
 }
@@ -720,7 +720,7 @@ struct CheatRowView: View {
                                 .stroke(accentColor.opacity(0.5), lineWidth: 2)
                         )
                 }
-                .buttonStyle(.plain)
+                .controllerButtonStyle(.plain)
 
                 // Delete button
                 Button(action: onDelete) {
@@ -733,7 +733,7 @@ struct CheatRowView: View {
                                 .stroke(Color.red.opacity(0.5), lineWidth: 2)
                         )
                 }
-                .buttonStyle(.plain)
+                .controllerButtonStyle(.plain)
             }
             .padding(.horizontal, 32)
             .padding(.vertical, 24)
@@ -752,7 +752,7 @@ struct CheatRowView: View {
             .shadow(color: isFocused ? accentColor.opacity(0.5) : .clear, radius: 15)
             .animation(.easeOut(duration: 0.15), value: isFocused)
         }
-        .buttonStyle(.plain)
+        .controllerButtonStyle(.plain)
         .focused($isFocused)
     ) // AnyView
 }
@@ -929,7 +929,7 @@ struct TVOSAddCheatView: View {
                                                     )
                                             )
                                     }
-                                    .buttonStyle(.plain)
+                                    .controllerButtonStyle(.plain)
                                 }
                             }
                         }
@@ -954,7 +954,7 @@ struct TVOSAddCheatView: View {
                                     .stroke(Color.gray.opacity(0.5), lineWidth: 2)
                             )
                     }
-                    .buttonStyle(.plain)
+                    .controllerButtonStyle(.plain)
 
                     Button(action: {
                         saveCheat()
@@ -973,7 +973,7 @@ struct TVOSAddCheatView: View {
                                     ))
                             )
                     }
-                    .buttonStyle(.plain)
+                    .controllerButtonStyle(.plain)
                     .disabled(validationResult == .empty)
                     .opacity(validationResult == .empty ? 0.5 : 1.0)
                 }
@@ -1166,7 +1166,7 @@ struct TVOSEditCheatView: View {
                                                     )
                                             )
                                     }
-                                    .buttonStyle(.plain)
+                                    .controllerButtonStyle(.plain)
                                 }
                             }
                         }
@@ -1188,7 +1188,7 @@ struct TVOSEditCheatView: View {
                                     .stroke(Color.gray.opacity(0.5), lineWidth: 2)
                             )
                     }
-                    .buttonStyle(.plain)
+                    .controllerButtonStyle(.plain)
 
                     Button(action: { saveCheat() }) {
                         Text("SAVE")
@@ -1205,7 +1205,7 @@ struct TVOSEditCheatView: View {
                                     ))
                             )
                     }
-                    .buttonStyle(.plain)
+                    .controllerButtonStyle(.plain)
                     .disabled(validationResult == .empty)
                     .opacity(validationResult == .empty ? 0.5 : 1.0)
                 }

@@ -64,7 +64,7 @@ struct LabelRowView: View {
         }) {
             rowContent
         }
-        .buttonStyle(TVOSLabelRowButtonStyle(
+        .controllerButtonStyle(TVOSLabelRowButtonStyle(
             isEditable: isEditable,
             isFocused: isFocused,
             labelColor: labelColor,

@@ -142,7 +142,7 @@ public struct ShaderBrowserView: View {
                     #if os(tvOS)
                     .retroFocusButtonStyle(focusScale: 1.04, cornerRadius: RetroPauseChrome.radiusMD, primaryColor: .retroCyan)
                     #else
-                    .buttonStyle(.plain)
+                    .controllerButtonStyle(.plain)
                     #endif
                 }
             }
@@ -194,7 +194,7 @@ public struct ShaderBrowserView: View {
             #if os(tvOS)
             .retroFocusButtonStyle(focusScale: 1.02, primaryColor: .retroCyan)
             #else
-            .buttonStyle(.plain)
+            .controllerButtonStyle(.plain)
             #endif
             if isExpanded {
                 ForEach(entries) { entry in row(entry) }
@@ -220,7 +220,7 @@ public struct ShaderBrowserView: View {
         #if os(tvOS)
         .retroFocusButtonStyle(focusScale: 1.02, primaryColor: .retroCyan)
         #else
-        .buttonStyle(.plain)
+        .controllerButtonStyle(.plain)
         #endif
     }
 
@@ -284,7 +284,7 @@ struct ShaderRow: View {
         #if os(tvOS)
         .retroFocusButtonStyle(focusScale: 1.02, primaryColor: .retroCyan)
         #else
-        .buttonStyle(.plain)
+        .controllerButtonStyle(.plain)
         #endif
         .contextMenu {
             Button(action: onToggleFavorite) {

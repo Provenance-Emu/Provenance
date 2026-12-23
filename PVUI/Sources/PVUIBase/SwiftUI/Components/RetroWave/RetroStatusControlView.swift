@@ -149,7 +149,7 @@ public struct RetroStatusControlView: View {
             //             } label: {
             //                 Image(systemName: "trash")
             //             }
-            //             .buttonStyle(RetroTheme.RetroButtonStyle())
+            //             .controllerButtonStyle(RetroTheme.RetroButtonStyle())
             //             .frame(width: 24, height: 24)
             //             .padding(.horizontal, 4)
 
@@ -168,7 +168,7 @@ public struct RetroStatusControlView: View {
             //                    .shadow(color: RetroTheme.retroBlue.opacity(0.8), radius: 3, x: 0, y: 0)
             //                    .foregroundColor(RetroTheme.retroBlue)
             //            }
-            //            .buttonStyle(.plain) // Remove default button styling
+            //            .controllerButtonStyle(.plain) // Remove default button styling
         }
     }
 
@@ -301,10 +301,10 @@ public struct RetroStatusControlView: View {
                                 .foregroundColor(RetroTheme.retroBlue)
                                 .shadow(color: RetroTheme.retroBlue.opacity(0.7), radius: 2, x: 0, y: 0)
                         }
-                        .buttonStyle(RetroTheme.RetroButtonStyle())
+                        .controllerButtonStyle(RetroTheme.RetroButtonStyle())
                         #if os(tvOS)
                         .focusable(true)
-                        .buttonStyle(.card) // Use tvOS card style for better focus indication
+                        .controllerButtonStyle(.card) // Use tvOS card style for better focus indication
                         #endif
                         .padding(.vertical, 6)
                         .padding(.horizontal)
@@ -426,16 +426,16 @@ public struct RetroStatusControlView: View {
                         if viewModel.isICloudSyncEnabled {
                             HStack(spacing: 12) {
                                                                 // CloudKit diagnostic button
-                                NavigationLink(destination: CloudKitDiagnosticView()) {
+                                ControllerNavigationLink(destination: CloudKitDiagnosticView()) {
                                     Image(systemName: "bolt.horizontal.icloud.fill")
                                         .foregroundColor(RetroTheme.retroPink)
                                         .shadow(color: RetroTheme.retroPink.opacity(0.7), radius: 2, x: 0, y: 0)
                                 }
                                                         #if os(tvOS)
-                        .buttonStyle(.card) // Use tvOS card style for better focus indication
+                        .controllerButtonStyle(.card) // Use tvOS card style for better focus indication
                         .focusable(true)
                         #else
-                        .buttonStyle(RetroTheme.RetroButtonStyle())
+                        .controllerButtonStyle(RetroTheme.RetroButtonStyle())
                         #endif
 
                                 // Manual sync button
@@ -448,10 +448,10 @@ public struct RetroStatusControlView: View {
                                         .shadow(color: RetroTheme.retroBlue.opacity(0.7), radius: 2, x: 0, y: 0)
                                 }
                                 #if os(tvOS)
-                                .buttonStyle(.card) // Use tvOS card style for better focus indication
+                                .controllerButtonStyle(.card) // Use tvOS card style for better focus indication
                                 .focusable(true)
                                 #else
-                                .buttonStyle(RetroTheme.RetroButtonStyle())
+                                .controllerButtonStyle(RetroTheme.RetroButtonStyle())
                                 #endif
                             }
                         }
@@ -561,11 +561,11 @@ public struct RetroStatusControlView: View {
                         Label("Clear Messages", systemImage: "trash")
                     }
                     #if os(tvOS)
-                    .buttonStyle(RetroTheme.RetroButtonStyle())
-                    //.buttonStyle(.card) // Use tvOS card style for better focus indication
+                    .controllerButtonStyle(RetroTheme.RetroButtonStyle())
+                    //.controllerButtonStyle(.card) // Use tvOS card style for better focus indication
                     .focusable(true)
                     #else
-                    .buttonStyle(RetroTheme.RetroButtonStyle())
+                    .controllerButtonStyle(RetroTheme.RetroButtonStyle())
                     #endif
                 }
                 .padding(.horizontal)
@@ -610,7 +610,7 @@ public struct RetroStatusControlView: View {
             .background(RetroTheme.retroBlack.opacity(0.6))
             .cornerRadius(12)
         }
-        .buttonStyle(.card)
+        .controllerButtonStyle(.card)
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
     }
@@ -680,7 +680,7 @@ public struct RetroStatusControlView: View {
                 .background(RetroTheme.retroBlack.opacity(0.4))
                 .cornerRadius(8)
             }
-            .buttonStyle(.card)
+            .controllerButtonStyle(.card)
         }
     }
 
@@ -758,7 +758,7 @@ public struct RetroStatusControlView: View {
                 status: PVWebServerStatus(isRunning: viewModel.isWebServerRunning, serverAddress: serverAddress),
                 startServer: viewModel.toggleWebServer
             )
-            .buttonStyle(.card) // Make the start/stop button focusable on tvOS
+            .controllerButtonStyle(.card) // Make the start/stop button focusable on tvOS
 
             // Display web server error if present
             if let error = viewModel.webServerError {
@@ -819,12 +819,12 @@ public struct RetroStatusControlView: View {
                 if viewModel.isICloudSyncEnabled {
                     HStack(spacing: 12) {
                         // CloudKit diagnostic button
-                        NavigationLink(destination: CloudKitDiagnosticView()) {
+                        ControllerNavigationLink(destination: CloudKitDiagnosticView()) {
                             Image(systemName: "bolt.horizontal.icloud.fill")
                                 .foregroundColor(RetroTheme.retroPink)
                                 .shadow(color: RetroTheme.retroPink.opacity(0.7), radius: 2, x: 0, y: 0)
                         }
-                        .buttonStyle(.card) // Use tvOS card style for better focus indication
+                        .controllerButtonStyle(.card) // Use tvOS card style for better focus indication
                         .focusable(true)
 
                         // Manual sync button
@@ -836,7 +836,7 @@ public struct RetroStatusControlView: View {
                                 .foregroundColor(RetroTheme.retroBlue)
                                 .shadow(color: RetroTheme.retroBlue.opacity(0.7), radius: 2, x: 0, y: 0)
                         }
-                        .buttonStyle(.card) // Use tvOS card style for better focus indication
+                        .controllerButtonStyle(.card) // Use tvOS card style for better focus indication
                         .focusable(true)
                     }
                 }
@@ -893,8 +893,8 @@ public struct RetroStatusControlView: View {
             } label: {
                 Label("Clear Messages", systemImage: "trash")
             }
-            .buttonStyle(RetroTheme.RetroButtonStyle())
-            // .buttonStyle(.card) // Use tvOS card style for better focus indication
+            .controllerButtonStyle(RetroTheme.RetroButtonStyle())
+            // .controllerButtonStyle(.card) // Use tvOS card style for better focus indication
             .focusable(true)
         }
     }

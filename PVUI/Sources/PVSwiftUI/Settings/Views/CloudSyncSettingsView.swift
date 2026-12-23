@@ -235,7 +235,7 @@ public struct CloudSyncSettingsView: View {
             .cornerRadius(8)
             .foregroundColor(selectedTab == tag ? .white : .retroSecondaryText)
         }
-        .buttonStyle(PlainButtonStyle())
+        .controllerButtonStyle(PlainButtonStyle())
         #endif
     }
 
@@ -370,7 +370,7 @@ public struct CloudSyncSettingsView: View {
                         .foregroundColor(.retroPink.opacity(0.7))
                 }
             }
-            .buttonStyle(PlainButtonStyle())
+            .controllerButtonStyle(PlainButtonStyle())
 
             if viewModel.showSyncLog {
                 SyncLogViewer()
@@ -480,10 +480,10 @@ public struct CloudSyncSettingsView: View {
                     .cornerRadius(8)
                 }
                 #if os(tvOS)
-                .buttonStyle(TVMediaPlainButtonStyle())
+                .controllerButtonStyle(TVMediaPlainButtonStyle())
                 .tvOSDisableFocusEffect()
                 #else
-                .buttonStyle(PlainButtonStyle())
+                .controllerButtonStyle(PlainButtonStyle())
                 #endif
             }
 
@@ -559,10 +559,10 @@ public struct CloudSyncSettingsView: View {
                         .cloudSyncCard()
                     }
                     #if os(tvOS)
-                    .buttonStyle(TVMediaPlainButtonStyle())
+                    .controllerButtonStyle(TVMediaPlainButtonStyle())
                     .tvOSDisableFocusEffect()
                     #else
-                    .buttonStyle(PlainButtonStyle())
+                    .controllerButtonStyle(PlainButtonStyle())
                     #endif
                     .padding(.horizontal)
                     .transitionWithReducedMotion(.opacity)
@@ -994,10 +994,10 @@ public struct CloudSyncSettingsView: View {
                     .foregroundColor(.white)
                 }
                 #if os(tvOS)
-                .buttonStyle(TVMediaPlainButtonStyle())
+                .controllerButtonStyle(TVMediaPlainButtonStyle())
                 .tvOSDisableFocusEffect()
                 #else
-                .buttonStyle(PlainButtonStyle())
+                .controllerButtonStyle(PlainButtonStyle())
                 #endif
                 .disabled(!viewModel.iCloudAvailable || viewModel.isSyncing)
 
@@ -1020,10 +1020,10 @@ public struct CloudSyncSettingsView: View {
                     .foregroundColor(.white)
                 }
                 #if os(tvOS)
-                .buttonStyle(TVMediaPlainButtonStyle())
+                .controllerButtonStyle(TVMediaPlainButtonStyle())
                 .tvOSDisableFocusEffect()
                 #else
-                .buttonStyle(PlainButtonStyle())
+                .controllerButtonStyle(PlainButtonStyle())
                 #endif
                 .disabled(!viewModel.iCloudAvailable || viewModel.isSyncing)
                 .pvAlert(isPresented: $showingResetConfirmation) {
@@ -1053,10 +1053,10 @@ public struct CloudSyncSettingsView: View {
                             .foregroundColor(viewModel.currentPage > 0 ? .retroText : .retroSecondaryText)
                     }
                     #if os(tvOS)
-                    .buttonStyle(TVMediaPlainButtonStyle())
+                    .controllerButtonStyle(TVMediaPlainButtonStyle())
                     .tvOSDisableFocusEffect()
                     #else
-                    .buttonStyle(PlainButtonStyle())
+                    .controllerButtonStyle(PlainButtonStyle())
                     #endif
                     .disabled(viewModel.currentPage <= 0)
 
@@ -1576,7 +1576,7 @@ public struct CloudSyncSettingsView: View {
                     }
                     .cloudSyncCard()
                 }
-                .buttonStyle(.plain)
+                .controllerButtonStyle(.plain)
 
                 CloudSyncToggleRow(
                     title: "Auto Resolve Conflicts",
@@ -1729,7 +1729,7 @@ extension View {
     func cloudSyncStepperStyle() -> some View {
         #if os(tvOS)
         self
-            .buttonStyle(TVMediaPlainButtonStyle())
+            .controllerButtonStyle(TVMediaPlainButtonStyle())
             .tvOSDisableFocusEffect()
         #else
         self
@@ -1759,7 +1759,7 @@ private struct CloudSyncFocusableTabButton: View {
             .foregroundColor(isSelected || isFocused ? .retroText : .retroSecondaryText)
         }
         .focused($isFocused)
-        .buttonStyle(TVMediaPlainButtonStyle())
+        .controllerButtonStyle(TVMediaPlainButtonStyle())
         .tvOSDisableFocusEffect()
         .background(
             RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -1846,7 +1846,7 @@ struct CloudSyncSelectionRow: View {
             .animation(.easeInOut(duration: 0.15), value: isFocused)
         }
         .focused($isFocused)
-        .buttonStyle(TVMediaPlainButtonStyle())
+        .controllerButtonStyle(TVMediaPlainButtonStyle())
         .tvOSDisableFocusEffect()
     }
 }
@@ -1891,10 +1891,10 @@ struct CloudSyncStepperRow: View {
                 }
                 #if os(tvOS)
                 .focused($minusFocused)
-                .buttonStyle(TVMediaPlainButtonStyle())
+                .controllerButtonStyle(TVMediaPlainButtonStyle())
                 .tvOSDisableFocusEffect()
                 #else
-                .buttonStyle(PlainButtonStyle())
+                .controllerButtonStyle(PlainButtonStyle())
                 #endif
                 .disabled(decrementDisabled)
 
@@ -1921,10 +1921,10 @@ struct CloudSyncStepperRow: View {
                 }
                 #if os(tvOS)
                 .focused($plusFocused)
-                .buttonStyle(TVMediaPlainButtonStyle())
+                .controllerButtonStyle(TVMediaPlainButtonStyle())
                 .tvOSDisableFocusEffect()
                 #else
-                .buttonStyle(PlainButtonStyle())
+                .controllerButtonStyle(PlainButtonStyle())
                 #endif
                 .disabled(incrementDisabled)
 
@@ -1986,7 +1986,7 @@ struct CloudSyncToggleRow: View {
                 .animation(.easeInOut(duration: 0.15), value: isFocused)
         }
         .focused($isFocused)
-        .buttonStyle(TVMediaPlainButtonStyle())
+        .controllerButtonStyle(TVMediaPlainButtonStyle())
         .tvOSDisableFocusEffect()
         #else
         rowContent

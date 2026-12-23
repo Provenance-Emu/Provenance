@@ -148,7 +148,7 @@ struct PauseMenuScreenshotBrowserView: View {
                     .font(.system(size: 20))
                     .foregroundColor(palette.defaultTintColor.swiftUIColor)
             }
-            .buttonStyle(.plain)
+            .controllerButtonStyle(.plain)
         }
         .padding(.vertical, 4)
     }
@@ -299,7 +299,7 @@ struct PauseMenuSaveStateBrowserView: View {
                     .font(.system(size: 28))
                     .foregroundColor(palette.defaultTintColor.swiftUIColor)
             }
-            .buttonStyle(.plain)
+            .controllerButtonStyle(.plain)
             .frame(minWidth: RetroPauseChrome.controlHeight, minHeight: RetroPauseChrome.controlHeight)
             .accessibilityLabel("Load save state")
         }

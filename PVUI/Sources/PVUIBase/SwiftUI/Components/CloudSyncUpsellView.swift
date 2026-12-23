@@ -185,7 +185,7 @@ public struct CloudSyncUpsellView: View {
             Button("Manage Cloud Sync") {
                 onOpenSettings()
             }
-            .buttonStyle(.borderedProminent)
+            .controllerButtonStyle(.borderedProminent)
             Spacer()
         }
     }
@@ -223,7 +223,7 @@ public struct CloudSyncUpsellView: View {
                 .frame(minHeight: 32)
                 .frame(maxWidth: 220, alignment: .center)
         }
-        .buttonStyle(.plain)
+        .controllerButtonStyle(.plain)
         .background(
             LinearGradient(
                 gradient: Gradient(colors: [.retroBlue, .retroPurple]),

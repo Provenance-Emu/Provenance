@@ -111,7 +111,7 @@ public struct OnlinePatchDatabaseView: View {
                 Button("Enable Online Patch Search") {
                     Defaults[.onlinePatchDatabaseEnabled] = true
                 }
-                .buttonStyle(.borderedProminent)
+                .controllerButtonStyle(.borderedProminent)
             }
             SwiftUI.Section {
                 Button("Open RomHacking.net in Browser") {

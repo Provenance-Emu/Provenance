@@ -40,7 +40,7 @@ struct SideloadStatusRows: View {
                                     subtitle: "Update or refresh Provenance from its source.",
                                     icon: .sfSymbol("arrow.up.forward.app"))
                     }
-                    .buttonStyle(.plain)
+                    .controllerButtonStyle(.plain)
                 }
             }
             #endif

@@ -161,7 +161,7 @@ public struct iOSCheatsView: View {
                     }
                 }
                 ToolbarItem(placement: .secondaryAction) {
-                    NavigationLink(destination: WikiPageView(path: "info/cheats.md", title: "Cheats Guide")) {
+                    ControllerNavigationLink(destination: WikiPageView(path: "info/cheats.md", title: "Cheats Guide")) {
                         Label("Cheats Guide", systemImage: "questionmark.circle")
                     }
                 }
@@ -249,7 +249,7 @@ public struct iOSCheatsView: View {
                 Button("Retry") {
                     Task { await loader.refresh() }
                 }
-                .buttonStyle(.borderless)
+                .controllerButtonStyle(.borderless)
             }
         } else if isEmpty {
             Text(verbatim: filterText.isEmpty

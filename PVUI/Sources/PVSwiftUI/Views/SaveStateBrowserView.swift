@@ -342,7 +342,7 @@ private struct SaveStateBrowserGameHeader: View {
             .padding(.vertical, 4)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .controllerButtonStyle(.plain)
     }
 }
 
@@ -404,7 +404,7 @@ private struct SaveStateBrowserItemRow: View {
                     .foregroundColor(.accentColor)
                     .padding(8)
             }
-            .buttonStyle(.plain)
+            .controllerButtonStyle(.plain)
         }
         .padding(.vertical, 4)
         #if os(iOS)

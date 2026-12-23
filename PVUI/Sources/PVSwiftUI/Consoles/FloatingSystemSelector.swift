@@ -87,7 +87,7 @@ struct FloatingSystemSelector: View {
             .frame(height: LibraryLayout.controlHeight)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .controllerButtonStyle(.plain)
         .accessibilityLabel(item.title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .help(item.title)

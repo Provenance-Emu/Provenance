@@ -239,7 +239,7 @@ public struct BatchArtworkMatchingView: View {
             #if os(tvOS)
             .retroFocusButtonStyle(focusScale: 1.04, focusBorderWidth: 2.5, cornerRadius: 8)
             #else
-            .buttonStyle(PlainButtonStyle())
+            .controllerButtonStyle(PlainButtonStyle())
             #endif
             .disabled(isLoading || processingGames || gamesNeedingArtwork.isEmpty)
 
@@ -275,7 +275,7 @@ public struct BatchArtworkMatchingView: View {
                 #if os(tvOS)
                 .retroFocusButtonStyle(focusScale: 1.04, focusBorderWidth: 2.5, cornerRadius: 8, primaryColor: .retroPink, secondaryColor: .retroPurple)
                 #else
-                .buttonStyle(PlainButtonStyle())
+                .controllerButtonStyle(PlainButtonStyle())
                 #endif
                 .disabled(isLoading || processingGames)
             }
@@ -313,7 +313,7 @@ public struct BatchArtworkMatchingView: View {
             #if os(tvOS)
             .retroFocusButtonStyle(focusScale: 1.04, focusBorderWidth: 2.5, cornerRadius: 8, primaryColor: .retroPurple, secondaryColor: .retroPink)
             #else
-            .buttonStyle(PlainButtonStyle())
+            .controllerButtonStyle(PlainButtonStyle())
             #endif
             .disabled(isLoading || processingGames)
         }
@@ -428,7 +428,7 @@ public struct BatchArtworkMatchingView: View {
             #if os(tvOS)
             .retroFocusButtonStyle(focusScale: 1.04, focusBorderWidth: 2, cornerRadius: 20)
             #else
-            .buttonStyle(.plain)
+            .controllerButtonStyle(.plain)
             #endif
             .padding(.horizontal)
 
@@ -455,7 +455,7 @@ public struct BatchArtworkMatchingView: View {
             #if os(tvOS)
             .retroFocusButtonStyle(focusScale: 1.04, focusBorderWidth: 2.5, cornerRadius: 20, primaryColor: .retroPink, secondaryColor: .retroPurple)
             #else
-            .buttonStyle(.plain)
+            .controllerButtonStyle(.plain)
             #endif
             .padding(.trailing)
         }
@@ -682,7 +682,7 @@ struct GameArtworkRow: View {
                 #if os(tvOS)
                 .retroFocusButtonStyle(focusScale: 1.1, focusBorderWidth: 2.5, cornerRadius: 6)
                 #else
-                .buttonStyle(PlainButtonStyle())
+                .controllerButtonStyle(PlainButtonStyle())
                 #endif
             }
 

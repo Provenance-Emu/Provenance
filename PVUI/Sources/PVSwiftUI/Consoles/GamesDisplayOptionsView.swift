@@ -206,7 +206,7 @@ struct GamesDisplayOptionsView: SwiftUI.View {
                                 .frame(minHeight: 44)
                                 .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .controllerButtonStyle(.plain)
                     }
                     compactOptionsMenu
                     Button(action: toggleViewTypeAction) {
@@ -215,7 +215,7 @@ struct GamesDisplayOptionsView: SwiftUI.View {
                             .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .controllerButtonStyle(.plain)
                     .accessibilityLabel(viewModel.viewGamesAsGrid ? "Show List" : "Show Grid")
                 }
                 .foregroundStyle(iconTint)

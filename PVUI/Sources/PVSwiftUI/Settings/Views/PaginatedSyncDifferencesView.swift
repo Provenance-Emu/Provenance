@@ -89,11 +89,11 @@ public struct PaginatedSyncDifferencesView: View {
                             }
                             #if os(tvOS)
                             .focused($focusedButton, equals: .copy(difference))
-                            .buttonStyle(TVMediaCardButtonStyle())
+                            .controllerButtonStyle(TVMediaCardButtonStyle())
                             .tvOSDisableFocusEffect()
                             .retroThemedFocus(focusScale: 1.05, cornerRadius: 6)
                             #else
-                            .buttonStyle(PlainButtonStyle())
+                            .controllerButtonStyle(PlainButtonStyle())
                             #endif
                         }
                         .padding(.vertical, 4)
@@ -126,7 +126,7 @@ public struct PaginatedSyncDifferencesView: View {
                         }
                         #if os(tvOS)
                         .focused($focusedButton, equals: .previousPage)
-                        .buttonStyle(TVMediaCardButtonStyle())
+                        .controllerButtonStyle(TVMediaCardButtonStyle())
                         .tvOSDisableFocusEffect()
                         .retroThemedFocus(focusScale: 1.1, cornerRadius: 8)
                         #endif
@@ -186,7 +186,7 @@ public struct PaginatedSyncDifferencesView: View {
                         }
                         #if os(tvOS)
                         .focused($focusedButton, equals: .nextPage)
-                        .buttonStyle(TVMediaCardButtonStyle())
+                        .controllerButtonStyle(TVMediaCardButtonStyle())
                         .tvOSDisableFocusEffect()
                         .retroThemedFocus(focusScale: 1.1, cornerRadius: 8)
                         #endif

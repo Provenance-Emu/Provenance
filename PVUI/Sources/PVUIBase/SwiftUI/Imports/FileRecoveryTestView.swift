@@ -100,7 +100,7 @@ public struct FileRecoveryTestView: View {
                               Color.clear)
                 )
         }
-        .buttonStyle(PlainButtonStyle())
+        .controllerButtonStyle(PlainButtonStyle())
     }
             
     // Content based on selected tab
@@ -150,7 +150,7 @@ public struct FileRecoveryTestView: View {
                     )
             )
         }
-        .buttonStyle(PlainButtonStyle())
+        .controllerButtonStyle(PlainButtonStyle())
     }
     
     // Clear button

@@ -122,7 +122,7 @@ public struct EcosystemIntegrationView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
                 }
-                .buttonStyle(.borderedProminent)
+                .controllerButtonStyle(.borderedProminent)
 
                 Text(String(format: NSLocalizedString("ecosystem.import.hint", bundle: .module, comment: ""), app.displayName))
                     .font(.caption)
@@ -158,14 +158,14 @@ public struct EcosystemIntegrationView: View {
                             app.openGame(titleID: game.titleId)
                         }
                         .font(.caption.weight(.semibold))
-                        .buttonStyle(.bordered)
+                        .controllerButtonStyle(.bordered)
                         Button("Ask for a Copy") {
                             guard let url = app.requestGameURL(titleID: game.titleId)
                             else { return }
                             UIApplication.shared.open(url)
                         }
                         .font(.caption.weight(.semibold))
-                        .buttonStyle(.borderedProminent)
+                        .controllerButtonStyle(.borderedProminent)
                     }
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
@@ -361,7 +361,7 @@ private struct EcosystemAppRowView: View {
                         .font(.system(size: 18))
                         .foregroundStyle(.purple)
                 }
-                .buttonStyle(.plain)
+                .controllerButtonStyle(.plain)
             } else {
                 Image(systemName: "xmark.circle")
                     .font(.caption)

@@ -50,7 +50,7 @@ struct SettingsSearchField: View {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundColor(textColor.opacity(0.6))
                 }
-                .buttonStyle(.plain)
+                .controllerButtonStyle(.plain)
                 .accessibilityLabel("Clear search")
             }
         }
@@ -101,7 +101,7 @@ struct SettingsSearchResultsView: View {
                             }
                             .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .controllerButtonStyle(.plain)
                     }
                 }
             }
