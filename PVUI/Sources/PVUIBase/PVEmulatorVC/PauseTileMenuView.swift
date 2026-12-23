@@ -221,6 +221,7 @@ struct PauseTileMenuView: View {
 
     // MARK: Layout and environment
 
+    @Environment(\.colorScheme) private var hostScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     /// The cell label size, scaled as `PauseTileFace` scales it, for sizing the pages.
@@ -1411,7 +1412,7 @@ struct PauseTileMenuView: View {
 
     private func color(for control: PauseMenuTile) -> Color {
         if let theme = interfaceStyle.theme {
-            return theme.color(control.usesDestructiveTint ? .destructive : .accent)
+            return theme.resolved(for: hostScheme).color(control.usesDestructiveTint ? .destructive : .accent)
         }
         switch control.colorKey {
         case .green:  return .retroGreen
@@ -1937,7 +1938,7 @@ struct PauseTileMenuView: View {
                             if let badge = result.tile.badge {
                                 Text(badge)
                                     .font(.system(size: tvOSAdjusted(9, tvOS: 12), weight: .bold))
-                                    .foregroundColor(interfaceStyle.theme?.color(.onPrimary) ?? .black)
+                                    .foregroundColor(interfaceStyle.theme?.resolved(for: hostScheme).color(.onPrimary) ?? .black)
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 3)
                                     .background(color(for: result.tile))
@@ -2140,7 +2141,7 @@ struct PauseTileMenuView: View {
                 // centred panel is only as wide as its page needs. Everything is derived
                 // from the live size, so a window resize or a rotation re-flows it.
                 let mode = PauseMenuLayoutMode.resolve(size: geo.size, isTV: Self.isTV)
-                let theme = PauseMenuTheme(palette: palette, style: interfaceStyle)
+                let theme = PauseMenuTheme(palette: palette, style: interfaceStyle, hostScheme: hostScheme)
                 let spacing: CGFloat = tvOSAdjusted(6, tvOS: 12)
                 let sections = visibleSections
                 let showsGrid = searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
