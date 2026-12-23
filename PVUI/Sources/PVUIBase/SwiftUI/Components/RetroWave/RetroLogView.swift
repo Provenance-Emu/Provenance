@@ -127,6 +127,7 @@ public struct RetroLogView: View {
                 .onReceive(GamepadManager.shared.eventPublisher) { event in
                     handleController(event, scrollView: scrollView)
                 }
+                .bespokeControllerNavigation()
                 #endif
             }
         }

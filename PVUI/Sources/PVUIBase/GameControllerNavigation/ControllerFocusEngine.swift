@@ -1,0 +1,542 @@
+import SwiftUI
+#if os(iOS)
+import Combine
+import UIKit
+
+/// A controller cursor for every presented screen that has none of its own.
+///
+/// iOS has no focus engine for game controllers, and the screens that are navigable (library,
+/// alerts, pause menu, Network Play) each carry a hand-built cursor. Everything else presented
+/// over them (settings, the game menu, pickers, any `List` or `Form` in a sheet) was touch-only.
+///
+/// This engine serves those screens without per-screen code. SwiftUI's `List` and `Form` are a
+/// `UICollectionView`, its toggles, text fields and bar buttons are UIKit controls, and a `Menu`
+/// opens a collection view of its items; all of them can be found, framed and activated through
+/// public UIKit API. A SwiftUI `Button` outside a list has no view of its own, so it opts in
+/// with `.controllerFocusable(action:)`.
+///
+/// It acts only on the topmost presented view controller, and stands down while a screen with
+/// its own cursor is up (`.bespokeControllerNavigation()`, the pause menu's sampler), an alert answers the pad
+/// (`GamepadManager.isModalAlertPresented`), or the game itself is on top.
+@MainActor
+public final class ControllerFocusEngine {
+    public static let shared = ControllerFocusEngine()
+
+    private var cancellable: AnyCancellable?
+    private weak var scope: UIView?
+    private weak var focused: UIView?
+    private let ring = ControllerFocusRingView()
+    private var displayLink: OwnedDisplayLink?
+
+    private init() {}
+
+    /// Starts listening. Safe to call more than once.
+    public func start() {
+        guard cancellable == nil else { return }
+        cancellable = GamepadManager.shared.eventPublisher
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] event in
+                MainActor.assumeIsolated { self?.handle(event) }
+            }
+    }
+
+    // MARK: Events
+
+    private func handle(_ event: GamepadEvent) {
+        guard GamepadManager.shared.isNavigationInputAvailable, !PauseMenuControllerInput.isAnyRunning,
+              !GamepadManager.shared.isModalAlertPresented,
+              let window = Self.keyWindow, let scope = currentScope(in: window) else {
+            clearFocus()
+            return
+        }
+        if scope !== self.scope {
+            self.scope = scope
+            focused = nil
+        }
+        switch event {
+        case .verticalNavigation(let value, true):
+            move(value < 0 ? .down : .up, in: scope, window: window)
+        case .horizontalNavigation(let value, true):
+            let direction: ControllerCursorDirection = value > 0 ? .right : .left
+            if !adjust(direction) { move(direction, in: scope, window: window) }
+        case .buttonPress(true):
+            activate(in: scope, window: window)
+        case .buttonB(true):
+            goBack(window: window)
+        default:
+            break
+        }
+    }
+
+    // MARK: Scope
+
+    private static var keyWindow: UIWindow? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        return scenes.filter { $0.activationState == .foregroundActive }
+            .flatMap(\.windows).first(where: \.isKeyWindow)
+    }
+
+    private static func topController(in window: UIWindow) -> UIViewController? {
+        var top = window.rootViewController
+        while let presented = top?.presentedViewController, !presented.isBeingDismissed {
+            top = presented
+        }
+        return top
+    }
+
+    /// The view the cursor may move in: an open menu, else the topmost presented controller.
+    /// Nil when nothing is presented (the library has its own cursor) or the game is on top.
+    private func currentScope(in window: UIWindow) -> UIView? {
+        guard let top = Self.topController(in: window), top !== window.rootViewController,
+              !(top is PVEmulatorViewController), !(top is UIAlertController),
+              Self.firstDescendant(of: top.view, where: { $0 is ControllerFocusBespokeMarkerView }) == nil else { return nil }
+        return Self.openMenu(in: window) ?? top.view
+    }
+
+    /// A `Menu` or context menu draws in a container above every controller's view.
+    private static func openMenu(in window: UIWindow) -> UIView? {
+        window.subviews.last { String(describing: type(of: $0)).contains("ContextMenuContainerView") && !$0.isHidden }
+    }
+
+    // MARK: Items
+
+    private struct Item {
+        let view: UIView
+        let frame: CGRect
+    }
+
+    private func items(in scope: UIView, window: UIWindow) -> [Item] {
+        var found: [UIView] = []
+        collect(from: scope, into: &found)
+        let visible = scope.convert(scope.bounds, to: nil).intersection(window.bounds)
+        return found.compactMap { view in
+            let frame = view.convert(view.bounds, to: nil)
+            let shown = frame.intersection(visible)
+            // An item counts once most of it is on screen; a row peeking under a bar does not.
+            guard !shown.isNull, shown.height >= min(frame.height, 28) * 0.6, shown.width >= 20 else { return nil }
+            return Item(view: view, frame: frame)
+        }
+    }
+
+    private func collect(from view: UIView, into found: inout [UIView]) {
+        for subview in view.subviews where !subview.isHidden && subview.alpha > 0.01 {
+            if let anchor = subview as? ControllerFocusAnchorView {
+                if anchor.isEnabled { found.append(anchor) }
+            } else if Self.isRow(subview) {
+                if subview.isUserInteractionEnabled, Self.isActionable(row: subview) { found.append(subview) }
+            } else if let control = subview as? UIControl {
+                if control.isEnabled, control.isUserInteractionEnabled { found.append(control) }
+            } else {
+                collect(from: subview, into: &found)
+            }
+        }
+    }
+
+    /// A list row: a cell that holds no list of its own (a paging `TabView` is cells too).
+    private static func isRow(_ view: UIView) -> Bool {
+        guard view is UICollectionViewCell || view is UITableViewCell else { return false }
+        return firstDescendant(of: view) { $0 is UICollectionView || $0 is UITableView } == nil
+    }
+
+    /// Headers, footers and disabled rows are cells too. A row counts when the list would
+    /// highlight it, or it holds a control or a button that can be pressed.
+    private static func isActionable(row: UIView) -> Bool {
+        if firstDescendant(of: row, where: { ($0 as? ControllerFocusAnchorView)?.isEnabled == true }) != nil { return true }
+        if firstDescendant(of: row, where: { ($0 as? UIControl)?.isEnabled == true }) != nil { return true }
+        if firstDescendant(of: row, where: { $0 is ControllerFocusAnchorView }) != nil { return false }
+        guard let cell = row as? UICollectionViewCell else { return true }
+        guard let list = enclosing(UICollectionView.self, of: cell), let indexPath = list.indexPath(for: cell) else { return false }
+        return list.delegate?.collectionView?(list, shouldHighlightItemAt: indexPath) ?? true
+    }
+
+    private static func firstDescendant(of view: UIView, where matches: (UIView) -> Bool) -> UIView? {
+        for subview in view.subviews {
+            if matches(subview) { return subview }
+            if let match = firstDescendant(of: subview, where: matches) { return match }
+        }
+        return nil
+    }
+
+    private static func control<Control: UIControl>(_ type: Control.Type, in view: UIView) -> Control? {
+        if let control = view as? Control { return control }
+        return firstDescendant(of: view) { $0 is Control && !$0.isHidden } as? Control
+    }
+
+    // MARK: Moving
+
+    private func move(_ direction: ControllerCursorDirection, in scope: UIView, window: UIWindow) {
+        var candidates = items(in: scope, window: window)
+        guard let current = focused, current.window != nil,
+              let origin = candidates.first(where: { $0.view === current })?.frame
+                ?? Optional(current.convert(current.bounds, to: nil)) else {
+            // First press: start on the first row, else the first control.
+            let rows = candidates.filter { Self.isRow($0.view) || $0.view is ControllerFocusAnchorView }
+            let start = (rows.isEmpty ? candidates : rows).min {
+                ($0.frame.minY, $0.frame.minX) < ($1.frame.minY, $1.frame.minX)
+            }
+            setFocus(start?.view)
+            return
+        }
+        if let next = Self.nearest(to: origin, direction, among: candidates.filter { $0.view !== current }) {
+            setFocus(next.view)
+            reveal(next.view)
+            return
+        }
+        // Nothing further on screen: scroll the list and look again.
+        guard direction == .up || direction == .down,
+              let scrollView = Self.scrollView(containing: current, scrollable: direction) else { return }
+        let step = scrollView.bounds.height * 0.5 * (direction == .down ? 1 : -1)
+        let minY = -scrollView.adjustedContentInset.top
+        let maxY = max(minY, scrollView.contentSize.height - scrollView.bounds.height + scrollView.adjustedContentInset.bottom)
+        scrollView.setContentOffset(CGPoint(x: scrollView.contentOffset.x, y: min(max(scrollView.contentOffset.y + step, minY), maxY)), animated: false)
+        scrollView.layoutIfNeeded()
+        candidates = items(in: scope, window: window)
+        let moved = current.window == nil ? origin.offsetBy(dx: 0, dy: -step) : current.convert(current.bounds, to: nil)
+        if let next = Self.nearest(to: moved, direction, among: candidates.filter { $0.view !== current }) {
+            setFocus(next.view)
+        }
+    }
+
+    private static func nearest(to origin: CGRect, _ direction: ControllerCursorDirection, among items: [Item]) -> Item? {
+        var best: (item: Item, score: CGFloat)?
+        for item in items {
+            let dx = item.frame.midX - origin.midX
+            let dy = item.frame.midY - origin.midY
+            let along: CGFloat
+            let across: CGFloat
+            let overlaps: Bool
+            switch direction {
+            case .down: along = dy; across = abs(dx); overlaps = item.frame.maxX > origin.minX && item.frame.minX < origin.maxX
+            case .up: along = -dy; across = abs(dx); overlaps = item.frame.maxX > origin.minX && item.frame.minX < origin.maxX
+            case .right: along = dx; across = abs(dy); overlaps = item.frame.maxY > origin.minY && item.frame.minY < origin.maxY
+            case .left: along = -dx; across = abs(dy); overlaps = item.frame.maxY > origin.minY && item.frame.minY < origin.maxY
+            }
+            guard along > 4 else { continue }
+            // Items in line with the cursor win over nearer ones off to the side.
+            let score = along + (overlaps ? 0 : across * 3)
+            if score < best?.score ?? .greatestFiniteMagnitude { best = (item, score) }
+        }
+        return best?.item
+    }
+
+    private static func scrollView(containing view: UIView, scrollable direction: ControllerCursorDirection) -> UIScrollView? {
+        var current = view.superview
+        while let candidate = current {
+            if let scrollView = candidate as? UIScrollView, scrollView.isScrollEnabled,
+               scrollView.contentSize.height > scrollView.bounds.height + 1 {
+                let top = -scrollView.adjustedContentInset.top
+                let bottom = scrollView.contentSize.height - scrollView.bounds.height + scrollView.adjustedContentInset.bottom
+                if direction == .down ? scrollView.contentOffset.y < bottom - 1 : scrollView.contentOffset.y > top + 1 {
+                    return scrollView
+                }
+            }
+            current = candidate.superview
+        }
+        return nil
+    }
+
+    private func reveal(_ view: UIView) {
+        var current = view.superview
+        while let candidate = current {
+            if let scrollView = candidate as? UIScrollView, scrollView.isScrollEnabled {
+                scrollView.scrollRectToVisible(view.convert(view.bounds, to: scrollView).insetBy(dx: 0, dy: -24), animated: false)
+                return
+            }
+            current = candidate.superview
+        }
+    }
+
+}
+
+// MARK: - Acting
+
+extension ControllerFocusEngine {
+
+    /// Left and right change a slider, stepper or segmented control under the cursor.
+    private func adjust(_ direction: ControllerCursorDirection) -> Bool {
+        guard let focused else { return false }
+        let sign: Float = direction == .right ? 1 : -1
+        if let slider = Self.control(UISlider.self, in: focused) {
+            let step = (slider.maximumValue - slider.minimumValue) / 20
+            slider.setValue(slider.value + sign * step, animated: true)
+            slider.sendActions(for: .valueChanged)
+            return true
+        }
+        if let stepper = Self.control(UIStepper.self, in: focused) {
+            stepper.value += Double(sign) * stepper.stepValue
+            stepper.sendActions(for: .valueChanged)
+            return true
+        }
+        if let segments = Self.control(UISegmentedControl.self, in: focused) {
+            let next = segments.selectedSegmentIndex + Int(sign)
+            guard (0..<segments.numberOfSegments).contains(next) else { return true }
+            segments.selectedSegmentIndex = next
+            segments.sendActions(for: .valueChanged)
+            return true
+        }
+        return false
+    }
+
+    private func activate(in scope: UIView, window: UIWindow) {
+        guard let focused, focused.window != nil else {
+            move(.down, in: scope, window: window)
+            return
+        }
+        if let anchor = focused as? ControllerFocusAnchorView
+            ?? Self.firstDescendant(of: focused, where: { ($0 as? ControllerFocusAnchorView)?.isEnabled == true }) as? ControllerFocusAnchorView {
+            anchor.action()
+        } else if let toggle = Self.control(UISwitch.self, in: focused) {
+            toggle.setOn(!toggle.isOn, animated: true)
+            toggle.sendActions(for: .valueChanged)
+        } else if let field = Self.control(UITextField.self, in: focused) {
+            field.becomeFirstResponder()
+        } else if let cell = focused as? UICollectionViewCell, let list = Self.enclosing(UICollectionView.self, of: cell),
+                  let indexPath = list.indexPath(for: cell) {
+            if let button = Self.control(UIButton.self, in: cell), button.menu != nil {
+                Self.press(button)
+            } else if list.delegate?.collectionView?(list, shouldSelectItemAt: indexPath) ?? true {
+                // A navigation link or a selectable row; the list's coordinator handles it.
+                let primary = #selector(UICollectionViewDelegate.collectionView(_:performPrimaryActionForItemAt:))
+                if list.delegate?.responds(to: primary) == true {
+                    list.delegate?.collectionView?(list, performPrimaryActionForItemAt: indexPath)
+                } else {
+                    list.delegate?.collectionView?(list, didSelectItemAt: indexPath)
+                }
+            }
+        } else if let cell = focused as? UITableViewCell, let table = Self.enclosing(UITableView.self, of: cell),
+                  let indexPath = table.indexPath(for: cell) {
+            table.delegate?.tableView?(table, didSelectRowAt: indexPath)
+        } else if let button = focused as? UIButton {
+            Self.press(button)
+        } else if let control = focused as? UIControl {
+            control.sendActions(for: .primaryActionTriggered)
+        }
+    }
+
+    private static func press(_ button: UIButton) {
+        if #available(iOS 17.4, *) {
+            button.performPrimaryAction()
+        } else {
+            button.sendActions(for: .primaryActionTriggered)
+            button.sendActions(for: .touchUpInside)
+        }
+    }
+
+    private static func enclosing<Container: UIView>(_ type: Container.Type, of view: UIView) -> Container? {
+        var current = view.superview
+        while let candidate = current {
+            if let match = candidate as? Container { return match }
+            current = candidate.superview
+        }
+        return nil
+    }
+
+    /// B: end text entry, close an open menu, go back a level, else close the sheet.
+    private func goBack(window: UIWindow) {
+        if let responder = window.firstResponderView, responder is UITextField || responder is UITextView {
+            responder.resignFirstResponder()
+            return
+        }
+        guard let top = Self.topController(in: window), top !== window.rootViewController else { return }
+        clearFocus()
+        if Self.openMenu(in: window) != nil {
+            top.view.endEditing(true)
+            Self.dismissMenus(in: top.view)
+            return
+        }
+        if let navigation = Self.navigationController(in: top), navigation.viewControllers.count > 1 {
+            navigation.popViewController(animated: true)
+            return
+        }
+        guard !top.isModalInPresentation else { return }
+        let presentation = top.presentationController
+        top.dismiss(animated: true) {
+            // SwiftUI clears a sheet's binding from this callback; a programmatic dismissal
+            // does not send it, which would leave the sheet unable to open again.
+            if let presentation {
+                presentation.delegate?.presentationControllerDidDismiss?(presentation)
+            }
+        }
+    }
+
+    private static func dismissMenus(in view: UIView) {
+        if let button = view as? UIButton { button.contextMenuInteraction?.dismissMenu() }
+        for interaction in view.interactions {
+            (interaction as? UIContextMenuInteraction)?.dismissMenu()
+        }
+        view.subviews.forEach(dismissMenus)
+    }
+
+    private static func navigationController(in controller: UIViewController) -> UINavigationController? {
+        if let navigation = controller as? UINavigationController { return navigation }
+        for child in controller.children {
+            if let navigation = navigationController(in: child) { return navigation }
+        }
+        return nil
+    }
+
+}
+
+// MARK: - Ring
+
+extension ControllerFocusEngine {
+
+    private func setFocus(_ view: UIView?) {
+        focused = view
+        guard let view, let window = view.window else {
+            clearFocus()
+            return
+        }
+        if ring.superview !== window { window.addSubview(ring) }
+        window.bringSubviewToFront(ring)
+        ring.isHidden = false
+        ring.frame = view.convert(view.bounds, to: window).insetBy(dx: -2, dy: -2)
+        if displayLink == nil {
+            let link = OwnedDisplayLink(owner: self) { [weak self] in
+                MainActor.assumeIsolated { self?.trackFocus() }
+            }
+            link.start()
+            displayLink = link
+        }
+    }
+
+    /// Keeps the ring on its item while lists scroll and sheets animate, and drops it when
+    /// the item goes away.
+    private func trackFocus() {
+        guard let focused, let window = focused.window, ring.superview === window else {
+            clearFocus()
+            return
+        }
+        let frame = focused.convert(focused.bounds, to: window).insetBy(dx: -2, dy: -2)
+        if ring.frame != frame { ring.frame = frame }
+    }
+
+    private func clearFocus() {
+        focused = nil
+        ring.isHidden = true
+        ring.removeFromSuperview()
+        displayLink?.stop()
+        displayLink = nil
+    }
+}
+
+private final class ControllerFocusRingView: UIView {
+    init() {
+        super.init(frame: .zero)
+        isUserInteractionEnabled = false
+        backgroundColor = .clear
+        layer.borderWidth = 3
+        layer.cornerRadius = 12
+        layer.cornerCurve = .continuous
+        accessibilityElementsHidden = true
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func tintColorDidChange() {
+        super.tintColorDidChange()
+        layer.borderColor = tintColor.cgColor
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        layer.borderColor = tintColor.cgColor
+    }
+}
+
+private extension UIView {
+    var firstResponderView: UIView? {
+        if isFirstResponder { return self }
+        for subview in subviews {
+            if let responder = subview.firstResponderView { return responder }
+        }
+        return nil
+    }
+}
+
+// MARK: - SwiftUI
+
+/// Marks where a SwiftUI control sits, so the engine can put the cursor on it.
+final class ControllerFocusAnchorView: UIView {
+    var action: () -> Void = {}
+    var isEnabled = true
+}
+
+private struct ControllerFocusAnchor: UIViewRepresentable {
+    let action: () -> Void
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeUIView(context: Context) -> ControllerFocusAnchorView {
+        let view = ControllerFocusAnchorView()
+        view.isUserInteractionEnabled = false
+        view.backgroundColor = .clear
+        return view
+    }
+
+    func updateUIView(_ view: ControllerFocusAnchorView, context: Context) {
+        view.action = action
+        view.isEnabled = isEnabled
+    }
+}
+
+/// Wraps whatever button style is in effect and tells the cursor where the button is and
+/// how to press it. A SwiftUI button has no view and takes its touches inside SwiftUI, so
+/// nothing in UIKit can press it from outside.
+public struct ControllerFocusableButtonStyle: PrimitiveButtonStyle {
+    public init() {}
+
+    public func makeBody(configuration: Configuration) -> some View {
+        Button(configuration)
+            .background(ControllerFocusAnchor(action: configuration.trigger))
+    }
+}
+
+/// Sits in a screen that moves its own controller cursor.
+final class ControllerFocusBespokeMarkerView: UIView {}
+
+private struct BespokeControllerNavigationMarker: UIViewRepresentable {
+    func makeUIView(context: Context) -> ControllerFocusBespokeMarkerView {
+        let view = ControllerFocusBespokeMarkerView()
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    func updateUIView(_ view: ControllerFocusBespokeMarkerView, context: Context) {}
+}
+#endif
+
+public extension View {
+    /// Lets a game controller reach a control that is not a list row: the cursor can rest on
+    /// it and A runs `action`. Rows of a `List` or `Form`, toggles and bar buttons need nothing.
+    @ViewBuilder
+    func controllerFocusable(action: @escaping () -> Void) -> some View {
+        #if os(iOS)
+        background(ControllerFocusAnchor(action: action))
+        #else
+        self
+        #endif
+    }
+
+    /// Makes every button below that keeps the style it inherits reachable by the controller
+    /// cursor. A button given its own style needs `.controllerFocusable(action:)`.
+    @ViewBuilder
+    func controllerFocusableButtons() -> some View {
+        #if os(iOS)
+        buttonStyle(ControllerFocusableButtonStyle())
+        #else
+        self
+        #endif
+    }
+
+    /// Marks a presented screen that moves its own controller cursor, so the app-wide one
+    /// stands down while that screen is the topmost one.
+    @ViewBuilder
+    func bespokeControllerNavigation() -> some View {
+        #if os(iOS)
+        background(BespokeControllerNavigationMarker())
+        #else
+        self
+        #endif
+    }
+}

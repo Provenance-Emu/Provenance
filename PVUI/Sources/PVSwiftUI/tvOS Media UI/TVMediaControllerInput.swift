@@ -39,6 +39,7 @@ extension View {
             guard GamepadManager.shared.isNavigationInputAvailable else { return }
             handler(event)
         }
+        .bespokeControllerNavigation()
         #else
         self
         #endif

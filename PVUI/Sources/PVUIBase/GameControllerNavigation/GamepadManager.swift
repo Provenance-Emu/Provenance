@@ -130,6 +130,10 @@ public class GamepadManager: ObservableObject {
         isKeyboardConnected = GCKeyboard.coalesced != nil
         updateNavigationInputAvailability()
         observeControllerStyleNavigationSetting()
+        #if os(iOS)
+        // After init returns: the engine subscribes to `shared`.
+        Task { @MainActor in ControllerFocusEngine.shared.start() }
+        #endif
     }
 
     private func setupNotifications() {

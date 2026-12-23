@@ -92,12 +92,19 @@ final class PauseMenuControllerInput {
         let link = OwnedDisplayLink(owner: self) { [weak self] in self?.sample() }
         link.start()
         displayLink = link
+        Self.runningCount += 1
     }
 
     func stop() {
-        displayLink?.stop()
-        displayLink = nil
+        guard let displayLink else { return }
+        displayLink.stop()
+        self.displayLink = nil
+        Self.runningCount -= 1
     }
+
+    /// True while any screen samples the pad through this type; the app-wide cursor stands down.
+    static var isAnyRunning: Bool { runningCount > 0 }
+    private static var runningCount = 0
 
     private func sample() {
         var held: Set<PauseMenuNavigationCommand> = []
