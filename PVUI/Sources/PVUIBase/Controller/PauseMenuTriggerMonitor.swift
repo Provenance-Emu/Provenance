@@ -7,6 +7,7 @@
 
 import Foundation
 import GameController
+import PVFeatureFlags
 import GamepadKit
 import PVLogging
 import PVSupport
@@ -140,11 +141,12 @@ final class PauseMenuTriggerMonitor {
         detectors = detectors.filter { seen.contains($0.key) }
     }
 
-    /// The pad's detector, rebuilt when its plan has changed (the touchpad became the game's
-    /// pointer or stopped being it). A fresh detector only records its first sample, so a
-    /// button held across the change fires nothing.
+    /// Refresh the plan for touchpad routing and live shoulder shortcut changes.
+    /// A fresh detector only records its first sample, so a held button fires nothing.
     private func currentDetector(for pad: GCController, id: ObjectIdentifier) -> PauseMenuTriggerDetector {
-        if let detector = detectors[id], !pad.hasTouchpad || detector.plan == bindingPlan(for: pad) {
+        if let detector = detectors[id],
+           !detector.plan.needsShoulderRefresh(enabled: PVFeatureFlags.shared.isEnabled(.pauseMenuShoulderChord)),
+           !pad.hasTouchpad || detector.plan == bindingPlan(for: pad) {
             return detector
         }
         return makeDetector(for: pad)

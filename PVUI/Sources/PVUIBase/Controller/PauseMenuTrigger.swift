@@ -73,6 +73,11 @@ public struct PauseMenuBindingPlan: Equatable, Sendable {
     public var polledTriggers: [PauseMenuTrigger] {
         triggers.filter { $0 != .legacyPause && $0 != .profileTrigger }
     }
+
+    /// On extended pads, Menu remains in the plan on both sides of a live shortcut change.
+    func needsShoulderRefresh(enabled: @autoclosure () -> Bool) -> Bool {
+        triggers.contains(.legacyPause) && triggers.contains(.shoulderChord) != enabled()
+    }
 }
 
 /// Chooses the pause-menu inputs for a pad.
