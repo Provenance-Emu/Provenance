@@ -251,12 +251,14 @@ public class GamepadManager: ObservableObject {
 
     /// Buttons held by `simulate(_:isHeld:)`, merged with the real pads.
     /// Buttons the debug API holds down. Screens that sample the pads themselves add these.
-    private(set) var simulatedHeld: Set<GamepadNavigationButton> = []
+    var simulatedHeld: Set<GamepadNavigationButton> { simulatedButtons.held }
+    private var simulatedButtons = SimulatedButtonHolds()
     private var isSimulatingInput = false
 
     /// Holds or releases buttons as if a pad did, for the debug API (`POST /api/debug/gamepad`):
     /// a simulator has no controller, and this drives the same path a real one takes.
     public func simulate(_ buttons: Set<GamepadNavigationButton>, isHeld: Bool) {
+        guard !buttons.isEmpty, isHeld || isSimulatingInput else { return }
         if !isSimulatingInput {
             isSimulatingInput = true
             updateNavigationInputAvailability()
@@ -264,7 +266,16 @@ public class GamepadManager: ObservableObject {
             // unpressed state first, or the first simulated press is never reported.
             sample()
         }
-        if isHeld { simulatedHeld.formUnion(buttons) } else { simulatedHeld.subtract(buttons) }
+        simulatedButtons.update(buttons, pressed: isHeld)
+        sample()
+        if simulatedHeld.isEmpty {
+            // Let subscribers consume the release before stopping the display link.
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.simulatedHeld.isEmpty else { return }
+                self.isSimulatingInput = false
+                self.updateNavigationInputAvailability()
+            }
+        }
     }
 
     private func sample() {

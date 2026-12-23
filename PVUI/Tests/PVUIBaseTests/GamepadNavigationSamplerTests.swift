@@ -16,6 +16,17 @@ struct GamepadNavigationSamplerTests {
         #expect(kinds(sampler.update(held: [], at: 0.2)) == ["buttonPress(false)"])
     }
 
+    @Test("Overlapping simulations release only their own buttons")
+    func overlappingHolds() {
+        var holds = SimulatedButtonHolds()
+        holds.update([.confirm, .left], pressed: true)
+        holds.update([.confirm], pressed: true)
+        holds.update([.confirm, .left], pressed: false)
+        #expect(holds.held == [.confirm])
+        holds.update([.confirm], pressed: false)
+        #expect(holds.held.isEmpty)
+    }
+
     @Test("A button fires once on press and once on release")
     func buttonEdges() {
         var sampler = GamepadNavigationSampler()

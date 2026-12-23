@@ -185,7 +185,11 @@ public final class ControllerFocusEngine {
     /// Only fall back to row selection when the row has no embedded controls.
     private static func isActionable(row: UIView) -> Bool {
         if firstDescendant(of: row, where: { $0 is ControllerFocusAnchorView || $0 is UIControl }) != nil { return false }
-        guard let cell = row as? UICollectionViewCell else { return true }
+        if let cell = row as? UITableViewCell {
+            guard let table = enclosing(UITableView.self, of: cell), let path = table.indexPath(for: cell) else { return false }
+            return canSelectRow(at: path, in: table)
+        }
+        guard let cell = row as? UICollectionViewCell else { return false }
         guard let list = enclosing(UICollectionView.self, of: cell), let indexPath = list.indexPath(for: cell) else { return false }
         return list.delegate?.collectionView?(list, shouldHighlightItemAt: indexPath) ?? true
     }
@@ -376,12 +380,32 @@ extension ControllerFocusEngine {
             }
         } else if let cell = focused as? UITableViewCell, let table = Self.enclosing(UITableView.self, of: cell),
                   let indexPath = table.indexPath(for: cell) {
-            table.delegate?.tableView?(table, didSelectRowAt: indexPath)
+            Self.selectRow(at: indexPath, in: table)
         } else if let button = focused as? UIButton {
             Self.press(button)
         } else if let control = focused as? UIControl {
             control.sendActions(for: .primaryActionTriggered)
         }
+    }
+
+    private static func canSelectRow(at path: IndexPath, in table: UITableView) -> Bool {
+        guard table.isEditing ? table.allowsSelectionDuringEditing : table.allowsSelection,
+              table.isUserInteractionEnabled, path.section >= 0, path.section < table.numberOfSections,
+              path.row >= 0, path.row < table.numberOfRows(inSection: path.section) else { return false }
+        return table.delegate?.tableView?(table, shouldHighlightRowAt: path) ?? true
+    }
+
+    /// UIKit does not consult selection delegates for programmatic selections.
+    static func selectRow(at path: IndexPath, in table: UITableView) {
+        guard canSelectRow(at: path, in: table) else { return }
+        var target = path
+        if let delegate = table.delegate, delegate.responds(to: #selector(UITableViewDelegate.tableView(_:willSelectRowAt:))) {
+            guard let selected = delegate.tableView?(table, willSelectRowAt: path),
+                  selected == path || canSelectRow(at: selected, in: table) else { return }
+            target = selected
+        }
+        table.selectRow(at: target, animated: false, scrollPosition: .none)
+        table.delegate?.tableView?(table, didSelectRowAt: target)
     }
 
     private static func press(_ button: UIButton) {
@@ -686,9 +710,13 @@ public struct ControllerNavigationLink<Destination: View, Label: View>: View {
     }
 
     public var body: some View {
+        #if os(iOS)
         // The binding form is deprecated in favour of value links, which would mean a route
         // type per screen; it is the only form one view can drive for both touch and pad.
         NavigationLink(destination: destination, isActive: $isActive) { label }
             .controllerFocusable { isActive = true }
+        #else
+        NavigationLink(destination: destination) { label }
+        #endif
     }
 }

@@ -5,6 +5,43 @@ import UIKit
 
 @MainActor
 struct ControllerFocusEngineTests {
+    @MainActor private final class Rows: NSObject, UITableViewDataSource, UITableViewDelegate {
+        var highlight = true
+        var target: IndexPath?
+        var selections: [IndexPath] = []
+
+        func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { 2 }
+        func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell { UITableViewCell() }
+        func tableView(_ tableView: UITableView, shouldHighlightRowAt indexPath: IndexPath) -> Bool { highlight }
+        func tableView(_ tableView: UITableView, willSelectRowAt indexPath: IndexPath) -> IndexPath? { target }
+        func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) { selections.append(indexPath) }
+    }
+
+    @Test func tableSelectionHonorsVetoAndRedirection() {
+        let rows = Rows()
+        let table = UITableView()
+        table.dataSource = rows
+        table.delegate = rows
+        table.reloadData()
+        let first = IndexPath(row: 0, section: 0)
+        let second = IndexPath(row: 1, section: 0)
+        rows.target = first
+        table.allowsSelection = false
+        ControllerFocusEngine.selectRow(at: first, in: table)
+        table.allowsSelection = true
+        rows.highlight = false
+        ControllerFocusEngine.selectRow(at: first, in: table)
+        rows.highlight = true
+        rows.target = nil
+        ControllerFocusEngine.selectRow(at: first, in: table)
+        #expect(rows.selections.isEmpty)
+        #expect(table.indexPathForSelectedRow == nil)
+        rows.target = second
+        ControllerFocusEngine.selectRow(at: first, in: table)
+        #expect(rows.selections == [second])
+        #expect(table.indexPathForSelectedRow == second)
+    }
+
     @Test func activationRechecksFocusEligibility() {
         let scope = UIView()
         let anchor = ControllerFocusAnchorView()

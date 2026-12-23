@@ -26,6 +26,26 @@ public enum GamepadNavigationButton: String, CaseIterable, Sendable {
     static let directions: [GamepadNavigationButton] = [.up, .down, .left, .right]
 }
 
+/// Overlapping debug requests each own one hold until their own release arrives.
+struct SimulatedButtonHolds {
+    private var counts: [GamepadNavigationButton: Int] = [:]
+    private(set) var held: Set<GamepadNavigationButton> = []
+
+    mutating func update(_ buttons: Set<GamepadNavigationButton>, pressed: Bool) {
+        for button in buttons {
+            if pressed {
+                counts[button, default: 0] += 1
+                held.insert(button)
+            } else if let count = counts[button], count > 1 {
+                counts[button] = count - 1
+            } else {
+                counts[button] = nil
+                held.remove(button)
+            }
+        }
+    }
+}
+
 /// Turns successive samples of what the pads hold into `GamepadEvent`s.
 ///
 /// The library used to learn about presses from `valueChangedHandler`s on one controller's
