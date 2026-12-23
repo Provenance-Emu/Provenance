@@ -36,6 +36,28 @@ struct RetroWaveSliderScaleTests {
         #expect(scale.dragged(to: 5, width: 24) == nil)
     }
 
+    @Test func tvOSReachesEveryAttackValueInBothDirections() {
+        let scale = RetroWaveSliderScale(range: 0.001...0.03, step: 0.001)
+        var value = scale.range.lowerBound
+        for index in 2...30 {
+            value = scale.stepped(value, direction: 1)
+            #expect(abs(value - Double(index) / 1000) < 1e-12)
+        }
+        #expect(scale.stepped(value, direction: 1) == scale.range.upperBound)
+        for index in (1...29).reversed() {
+            value = scale.stepped(value, direction: -1)
+            #expect(abs(value - Double(index) / 1000) < 1e-12)
+        }
+        #expect(scale.stepped(value, direction: -1) == scale.range.lowerBound)
+        let floatGrid = RetroWaveSliderScale(range: 0...1, step: Double(Float(0.01)))
+        #expect(abs(floatGrid.stepped(Double(Float(0.3)), direction: -1) - 0.29) < 1e-6)
+        let partial = RetroWaveSliderScale(range: 0...10, step: 3)
+        #expect(partial.stepped(10, direction: -1) == 9)
+        #expect(partial.stepped(9, direction: 1) == 10)
+        let continuous = RetroWaveSliderScale(range: 0...100, step: 0)
+        #expect(continuous.stepped(0, direction: 1) == 5)
+    }
+
     @Test func continuousAndFineSteps() {
         let continuous = RetroWaveSliderScale(range: 0...100, step: 0)
         #expect(continuous.adjusted(10, direction: -1) == 5)

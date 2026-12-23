@@ -226,7 +226,7 @@ public struct RetroWaveSlider<Value: BinaryFloatingPoint>: View where Value.Stri
         }
         .frame(height: 60) // Fixed height for the entire slider component
         .controllerAdjustable { direction in
-            adjust(by: direction)
+            value = Value(scale.adjusted(Double(value), direction: direction))
         }
         #if os(tvOS)
         .focused($isSliderFocused)
@@ -234,9 +234,9 @@ public struct RetroWaveSlider<Value: BinaryFloatingPoint>: View where Value.Stri
         .onMoveCommand { direction in
             switch direction {
             case .left:
-                adjust(by: -1)
+                value = Value(scale.stepped(Double(value), direction: -1))
             case .right:
-                adjust(by: 1)
+                value = Value(scale.stepped(Double(value), direction: 1))
             default:
                 break
             }
@@ -259,10 +259,6 @@ public struct RetroWaveSlider<Value: BinaryFloatingPoint>: View where Value.Stri
 
     private var scale: RetroWaveSliderScale {
         RetroWaveSliderScale(range: Double(range.lowerBound)...Double(range.upperBound), step: Double(step))
-    }
-
-    private func adjust(by direction: Int) {
-        value = Value(scale.adjusted(Double(value), direction: direction))
     }
 
     /// Calculate the position of the thumb along the track
@@ -293,7 +289,11 @@ public struct RetroWaveSlider<Value: BinaryFloatingPoint>: View where Value.Stri
         if doubleValue.truncatingRemainder(dividingBy: 1) == 0 {
             return "\(Int(doubleValue))"
         } else {
-            return String(format: "%.5g", doubleValue)
+            // A single decimal would show the entire attack range as 0.0.
+            if step > 0, Double(step) < 0.1 {
+                return String(format: "%.5g", doubleValue)
+            }
+            return String(format: "%.1f", doubleValue)
         }
     }
 }

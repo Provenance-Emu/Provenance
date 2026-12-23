@@ -767,6 +767,7 @@ public struct ControllerDisclosureGroup<Label: View, Content: View>: View {
         self.label = label()
     }
 
+    /// Shows a controller stop beside the disclosure arrow on iOS and the label above always-visible content on tvOS.
     public var body: some View {
         #if os(tvOS)
         // tvOS has no disclosure group; its screens lay these out themselves.

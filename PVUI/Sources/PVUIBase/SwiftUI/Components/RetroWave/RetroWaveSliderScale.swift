@@ -20,6 +20,18 @@ struct RetroWaveSliderScale {
         return snapped(value + Double(direction) * increment)
     }
 
+    /// tvOS has no drag gesture, so each press must reach the adjacent grid value.
+    func stepped(_ value: Double, direction: Int) -> Double {
+        guard step > 0 else { return adjusted(value, direction: direction) }
+        // Float bindings may round a grid value slightly above or below its exact index.
+        let position = (value - range.lowerBound) / step
+        let nearest = position.rounded()
+        let tolerance = max(1, abs(position)) * Double(Float.ulpOfOne)
+        let index = abs(position - nearest) <= tolerance ? nearest : position
+        let adjacent = direction > 0 ? index.rounded(.down) + 1 : index.rounded(.up) - 1
+        return snapped(range.lowerBound + adjacent * step)
+    }
+
     private func snapped(_ value: Double) -> Double {
         let lower = range.lowerBound
         let upper = range.upperBound
