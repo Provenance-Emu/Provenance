@@ -148,7 +148,7 @@ struct StarRatingView: View {
                 .shadow(color: isHighlighted ? color : .clear, radius: isHighlighted ? 12 : 0)
                 .animation(.spring(response: 0.3), value: isHighlighted)
         }
-        .controllerButtonStyle(.plain)
+        .buttonStyle(.plain)
     }
     #endif
 
@@ -161,7 +161,7 @@ struct StarRatingView: View {
                 .foregroundColor(color)
                 .font(.system(size: size))
         }
-        .controllerButtonStyle(StarButtonStyle())
+        .buttonStyle(StarButtonStyle())
         .id("star-\(index)-\(rating)")
     }
 
@@ -910,7 +910,7 @@ struct GameMoreInfoView: View {
             }
             .disabled(!isEnabled)
             #if os(tvOS)
-            .controllerButtonStyle(.plain)
+            .buttonStyle(.plain)
             #endif
         }
         .padding()
@@ -1080,7 +1080,7 @@ struct GameMoreInfoView: View {
                 )
         }
         #if os(tvOS)
-        .controllerButtonStyle(.plain)
+        .buttonStyle(.plain)
         #endif
         .padding(.top)
         .pvAlert(isPresented: $showingResetStatsConfirmation) {
