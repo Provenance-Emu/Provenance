@@ -41,8 +41,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/ContinuityKit.git",
       "state" : {
-        "revision" : "0d5e9f321573c971c9010df9fe6857a57a0dac8f",
-        "version" : "2.0.2"
+        "revision" : "5342a2cbca93042f7324285aec821e2592c86d11",
+        "version" : "2.0.3"
       }
     },
     {
