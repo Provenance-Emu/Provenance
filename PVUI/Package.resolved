@@ -1,5 +1,5 @@
 {
-  "originHash" : "7fc68f62a30747bc9400d5072f029a831fe4d27929cd2e8559ba5b60e87fe982",
+  "originHash" : "c12f71e029f9e6463da91578b9f36b0b955ca242ae32dbff6b2595a2e5be3cc5",
   "pins" : [
     {
       "identity" : "animatedgradient",
@@ -107,6 +107,14 @@
       "state" : {
         "revision" : "84e546727d66f1adc5439debad16270d0fdd04e7",
         "version" : "4.2.2"
+      }
+    },
+    {
+      "identity" : "macdesktopkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/MacDesktopKit.git",
+      "state" : {
+        "revision" : "2444bfa3e07b2bfd50e6f638bedd127b2bb75602"
       }
     },
     {
