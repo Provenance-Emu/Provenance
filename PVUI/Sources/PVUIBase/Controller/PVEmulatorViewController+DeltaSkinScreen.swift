@@ -400,11 +400,7 @@ extension PVEmulatorViewController: PVViewportLayoutDelegate {
     /// Mirrors the explicit and button-based paths in DeltaSkinScreenPositionWrapper.
     private var skinRendererOwnsViewport: Bool {
         guard let skin = currentSkin else { return false }
-        let traits = skinRenderTraits()
-        return skin.screens(for: traits) != nil ||
-               skin.screenGroups(for: traits) != nil ||
-               hasGameScreenFrame(skin, traits: traits) ||
-               skin.buttons(for: traits)?.isEmpty == false
+        return SkinViewportGeometry.usesRendererViewport(for: skin, traits: skinRenderTraits())
     }
 
     /// Ask the SwiftUI skin renderer to recompute the game-screen rect against the
@@ -535,20 +531,6 @@ extension PVEmulatorViewController: PVViewportLayoutDelegate {
                                                  bottom: safeInsets.bottom, right: safeInsets.right)
         return SkinViewportGeometry.skinImageFrame(containerSize: viewSize, mappingSize: mappingSize,
                                                    insets: insets, restsOnBottomEdge: false)
-    }
-
-    /// Check if skin has gameScreenFrame defined in JSON
-    private func hasGameScreenFrame(_ skin: DeltaSkinProtocol?, traits: DeltaSkinTraits) -> Bool {
-        guard let skin = skin else { return false }
-        guard let representations = skin.jsonRepresentation["representations"] as? [String: Any],
-              let deviceRep = representations[traits.device.rawValue] as? [String: Any],
-              let displayRep = deviceRep[traits.displayType.rawValue] as? [String: Any],
-              let orientationRep = displayRep[traits.orientation.rawValue] as? [String: Any],
-              let frameDict = orientationRep["gameScreenFrame"] as? [String: Any] else {
-            return false
-        }
-        return frameDict["x"] != nil && frameDict["y"] != nil &&
-               frameDict["width"] != nil && frameDict["height"] != nil
     }
 
     /// Get normalized screen frame from skin (0-1 coordinates)

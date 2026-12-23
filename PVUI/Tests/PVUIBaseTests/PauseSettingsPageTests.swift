@@ -49,6 +49,34 @@ struct PauseSettingsPageTests {
                 == [PauseTileMenuViewModel.launchSaveOptionPrefix + "ask"])
     }
 
+    @Test("Themed columns preserve accessibility limits and the Studio list")
+    func styleColumns() {
+        #expect(PauseInterfaceStyle.classic.columns(width: 480, available: 5, television: false) == 5)
+        #expect(PauseInterfaceStyle.aqua.columns(width: 549, available: 5, television: false) == 3)
+        #expect(PauseInterfaceStyle.aqua.columns(width: 550, available: 5, television: false) == 5)
+        #expect(PauseInterfaceStyle.aqua.columns(width: 390, available: 2, television: false) == 2)
+        #expect(PauseInterfaceStyle.aqua.columns(width: 860, available: 6, television: true) == 6)
+        #expect(PauseInterfaceStyle.studioRGB.columns(width: 860, available: 6, television: true) == 1)
+        #expect(PauseInterfaceStyle.studioRGB.columns(width: 390, available: 3, television: false) == 1)
+    }
+
+    #if os(iOS)
+    @Test("Controller selection clamps at both ends and only activation commits a choice")
+    func styleController() {
+        #expect(PauseInterfaceStyle.classic.responding(to: .up).highlight == .classic)
+        #expect(PauseInterfaceStyle.platinum.responding(to: .right).highlight == .platinum)
+        #expect(PauseInterfaceStyle.workbench.responding(to: .left).highlight == .afterglow)
+        #expect(PauseInterfaceStyle.classic.responding(to: .down).highlight == .afterglow)
+        for choice in PauseInterfaceStyle.allCases {
+            #expect(choice.responding(to: .down).preference == nil)
+            #expect(choice.responding(to: .back).highlight == nil)
+            #expect(choice.responding(to: .back).preference == nil)
+            #expect(choice.responding(to: .activate).preference == choice.rawValue)
+            #expect(choice.responding(to: .activate).highlight == nil)
+        }
+    }
+    #endif
+
     @Test("Pause styling is opt-in and unknown preferences use Classic")
     func fallback() {
         #expect(PauseInterfaceStyle(storedValue: nil) == .classic)
@@ -60,7 +88,8 @@ struct PauseSettingsPageTests {
     @Test("The same style control stays open and offers exactly one checked choice")
     func styleSelection() {
         var style = PauseInterfaceStyle.classic
-        for expected in [PauseInterfaceStyle.classic, .afterglow, .workbench, .bubble2000] {
+        for expected in [PauseInterfaceStyle.classic, .afterglow, .workbench, .bubble2000, .walnut76, .studioRGB, .atomicViolet, .aquaGT,
+                         .woodgrain, .win31, .win98, .starship, .aqua, .nextstep, .platinum] {
             #expect(style == expected)
             #expect(PauseInterfaceStyle(storedValue: style.rawValue) == style)
             #expect((style.theme == nil) == (style == .classic))
