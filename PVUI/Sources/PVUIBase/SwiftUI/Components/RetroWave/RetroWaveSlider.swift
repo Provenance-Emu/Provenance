@@ -27,6 +27,7 @@ public struct RetroWaveSlider<Value: BinaryFloatingPoint>: View where Value.Stri
     @State private var geometry: GeometryProxy? = nil
     #if os(tvOS)
     @FocusState private var isSliderFocused: Bool
+    @State private var remote = SliderRemoteInput()
     #endif
     
     public init(value: Binding<Value>, 
@@ -225,19 +226,18 @@ public struct RetroWaveSlider<Value: BinaryFloatingPoint>: View where Value.Stri
             }
         }
         .frame(height: 60) // Fixed height for the entire slider component
+        .controllerAdjustable { direction in
+            value = Value(scale.adjusted(Double(value), direction: direction))
+        }
         #if os(tvOS)
         .focused($isSliderFocused)
         .focusable(true)
         .onMoveCommand { direction in
-            let step = Double(self.step)
-            let current = Double(value)
-            let lo = Double(range.lowerBound)
-            let hi = Double(range.upperBound)
             switch direction {
             case .left:
-                value = Value(max(lo, current - step))
+                value = Value(remote.move(-1, from: Double(value), on: scale))
             case .right:
-                value = Value(min(hi, current + step))
+                value = Value(remote.move(1, from: Double(value), on: scale))
             default:
                 break
             }
@@ -257,7 +257,11 @@ public struct RetroWaveSlider<Value: BinaryFloatingPoint>: View where Value.Stri
     }
 
     // MARK: - Private Methods
-    
+
+    private var scale: RetroWaveSliderScale {
+        RetroWaveSliderScale(range: Double(range.lowerBound)...Double(range.upperBound), step: Double(step))
+    }
+
     /// Calculate the position of the thumb along the track
     private func calculateThumbPosition(in geometry: GeometryProxy) -> CGFloat {
         let width = geometry.size.width - 24 // Subtract thumb width
@@ -274,22 +278,11 @@ public struct RetroWaveSlider<Value: BinaryFloatingPoint>: View where Value.Stri
     
     /// Update the slider value based on drag position
     private func updateValue(for position: CGFloat, in geometry: GeometryProxy) {
-        let width = geometry.size.width - 24 // Account for thumb width
-        let clampedPosition = max(0, min(width, position - 12)) // Clamp and adjust for thumb
-        
-        // Calculate new value based on position
-        let ratio = Double(clampedPosition / width)
-        let newValue = Value(Double(range.lowerBound) + ratio * Double(range.upperBound - range.lowerBound))
-        
-        // Apply step if needed
-        if step > Value.Stride(0) {
-            let steppedValue = Value(round(Double(newValue) / Double(step)) * Double(step))
-            value = max(range.lowerBound, min(range.upperBound, steppedValue))
-        } else {
-            value = max(range.lowerBound, min(range.upperBound, newValue))
+        if let result = scale.dragged(to: Double(position), width: Double(geometry.size.width)) {
+            value = Value(result)
         }
     }
-    
+
     /// Format a numeric value as a string
     private func formatValue(_ value: Value) -> String {
         let doubleValue = Double(value)
@@ -297,6 +290,10 @@ public struct RetroWaveSlider<Value: BinaryFloatingPoint>: View where Value.Stri
         if doubleValue.truncatingRemainder(dividingBy: 1) == 0 {
             return "\(Int(doubleValue))"
         } else {
+            // A single decimal would show the entire attack range as 0.0.
+            if step > 0, Double(step) < 0.1 {
+                return String(format: "%.5g", doubleValue)
+            }
             return String(format: "%.1f", doubleValue)
         }
     }

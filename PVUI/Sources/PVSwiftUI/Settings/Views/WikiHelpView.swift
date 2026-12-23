@@ -117,7 +117,7 @@ public struct WikiHelpView: View {
             )
         } else {
             return AnyView(
-                DisclosureGroup {
+                ControllerDisclosureGroup {
                     ForEach(item.children) { child in
                         navItemRow(child)
                     }

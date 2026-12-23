@@ -7,6 +7,7 @@
 //
 
 import SwiftUI
+import PVUIBase
 import PVLibrary
 import PVSupport
 import PVLogging
@@ -240,6 +241,7 @@ public struct AppGroupFileBrowserView: View {
                             .onTapGesture {
                                 handleItemTap(item)
                             }
+                            .controllerFocusable { handleItemTap(item) }
                     }
                 }
                 .listStyle(PlainListStyle())

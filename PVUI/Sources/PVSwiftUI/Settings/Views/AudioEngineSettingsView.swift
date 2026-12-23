@@ -152,7 +152,7 @@ struct AudioEngineSettingsView: View {
     private var effectsSection: some View {
         if audioEngine != .audioUnitGameAudioEngine {
             SettingsPageSection(icon: "waveform.badge.plus", title: "Effects") {
-                NavigationLink(destination: AUFilterSettingsView()) {
+                ControllerNavigationLink(destination: AUFilterSettingsView()) {
                     HStack {
                         let effectsActive = auFiltersEnabled && auEffectsChain.nodes.contains(where: { $0.isEnabled })
                         let activeCount = auEffectsChain.nodes.filter(\.isEnabled).count
@@ -170,7 +170,7 @@ struct AudioEngineSettingsView: View {
                         }
                     }
                 }
-                .buttonStyle(.plain)
+                .controllerButtonStyle(.plain)
                 Text("Use Pause → Settings → Live Audio Effects during play. For Dolphin, choose AVAudioEngine + DSP or Dolphin’s AVAudioEngine backend.")
                     .font(.caption)
                     .foregroundStyle(.secondary)

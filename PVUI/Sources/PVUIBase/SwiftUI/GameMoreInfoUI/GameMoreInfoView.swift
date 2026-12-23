@@ -148,7 +148,7 @@ struct StarRatingView: View {
                 .shadow(color: isHighlighted ? color : .clear, radius: isHighlighted ? 12 : 0)
                 .animation(.spring(response: 0.3), value: isHighlighted)
         }
-        .buttonStyle(.plain)
+        .controllerButtonStyle(.plain)
     }
     #endif
 
@@ -161,7 +161,7 @@ struct StarRatingView: View {
                 .foregroundColor(color)
                 .font(.system(size: size))
         }
-        .buttonStyle(StarButtonStyle())
+        .controllerButtonStyle(StarButtonStyle())
         .id("star-\(index)-\(rating)")
     }
 
@@ -386,6 +386,7 @@ class GameMoreInfoViewModel: ObservableObject {
 
 
 // MARK: - Game Info View
+// swiftlint:disable:next type_body_length
 struct GameMoreInfoView: View {
     @ObservedObject var viewModel: GameMoreInfoViewModel
     @ObservedObject private var themeManager = ThemeManager.shared
@@ -910,7 +911,7 @@ struct GameMoreInfoView: View {
             }
             .disabled(!isEnabled)
             #if os(tvOS)
-            .buttonStyle(.plain)
+            .controllerButtonStyle(.plain)
             #endif
         }
         .padding()
@@ -1080,7 +1081,7 @@ struct GameMoreInfoView: View {
                 )
         }
         #if os(tvOS)
-        .buttonStyle(.plain)
+        .controllerButtonStyle(.plain)
         #endif
         .padding(.top)
         .pvAlert(isPresented: $showingResetStatsConfirmation) {
@@ -1145,6 +1146,7 @@ struct GameMoreInfoView: View {
                     Text("DEBUG INFORMATION")
                         .font(.system(size: 16, weight: .bold))
                         .foregroundColor(accentColor)
+                        .controllerFocusable { viewModel.isDebugExpanded.toggle() }
                 }
             )
             .padding()
