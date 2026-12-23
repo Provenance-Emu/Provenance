@@ -255,10 +255,14 @@ public class GamepadManager: ObservableObject {
     /// Holds or releases buttons as if a pad did, for the debug API (`POST /api/debug/gamepad`):
     /// a simulator has no controller, and this drives the same path a real one takes.
     public func simulate(_ buttons: Set<GamepadNavigationButton>, isHeld: Bool) {
+        if !isSimulatingInput {
+            isSimulatingInput = true
+            updateNavigationInputAvailability()
+            // A sampler that just started only records what is held; give it the
+            // unpressed state first, or the first simulated press is never reported.
+            sample()
+        }
         if isHeld { simulatedHeld.formUnion(buttons) } else { simulatedHeld.subtract(buttons) }
-        guard !isSimulatingInput else { return }
-        isSimulatingInput = true
-        updateNavigationInputAvailability()
     }
 
     private func sample() {

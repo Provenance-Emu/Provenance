@@ -16,7 +16,7 @@ import UIKit
 /// with `.controllerFocusable(action:)`.
 ///
 /// It acts only on the topmost presented view controller, and stands down while a screen with
-/// its own cursor is up (`.bespokeControllerNavigation()`, the pause menu's sampler), an alert answers the pad
+/// its own cursor is up (`.bespokeControllerNavigation()`), an alert answers the pad
 /// (`GamepadManager.isModalAlertPresented`), or the game itself is on top.
 @MainActor
 public final class ControllerFocusEngine {
@@ -43,7 +43,7 @@ public final class ControllerFocusEngine {
     // MARK: Events
 
     private func handle(_ event: GamepadEvent) {
-        guard GamepadManager.shared.isNavigationInputAvailable, !PauseMenuControllerInput.isAnyRunning,
+        guard GamepadManager.shared.isNavigationInputAvailable,
               !GamepadManager.shared.isModalAlertPresented,
               let window = Self.keyWindow, let scope = currentScope(in: window) else {
             clearFocus()

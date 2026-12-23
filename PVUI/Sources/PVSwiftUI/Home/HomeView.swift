@@ -782,8 +782,13 @@ struct HomeView: SwiftUI.View {
         guard acceptsControllerInput else { return }
         switch event {
         case .buttonPress(let isPressed):
-            // The Continue banner launches its own item.
-            if focusedSection != .recentSaveStates { handleConfirmButton(isPressed: isPressed) }
+            // Home launches a focused save itself (the banner is told not to): its list is
+            // longer than the banner has loaded. Saves have no menu, so no hold.
+            if focusedSection == .recentSaveStates {
+                if isPressed { handleButtonPress() }
+            } else {
+                handleConfirmButton(isPressed: isPressed)
+            }
         case .verticalNavigation(let value, true):
             handleVerticalNavigation(value)
         case .horizontalNavigation(let value, true):
@@ -1142,7 +1147,8 @@ struct HomeView: SwiftUI.View {
             consoleIdentifier: nil,
             parentFocusedSection: $focusedSection,
             parentFocusedItem: $focusedItemInSection,
-            acceptsControllerInput: acceptsControllerInput
+            acceptsControllerInput: acceptsControllerInput,
+            handlesConfirm: false
         )
     }
 

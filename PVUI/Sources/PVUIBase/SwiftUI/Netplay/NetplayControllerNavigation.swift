@@ -168,6 +168,7 @@ private struct NetplayControllerNavigationModifier: ViewModifier {
                     }
                 }
                 .onDisappear { NetplayControllerInput.shared.unregister(screen) }
+                .bespokeControllerNavigation()
                 .onChange(of: layout) { _, newLayout in
                     if cursor != nil { cursor = newLayout.validCursor(cursor) }
                 }

@@ -162,7 +162,7 @@ extension PVEmulatorViewController {
             },
             initialRoute: .skins
         )
-        let hostingVC = UIHostingController(rootView: skinMenuView)
+        let hostingVC = UIHostingController(rootView: skinMenuView.bespokeControllerNavigation())
         hostingVC.modalPresentationStyle = .overFullScreen
         hostingVC.view.backgroundColor = .clear
         menuPresentationViewController = hostingVC

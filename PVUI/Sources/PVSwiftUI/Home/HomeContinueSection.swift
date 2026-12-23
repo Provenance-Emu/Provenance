@@ -545,6 +545,9 @@ struct HomeContinueSection: SwiftUI.View {
     /// Whether the screen this section sits on owns controller input. False on a library
     /// page that is off screen, behind the side menu or under a sheet.
     var acceptsControllerInput: Bool = true
+    /// False where the parent launches the focused save itself (Home, whose list is longer
+    /// than the banner has loaded).
+    var handlesConfirm: Bool = true
     
     /// Total count of save states (without limit)
     @State private var totalSaveStatesCount: Int = 0
@@ -582,8 +585,9 @@ struct HomeContinueSection: SwiftUI.View {
     @State private var hapticGenerator = UIImpactFeedbackGenerator(style: .light)
 #endif
 
-    init(rootDelegate: PVRootDelegate?, consoleIdentifier: String?, parentFocusedSection: Binding<HomeSectionType?>, parentFocusedItem: Binding<String?>, acceptsControllerInput: Bool = true, dataDriver: ContinuesDataDriver = RealmContinuesDataDriver()) {
+    init(rootDelegate: PVRootDelegate?, consoleIdentifier: String?, parentFocusedSection: Binding<HomeSectionType?>, parentFocusedItem: Binding<String?>, acceptsControllerInput: Bool = true, handlesConfirm: Bool = true, dataDriver: ContinuesDataDriver = RealmContinuesDataDriver()) {
         self.acceptsControllerInput = acceptsControllerInput
+        self.handlesConfirm = handlesConfirm
         self.rootDelegate = rootDelegate
         self.consoleIdentifier = consoleIdentifier
         self._parentFocusedSection = parentFocusedSection
@@ -896,7 +900,7 @@ struct HomeContinueSection: SwiftUI.View {
               !GamepadManager.shared.isModalAlertPresented else { return }
         switch event {
         case .buttonPress(true):
-            handleButtonPress()
+            if handlesConfirm { handleButtonPress() }
         case .horizontalNavigation(let value, true):
             handleHorizontalNavigation(value)
         default:
