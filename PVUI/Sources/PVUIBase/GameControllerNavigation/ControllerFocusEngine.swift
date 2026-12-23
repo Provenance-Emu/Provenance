@@ -139,7 +139,7 @@ public final class ControllerFocusEngine {
         let frame: CGRect
     }
 
-    private static func items(in scope: UIView, window: UIWindow) -> [Item] {
+    static func items(in scope: UIView, window: UIWindow) -> [Item] {
         var found: [UIView] = []
         collect(from: scope, into: &found)
         let visible = scope.convert(scope.bounds, to: nil).intersection(window.bounds)
@@ -152,7 +152,10 @@ public final class ControllerFocusEngine {
                 ancestor = parent.superview
             }
             // An item counts once most of it is on screen; a row peeking under a bar does not.
-            guard !shown.isNull, shown.height >= min(frame.height, 28) * 0.6, shown.width >= 20 else { return nil }
+            // Icon-only actions can be narrower than 20 points. Require their full width
+            // while still rejecting clipped slivers of larger controls.
+            guard !shown.isEmpty, shown.height >= min(frame.height, 28) * 0.6,
+                  shown.width >= min(frame.width, 20) else { return nil }
             return Item(view: view, frame: frame)
         }
     }

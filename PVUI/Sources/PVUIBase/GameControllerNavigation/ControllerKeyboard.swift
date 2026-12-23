@@ -9,7 +9,17 @@ struct ControllerKeyboardView: View {
     @ObservedObject var model: ControllerKeyboardModel
     let onDone: () -> Void
 
-    private static let rows = ["1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm"]
+    @State private var uppercase = false
+    @State private var symbols = false
+
+    static func rows(uppercase: Bool, symbols: Bool) -> [String] {
+        if symbols {
+            return ["!@#$%^&*()", "-_=+[]{}", #":;'"\|~`"#, ".,/?<>"]
+        }
+        let rows = ["1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm"]
+        return uppercase ? rows.map { $0.uppercased() } : rows
+    }
+
     private static let keySpacing: CGFloat = 5
     private static let keyHeight: CGFloat = 42
 
@@ -25,7 +35,7 @@ struct ControllerKeyboardView: View {
                 .frame(height: Self.keyHeight)
                 .background(.quaternary, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
 
-            ForEach(Self.rows, id: \.self) { row in
+            ForEach(Self.rows(uppercase: uppercase, symbols: symbols), id: \.self) { row in
                 HStack(spacing: Self.keySpacing) {
                     ForEach(Array(row), id: \.self) { character in
                         key(String(character)) { model.insert(String(character)) }
@@ -33,6 +43,10 @@ struct ControllerKeyboardView: View {
                 }
             }
             HStack(spacing: Self.keySpacing) {
+                if !symbols {
+                    key(uppercase ? "abc" : "ABC") { uppercase.toggle() }
+                }
+                key(symbols ? (uppercase ? "ABC" : "abc") : "#+=") { symbols.toggle() }
                 key("Space  Ⓨ") { model.insert(" ") }
                 key("Delete  Ⓧ") { model.deleteBackward() }
                 key("Done", action: onDone)
@@ -46,6 +60,8 @@ struct ControllerKeyboardView: View {
         Button(action: action) {
             Text(title)
                 .font(.body.weight(.medium))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity)
                 .frame(height: Self.keyHeight)
                 .background(.tertiary, in: RoundedRectangle(cornerRadius: 8, style: .continuous))

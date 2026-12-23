@@ -55,6 +55,15 @@ struct ControllerFocusEngineTests {
         #expect(!ControllerFocusEngine.canAct(on: anchor, in: scope))
     }
 
+    @Test func keyboardCoversURLsAndCaseSensitiveCredentials() {
+        let lower = ControllerKeyboardView.rows(uppercase: false, symbols: false)
+        let upper = ControllerKeyboardView.rows(uppercase: true, symbols: false)
+        let symbols = ControllerKeyboardView.rows(uppercase: false, symbols: true)
+        let characters = Set((lower + upper + symbols).joined() + " ")
+        let printable = Set((32...126).compactMap { UnicodeScalar($0).map(Character.init) })
+        #expect(characters == printable)
+    }
+
     @Test func keyboardMasksSecureInput() {
         let field = UITextField()
         field.placeholder = "Password"
@@ -88,6 +97,23 @@ struct ControllerFocusEngineTests {
         var targets: [UIView] = []
         ControllerFocusEngine.collect(from: root, into: &targets)
         #expect(targets == [load, delete, toggle])
+    }
+
+    @Test func narrowDeleteButtonIsReachableFromLoad() {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 480))
+        let cell = UICollectionViewCell(frame: CGRect(x: 0, y: 40, width: 320, height: 48))
+        window.addSubview(cell)
+        let load = ControllerFocusAnchorView(frame: CGRect(x: 180, y: 8, width: 60, height: 32))
+        let delete = ControllerFocusAnchorView(frame: CGRect(x: 260, y: 14, width: 14, height: 20))
+        cell.contentView.addSubview(load)
+        cell.contentView.addSubview(delete)
+        let candidates = ControllerFocusEngine.items(in: window, window: window)
+        let next = ControllerFocusEngine.nextView(from: load, origin: load.convert(load.bounds, to: nil),
+                                                  direction: .right, in: window, window: window, candidates: candidates)
+        #expect(next === delete)
+        delete.isEnabled = false
+        let remaining = ControllerFocusEngine.items(in: window, window: window)
+        #expect(remaining.map { $0.view } == [load])
     }
 
     @Test func scrollBeforeMovingToHeader() {
