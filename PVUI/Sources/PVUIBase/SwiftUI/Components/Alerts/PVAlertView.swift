@@ -64,6 +64,9 @@ public struct PVAlertView: View {
             guard gamepadManager.isNavigationInputAvailable else { return }
             handleGamepad(event)
         }
+        // The library behind an alert must not also act on the press that answers it.
+        .onAppear { gamepadManager.beginModalInput() }
+        .onDisappear { gamepadManager.endModalInput() }
         #endif
         #if os(tvOS) || os(iOS)
         .onAppear {

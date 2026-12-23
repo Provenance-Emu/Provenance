@@ -380,12 +380,12 @@ public struct RetroSaveSelectionAlertView: View {
             #if os(iOS)
             // Block sidebar / root / home gamepad subscribers from "leaking"
             // A and d-pad input through to the views behind this picker.
-            GamepadManager.shared.isModalAlertPresented = true
+            GamepadManager.shared.beginModalInput()
             #endif
         }
         .onDisappear {
             #if os(iOS)
-            GamepadManager.shared.isModalAlertPresented = false
+            GamepadManager.shared.endModalInput()
             #endif
         }
         #if os(tvOS)

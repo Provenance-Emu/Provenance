@@ -582,7 +582,8 @@ struct HomeContinueSection: SwiftUI.View {
     @State private var hapticGenerator = UIImpactFeedbackGenerator(style: .light)
 #endif
 
-    init(rootDelegate: PVRootDelegate?, consoleIdentifier: String?, parentFocusedSection: Binding<HomeSectionType?>, parentFocusedItem: Binding<String?>, dataDriver: ContinuesDataDriver = RealmContinuesDataDriver()) {
+    init(rootDelegate: PVRootDelegate?, consoleIdentifier: String?, parentFocusedSection: Binding<HomeSectionType?>, parentFocusedItem: Binding<String?>, acceptsControllerInput: Bool = true, dataDriver: ContinuesDataDriver = RealmContinuesDataDriver()) {
+        self.acceptsControllerInput = acceptsControllerInput
         self.rootDelegate = rootDelegate
         self.consoleIdentifier = consoleIdentifier
         self._parentFocusedSection = parentFocusedSection

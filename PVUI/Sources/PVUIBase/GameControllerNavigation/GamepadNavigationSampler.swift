@@ -1,7 +1,7 @@
 import Foundation
 
 /// A button the library and its sheets navigate with, merged across every connected pad.
-public enum GamepadNavigationButton: CaseIterable, Sendable {
+public enum GamepadNavigationButton: String, CaseIterable, Sendable {
     case up // swiftlint:disable:this identifier_name
     case down
     case left

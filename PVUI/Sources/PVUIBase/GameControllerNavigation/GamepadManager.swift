@@ -100,6 +100,21 @@ public class GamepadManager: ObservableObject {
     /// tvOS has its own focus-coordinator gating; this flag is intentionally
     /// usable on both platforms but only consulted by iOS subscribers today.
     @Published public var isModalAlertPresented: Bool = false
+
+    private var modalInputDepth = 0
+
+    /// An alert or picker that answers the pad itself calls this when it appears, and
+    /// `endModalInput()` when it goes. Counted, so one alert over another keeps the
+    /// library quiet until both are gone.
+    public func beginModalInput() {
+        modalInputDepth += 1
+        isModalAlertPresented = true
+    }
+
+    public func endModalInput() {
+        modalInputDepth = max(0, modalInputDepth - 1)
+        isModalAlertPresented = modalInputDepth > 0
+    }
     private var observers: [NSObjectProtocol] = []
     private var cancellables: Set<AnyCancellable> = []
     private let eventSubject = PassthroughSubject<GamepadEvent, Never>()
@@ -177,7 +192,8 @@ public class GamepadManager: ObservableObject {
     /// discard keyboard input on Mac by default, the same failure this flag exists to fix.
     /// Off Mac the two are equivalent, so this is a no-op for iOS and tvOS.
     private func updateNavigationInputAvailability() {
-        isNavigationInputAvailable = isControllerConnected || (Self.isDesktopInputMode && isKeyboardConnected)
+        isNavigationInputAvailable = isControllerConnected || isSimulatingInput
+            || (Self.isDesktopInputMode && isKeyboardConnected)
         updateSampling()
     }
 
@@ -211,21 +227,38 @@ public class GamepadManager: ObservableObject {
     /// Samples only while something can navigate, so an idle library costs nothing.
     private func updateSampling() {
         #if canImport(UIKit)
-        if isNavigationInputAvailable {
-            guard displayLink == nil else { return }
-            sampler.reset()
-            let link = OwnedDisplayLink(owner: self) { [weak self] in self?.sample() }
-            link.start()
-            displayLink = link
-        } else {
-            displayLink?.stop()
-            displayLink = nil
+        // Every caller is on the main thread: controller notifications are delivered to
+        // `.main`, the setting's publisher hops there, and `init` runs from UI code.
+        MainActor.assumeIsolated {
+            if isNavigationInputAvailable {
+                guard displayLink == nil else { return }
+                sampler.reset()
+                let link = OwnedDisplayLink(owner: self) { [weak self] in self?.sample() }
+                link.start()
+                displayLink = link
+            } else {
+                displayLink?.stop()
+                displayLink = nil
+            }
         }
         #endif
     }
 
+    /// Buttons held by `simulate(_:isHeld:)`, merged with the real pads.
+    private var simulatedHeld: Set<GamepadNavigationButton> = []
+    private var isSimulatingInput = false
+
+    /// Holds or releases buttons as if a pad did, for the debug API (`POST /api/debug/gamepad`):
+    /// a simulator has no controller, and this drives the same path a real one takes.
+    public func simulate(_ buttons: Set<GamepadNavigationButton>, isHeld: Bool) {
+        if isHeld { simulatedHeld.formUnion(buttons) } else { simulatedHeld.subtract(buttons) }
+        guard !isSimulatingInput else { return }
+        isSimulatingInput = true
+        updateNavigationInputAvailability()
+    }
+
     private func sample() {
-        let held = MainActor.assumeIsolated { Self.heldButtons() }
+        let held = MainActor.assumeIsolated { Self.heldButtons() }.union(simulatedHeld)
         for event in sampler.update(held: held, at: ProcessInfo.processInfo.systemUptime) {
             eventSubject.send(event)
         }
