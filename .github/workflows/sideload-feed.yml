@@ -268,17 +268,32 @@ jobs:
               echo "::warning::Could not load $label from $url" >&2
             done
 
-            # Preserve the previously published entry through transient outages.
-            if ! apps=$(gh api repos/Provenance-Emu/provenance-emu.github.io/contents/static/apps.json \
+            # Read the deployed mirror at its branch head. A saved feed may
+            # be newer, so compare build numbers without truncating iFly history.
+            local saved
+            if ! saved=$(gh api repos/Provenance-Emu/provenance-emu.github.io/contents/static/apps.json \
               -H 'Accept: application/vnd.github.raw+json' |
               jq -ce --arg label "$label" '[.apps[] | select(.name == $label and (.versions | type == "array" and length > 0))]'); then
               echo "::warning::No saved feed available for $label" >&2
-              apps='[]'
+              saved='[]'
             fi
-            printf '%s\n' "$apps"
+            if [[ "$label" == iFly ]]; then
+              apps=$(gh api 'repos/Provenance-Emu/ifly-emu.github.io/contents/altstore.json?ref=feeds' \
+                -H 'Accept: application/vnd.github.raw+json' |
+                jq -ce '[.apps[] | select(.name == "iFly" and (.versions | type == "array" and length > 0))]' || echo '[]')
+              printf '%s\n' "$saved" "$apps" | jq -cs '
+                add | map(select(.versions[0].buildVersion | tonumber?)) |
+                if length == 0 then [] else [max_by(.versions[0].buildVersion | tonumber)] end'
+            else
+              printf '%s\n' "$saved"
+            fi
           }
 
           IFLY_APPS=$(fetch_companion_apps iFly "${IFLY_FEED_URL:-https://ifly-emu.com/api/altstore}")
+          jq -e 'length > 0' <<< "$IFLY_APPS" >/dev/null || {
+            echo "::error::No current, mirrored or saved iFly source available"
+            exit 1
+          }
           # Read the mirror at its branch head instead of a cached raw URL. During
           # a deploy the previous feed may already contain a newer build or backfill.
           if ! ICUBE_APPS=$(curl -fsSL --retry 2 --max-time 30 "${ICUBE_FEED_URL:-https://icube-emu.com/api/altstore}" |
