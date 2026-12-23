@@ -77,6 +77,9 @@ struct ControllerFocusEngineTests {
 
     @Test func scrollingByTouchInvalidatesClippedAction() {
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 480))
+        // canAct also checks the scope itself, so the window must be visible before scrolling.
+        window.isHidden = false
+        defer { window.isHidden = true }
         let list = UIScrollView(frame: CGRect(x: 0, y: 100, width: 320, height: 180))
         list.contentSize = CGSize(width: 320, height: 400)
         window.addSubview(list)
@@ -85,6 +88,8 @@ struct ControllerFocusEngineTests {
         #expect(ControllerFocusEngine.canAct(on: button, in: window))
         list.contentOffset.y = 60
         #expect(!ControllerFocusEngine.canAct(on: button, in: window))
+        list.contentOffset.y = 0
+        #expect(ControllerFocusEngine.canAct(on: button, in: window))
     }
 
     @Test func keyboardMasksSecureInput() {
