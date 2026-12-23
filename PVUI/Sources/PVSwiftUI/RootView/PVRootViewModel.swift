@@ -8,6 +8,7 @@
 
 import Foundation
 import PVLibrary
+import PVUIBase
 #if canImport(SwiftUI)
 import SwiftUI
 #endif
@@ -111,8 +112,15 @@ public class PVRootViewModel: ObservableObject {
         }
     }
 
-    /// Presentations own controller input while the library remains mounted behind them.
-    public var isLibraryInputBlocked: Bool { inputOwnership.isBlocked }
+    /// Presentations own controller input while the library remains mounted behind them. So
+    /// does a game, from the moment it starts launching: the pad is read by sampling, which
+    /// the library behind a running game would otherwise answer too.
+    public var isLibraryInputBlocked: Bool {
+        if inputOwnership.isBlocked { return true }
+        // Asked from views and controller events, both on the main thread.
+        guard Thread.isMainThread else { return false }
+        return MainActor.assumeIsolated { AppState.shared.emulationUIState.currentGame != nil }
+    }
 
     var inputOwnership = LibraryInputOwnership()
 
