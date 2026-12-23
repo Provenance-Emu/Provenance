@@ -113,13 +113,20 @@ public class PVRootViewModel: ObservableObject {
     }
 
     /// Presentations own controller input while the library remains mounted behind them. So
-    /// does a game, from the moment it starts launching: the pad is read by sampling, which
-    /// the library behind a running game would otherwise answer too.
+    /// does a game, from the moment it starts launching, and anything else presented over the
+    /// library: the pad is read by sampling, which the library behind would otherwise answer too.
     public var isLibraryInputBlocked: Bool {
         if inputOwnership.isBlocked { return true }
         // Asked from views and controller events, both on the main thread.
         guard Thread.isMainThread else { return false }
-        return MainActor.assumeIsolated { AppState.shared.emulationUIState.currentGame != nil }
+        return MainActor.assumeIsolated {
+            if AppState.shared.emulationUIState.currentGame != nil { return true }
+            #if os(iOS)
+            return ControllerFocusEngine.isAnythingPresented
+            #else
+            return false
+            #endif
+        }
     }
 
     var inputOwnership = LibraryInputOwnership()

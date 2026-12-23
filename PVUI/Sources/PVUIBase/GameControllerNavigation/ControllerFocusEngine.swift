@@ -40,6 +40,13 @@ public final class ControllerFocusEngine {
             }
     }
 
+    /// True while a sheet, cover, alert or menu is over the app's root screen. The library
+    /// under it must not answer the pad then, whoever presented it.
+    public static var isAnythingPresented: Bool {
+        guard let window = keyWindow else { return false }
+        return topController(in: window) !== window.rootViewController
+    }
+
     // MARK: Events
 
     private func handle(_ event: GamepadEvent) {

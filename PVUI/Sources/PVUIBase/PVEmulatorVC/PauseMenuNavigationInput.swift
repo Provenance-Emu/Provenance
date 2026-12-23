@@ -99,6 +99,23 @@ final class PauseMenuControllerInput {
         displayLink = nil
     }
 
+    /// The debug API's simulated presses, so these screens can be checked without a pad.
+    private static func command(forSimulated button: GamepadNavigationButton) -> PauseMenuNavigationCommand? {
+        switch button {
+        case .up: return .up
+        case .down: return .down
+        case .left: return .left
+        case .right: return .right
+        case .confirm: return .activate
+        case .back: return .back
+        case .leftShoulder: return .previousTab
+        case .rightShoulder: return .nextTab
+        case .secondary: return .quickSave
+        case .tertiary: return .quickLoad
+        case .leftTrigger, .options, .start: return nil
+        }
+    }
+
     private func sample() {
         var held: Set<PauseMenuNavigationCommand> = []
         for controller in PVControllerManager.shared.controllers {
@@ -117,6 +134,9 @@ final class PauseMenuControllerInput {
             if gamepad.rightShoulder.isPressed { held.insert(.nextTab) }
             if gamepad.buttonX.isPressed { held.insert(.quickSave) }
             if gamepad.buttonY.isPressed { held.insert(.quickLoad) }
+        }
+        for button in GamepadManager.shared.simulatedHeld {
+            if let command = Self.command(forSimulated: button) { held.insert(command) }
         }
         let uptime = ProcessInfo.processInfo.systemUptime
         for command in repeater.update(with: PauseMenuNavigationSample(held: held), at: uptime) {

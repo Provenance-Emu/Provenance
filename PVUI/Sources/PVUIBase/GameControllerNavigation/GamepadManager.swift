@@ -249,7 +249,8 @@ public class GamepadManager: ObservableObject {
     }
 
     /// Buttons held by `simulate(_:isHeld:)`, merged with the real pads.
-    private var simulatedHeld: Set<GamepadNavigationButton> = []
+    /// Buttons the debug API holds down. Screens that sample the pads themselves add these.
+    private(set) var simulatedHeld: Set<GamepadNavigationButton> = []
     private var isSimulatingInput = false
 
     /// Holds or releases buttons as if a pad did, for the debug API (`POST /api/debug/gamepad`):
