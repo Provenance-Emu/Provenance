@@ -142,6 +142,7 @@ struct PauseTileMenuView: View {
 
     @State private var showingSaveStateBrowser = false
     @State private var showingScreenshotBrowser = false
+    @State private var pausedGameFrame: UIImage?
     @State private var showingControllerProfiles = false
     /// Set by "Remap Controller"; presents the remapping screen for that controller.
     @State private var controllerRemapTarget: ControllerRemapTarget?
@@ -221,6 +222,7 @@ struct PauseTileMenuView: View {
 
     // MARK: Layout and environment
 
+    @Environment(\.colorScheme) private var hostScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     /// The cell label size, scaled as `PauseTileFace` scales it, for sizing the pages.
@@ -1411,7 +1413,7 @@ struct PauseTileMenuView: View {
 
     private func color(for control: PauseMenuTile) -> Color {
         if let theme = interfaceStyle.theme {
-            return theme.color(control.usesDestructiveTint ? .destructive : .accent)
+            return theme.resolved(for: hostScheme).color(control.usesDestructiveTint ? .destructive : .accent)
         }
         switch control.colorKey {
         case .green:  return .retroGreen
@@ -1816,26 +1818,30 @@ struct PauseTileMenuView: View {
 
     private func coreRouteActionButton(title: String, icon: String, accent: Color, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 6) {
-                Image(systemName: icon)
-                    .font(.system(size: tvOSAdjusted(11, tvOS: 15), weight: .semibold))
-                Text(title)
-                    .font(.system(size: tvOSAdjusted(11, tvOS: 15), weight: .semibold, design: .rounded))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+            if let deck = ConsoleStyle(interfaceStyle.theme) {
+                ConsoleChoice(deck, title)
+            } else {
+                HStack(spacing: 6) {
+                    Image(systemName: icon)
+                        .font(.system(size: tvOSAdjusted(11, tvOS: 15), weight: .semibold))
+                    Text(title)
+                        .font(.system(size: tvOSAdjusted(11, tvOS: 15), weight: .semibold, design: .rounded))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+                .foregroundColor(Color.primary.opacity(0.92))
+                .padding(.horizontal, tvOSAdjusted(10, tvOS: 14))
+                .padding(.vertical, tvOSAdjusted(6, tvOS: 10))
+                .frame(maxWidth: .infinity)
+                .background(
+                    RoundedRectangle(cornerRadius: tvOSAdjusted(8, tvOS: 12))
+                        .fill(Color.primary.opacity(0.08))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: tvOSAdjusted(8, tvOS: 12))
+                                .strokeBorder(accent.opacity(RetroPauseChrome.menuCellStrokeOpacityUnfocused))
+                        )
+                )
             }
-            .foregroundColor(Color.primary.opacity(0.92))
-            .padding(.horizontal, tvOSAdjusted(10, tvOS: 14))
-            .padding(.vertical, tvOSAdjusted(6, tvOS: 10))
-            .frame(maxWidth: .infinity)
-            .background(
-                RoundedRectangle(cornerRadius: tvOSAdjusted(8, tvOS: 12))
-                    .fill(Color.primary.opacity(0.08))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: tvOSAdjusted(8, tvOS: 12))
-                            .strokeBorder(accent.opacity(RetroPauseChrome.menuCellStrokeOpacityUnfocused))
-                    )
-            )
         }
         .buttonStyle(.plain)
         .tvOSDisableFocusEffect()
@@ -1937,7 +1943,7 @@ struct PauseTileMenuView: View {
                             if let badge = result.tile.badge {
                                 Text(badge)
                                     .font(.system(size: tvOSAdjusted(9, tvOS: 12), weight: .bold))
-                                    .foregroundColor(interfaceStyle.theme?.color(.onPrimary) ?? .black)
+                                    .foregroundColor(interfaceStyle.theme?.resolved(for: hostScheme).color(.onPrimary) ?? .black)
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 3)
                                     .background(color(for: result.tile))
@@ -1962,8 +1968,35 @@ struct PauseTileMenuView: View {
     private func gridScroll(sections: [PauseMenuTileSection], cols: Int, spacing: CGFloat, showsGrid: Bool) -> some View {
         ScrollViewReader { scrollProxy in
         ScrollView(.vertical, showsIndicators: true) {
+            Color.clear.frame(height: 0).id(Self.panelTopID)
+            // Keep the preview in the scrollable region so it never squeezes the exit bar.
+            if currentRoute == .root, let deck = ConsoleStyle(interfaceStyle.theme), !dynamicTypeSize.isAccessibilitySize {
+                Group {
+                    if let pausedGameFrame {
+                        ConsoleWindow(deck, image: Image(uiImage: pausedGameFrame))
+                            .frame(height: tvOSAdjusted(128, tvOS: 230))
+                            .padding(.horizontal, RetroPauseChrome.chromeInset)
+                            .padding(.bottom, spacing)
+                    } else {
+                        Color.clear.frame(height: 1).allowsHitTesting(false)
+                            .task { @MainActor in
+                                // The emulator view may still be attaching when the grid appears.
+                                for attempt in 0..<3 {
+                                    if attempt > 0 {
+                                        do { try await Task.sleep(nanoseconds: 100_000_000) } catch { return }
+                                    }
+                                    guard !Task.isCancelled, pausedGameFrame == nil else { return }
+                                    if let frame = emulatorVC.captureScreenshot() {
+                                        pausedGameFrame = frame
+                                        return
+                                    }
+                                }
+                            }
+                    }
+                }
+            }
+
             VStack(alignment: .leading, spacing: tvOSAdjusted(12, tvOS: 20)) {
-                Color.clear.frame(height: 0).id(Self.panelTopID)
                 if showsSearch || !searchText.isEmpty {
                     searchBarView
                 }
@@ -2140,7 +2173,7 @@ struct PauseTileMenuView: View {
                 // centred panel is only as wide as its page needs. Everything is derived
                 // from the live size, so a window resize or a rotation re-flows it.
                 let mode = PauseMenuLayoutMode.resolve(size: geo.size, isTV: Self.isTV)
-                let theme = PauseMenuTheme(palette: palette, style: interfaceStyle)
+                let theme = PauseMenuTheme(palette: palette, style: interfaceStyle, hostScheme: hostScheme)
                 let spacing: CGFloat = tvOSAdjusted(6, tvOS: 12)
                 let sections = visibleSections
                 let showsGrid = searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty

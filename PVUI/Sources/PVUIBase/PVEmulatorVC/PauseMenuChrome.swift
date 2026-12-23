@@ -27,9 +27,14 @@ struct PauseMenuTheme {
 
     let widgetTheme: WidgetTheme?
 
-    init(palette: any UXThemePalette, style: PauseInterfaceStyle = .classic) {
-        widgetTheme = style.theme
-        isDark = style == .classic ? palette.dark : ConsoleStyle(style.theme)?.dark == true
+    init(palette: any UXThemePalette, style: PauseInterfaceStyle = .classic, hostScheme: ColorScheme) {
+        let selected = style.theme
+        widgetTheme = selected?.resolved(for: hostScheme)
+        if let appearance = selected?.document.appearance, appearance.light != nil, appearance.dark != nil {
+            isDark = hostScheme == .dark
+        } else {
+            isDark = style == .classic ? palette.dark : ConsoleStyle(selected)?.dark == true
+        }
         accent = widgetTheme?.color(.accent) ?? Color(palette.defaultTintColor)
         panelTint = Color(palette.menuBackground)
     }
