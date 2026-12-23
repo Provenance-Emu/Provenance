@@ -40,6 +40,15 @@ private enum Pad {
 @Suite("PauseMenuBindingPolicy")
 struct PauseMenuBindingPolicyTests {
 
+    @Test("Disabling the shoulder shortcut leaves the Menu fallback and Home binding intact")
+    func shoulderChordDisabled() {
+        let bare = PauseMenuBindingPolicy.plan(for: Pad.mfiBare, systemUsesSelect: true, shoulderChordEnabled: false)
+        #expect(bare.triggers == [.legacyPause])
+        #expect(bare.polledTriggers.isEmpty)
+        let home = PauseMenuBindingPolicy.plan(for: Pad.mfiWithHome, systemUsesSelect: true, shoulderChordEnabled: false)
+        #expect(home.triggers == [.home])
+    }
+
     private func triggers(_ pad: PauseMenuPadCapabilities, select: Bool) -> [PauseMenuTrigger] {
         PauseMenuBindingPolicy.plan(for: pad, systemUsesSelect: select).triggers
     }
@@ -111,9 +120,9 @@ struct PauseMenuBindingPolicyTests {
         #expect(triggers(Pad.mfiWithHome, select: true) == [.home])
     }
 
-    @Test("A pad with only a Menu button pauses from it")
-    func bareMFiUsesItsMenuButton() {
-        #expect(triggers(Pad.mfiBare, select: true) == [.legacyPause])
+    @Test("A pad with only a Menu button pauses from all four shoulders, then from Menu")
+    func bareMFiUsesShouldersThenItsMenuButton() {
+        #expect(triggers(Pad.mfiBare, select: true) == [.shoulderChord, .legacyPause])
     }
 
     @Test("The Siri Remote pauses from Menu")
@@ -258,6 +267,28 @@ struct PauseMenuTriggerDetectorTests {
         let both = PauseMenuButtonSample(leftThumbstickButton: true, rightThumbstickButton: true)
         #expect(fired(Pad.dualSense, select: true, idle, left, both, left, both)
                 == [nil, nil, .thumbstickChord, nil, .thumbstickChord])
+    }
+
+    @Test("All four shoulders open the menu on a pad with only a Menu button")
+    func shoulderChordOnBarePad() {
+        let chord = PauseMenuButtonSample(allShoulders: true)
+        #expect(fired(Pad.mfiBare, select: true, idle, chord, chord, idle, chord) == [nil, .shoulderChord, nil, nil, .shoulderChord])
+        #expect(fired(Pad.dualSense, select: true, idle, chord) == [nil, nil])
+    }
+
+    @Test("Live shoulder changes invalidate both cached plans without firing a held chord")
+    func shoulderToggleDuringGame() {
+        let on = PauseMenuBindingPolicy.plan(for: Pad.mfiBare, systemUsesSelect: true, shoulderChordEnabled: true)
+        let off = PauseMenuBindingPolicy.plan(for: Pad.mfiBare, systemUsesSelect: true, shoulderChordEnabled: false)
+        #expect(on.needsShoulderRefresh(enabled: false))
+        #expect(!on.needsShoulderRefresh(enabled: true))
+        #expect(off.needsShoulderRefresh(enabled: true))
+        #expect(!off.needsShoulderRefresh(enabled: false))
+        var detector = PauseMenuTriggerDetector(plan: on)
+        let held = PauseMenuButtonSample(allShoulders: true)
+        #expect(detector.update(with: held) == nil)
+        #expect(detector.update(with: PauseMenuButtonSample()) == nil)
+        #expect(detector.update(with: held) == .shoulderChord)
     }
 
     @Test("Home opens the menu on the older pad that has nothing else")

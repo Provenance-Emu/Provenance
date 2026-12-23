@@ -32,6 +32,8 @@ public enum PVFeature: String, CaseIterable, Sendable {
     case macMenuIconStyles
     /// Makes the style picker available without changing the default pause appearance.
     case pauseMenuStyles
+    /// Enables four-shoulder pause on older MFi controllers while retaining Menu as a fallback.
+    case pauseMenuShoulderChord
     /// Require PIN pairing or credentials when adding a content server, even if it allows anonymous reads.
     case requireContentServerSignIn
     /// Enables the iOS Send to RetroArch URL route. Enabled by default.
