@@ -180,9 +180,7 @@ final public class DSPGameAudioEngine: AudioEngineProtocol {
         src = node
         engine.attach(node)
         if !multichannel && Defaults[.auFiltersEnabled] {
-            effects = Defaults[.auEffectsChain].activeNodes.compactMap {
-                $0.effectType.makeAVAudioUnit(parameters: $0.parameters)
-            }
+            effects = Defaults[.auEffectsChain].makeActiveUnits()
         }
         var previous: AVAudioNode = node
         for effect in effects {
@@ -351,10 +349,10 @@ extension DSPGameAudioEngine {
     /// Keep the shared graph from consuming the native core's mixer writer slot.
     public func configureNativeAudio(_ rack: PVNativeAudioRack) {
         nativeRack = rack
-        var chain: [String] = []
+        var chain = AUEffectsChain.configuredNativeEntries()
         #if os(iOS)
         let slots = Defaults[.dspRack]
-        chain = DSPInsert.nativeChain(slots)
+        chain.append(contentsOf: DSPInsert.nativeChain(slots))
         // Dolphin restores archived fullState itself. Parameter-only plug-ins need
         // the live AUParameterTree after boot and after a graph replacement.
         if slots.contains(where: { !$0.values.isEmpty }) {

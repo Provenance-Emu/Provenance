@@ -34,8 +34,8 @@ struct AudioEngineSettingsView: View {
                     engineSection
                     #if !os(tvOS)
                     latencySection
-                    effectsSection
                     #endif
+                    effectsSection
                     #if DEBUG
                     debugSection
                     #endif
@@ -96,7 +96,7 @@ struct AudioEngineSettingsView: View {
                 }
                 #endif
                 if output == .surround {
-                    Text("Six-channel output bypasses stereo effects. The mixer receives the front pair.")
+                    Text("The shared 5.1 graph bypasses stereo effects. Dolphin skips incompatible effects. The mixer receives the front pair.")
                         .font(.caption)
                 }
                 #if os(iOS)
@@ -146,6 +146,8 @@ struct AudioEngineSettingsView: View {
         }
     }
 
+    #endif
+
     @ViewBuilder
     private var effectsSection: some View {
         if audioEngine != .audioUnitGameAudioEngine {
@@ -169,10 +171,12 @@ struct AudioEngineSettingsView: View {
                     }
                 }
                 .buttonStyle(.plain)
+                Text("Restart Dolphin games to apply effects and presets. OpenAL and Null bypass effects.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
     }
-    #endif
 
     // MARK: - Debug section
 

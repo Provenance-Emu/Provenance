@@ -257,6 +257,15 @@ final public class AVAudioEngineGameAudioEngine: AudioEngineProtocol, AUFilterab
         self.volume = volume
     }
 
+    private weak var nativeRack: PVNativeAudioRack?
+
+    /// Standard AVAudioEngine uses built-ins only. DSP output and external inserts are opt-in.
+    public func configureNativeAudio(_ rack: PVNativeAudioRack) {
+        nativeRack = rack
+        let chain = AUEffectsChain.configuredNativeEntries()
+        rack.configureNativeAudio(chain.joined(separator: ";"), output: DSPOutput.stereo.rawValue, tracking: false)
+    }
+
     public func setupAudioGraph(for gameCore: EmulatorCoreAudioDataSource) throws {
         self.gameCore = gameCore
         // Notify delegate when sample rate changes during setup
@@ -664,6 +673,7 @@ final public class AVAudioEngineGameAudioEngine: AudioEngineProtocol, AUFilterab
     }
 
     public func startAudio() {
+        guard nativeRack == nil else { return }
         // `gameCore` is a weak ref. Route-change notifications can fire after the
         // emulator has been torn down, in which case the precondition below would
         // crash on a nil unwrap. Bail out cleanly instead.
