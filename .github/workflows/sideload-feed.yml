@@ -255,48 +255,36 @@ jobs:
           # ── Companion apps (iFly, iCube) ─────────────────────────────────
           # Both websites can reject requests from hosted runners. Keep each
           # companion's own version history and permissions, including old IPAs.
-          fetch_companion_apps() {
-            local label="$1" url apps
-            shift
-            for url in "$@"; do
-              if apps=$(curl -fsSL --retry 2 --max-time 30 "$url" |
-                jq -ce --arg label "$label" '[.apps[] | select(.name == $label and
-                    (.versions | type == "array" and length > 0))] | select(length > 0)'); then
-                printf '%s\n' "$apps"
-                return 0
-              fi
-              echo "::warning::Could not load $label from $url" >&2
-            done
-
-            # Read the deployed mirror at its branch head. A saved feed may
-            # be newer, so compare build numbers without truncating iFly history.
-            local saved
-            if ! saved=$(gh api repos/Provenance-Emu/provenance-emu.github.io/contents/static/apps.json \
-              -H 'Accept: application/vnd.github.raw+json' |
-              jq -ce --arg label "$label" '[.apps[] | select(.name == $label and (.versions | type == "array" and length > 0))]'); then
-              echo "::warning::No saved feed available for $label" >&2
-              saved='[]'
-            fi
-            if [[ "$label" == iFly ]]; then
-              apps=$(gh api 'repos/Provenance-Emu/ifly-emu.github.io/contents/altstore.json?ref=feeds' \
-                -H 'Accept: application/vnd.github.raw+json' |
-                jq -ce '[.apps[] | select(.name == "iFly" and (.versions | type == "array" and length > 0))]' || echo '[]')
-              printf '%s\n' "$saved" "$apps" | jq -cs '
-                add | map(select(.versions[0].buildVersion | tonumber?)) |
-                if length == 0 then [] else
-                  # Newest source wins ties on release metadata. Keep older
-                  # builds unique to either source, without the iCube limit.
-                  sort_by(.versions[0].buildVersion | tonumber) |
-                  (map(.versions[]) | INDEX([.version, (.buildVersion | tostring)] | tojson) |
-                    [.[]] | sort_by((.buildVersion | tonumber? // -1), .date) | reverse) as $history |
-                  [last | .versions = $history]
-                end'
-            else
-              printf '%s\n' "$saved"
-            fi
+          # Older iFly sources used the wrong bundle ID and a synthetic
+          # version+build string. Never restore those entries from a cache.
+          ifly_apps() {
+            jq -ce '[.apps[] | select(.name == "iFly" and .bundleIdentifier == "com.joemattiello.iFly")
+              | select(.versions | type == "array")
+              | .versions |= map(select((.buildVersion | tonumber?) and
+                  (.version | type == "string" and length > 0 and (contains("+") | not))))
+              | select(.versions | length > 0)] | select(length > 0)'
           }
 
-          IFLY_APPS=$(fetch_companion_apps iFly "${IFLY_FEED_URL:-https://ifly-emu.com/api/altstore}")
+          saved_feed() {
+            gh api repos/Provenance-Emu/provenance-emu.github.io/contents/static/apps.json \
+              -H 'Accept: application/vnd.github.raw+json'
+          }
+
+          if ! IFLY_APPS=$(curl -fsSL --retry 2 --max-time 30 "${IFLY_FEED_URL:-https://ifly-emu.com/api/altstore}" | ifly_apps); then
+            echo "::warning::iFly website feed unavailable or invalid, checking mirror and saved feed"
+            saved=$(saved_feed | ifly_apps || echo '[]')
+            mirror=$(gh api 'repos/Provenance-Emu/ifly-emu.github.io/contents/altstore.json?ref=feeds' \
+              -H 'Accept: application/vnd.github.raw+json' | ifly_apps || echo '[]')
+            # Prefer metadata from the newest source, keeping releases unique
+            # to either source without applying iCube's 100-build limit.
+            IFLY_APPS=$(printf '%s\n' "$saved" "$mirror" | jq -cs '
+              add | if length == 0 then [] else
+                sort_by(.versions[0].buildVersion | tonumber) |
+                (map(.versions[]) | INDEX([.version, (.buildVersion | tostring)] | tojson) |
+                  [.[]] | sort_by((.buildVersion | tonumber), .date) | reverse) as $history |
+                [last | .versions = $history]
+              end')
+          fi
           jq -e 'length > 0' <<< "$IFLY_APPS" >/dev/null || {
             echo "::error::No current, mirrored or saved iFly source available"
             exit 1
@@ -305,7 +293,8 @@ jobs:
           # a deploy the previous feed may already contain a newer build or backfill.
           if ! ICUBE_APPS=$(curl -fsSL --retry 2 --max-time 30 "${ICUBE_FEED_URL:-https://icube-emu.com/api/altstore}" |
             jq -ce '[.apps[] | select(.name == "iCube" and (.versions | length > 0))] | select(length > 0)'); then
-            previous=$(fetch_companion_apps iCube)
+            previous=$(saved_feed |
+              jq -ce '[.apps[] | select(.name == "iCube" and (.versions | type == "array" and length > 0))]' || echo '[]')
             mirror=$(gh api 'repos/Provenance-Emu/icube-emu.github.io/contents/altstore.json?ref=feeds' \
               -H 'Accept: application/vnd.github.raw+json' |
               jq -ce '[.apps[] | select(.name == "iCube" and (.versions | length > 0))] | select(length > 0)' || echo '[]')
@@ -400,7 +389,7 @@ jobs:
                   }
                 }
               ]
-              # Upstream entries appended verbatim (see fetch_companion_apps).
+              # Companion entries include their own permissions and version history.
               + $companion_apps
               # Drop any app that has no usable version. An entry with an empty
               # versions array makes AltStore/SideStore render a real app as
