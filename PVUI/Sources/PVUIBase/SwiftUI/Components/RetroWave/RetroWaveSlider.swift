@@ -226,21 +226,17 @@ public struct RetroWaveSlider<Value: BinaryFloatingPoint>: View where Value.Stri
         }
         .frame(height: 60) // Fixed height for the entire slider component
         .controllerAdjustable { direction in
-            value = controllerValue(after: direction)
+            adjust(by: direction)
         }
         #if os(tvOS)
         .focused($isSliderFocused)
         .focusable(true)
         .onMoveCommand { direction in
-            let step = Double(self.step)
-            let current = Double(value)
-            let lo = Double(range.lowerBound)
-            let hi = Double(range.upperBound)
             switch direction {
             case .left:
-                value = Value(max(lo, current - step))
+                adjust(by: -1)
             case .right:
-                value = Value(min(hi, current + step))
+                adjust(by: 1)
             default:
                 break
             }
@@ -261,23 +257,14 @@ public struct RetroWaveSlider<Value: BinaryFloatingPoint>: View where Value.Stri
 
     // MARK: - Private Methods
 
-    /// Presses it takes a controller to cross the whole range when the step is finer.
-    private static var controllerStepCount: Double { 20 }
-
-    /// The value one controller press left (-1) or right (1) of the current one: whole
-    /// steps, and at least a twentieth of the range so a fine slider is not a hundred presses.
-    private func controllerValue(after direction: Int) -> Value {
-        let lower = Double(range.lowerBound)
-        let upper = Double(range.upperBound)
-        let span = upper - lower
-        let step = Double(self.step)
-        var stride = span / Self.controllerStepCount
-        if step > 0, step < span {
-            stride = max(1, (stride / step).rounded(.up)) * step
-        }
-        return Value(min(upper, max(lower, Double(value) + Double(direction) * stride)))
+    private var scale: RetroWaveSliderScale {
+        RetroWaveSliderScale(range: Double(range.lowerBound)...Double(range.upperBound), step: Double(step))
     }
-    
+
+    private func adjust(by direction: Int) {
+        value = Value(scale.adjusted(Double(value), direction: direction))
+    }
+
     /// Calculate the position of the thumb along the track
     private func calculateThumbPosition(in geometry: GeometryProxy) -> CGFloat {
         let width = geometry.size.width - 24 // Subtract thumb width
@@ -294,22 +281,11 @@ public struct RetroWaveSlider<Value: BinaryFloatingPoint>: View where Value.Stri
     
     /// Update the slider value based on drag position
     private func updateValue(for position: CGFloat, in geometry: GeometryProxy) {
-        let width = geometry.size.width - 24 // Account for thumb width
-        let clampedPosition = max(0, min(width, position - 12)) // Clamp and adjust for thumb
-        
-        // Calculate new value based on position
-        let ratio = Double(clampedPosition / width)
-        let newValue = Value(Double(range.lowerBound) + ratio * Double(range.upperBound - range.lowerBound))
-        
-        // Apply step if needed
-        if step > Value.Stride(0) {
-            let steppedValue = Value(round(Double(newValue) / Double(step)) * Double(step))
-            value = max(range.lowerBound, min(range.upperBound, steppedValue))
-        } else {
-            value = max(range.lowerBound, min(range.upperBound, newValue))
+        if let result = scale.dragged(to: Double(position), width: Double(geometry.size.width)) {
+            value = Value(result)
         }
     }
-    
+
     /// Format a numeric value as a string
     private func formatValue(_ value: Value) -> String {
         let doubleValue = Double(value)
@@ -317,7 +293,7 @@ public struct RetroWaveSlider<Value: BinaryFloatingPoint>: View where Value.Stri
         if doubleValue.truncatingRemainder(dividingBy: 1) == 0 {
             return "\(Int(doubleValue))"
         } else {
-            return String(format: "%.1f", doubleValue)
+            return String(format: "%.5g", doubleValue)
         }
     }
 }

@@ -42,6 +42,17 @@ struct ControllerFocusEngineTests {
         #expect(table.indexPathForSelectedRow == second)
     }
 
+    @Test func horizontalPressAdjustsWithoutActivating() {
+        let anchor = ControllerFocusAnchorView()
+        var directions: [Int] = []
+        anchor.adjust = { directions.append($0) }
+        anchor.action = { Issue.record("Adjustment activated the row") }
+        #expect(ControllerFocusEngine.adjust(.right, on: anchor))
+        #expect(ControllerFocusEngine.adjust(.left, on: anchor))
+        #expect(!ControllerFocusEngine.adjust(.up, on: anchor))
+        #expect(directions == [1, -1])
+    }
+
     @Test func activationRechecksFocusEligibility() {
         let scope = UIView()
         let anchor = ControllerFocusAnchorView()

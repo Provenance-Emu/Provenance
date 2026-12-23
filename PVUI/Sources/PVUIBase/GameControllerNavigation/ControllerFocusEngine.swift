@@ -336,6 +336,11 @@ extension ControllerFocusEngine {
     /// Left and right change a slider, stepper or segmented control under the cursor.
     private func adjust(_ direction: ControllerCursorDirection) -> Bool {
         guard let focused, Self.rowPath(for: focused) == focusedRow, Self.canAct(on: focused, in: scope) else { return false }
+        return Self.adjust(direction, on: focused)
+    }
+
+    static func adjust(_ direction: ControllerCursorDirection, on focused: UIView) -> Bool {
+        guard direction == .left || direction == .right else { return false }
         let sign: Float = direction == .right ? 1 : -1
         if let anchor = focused as? ControllerFocusAnchorView, let adjust = anchor.adjust {
             adjust(direction == .right ? 1 : -1)
@@ -755,6 +760,8 @@ public struct ControllerDisclosureGroup<Label: View, Content: View>: View {
     /// Width and height of the cursor's stop beside the arrow.
     private static var toggleStopSize: CGFloat { 28 }
 
+    /// Creates a disclosure row with `label` beside the arrow and `content` shown when expanded.
+    /// On tvOS the content is always visible below the label.
     public init(@ViewBuilder content: () -> Content, @ViewBuilder label: () -> Label) {
         self.content = content()
         self.label = label()
