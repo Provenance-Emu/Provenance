@@ -366,7 +366,7 @@ private struct RetroTVOSCancelButton: View {
                 .animation(.easeInOut(duration: 0.15), value: isFocused)
         }
         .tvOSDisableFocusEffect()
-//        .controllerButtonStyle(.plain)
+//        .buttonStyle(.plain)
         .controllerButtonStyle(TVMediaCardButtonStyle())
     }
 }

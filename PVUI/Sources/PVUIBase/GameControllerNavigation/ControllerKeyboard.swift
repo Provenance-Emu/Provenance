@@ -89,7 +89,7 @@ extension ControllerFocusEngine {
     /// Opens the controller keyboard for `field` over `presenter`.
     func presentKeyboard(for field: UITextField, from presenter: UIViewController) -> ControllerKeyboardModel {
         let model = ControllerKeyboardModel(field: field)
-        var host: UIViewController?
+        weak var host: UIViewController?
         let keyboard = ControllerKeyboardView(model: model) { host?.dismiss(animated: true) }
         let controller = UIHostingController(rootView: keyboard)
         if let sheet = controller.sheetPresentationController {

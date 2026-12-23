@@ -149,7 +149,7 @@ public struct RetroStatusControlView: View {
             //             } label: {
             //                 Image(systemName: "trash")
             //             }
-            //             .controllerButtonStyle(RetroTheme.RetroButtonStyle())
+            //             .buttonStyle(RetroTheme.RetroButtonStyle())
             //             .frame(width: 24, height: 24)
             //             .padding(.horizontal, 4)
 
@@ -168,7 +168,7 @@ public struct RetroStatusControlView: View {
             //                    .shadow(color: RetroTheme.retroBlue.opacity(0.8), radius: 3, x: 0, y: 0)
             //                    .foregroundColor(RetroTheme.retroBlue)
             //            }
-            //            .controllerButtonStyle(.plain) // Remove default button styling
+            //            .buttonStyle(.plain) // Remove default button styling
         }
     }
 
@@ -562,7 +562,7 @@ public struct RetroStatusControlView: View {
                     }
                     #if os(tvOS)
                     .controllerButtonStyle(RetroTheme.RetroButtonStyle())
-                    //.controllerButtonStyle(.card) // Use tvOS card style for better focus indication
+                    //.buttonStyle(.card) // Use tvOS card style for better focus indication
                     .focusable(true)
                     #else
                     .controllerButtonStyle(RetroTheme.RetroButtonStyle())
@@ -894,7 +894,7 @@ public struct RetroStatusControlView: View {
                 Label("Clear Messages", systemImage: "trash")
             }
             .controllerButtonStyle(RetroTheme.RetroButtonStyle())
-            // .controllerButtonStyle(.card) // Use tvOS card style for better focus indication
+            // .buttonStyle(.card) // Use tvOS card style for better focus indication
             .focusable(true)
         }
     }

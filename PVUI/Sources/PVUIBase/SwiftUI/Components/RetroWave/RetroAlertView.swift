@@ -443,7 +443,7 @@ public struct RetroAlertButton: View {
         .focused($isFocused)
         #endif
         #if os(tvOS)
-//        .controllerButtonStyle(PlainButtonStyle())
+//        .buttonStyle(PlainButtonStyle())
         .controllerButtonStyle(TVMediaCardButtonStyle())
         .tvOSDisableFocusEffect()
         .animation(.easeInOut(duration: 0.15), value: isFocused)

@@ -46,7 +46,7 @@ public final class ControllerFocusEngine {
     /// under it must not answer the pad then, whoever presented it.
     public static var isAnythingPresented: Bool {
         guard let window = keyWindow else { return false }
-        return topController(in: window) !== window.rootViewController
+        return topController(in: window) !== window.rootViewController || openMenu(in: window) != nil
     }
 
     // MARK: Events
@@ -118,10 +118,11 @@ public final class ControllerFocusEngine {
     /// The view the cursor may move in: an open menu, else the topmost presented controller.
     /// Nil when nothing is presented (the library has its own cursor) or the game is on top.
     private func currentScope(in window: UIWindow) -> UIView? {
+        if let menu = Self.openMenu(in: window) { return menu }
         guard let top = Self.topController(in: window), top !== window.rootViewController,
               !(top is PVEmulatorViewController), !(top is UIAlertController),
               Self.firstDescendant(of: top.view, where: { $0 is ControllerFocusBespokeMarkerView }) == nil else { return nil }
-        return Self.openMenu(in: window) ?? top.view
+        return top.view
     }
 
     /// A `Menu` or context menu draws in a container above every controller's view.
@@ -131,30 +132,40 @@ public final class ControllerFocusEngine {
 
     // MARK: Items
 
-    private struct Item {
+    struct Item {
         let view: UIView
         let frame: CGRect
     }
 
-    private func items(in scope: UIView, window: UIWindow) -> [Item] {
+    private static func items(in scope: UIView, window: UIWindow) -> [Item] {
         var found: [UIView] = []
         collect(from: scope, into: &found)
         let visible = scope.convert(scope.bounds, to: nil).intersection(window.bounds)
         return found.compactMap { view in
             let frame = view.convert(view.bounds, to: nil)
-            let shown = frame.intersection(visible)
+            var shown = frame.intersection(visible)
+            var ancestor = view.superview
+            while let parent = ancestor, parent !== scope {
+                if parent.clipsToBounds { shown = shown.intersection(parent.convert(parent.bounds, to: nil)) }
+                ancestor = parent.superview
+            }
             // An item counts once most of it is on screen; a row peeking under a bar does not.
             guard !shown.isNull, shown.height >= min(frame.height, 28) * 0.6, shown.width >= 20 else { return nil }
             return Item(view: view, frame: frame)
         }
     }
 
-    private func collect(from view: UIView, into found: inout [UIView]) {
+    static func collect(from view: UIView, into found: inout [UIView]) {
         for subview in view.subviews where !subview.isHidden && subview.alpha > 0.01 {
             if let anchor = subview as? ControllerFocusAnchorView {
                 if anchor.isEnabled { found.append(anchor) }
             } else if Self.isRow(subview) {
-                if subview.isUserInteractionEnabled, Self.isActionable(row: subview) { found.append(subview) }
+                guard subview.isUserInteractionEnabled else { continue }
+                // A composite row needs a cursor stop for each action. Plain navigation
+                // links still rely on the list delegate to activate the cell.
+                let start = found.count
+                collect(from: subview, into: &found)
+                if found.count == start, Self.isActionable(row: subview) { found.append(subview) }
             } else if let control = subview as? UIControl {
                 if control.isEnabled, control.isUserInteractionEnabled { found.append(control) }
             } else {
@@ -169,12 +180,9 @@ public final class ControllerFocusEngine {
         return firstDescendant(of: view) { $0 is UICollectionView || $0 is UITableView } == nil
     }
 
-    /// Headers, footers and disabled rows are cells too. A row counts when the list would
-    /// highlight it, or it holds a control or a button that can be pressed.
+    /// Only fall back to row selection when the row has no embedded controls.
     private static func isActionable(row: UIView) -> Bool {
-        if firstDescendant(of: row, where: { ($0 as? ControllerFocusAnchorView)?.isEnabled == true }) != nil { return true }
-        if firstDescendant(of: row, where: { ($0 as? UIControl)?.isEnabled == true }) != nil { return true }
-        if firstDescendant(of: row, where: { $0 is ControllerFocusAnchorView }) != nil { return false }
+        if firstDescendant(of: row, where: { $0 is ControllerFocusAnchorView || $0 is UIControl }) != nil { return false }
         guard let cell = row as? UICollectionViewCell else { return true }
         guard let list = enclosing(UICollectionView.self, of: cell), let indexPath = list.indexPath(for: cell) else { return false }
         return list.delegate?.collectionView?(list, shouldHighlightItemAt: indexPath) ?? true
@@ -196,7 +204,7 @@ public final class ControllerFocusEngine {
     // MARK: Moving
 
     private func move(_ direction: ControllerCursorDirection, in scope: UIView, window: UIWindow) {
-        var candidates = items(in: scope, window: window)
+        let candidates = Self.items(in: scope, window: window)
         guard let current = focused, current.window != nil,
               let origin = candidates.first(where: { $0.view === current })?.frame
                 ?? Optional(current.convert(current.bounds, to: nil)) else {
@@ -208,24 +216,33 @@ public final class ControllerFocusEngine {
             setFocus(start?.view)
             return
         }
-        if let next = Self.nearest(to: origin, direction, among: candidates.filter { $0.view !== current }) {
-            setFocus(next.view)
-            reveal(next.view)
-            return
+        if let next = Self.nextView(from: current, origin: origin, direction: direction, in: scope, window: window, candidates: candidates) {
+            setFocus(next)
+            reveal(next)
         }
-        // Nothing further on screen: scroll the list and look again.
-        guard direction == .up || direction == .down,
-              let scrollView = Self.scrollView(containing: current, scrollable: direction) else { return }
-        let step = scrollView.bounds.height * 0.5 * (direction == .down ? 1 : -1)
-        let minY = -scrollView.adjustedContentInset.top
-        let maxY = max(minY, scrollView.contentSize.height - scrollView.bounds.height + scrollView.adjustedContentInset.bottom)
-        scrollView.setContentOffset(CGPoint(x: scrollView.contentOffset.x, y: min(max(scrollView.contentOffset.y + step, minY), maxY)), animated: false)
-        scrollView.layoutIfNeeded()
-        candidates = items(in: scope, window: window)
-        let moved = current.window == nil ? origin.offsetBy(dx: 0, dy: -step) : current.convert(current.bounds, to: nil)
-        if let next = Self.nearest(to: moved, direction, among: candidates.filter { $0.view !== current }) {
-            setFocus(next.view)
+    }
+
+    static func nextView(from current: UIView, origin: CGRect, direction: ControllerCursorDirection,
+                         in scope: UIView, window: UIWindow, candidates: [Item]) -> UIView? {
+        let vertical = direction == .up || direction == .down
+        let container = vertical ? scrollView(containing: current, scrollable: direction) : nil
+        let eligible = candidates.filter { item in
+            item.view !== current && (container.map { item.view.isDescendant(of: $0) } ?? true)
         }
+        if let next = nearest(to: origin, direction, among: eligible) { return next.view }
+        guard let container else { return nil }
+
+        // While there is content in this direction, scroll before considering a bar outside the list.
+        let oldY = container.contentOffset.y
+        let step = container.bounds.height * 0.5 * (direction == .down ? 1 : -1)
+        let minY = -container.adjustedContentInset.top
+        let maxY = max(minY, container.contentSize.height - container.bounds.height + container.adjustedContentInset.bottom)
+        container.setContentOffset(CGPoint(x: container.contentOffset.x, y: min(max(oldY + step, minY), maxY)), animated: false)
+        container.layoutIfNeeded()
+        // The list may have recycled the original cell, so use its previous frame and the actual scroll distance.
+        let moved = origin.offsetBy(dx: 0, dy: oldY - container.contentOffset.y)
+        let revealed = items(in: scope, window: window).filter { $0.view.isDescendant(of: container) }
+        return nearest(to: moved, direction, among: revealed)?.view
     }
 
     private static func nearest(to origin: CGRect, _ direction: ControllerCursorDirection, among items: [Item]) -> Item? {
@@ -370,13 +387,14 @@ extension ControllerFocusEngine {
             responder.resignFirstResponder()
             return
         }
-        guard let top = Self.topController(in: window), top !== window.rootViewController else { return }
+        guard let top = Self.topController(in: window) else { return }
         clearFocus()
         if Self.openMenu(in: window) != nil {
             top.view.endEditing(true)
             Self.dismissMenus(in: top.view)
             return
         }
+        guard top !== window.rootViewController else { return }
         if let navigation = Self.navigationController(in: top), navigation.viewControllers.count > 1 {
             navigation.popViewController(animated: true)
             return
@@ -401,8 +419,11 @@ extension ControllerFocusEngine {
     }
 
     private static func navigationController(in controller: UIViewController) -> UINavigationController? {
-        if let navigation = controller as? UINavigationController { return navigation }
-        for child in controller.children {
+        if let navigation = controller as? UINavigationController {
+            if let visible = navigation.visibleViewController, let nested = navigationController(in: visible) { return nested }
+            return navigation.viewControllers.count > 1 ? navigation : nil
+        }
+        for child in controller.children.reversed() where child.viewIfLoaded?.window != nil && child.viewIfLoaded?.isHidden == false {
             if let navigation = navigationController(in: child) { return navigation }
         }
         return nil
@@ -440,7 +461,9 @@ extension ControllerFocusEngine {
     /// Keeps the ring on its item while lists scroll and sheets animate, and drops it when
     /// the item goes away.
     private func trackFocus() {
-        guard let focused, let window = focused.window, ring.superview === window else {
+        guard let focused, let window = focused.window, ring.superview === window,
+              let scope, focused.isDescendant(of: scope),
+              (Self.openMenu(in: window) ?? Self.topController(in: window)?.viewIfLoaded) === scope else {
             clearFocus()
             return
         }

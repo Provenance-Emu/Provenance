@@ -544,7 +544,7 @@ struct HomeContinueSection: SwiftUI.View {
 
     /// Whether the screen this section sits on owns controller input. False on a library
     /// page that is off screen, behind the side menu or under a sheet.
-    var acceptsControllerInput: Bool = true
+    let acceptsControllerInput: () -> Bool
     /// False where the parent launches the focused save itself (Home, whose list is longer
     /// than the banner has loaded).
     var handlesConfirm: Bool = true
@@ -585,7 +585,9 @@ struct HomeContinueSection: SwiftUI.View {
     @State private var hapticGenerator = UIImpactFeedbackGenerator(style: .light)
 #endif
 
-    init(rootDelegate: PVRootDelegate?, consoleIdentifier: String?, parentFocusedSection: Binding<HomeSectionType?>, parentFocusedItem: Binding<String?>, acceptsControllerInput: Bool = true, handlesConfirm: Bool = true, dataDriver: ContinuesDataDriver = RealmContinuesDataDriver()) {
+    init(rootDelegate: PVRootDelegate?, consoleIdentifier: String?, parentFocusedSection: Binding<HomeSectionType?>,
+         parentFocusedItem: Binding<String?>, acceptsControllerInput: @escaping () -> Bool = { true },
+         handlesConfirm: Bool = true, dataDriver: ContinuesDataDriver = RealmContinuesDataDriver()) {
         self.acceptsControllerInput = acceptsControllerInput
         self.handlesConfirm = handlesConfirm
         self.rootDelegate = rootDelegate
@@ -896,7 +898,7 @@ struct HomeContinueSection: SwiftUI.View {
     
     private func handleGamepadEvent(_ event: GamepadEvent) {
         // Handling events while disconnected can create a hot loop of focus/page updates on iOS.
-        guard acceptsControllerInput, viewModel.isNavigationInputAvailable,
+        guard acceptsControllerInput(), viewModel.isNavigationInputAvailable,
               !GamepadManager.shared.isModalAlertPresented else { return }
         switch event {
         case .buttonPress(true):

@@ -361,7 +361,11 @@ struct HomeView: SwiftUI.View {
         }
         .task { setInitialFocus() }
         .onChange(of: viewModel.libraryDestination) { _ in setInitialFocus() }
+        .onChange(of: acceptsControllerInput) { accepts in
+            if !accepts { cancelConfirmHold() }
+        }
         .onDisappear {
+            cancelConfirmHold()
             delayTask?.cancel()
             continuousNavigationTask?.cancel()
         }
@@ -755,6 +759,14 @@ struct HomeView: SwiftUI.View {
         }
     }
 
+    private func cancelConfirmHold() {
+        #if os(iOS)
+        holdMenuTask?.cancel()
+        holdMenuTask = nil
+        holdPressStart = nil
+        #endif
+    }
+
     /// A short press launches the focused game; holding A opens its menu, as on a system page.
     private func handleConfirmButton(isPressed: Bool) {
         #if os(iOS)
@@ -765,7 +777,7 @@ struct HomeView: SwiftUI.View {
             let model = focusedGameModel
             holdMenuTask = Task { @MainActor in
                 try? await Task.sleep(nanoseconds: ConsoleGamesKeyboardNavigation.holdMenuThresholdNanoseconds)
-                guard !Task.isCancelled, holdPressStart != nil else { return }
+                guard !Task.isCancelled, acceptsControllerInput, holdPressStart != nil else { return }
                 holdPressStart = nil
                 controllerMenuGame = model
             }
@@ -779,7 +791,10 @@ struct HomeView: SwiftUI.View {
     }
 
     private func handleGamepadEvent(_ event: GamepadEvent) {
-        guard acceptsControllerInput else { return }
+        guard acceptsControllerInput else {
+            cancelConfirmHold()
+            return
+        }
         switch event {
         case .buttonPress(let isPressed):
             // Home launches a focused save itself (the banner is told not to): its list is
@@ -1147,7 +1162,7 @@ struct HomeView: SwiftUI.View {
             consoleIdentifier: nil,
             parentFocusedSection: $focusedSection,
             parentFocusedItem: $focusedItemInSection,
-            acceptsControllerInput: acceptsControllerInput,
+            acceptsControllerInput: { self.acceptsControllerInput },
             handlesConfirm: false
         )
     }
