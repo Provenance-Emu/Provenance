@@ -204,21 +204,23 @@ public enum PVMenuBarBuilder {
 
     // MARK: App menu
 
-    /// Settings… (⌘,) belongs in the app menu on macOS. On "Designed for iPad" the
-    /// system provides `.preferences` inside the app menu; if it is absent (plain
-    /// iPadOS builds the app menu differently) fall back to the File menu so the
-    /// shortcut is still registered rather than silently dropped.
+    /// Keep the Mac's own Settings command reachable alongside emulator settings.
     private static func installSettings(with builder: UIMenuBuilder) {
+        let mac = ProcessInfo.processInfo.isMacCatalystApp || ProcessInfo.processInfo.isiOSAppOnMac
         let settings = UIKeyCommand(
-            title: "Settings…",
+            title: mac ? "Provenance Settings…" : "Settings…",
             action: #selector(PVMenuBarActions.pvMenuShowSettings(_:)),
             input: ",",
-            modifierFlags: .command
+            modifierFlags: mac ? [.alternate, .command] : .command
         )
         let menu = UIMenu(title: "", identifier: MenuID.settings, options: .displayInline, children: [settings])
 
         if builder.menu(for: .preferences) != nil {
-            builder.replace(menu: .preferences, with: menu)
+            if mac {
+                builder.insertSibling(menu, afterMenu: .preferences)
+            } else {
+                builder.replace(menu: .preferences, with: menu)
+            }
         } else {
             builder.insertChild(menu, atStartOfMenu: .file)
         }

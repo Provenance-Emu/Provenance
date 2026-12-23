@@ -124,21 +124,27 @@ extension PVEmulatorViewController {
     /// overlays) based on whether a real physical controller is connected.
     ///
     /// Gated by the `hideOnScreenControlsWithController` user preference.
-    /// No-ops on tvOS and macCatalyst where on-screen touch controls are not used.
+    /// No-ops on tvOS where on-screen touch controls are not used.
     func updateOnScreenControlsVisibility() {
-        #if os(iOS) && !targetEnvironment(macCatalyst)
+        #if os(iOS)
         setOnScreenControlsHidden(controllerHidesOnScreenControls)
         #endif
     }
 
-    /// Auto-hide is on and a real gamepad is connected (snapshots, which include the
-    /// keyboard-backed controller, don't count). Layout passes use the same rule.
+    /// On Mac the assigned keyboard pad counts too. Ignore other snapshots.
     var controllerHidesOnScreenControls: Bool {
         #if os(iOS)
         // The layout editor and its Done button live in the touch controls' container.
         guard !isOverlayLayoutEditing else { return false }
         #endif
         guard Defaults[.hideOnScreenControlsWithController] else { return false }
+        #if os(iOS)
+        if ProcessInfo.processInfo.isMacCatalystApp || ProcessInfo.processInfo.isiOSAppOnMac,
+           let keyboard = PVControllerManager.shared.keyboardController,
+           PVControllerManager.shared.player1 === keyboard {
+            return true
+        }
+        #endif
         return PVControllerManager.shared.controllers.contains { controller in
             Self.isGameplayController(controller)
         }
@@ -157,7 +163,7 @@ extension PVEmulatorViewController {
     ///
     /// - Parameter hidden: `true` to hide on-screen controls, `false` to show them.
     private func setOnScreenControlsHidden(_ hidden: Bool) {
-        #if os(iOS) && !targetEnvironment(macCatalyst)
+        #if os(iOS)
         if isDeltaSkinEnabled {
             skinContainerView?.isHidden = hidden
             DLOG("On-screen controls (DeltaSkin): \(hidden ? "hidden" : "visible")")

@@ -262,10 +262,11 @@ public final class PVControllerManager: NSObject, ObservableObject {
         // automatically assign the first connected controller to player 1
         // prefer gamepad or extendedGamepad over a microGamepad
         assignControllers()
-        #if targetEnvironment(macCatalyst)
+        #if os(iOS)
         // A Mac keyboard can predate the connect observer. Wait for singleton initialization.
         Task { @MainActor [weak self] in
-            guard let self, keyboardController == nil, GCKeyboard.coalesced != nil else { return }
+            guard ProcessInfo.processInfo.isMacCatalystApp || ProcessInfo.processInfo.isiOSAppOnMac,
+                  let self, keyboardController == nil, GCKeyboard.coalesced != nil else { return }
             handleKeyboardConnect(nil)
             GamepadManager.shared.connectKeyboardControllerIfAvailable()
         }
@@ -1064,33 +1065,15 @@ public extension GCKeyboard {
         var prevDpad: (x: Float, y: Float) = (0, 0)
         var prevButtons: [String: Bool] = [:]
 
-        #if targetEnvironment(macCatalyst)
-        var shortcutKeys = Set<GCKeyCode>()
-        #endif
-        keyboard.keyChangedHandler = {(keyboard, button, key, pressed) -> Void in
-            //print("\(button) \(key) \(pressed)")
-
-            func isPressed(_ code:GCKeyCode) -> Bool {
-                return keyboard.button(forKeyCode:code)?.isPressed ?? false
-            }
-
-            #if targetEnvironment(macCatalyst)
-            // GCKeyboard also receives menu chords. Suppress the shortcut key through
-            // key-up even when Command is released first, without dropping held directions.
-            let commandHeld = isPressed(.leftGUI) || isPressed(.rightGUI)
-            if pressed && commandHeld { shortcutKeys.insert(key) }
-            let isShortcut = shortcutKeys.contains(key)
-            if !pressed { shortcutKeys.remove(key) }
-            #endif
-
-            let map = KeyboardControllerMap.current
+        var state = KeyboardGamepadState()
+        let map = KeyboardControllerMap.current
+        keyboard.keyChangedHandler = { keyboard, button, key, pressed in
+            let command = keyboard.button(forKeyCode: .leftGUI)?.isPressed == true
+                || keyboard.button(forKeyCode: .rightGUI)?.isPressed == true
+            let previous = state.pressed
+            guard state.update(key, down: pressed, command: command, map: map) else { return }
             func actionPressed(_ action: KeyboardControllerAction) -> Bool {
-                map.keys(for: action).contains { code in
-                    #if targetEnvironment(macCatalyst)
-                    if shortcutKeys.contains(code) { return false }
-                    #endif
-                    return isPressed(code)
-                }
+                state.pressed.contains(action)
             }
 
             // DPAD
@@ -1161,9 +1144,6 @@ public extension GCKeyboard {
             // the system does not call this handler in setValue, so call it with the dpad
             gamepad.valueChangedHandler?(gamepad, gamepad.dpad)
 
-            #if targetEnvironment(macCatalyst)
-            if isShortcut { return }
-            #endif
             // Cores that take typed keys opt in through `keyChangedHandler`; otherwise a
             // hardware keyboard only ever reached them as a gamepad.
             if let core = emulationUIState.core, EmulationState.shared.stateSubject.value.isOn, core.isRunning,
@@ -1174,7 +1154,7 @@ public extension GCKeyboard {
             // Bind / to select, rightShift to start
             if let emulator = emulationUIState.emulator, let core = emulationUIState.core, EmulationState.shared.stateSubject.value.isOn, core.isRunning {
                 let inputHandler = emulator.coreInputHandler
-                for (action, token) in [(KeyboardControllerAction.select, "select"), (.start, "start")] where actionPressed(action) {
+                for (action, token) in [(KeyboardControllerAction.select, "select"), (.start, "start")] where actionPressed(action) && !previous.contains(action) {
                     DLOG("Keyboard: \(token) pressed")
                     inputHandler.sendCoreButton(token, isPressed: true)
                     DispatchQueue.main.asyncAfter(deadline: .now() + keyboardStartSelectHoldDuration) {
