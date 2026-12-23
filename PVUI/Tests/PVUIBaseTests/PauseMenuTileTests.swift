@@ -5,11 +5,29 @@
 //  Tests for PauseMenuTile and PauseMenuTileSection data models.
 //
 
+import PVThemes
+import SwiftUI
 import Testing
 @testable import PVUIBase
 
 @Suite("PauseMenuTile Tests")
 struct PauseMenuTileTests {
+    @MainActor
+    @Test("Adaptive pause styles follow the host while Classic follows the app palette")
+    func pauseAppearance() {
+        for scheme in [ColorScheme.light, .dark] {
+            let palette = scheme == .light ? ProvenanceThemes.dark.palette : ProvenanceThemes.light.palette
+            let classic = PauseMenuTheme(palette: palette, style: .classic, hostScheme: scheme)
+            #expect(classic.isDark == palette.dark)
+            #expect(classic.widgetTheme == nil)
+            for style in PauseInterfaceStyle.allCases where style != .classic {
+                let theme = PauseMenuTheme(palette: palette, style: style, hostScheme: scheme)
+                #expect(theme.colorScheme == scheme)
+                #expect(theme.widgetTheme != nil)
+            }
+        }
+    }
+
 
     @Test("Tile ID is stable and preserved")
     func tileIDIsStable() {

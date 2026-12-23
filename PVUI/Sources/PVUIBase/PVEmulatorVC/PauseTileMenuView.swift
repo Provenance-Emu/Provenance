@@ -1980,7 +1980,17 @@ struct PauseTileMenuView: View {
                     } else {
                         Color.clear.frame(height: 1).allowsHitTesting(false)
                             .task { @MainActor in
-                                pausedGameFrame = emulatorVC.captureScreenshot()
+                                // The emulator view may still be attaching when the grid appears.
+                                for attempt in 0..<3 {
+                                    if attempt > 0 {
+                                        do { try await Task.sleep(nanoseconds: 100_000_000) } catch { return }
+                                    }
+                                    guard !Task.isCancelled, pausedGameFrame == nil else { return }
+                                    if let frame = emulatorVC.captureScreenshot() {
+                                        pausedGameFrame = frame
+                                        return
+                                    }
+                                }
                             }
                     }
                 }
