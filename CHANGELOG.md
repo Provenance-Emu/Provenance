@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased] — 3.4.0 (in development)
 
 ### Added
+- **Controller navigation** — Use a controller to activate tap-only rows, adjust drawn sliders and expand disclosure groups (#4123)
 - **Library keyboard shortcuts** — On Mac and on iPad with a keyboard, ⌘F opens the library filter and Escape leaves it. Page Up and Page Down move a page and Home and End jump to the first and last game (on iPad these need Controller-Style Navigation on, like the arrow keys) (#4052)
 - **PicoDrive Ogg Vorbis CD audio** — Source builds include upstream's Ogg Vorbis decoder (bundled Tremor) for Sega CD audio tracks (#4002)
 - bring native PPSSPP v1.20.4 to iOS and tvOS (#3933)
@@ -269,6 +270,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Skins** — wire std.consoleSwitches on Atari 2600, 7800 and 5200
 
 ### Fixed
+- **Audio Effects** — Dragging and controller adjustments now reach fractional values on short sliders, including attack time (#4123)
 - **Nintendo 3DS** — Use the software shader interpreter on devices that cannot run JIT code (#4090)
 - **Artwork repair** — Protect library updates during artwork repair so iOS can suspend the app safely (#4089)
 - **Library grid scrolling** — Moving through a long console grid with the arrow keys or D-pad now scrolls to keep the selected game on screen (#4052)
@@ -572,6 +574,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - guard iOS-only APIs in the standalone UITesting target
 
 ### Changed
+- **Slider readouts** — Show enough precision to distinguish fractional audio settings (#4123)
 - **Content server libraries** — On iPhone, iPad and Mac, a content server library now opens like the local library, with one page per system, and loads all its games up front. (#4051)
 - **Plus wording follows App Store availability** — New `iFlyAvailable` and `iCubeAvailable` feature flags (off by default, set in the remote features.json) decide whether the Settings Plus banner and the upgrade prompt name iFly or iCube; the paywall, README and App Store text say the purchase also unlocks Plus in those apps when they launch (#4045)
 - **Provenance Plus wording** — The paywall, the Settings Plus banner, the upgrade prompt and the README now say that one Plus purchase unlocks Provenance, iFly and iCube (#4044)
