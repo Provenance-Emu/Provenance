@@ -17,12 +17,24 @@ struct DebugAPIAccess {
     /// Asked per request, so changing the password needs no restart.
     let isAuthorized: @Sendable (WebRouteRequest) -> Bool
 
+    static func normalizedPath(_ path: String) -> String {
+        path.count > 1 && path.hasSuffix("/") ? String(path.dropLast()) : path
+    }
+
+    /// Controller events can activate arbitrary UI actions. Require explicit authentication
+    /// even when other debug routes are available without a password.
+    static func permits(path: String, header: String?, authEnabled: Bool, password: String) -> Bool {
+        if normalizedPath(path) == "/api/debug/gamepad", !authEnabled { return false }
+        return PVDebugAPIPrefs.isAuthorized(header: header, authEnabled: authEnabled, password: password)
+    }
+
     /// `nil` unless the debug API is on.
     static func fromPreferences() -> DebugAPIAccess? {
         guard PVDebugAPIPrefs.isEnabled else { return nil }
         ILOG("[PVHostedWebServer] Debug API enabled (auth: \(PVDebugAPIPrefs.authEnabled))")
         return DebugAPIAccess(registry: .shared) { request in
-            PVDebugAPIPrefs.isAuthorized(
+            Self.permits(
+                path: request.path,
                 header: request.header("Authorization"),
                 authEnabled: PVDebugAPIPrefs.authEnabled,
                 password: PVDebugAPIPrefs.password
@@ -63,7 +75,7 @@ extension PVHostedWebServer {
         }
 
         let method = request.method.uppercased()
-        let path = request.path.count > 1 && request.path.hasSuffix("/") ? String(request.path.dropLast()) : request.path
+        let path = DebugAPIAccess.normalizedPath(request.path)
         if path == debugAPIIndex, method == "GET" {
             return debugResponse(.ok(["routes": access.registry.routes]))
         }

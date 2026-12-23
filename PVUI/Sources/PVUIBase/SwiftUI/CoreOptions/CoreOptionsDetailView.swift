@@ -304,7 +304,7 @@ extension CoreOptionsDetailView {
         }
         .onChange(of: perGameScope) { _, _ in didChangeValue() }
         .onReceive(gamepadManager.eventPublisher, perform: handleGamepadEvent)
-        .bespokeControllerNavigation()
+        .bespokeControllerNavigation(enabled: isControllerNavigationActive)
     }
 
     // MARK: Header

@@ -23,6 +23,17 @@ final class PVDebugAPIPrefsTests: XCTestCase {
         XCTAssertTrue(PVDebugAPIPrefs.isAuthorized(header: nil, authEnabled: false, password: ""))
     }
 
+    func testControllerInputRequiresExplicitAuthentication() {
+        let header = PVDebugAPIPrefs.expectedAuthorizationHeader(password: "configured")
+        for path in ["/api/debug/gamepad", "/api/debug/gamepad/"] {
+            XCTAssertFalse(DebugAPIAccess.permits(path: path, header: nil, authEnabled: false, password: ""))
+            XCTAssertFalse(DebugAPIAccess.permits(path: path, header: header, authEnabled: false, password: "configured"))
+            XCTAssertFalse(DebugAPIAccess.permits(path: path, header: nil, authEnabled: true, password: "configured"))
+            XCTAssertTrue(DebugAPIAccess.permits(path: path, header: header, authEnabled: true, password: "configured"))
+        }
+        XCTAssertTrue(DebugAPIAccess.permits(path: "/api/debug/ping", header: nil, authEnabled: false, password: ""))
+    }
+
     func testAuthFailsClosedWithoutPassword() {
         let header = PVDebugAPIPrefs.expectedAuthorizationHeader(password: "")
         XCTAssertFalse(PVDebugAPIPrefs.isAuthorized(header: header, authEnabled: true, password: ""))
