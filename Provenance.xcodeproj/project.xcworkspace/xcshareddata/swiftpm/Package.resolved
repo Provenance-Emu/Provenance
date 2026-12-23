@@ -355,8 +355,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVLookup.git",
       "state" : {
-        "revision" : "028b5d7fb65a30f229082b747d8ce281f027ca22",
-        "version" : "1.2.2"
+        "revision" : "966b84be32a602f543c0ce2eb6f32d316d307e85",
+        "version" : "1.2.3"
       }
     },
     {
@@ -373,8 +373,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVRemoteLibrary.git",
       "state" : {
-        "revision" : "f105fbef95482655cd9f9c0db624817c21f8a1a1",
-        "version" : "0.3.5"
+        "revision" : "91ecda18dff4ef41c9e4cbfa407612c02ee67bf0",
+        "version" : "0.3.6"
       }
     },
     {

@@ -87,8 +87,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVLookup.git",
       "state" : {
-        "revision" : "028b5d7fb65a30f229082b747d8ce281f027ca22",
-        "version" : "1.2.2"
+        "revision" : "966b84be32a602f543c0ce2eb6f32d316d307e85",
+        "version" : "1.2.3"
       }
     },
     {
