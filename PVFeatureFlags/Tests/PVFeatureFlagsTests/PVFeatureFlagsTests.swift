@@ -59,6 +59,15 @@ struct PVFeatureFlagsTests {
         #expect(config.features["tapToRemapUI"]?.enabled == false)
     }
 
+    @Test func shoulderChordCanBeDisabled() {
+        let flags = PVFeatureFlags()
+        #expect(flags.isEnabled(.pauseMenuShoulderChord))
+        flags.applyRemoteConfiguration(FeatureFlagsConfiguration(features: [
+            PVFeature.pauseMenuShoulderChord.rawValue: FeatureFlag(enabled: false)
+        ]))
+        #expect(!flags.isEnabled(.pauseMenuShoulderChord))
+    }
+
     @Test func testPauseMenuStyleAvailability() {
         let flags = PVFeatureFlags()
         #expect(flags.isEnabled(.pauseMenuStyles))

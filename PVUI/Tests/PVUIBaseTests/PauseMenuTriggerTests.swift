@@ -40,6 +40,15 @@ private enum Pad {
 @Suite("PauseMenuBindingPolicy")
 struct PauseMenuBindingPolicyTests {
 
+    @Test("Disabling the shoulder shortcut leaves the Menu fallback and Home binding intact")
+    func shoulderChordDisabled() {
+        let bare = PauseMenuBindingPolicy.plan(for: Pad.mfiBare, systemUsesSelect: true, shoulderChordEnabled: false)
+        #expect(bare.triggers == [.legacyPause])
+        #expect(bare.polledTriggers.isEmpty)
+        let home = PauseMenuBindingPolicy.plan(for: Pad.mfiWithHome, systemUsesSelect: true, shoulderChordEnabled: false)
+        #expect(home.triggers == [.home])
+    }
+
     private func triggers(_ pad: PauseMenuPadCapabilities, select: Bool) -> [PauseMenuTrigger] {
         PauseMenuBindingPolicy.plan(for: pad, systemUsesSelect: select).triggers
     }

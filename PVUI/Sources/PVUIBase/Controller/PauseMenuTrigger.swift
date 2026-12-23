@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import PVFeatureFlags
 import PVSystems
 import PVTouchOverlay
 
@@ -91,6 +92,12 @@ public enum PauseMenuBindingPolicy {
 
     public static func plan(for pad: PauseMenuPadCapabilities, systemUsesSelect: Bool,
                             touchpadIsFree: Bool = false) -> PauseMenuBindingPlan {
+        plan(for: pad, systemUsesSelect: systemUsesSelect, touchpadIsFree: touchpadIsFree,
+             shoulderChordEnabled: PVFeatureFlags.shared.isEnabled(.pauseMenuShoulderChord))
+    }
+
+    static func plan(for pad: PauseMenuPadCapabilities, systemUsesSelect: Bool, touchpadIsFree: Bool = false,
+                     shoulderChordEnabled: @autoclosure () -> Bool) -> PauseMenuBindingPlan {
         if pad.hasProfileTrigger {
             return PauseMenuBindingPlan(triggers: [.profileTrigger])
         }
@@ -109,7 +116,12 @@ public enum PauseMenuBindingPolicy {
             /// if it has one. Otherwise all four shoulders, so the menu opens from the
             /// pad without a touch, and then its one Menu button, which is the game's
             /// Start and opens the menu only where the player asked for that.
-            triggers.append(contentsOf: pad.hasHome ? [.home] : [.shoulderChord, .legacyPause])
+            if pad.hasHome {
+                triggers.append(.home)
+            } else {
+                if shoulderChordEnabled() { triggers.append(.shoulderChord) }
+                triggers.append(.legacyPause)
+            }
         }
         return PauseMenuBindingPlan(triggers: triggers)
     }
@@ -145,6 +157,7 @@ public struct PauseMenuButtonSample: Equatable, Sendable {
     /// L1, R1, L2 and R2 all held.
     public var allShoulders = false
 
+    /// Captures independent button states for one sample. Set `allShoulders` only when L1, R1, L2 and R2 are all held.
     public init(options: Bool = false, menu: Bool = false, share: Bool = false, home: Bool = false,
                 leftThumbstickButton: Bool = false, rightThumbstickButton: Bool = false,
                 touchpadButton: Bool = false, allShoulders: Bool = false) {
