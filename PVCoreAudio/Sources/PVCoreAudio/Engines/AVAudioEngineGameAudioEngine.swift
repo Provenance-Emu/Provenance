@@ -31,7 +31,7 @@ private final class AudioEngineContext {
 }
 
 @available(macOS 11.0, iOS 14.0, *)
-final public class AVAudioEngineGameAudioEngine: AudioEngineProtocol, AUFilterableAudioEngine {
+final public class AVAudioEngineGameAudioEngine: AudioEngineProtocol, AUFilterableAudioEngine, LiveAudioEffects {
     /// Non-lazy on purpose. An instance `lazy var` is not thread-safe (no once token),
     /// and this property is reached from the mute-switch `notify` callback as well as
     /// from the main thread, so a lazy initializer could race and produce two engines.
@@ -255,6 +255,22 @@ final public class AVAudioEngineGameAudioEngine: AudioEngineProtocol, AUFilterab
 
     public func setVolume(_ volume: Float) {
         self.volume = volume
+    }
+
+    private weak var nativeRack: PVNativeAudioRack?
+
+    /// Edit the built-in stage of a running graph. Reject changes if the selected route cannot apply them.
+    @MainActor public func applyLiveEffects(_ chain: AUEffectsChain) -> Bool {
+        if let nativeRack { return LiveEffectGraph.applyNative(chain, to: nativeRack) }
+        guard isRunning, let src else { return false }
+        return LiveEffectGraph.replace(in: engine, source: src, destination: engine.mainMixerNode, installed: &effectChainNodes, chain: chain)
+    }
+
+    /// Standard AVAudioEngine uses built-ins only. DSP output and external inserts are opt-in.
+    public func configureNativeAudio(_ rack: PVNativeAudioRack) {
+        nativeRack = rack
+        let chain = AUEffectsChain.configuredNativeEntries()
+        rack.configureNativeAudio(chain.joined(separator: ";"), output: DSPOutput.stereo.rawValue, tracking: false)
     }
 
     public func setupAudioGraph(for gameCore: EmulatorCoreAudioDataSource) throws {
@@ -664,6 +680,7 @@ final public class AVAudioEngineGameAudioEngine: AudioEngineProtocol, AUFilterab
     }
 
     public func startAudio() {
+        guard nativeRack == nil else { return }
         // `gameCore` is a weak ref. Route-change notifications can fire after the
         // emulator has been torn down, in which case the precondition below would
         // crash on a nil unwrap. Bail out cleanly instead.
@@ -702,6 +719,9 @@ final public class AVAudioEngineGameAudioEngine: AudioEngineProtocol, AUFilterab
     /// Called when the AU effects chain settings change while audio is playing.
     public func reloadEffectsChainIfRunning() {
         guard isRunning else { return }
+        // The live panel already applied parameter-only edits to the running units.
+        let requested: AUEffectsChain = Defaults[.auFiltersEnabled] ? Defaults[.auEffectsChain] : .empty
+        if LiveEffectGraph.update(effectChainNodes, from: requested) { return }
         // Stop before mutating the graph to avoid AVAudioEngine internal assertions.
         isRunning = false
         engine.stop()

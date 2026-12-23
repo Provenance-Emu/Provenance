@@ -195,3 +195,167 @@ private struct DSPController: UIViewControllerRepresentable {
     func updateUIViewController(_ controller: UIViewController, context: Context) {}
 }
 #endif
+
+#if os(iOS) || os(tvOS)
+#if os(tvOS)
+import Defaults
+import PVCoreAudio
+import SwiftUI
+#endif
+
+/// Keep the game running while listening to the active graph. Persist only accepted edits.
+struct LiveEffectsView: View {
+    let engine: any LiveAudioEffects
+    @State private var chain = Defaults[.auEffectsChain]
+    @State private var enabled = Defaults[.auFiltersEnabled]
+    @State private var failed = false
+    @State private var path: [String] = []
+    @State private var presetName = ""
+    @State private var pending: Task<Void, Never>?
+    @Default(.auEffectsPresets) private var saved
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            List {
+                if failed {
+                    Text("Couldn’t apply that change. Check the output format or try again after playback resumes. Dolphin needs its AVAudioEngine backend.")
+                        .foregroundStyle(.orange)
+                }
+                Section {
+                    Toggle("Built-in effects", isOn: Binding(get: { enabled }, set: { apply(chain, enabled: $0) }))
+                    NavigationLink("Load preset", value: "preset")
+                } footer: {
+                    Text("Changes are saved automatically. Save a named preset to keep a separate copy.")
+                }
+                ForEach(chain.nodes) { node in
+                    Section {
+                        Toggle(node.effectType.description, isOn: Binding(get: { node.isEnabled }, set: { value in
+                            edit(node.id) { $0.isEnabled = value }
+                        }))
+                        if node.isEnabled {
+                            ForEach(node.effectType.parameterDefinitions, id: \.key) { parameter in
+                                control(parameter, node: node)
+                                    .disabled(!enabled)
+                            }
+                        }
+                        Button("Remove", role: .destructive) {
+                            var next = chain
+                            next.nodes.removeAll { $0.id == node.id }
+                            apply(next, enabled: enabled)
+                        }
+                    }
+                }
+                Section {
+                    NavigationLink("Add effect", value: "add")
+                    if !chain.nodes.isEmpty {
+                        TextField("Preset name", text: $presetName)
+                        Button("Save preset") {
+                            flush()
+                            // Rejected edits restore the last accepted chain, which is still safe to save.
+                            failed = false
+                            saved.append(AUEffectsPreset(name: presetName.trimmingCharacters(in: .whitespacesAndNewlines), chain: chain))
+                            presetName = ""
+                        }
+                        .disabled(presetName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+                }
+            }
+            .navigationDestination(for: String.self) { selection in
+                if selection == "preset" {
+                    List {
+                        presetSection("Factory", AUEffectsPreset.builtinPresets)
+                        if !saved.isEmpty { presetSection("Saved", saved) }
+                    }
+                    .navigationTitle("Presets")
+                } else {
+                    addList
+                }
+            }
+            .navigationTitle("Live Audio Effects")
+            .toolbar { Button("Done") { dismiss() } }
+        }
+        .onDisappear { flush() }
+    }
+
+    private var addList: some View {
+        List(AUEffectType.allCases, id: \.self) { type in
+            Button(type.description) {
+                var next = chain
+                next.nodes.append(AUEffectNode(effectType: type))
+                apply(next, enabled: true)
+                path.removeAll()
+            }
+        }
+        .navigationTitle("Add effect")
+    }
+
+    private func presetSection(_ label: String, _ presets: [AUEffectsPreset]) -> some View {
+        Section(label) {
+            ForEach(presets) { preset in
+                Button {
+                    apply(preset.chain, enabled: true)
+                    path.removeAll()
+                } label: {
+                    HStack {
+                        Text(preset.name)
+                        if enabled && preset.chain == chain { Image(systemName: "checkmark") }
+                    }
+                }
+            }
+        }
+    }
+
+    private func control(_ parameter: AUEffectParameterDefinition, node: AUEffectNode) -> some View {
+        let value = Binding<Double>(get: {
+            node.parameters[parameter.key] ?? node.effectType.defaultParameters[parameter.key] ?? parameter.min
+        }, set: { newValue in
+            edit(node.id, continuous: true) { $0.parameters[parameter.key] = newValue }
+        })
+        return VStack(alignment: .leading) {
+            Text("\(parameter.name)  \(value.wrappedValue, format: .number.precision(.significantDigits(1...5))) \(parameter.unit)")
+            #if os(tvOS)
+            HStack {
+                let step = (parameter.max - parameter.min) / 100
+                Button("−") { value.wrappedValue = max(parameter.min, value.wrappedValue - step) }
+                Button("+") { value.wrappedValue = min(parameter.max, value.wrappedValue + step) }
+            }
+            #else
+            Slider(value: value, in: parameter.min...parameter.max)
+            #endif
+        }
+    }
+
+    private func edit(_ id: UUID, continuous: Bool = false, change: (inout AUEffectNode) -> Void) {
+        guard let index = chain.nodes.firstIndex(where: { $0.id == id }) else { return }
+        change(&chain.nodes[index])
+        if !continuous {
+            apply(chain, enabled: enabled)
+        } else if pending == nil {
+            // Coalesce drags to one update per interval without waiting for the gesture to end.
+            pending = Task { @MainActor in
+                do { try await Task.sleep(for: .milliseconds(40)) } catch { return }
+                apply(chain, enabled: enabled)
+            }
+        }
+    }
+
+    private func flush() {
+        if pending != nil { apply(chain, enabled: enabled) }
+    }
+
+    private func apply(_ next: AUEffectsChain, enabled nextEnabled: Bool) {
+        pending?.cancel()
+        pending = nil
+        failed = !engine.applyLiveEffects(nextEnabled ? next : .empty)
+        if failed {
+            chain = Defaults[.auEffectsChain]
+            return
+        }
+        chain = next
+        enabled = nextEnabled
+        if Defaults[.auEffectsChain] != next { Defaults[.auEffectsChain] = next }
+        if Defaults[.auFiltersEnabled] != nextEnabled { Defaults[.auFiltersEnabled] = nextEnabled }
+    }
+}
+#endif

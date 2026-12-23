@@ -64,6 +64,8 @@ public protocol AudioEngineProtocol {
     var volume: Float { get set }
     func setVolume(_ volume: Float)
     
+    /// Supply settings before boot when the core owns its audio graph.
+    func configureNativeAudio(_ rack: PVNativeAudioRack)
     func setupAudioGraph(for gameCore: EmulatorCoreAudioDataSource) throws
     
     /// Get current waveform data for visualization
@@ -75,6 +77,9 @@ public protocol AudioEngineProtocol {
 }
 
 public extension AudioEngineProtocol {
+    /// Engines without native effect support leave the core's backend selection alone.
+    func configureNativeAudio(_ rack: PVNativeAudioRack) {}
+
     mutating func setVolume(_ volume: Float)
     {
         self.volume = volume

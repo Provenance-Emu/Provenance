@@ -339,6 +339,19 @@ final class PauseTileMenuViewModel: ObservableObject {
             dismissOnTap: false
         ))
 
+        #if os(iOS) || os(tvOS)
+        if emulatorVC.gameAudio is any LiveAudioEffects {
+            settingsTiles.append(PauseMenuTile(
+                id: "liveEffects",
+                icon: "waveform.badge.plus",
+                label: String(localized: "Live Audio Effects"),
+                description: String(localized: "Resume play and adjust built-in effects and presets."),
+                colorKey: .cyan,
+                dismissOnTap: false
+            ))
+        }
+        #endif
+
         #if os(iOS)
         if let dsp = emulatorVC.gameAudio as? DSPGameAudioEngine, dsp.supportsLiveInserts, !Defaults[.dspRack].isEmpty {
             settingsTiles.append(PauseMenuTile(
@@ -804,7 +817,7 @@ final class PauseTileMenuViewModel: ObservableObject {
         case .options:
             let optionIDs: Set<String> = [
                 "fastForwardToggle", "gameSpeedCycle", "fpsCounterToggle", "rewindToggle",
-                "filterCycle", "shaderSettings", "airPlay", "liveAudioUnits",
+                "filterCycle", "shaderSettings", "airPlay", "liveEffects", "liveAudioUnits",
                 "audioVisualizer", Self.externalDisplayTileID, Self.bezelsTileID
             ]
             let tiles = tiles(matching: optionIDs, from: rootSections)

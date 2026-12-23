@@ -928,6 +928,22 @@ struct PauseTileMenuView: View {
             rebuildSections()
             #endif
 
+        #if os(iOS) || os(tvOS)
+        case "liveEffects":
+            guard let engine = emulatorVC.gameAudio as? any LiveAudioEffects else { return }
+            dismissThenResumeAndRun {
+                let panel = UIHostingController(rootView: LiveEffectsView(engine: engine))
+                #if os(iOS)
+                panel.modalPresentationStyle = .pageSheet
+                panel.sheetPresentationController?.detents = [.medium(), .large()]
+                panel.sheetPresentationController?.largestUndimmedDetentIdentifier = .medium
+                #else
+                panel.modalPresentationStyle = .overFullScreen
+                #endif
+                self.emulatorVC.present(panel, animated: true)
+            }
+        #endif
+
         #if os(iOS)
         case "liveAudioUnits":
             guard let engine = emulatorVC.gameAudio as? DSPGameAudioEngine else { return }

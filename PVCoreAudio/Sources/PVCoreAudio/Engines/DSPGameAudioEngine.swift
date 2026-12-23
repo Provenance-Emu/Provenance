@@ -29,6 +29,7 @@ final public class DSPGameAudioEngine: AudioEngineProtocol {
     private var isRunning = false
     private let muteSwitchMonitor = PVMuteSwitchMonitor()
     private var effects: [AVAudioUnit] = []
+    private var externalEffects: [AVAudioUnit] = []
     private var outputBus: AVAudioMixerNode?
     private var environment: AVAudioEnvironmentNode?
     private weak var nativeRack: PVNativeAudioRack?
@@ -180,9 +181,7 @@ final public class DSPGameAudioEngine: AudioEngineProtocol {
         src = node
         engine.attach(node)
         if !multichannel && Defaults[.auFiltersEnabled] {
-            effects = Defaults[.auEffectsChain].activeNodes.compactMap {
-                $0.effectType.makeAVAudioUnit(parameters: $0.parameters)
-            }
+            effects = Defaults[.auEffectsChain].makeActiveUnits()
         }
         var previous: AVAudioNode = node
         for effect in effects {
@@ -254,6 +253,8 @@ final public class DSPGameAudioEngine: AudioEngineProtocol {
         }
         effects.forEach { engine.detach($0) }
         effects.removeAll()
+        externalEffects.forEach { engine.detach($0) }
+        externalEffects.removeAll()
         #if os(iOS)
         liveUnits.removeAll()
         #endif
@@ -347,14 +348,25 @@ final public class DSPGameAudioEngine: AudioEngineProtocol {
 
 }
 
-extension DSPGameAudioEngine {
+extension DSPGameAudioEngine: LiveAudioEffects {
+    /// Edit the built-in stage of a running graph. Reject changes if the selected route cannot apply them.
+    @MainActor public func applyLiveEffects(_ chain: AUEffectsChain) -> Bool {
+        if let nativeRack { return LiveEffectGraph.applyNative(chain, to: nativeRack) }
+        graphLock.lock()
+        defer { graphLock.unlock() }
+        guard isRunning, let src, let outputBus, src.outputFormat(forBus: 0).channelCount == 2 else { return false }
+        let destination: AVAudioNode = externalEffects.first.map { $0 as AVAudioNode } ?? outputBus
+        return LiveEffectGraph.replace(in: engine, source: src, destination: destination, installed: &effects, chain: chain)
+    }
+
     /// Keep the shared graph from consuming the native core's mixer writer slot.
     public func configureNativeAudio(_ rack: PVNativeAudioRack) {
         nativeRack = rack
-        var chain: [String] = []
+        rack.enableNativeLiveEffects?()
+        var chain = AUEffectsChain.configuredNativeEntries()
         #if os(iOS)
         let slots = Defaults[.dspRack]
-        chain = DSPInsert.nativeChain(slots)
+        chain.append(contentsOf: DSPInsert.nativeChain(slots))
         // Dolphin restores archived fullState itself. Parameter-only plug-ins need
         // the live AUParameterTree after boot and after a graph replacement.
         if slots.contains(where: { !$0.values.isEmpty }) {
@@ -466,7 +478,7 @@ extension DSPGameAudioEngine {
         engine.connect(previous, to: outputBus, format: format)
         do {
             try engine.start()
-            effects.append(contentsOf: units)
+            externalEffects = units
             for (id, unit) in inserts { liveUnits[id] = unit }
         } catch {
             ELOG("Bypassing failed AUv3 rack: \(error)")
