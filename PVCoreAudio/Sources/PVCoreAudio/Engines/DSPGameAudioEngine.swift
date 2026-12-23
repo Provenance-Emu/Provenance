@@ -349,15 +349,14 @@ final public class DSPGameAudioEngine: AudioEngineProtocol {
 }
 
 extension DSPGameAudioEngine: LiveAudioEffects {
+    /// Edit the built-in stage of a running graph. Reject changes if the selected route cannot apply them.
     @MainActor public func applyLiveEffects(_ chain: AUEffectsChain) -> Bool {
-        let requested = chain.makeActiveUnits()
-        guard requested.count == chain.activeNodes.count else { return false }
-        if let nativeRack { return LiveEffectGraph.applyNative(requested, to: nativeRack) }
+        if let nativeRack { return LiveEffectGraph.applyNative(chain, to: nativeRack) }
         graphLock.lock()
         defer { graphLock.unlock() }
         guard isRunning, let src, let outputBus, src.outputFormat(forBus: 0).channelCount == 2 else { return false }
         let destination: AVAudioNode = externalEffects.first.map { $0 as AVAudioNode } ?? outputBus
-        return LiveEffectGraph.replace(in: engine, source: src, destination: destination, installed: &effects, requested: requested)
+        return LiveEffectGraph.replace(in: engine, source: src, destination: destination, installed: &effects, chain: chain)
     }
 
     /// Keep the shared graph from consuming the native core's mixer writer slot.

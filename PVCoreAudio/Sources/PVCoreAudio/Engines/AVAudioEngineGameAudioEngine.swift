@@ -259,12 +259,11 @@ final public class AVAudioEngineGameAudioEngine: AudioEngineProtocol, AUFilterab
 
     private weak var nativeRack: PVNativeAudioRack?
 
+    /// Edit the built-in stage of a running graph. Reject changes if the selected route cannot apply them.
     @MainActor public func applyLiveEffects(_ chain: AUEffectsChain) -> Bool {
-        let requested = chain.makeActiveUnits()
-        guard requested.count == chain.activeNodes.count else { return false }
-        if let nativeRack { return LiveEffectGraph.applyNative(requested, to: nativeRack) }
+        if let nativeRack { return LiveEffectGraph.applyNative(chain, to: nativeRack) }
         guard isRunning, let src else { return false }
-        return LiveEffectGraph.replace(in: engine, source: src, destination: engine.mainMixerNode, installed: &effectChainNodes, requested: requested)
+        return LiveEffectGraph.replace(in: engine, source: src, destination: engine.mainMixerNode, installed: &effectChainNodes, chain: chain)
     }
 
     /// Standard AVAudioEngine uses built-ins only. DSP output and external inserts are opt-in.
@@ -721,7 +720,7 @@ final public class AVAudioEngineGameAudioEngine: AudioEngineProtocol, AUFilterab
     public func reloadEffectsChainIfRunning() {
         guard isRunning else { return }
         // The live panel already applied parameter-only edits to the running units.
-        let requested = Defaults[.auFiltersEnabled] ? Defaults[.auEffectsChain].makeActiveUnits() : []
+        let requested: AUEffectsChain = Defaults[.auFiltersEnabled] ? Defaults[.auEffectsChain] : .empty
         if LiveEffectGraph.update(effectChainNodes, from: requested) { return }
         // Stop before mutating the graph to avoid AVAudioEngine internal assertions.
         isRunning = false

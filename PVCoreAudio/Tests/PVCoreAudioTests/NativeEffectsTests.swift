@@ -58,17 +58,34 @@ final class NativeEffectsTests: XCTestCase {
     func testNativeParameterEditsPreserveInstanceAndPresetSwitchReplacesIt() async throws {
         let rack = Rack()
         var echo = AUEffectsPreset.builtinRetroEcho.chain
-        XCTAssertTrue(LiveEffectGraph.applyNative(echo.makeActiveUnits(), to: rack))
+        XCTAssertTrue(LiveEffectGraph.applyNative(echo, to: rack))
         let original = try XCTUnwrap(rack.live.first as? AVAudioUnitDelay)
         echo.nodes[0].parameters[AUEffectParameterKey.wetDryMix] = 42
-        XCTAssertTrue(LiveEffectGraph.applyNative(echo.makeActiveUnits(), to: rack))
+        XCTAssertTrue(LiveEffectGraph.applyNative(echo, to: rack))
         XCTAssertEqual(rack.replacements, 1)
         XCTAssertTrue(original === rack.live.first)
         XCTAssertEqual(original.wetDryMix, 42, accuracy: 0.01)
-        XCTAssertTrue(LiveEffectGraph.applyNative(AUEffectsPreset.builtinLoFi.chain.makeActiveUnits(), to: rack))
+        XCTAssertTrue(LiveEffectGraph.applyNative(AUEffectsPreset.builtinLoFi.chain, to: rack))
         XCTAssertEqual(rack.live.count, 2)
-        XCTAssertTrue(LiveEffectGraph.applyNative([], to: rack))
+        XCTAssertTrue(LiveEffectGraph.applyNative(.empty, to: rack))
         XCTAssertTrue(rack.live.isEmpty)
+    }
+
+    func testLiveParametersMatchFreshUnitsForEveryEffect() throws {
+        for type in AUEffectType.allCases {
+            var node = AUEffectNode(effectType: type)
+            let installed = try XCTUnwrap(type.makeAVAudioUnit(parameters: node.parameters))
+            for parameter in type.parameterDefinitions {
+                node.parameters[parameter.key] = parameter.min + 0.4 * (parameter.max - parameter.min)
+            }
+            let reference = try XCTUnwrap(type.makeAVAudioUnit(parameters: node.parameters))
+            XCTAssertTrue(LiveEffectGraph.update([installed], from: AUEffectsChain(nodes: [node])), "\(type)")
+            let tree = try XCTUnwrap(installed.auAudioUnit.parameterTree)
+            for param in try XCTUnwrap(reference.auAudioUnit.parameterTree).allParameters where param.flags.contains(.flag_IsWritable) {
+                let actual = try XCTUnwrap(tree.parameter(withAddress: param.address))
+                XCTAssertEqual(actual.value, param.value, accuracy: 0.001, "\(type) \(param.displayName)")
+            }
+        }
     }
 
     func testRunningGraphKeepsDownstreamUnitWhenSwitchingPresets() throws {
@@ -95,7 +112,7 @@ final class NativeEffectsTests: XCTestCase {
         let output = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 512))
         for preset in AUEffectsPreset.builtinPresets.map(\.chain) + [.empty] {
             XCTAssertTrue(LiveEffectGraph.replace(in: engine, source: source, destination: downstream,
-                                                 installed: &installed, requested: preset.makeActiveUnits()))
+                                                 installed: &installed, chain: preset))
             XCTAssertEqual(installed.count, preset.activeNodes.count)
             XCTAssertTrue(engine.isRunning)
             XCTAssertTrue(downstream.engine === engine)

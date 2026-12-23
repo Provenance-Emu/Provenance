@@ -252,7 +252,8 @@ struct LiveEffectsView: View {
                         TextField("Preset name", text: $presetName)
                         Button("Save preset") {
                             flush()
-                            guard !failed else { return }
+                            // Rejected edits restore the last accepted chain, which is still safe to save.
+                            failed = false
                             saved.append(AUEffectsPreset(name: presetName.trimmingCharacters(in: .whitespacesAndNewlines), chain: chain))
                             presetName = ""
                         }
