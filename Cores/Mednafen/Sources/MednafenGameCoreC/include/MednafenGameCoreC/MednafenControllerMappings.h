@@ -42,8 +42,31 @@ static const int PSXMap[]  = { 4, 6, 7, 5, 12, 13, 14, 15, 10, 8, 1, 11, 9, 2, 3
 static const int VBMap[]   = { 9, 8, 7, 6, 4, 13, 12, 5, 3, 2, 0, 1, 10, 11 };
 static const int WSMap[]   = { 0, 2, 3, 1, 4, 6, 7, 5, 9, 10, 8, 11 };
 static const int NeoMap[]  = { 0, 1, 2, 3, 4, 5, 6};
-/// SS Sega Saturn
-static int SSMap[] = { 4, 5, 6, 7, 10, 8, 9, 2, 1, 0, 15, 3, 11 };
+/// Saturn digital pad bits in PVSaturnButton order. Bits 12–14 are padding.
+/// The analog stick is translated to directions before it reaches the pad.
+static const int SSMap[] = { 4, 5, 6, 7, 10, 8, 9, 2, 1, 0, 15, 3, 11 };
+enum { MednafenSaturnButtonCount = sizeof(SSMap) / sizeof(SSMap[0]) };
+
+static inline int MednafenSaturnButtonBit(NSInteger button) {
+    return (NSUInteger)button < MednafenSaturnButtonCount ? SSMap[button] : -1;
+}
+
+/// Skin callbacks and the emulation thread own separate input sources.
+static inline void MednafenSaturnSetButton(uint32_t *buttons, NSInteger button, bool pressed) {
+    const int bit = MednafenSaturnButtonBit(button);
+    if (bit < 0) return;
+    const uint32_t mask = 1u << bit;
+    if (pressed) {
+        __atomic_fetch_or(buttons, mask, __ATOMIC_RELAXED);
+    } else {
+        __atomic_fetch_and(buttons, ~mask, __ATOMIC_RELAXED);
+    }
+}
+
+static inline uint32_t MednafenSaturnPadState(const uint32_t *buttons, uint32_t controller) {
+    return __atomic_load_n(buttons, __ATOMIC_RELAXED) | controller;
+}
+
 /// SMS, GG and MD unused as of now. Mednafen support is not maintained
 static const int GenesisMap[] = { 5, 7, 11, 10, 0 ,1, 2, 3, 4, 6, 8, 9};
 
