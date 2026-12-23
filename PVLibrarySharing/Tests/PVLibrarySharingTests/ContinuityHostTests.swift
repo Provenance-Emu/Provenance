@@ -135,6 +135,13 @@ final class TrustPolicySnapshotTests: XCTestCase {
         return snapshot
     }
 
+    func testOnlyExplicitBrowseChoicesAreRemembered() {
+        XCTAssertNil(BrowseConsent.denyOnce.rememberedGrant)
+        XCTAssertEqual(BrowseConsent.dontShare.rememberedGrant, .denied)
+        XCTAssertEqual(BrowseConsent.askPerGame.rememberedGrant, .askPerGame)
+        XCTAssertEqual(BrowseConsent.shareEverything.rememberedGrant, .everything)
+    }
+
     func testStrangerIsAsked() {
         XCTAssertEqual(describe(TrustPolicySnapshot().policy(for: client())), "ask")
         XCTAssertNil(TrustPolicySnapshot().grant(for: client()))

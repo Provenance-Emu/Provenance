@@ -478,15 +478,9 @@ private struct HostDecisions: Sendable {
     func approveAccess(_ approval: ContinuityV2HostAuthorization.Approval) async -> Set<String> {
         guard let app = PeerApp(continuityName: approval.client.app) else { return [] }
         let consent = await approver.approveBrowse(peerName: approval.client.name, app: app)
-        switch consent {
-        case .shareEverything:
-            await remember(approval.client, grant: .everything)
-        case .askPerGame:
-            await remember(approval.client, grant: .askPerGame)
-        case .dontShare:
-            await remember(approval.client, grant: .denied)
-            return []
-        }
+        guard !Task.isCancelled, let grant = consent.rememberedGrant else { return [] }
+        await remember(approval.client, grant: grant)
+        guard grant != .denied else { return [] }
         return LibraryScopes.all.intersection(approval.scopes)
     }
 

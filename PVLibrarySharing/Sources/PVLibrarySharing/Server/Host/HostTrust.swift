@@ -41,6 +41,17 @@ public enum BrowseConsent: Sendable, Equatable {
     case shareEverything
     case askPerGame
     case dontShare
+    case denyOnce
+
+    /// A dismissed or expired prompt leaves the existing policy untouched.
+    var rememberedGrant: LibraryGrant? {
+        switch self {
+        case .shareEverything: return .everything
+        case .askPerGame: return .askPerGame
+        case .dontShare: return .denied
+        case .denyOnce: return nil
+        }
+    }
 }
 
 /// The owner's answer to "X wants to copy <game>".

@@ -1,5 +1,5 @@
 {
-  "originHash" : "7fc68f62a30747bc9400d5072f029a831fe4d27929cd2e8559ba5b60e87fe982",
+  "originHash" : "c12f71e029f9e6463da91578b9f36b0b955ca242ae32dbff6b2595a2e5be3cc5",
   "pins" : [
     {
       "identity" : "animatedgradient",
@@ -33,8 +33,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/ContinuityKit.git",
       "state" : {
-        "revision" : "948bb3600b67bc502fd3e8e9a99c7ab92dc99223",
-        "version" : "2.0.1"
+        "revision" : "0d5e9f321573c971c9010df9fe6857a57a0dac8f",
+        "version" : "2.0.2"
       }
     },
     {
@@ -107,6 +107,14 @@
       "state" : {
         "revision" : "84e546727d66f1adc5439debad16270d0fdd04e7",
         "version" : "4.2.2"
+      }
+    },
+    {
+      "identity" : "macdesktopkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/MacDesktopKit.git",
+      "state" : {
+        "revision" : "2444bfa3e07b2bfd50e6f638bedd127b2bb75602"
       }
     },
     {
@@ -213,8 +221,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVLookup.git",
       "state" : {
-        "revision" : "028b5d7fb65a30f229082b747d8ce281f027ca22",
-        "version" : "1.2.2"
+        "revision" : "966b84be32a602f543c0ce2eb6f32d316d307e85",
+        "version" : "1.2.3"
       }
     },
     {
@@ -231,8 +239,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVRemoteLibrary.git",
       "state" : {
-        "revision" : "f105fbef95482655cd9f9c0db624817c21f8a1a1",
-        "version" : "0.3.5"
+        "revision" : "91ecda18dff4ef41c9e4cbfa407612c02ee67bf0",
+        "version" : "0.3.6"
       }
     },
     {
