@@ -336,7 +336,16 @@ extension ControllerFocusEngine {
     /// Left and right change a slider, stepper or segmented control under the cursor.
     private func adjust(_ direction: ControllerCursorDirection) -> Bool {
         guard let focused, Self.rowPath(for: focused) == focusedRow, Self.canAct(on: focused, in: scope) else { return false }
+        return Self.adjust(direction, on: focused)
+    }
+
+    static func adjust(_ direction: ControllerCursorDirection, on focused: UIView) -> Bool {
+        guard direction == .left || direction == .right else { return false }
         let sign: Float = direction == .right ? 1 : -1
+        if let anchor = focused as? ControllerFocusAnchorView, let adjust = anchor.adjust {
+            adjust(direction == .right ? 1 : -1)
+            return true
+        }
         if let slider = Self.control(UISlider.self, in: focused) {
             let step = (slider.maximumValue - slider.minimumValue) / 20
             slider.setValue(slider.value + sign * step, animated: true)
@@ -595,11 +604,15 @@ private extension UIView {
 /// Marks where a SwiftUI control sits, so the engine can put the cursor on it.
 final class ControllerFocusAnchorView: UIView {
     var action: () -> Void = {}
+    /// Set for a control that left and right change, such as a drawn slider: -1 or 1.
+    var adjust: ((Int) -> Void)?
     var isEnabled = true
 }
 
 private struct ControllerFocusAnchor: UIViewRepresentable {
     let action: () -> Void
+    var adjust: ((Int) -> Void)?
+    var isActive = true
     @Environment(\.isEnabled) private var isEnabled
 
     func makeUIView(context: Context) -> ControllerFocusAnchorView {
@@ -611,7 +624,8 @@ private struct ControllerFocusAnchor: UIViewRepresentable {
 
     func updateUIView(_ view: ControllerFocusAnchorView, context: Context) {
         view.action = action
-        view.isEnabled = isEnabled
+        view.adjust = adjust
+        view.isEnabled = isEnabled && isActive
     }
 }
 
@@ -667,10 +681,23 @@ private struct BespokeControllerNavigationMarker: UIViewRepresentable {
 public extension View {
     /// Lets a game controller reach a control that is not a list row: the cursor can rest on
     /// it and A runs `action`. Rows of a `List` or `Form`, toggles and bar buttons need nothing.
+    /// Pass `isEnabled: false` while a press would do nothing, so the cursor skips it.
     @ViewBuilder
-    func controllerFocusable(action: @escaping () -> Void) -> some View {
+    func controllerFocusable(isEnabled: Bool = true, action: @escaping () -> Void) -> some View {
         #if os(iOS)
-        background(ControllerFocusAnchor(action: action))
+        background(ControllerFocusAnchor(action: action, isActive: isEnabled))
+        #else
+        self
+        #endif
+    }
+
+    /// Lets a game controller change a control that is drawn by hand, such as a slider made of
+    /// shapes and a drag gesture: the cursor can rest on it, left and right call `adjust` with
+    /// -1 or 1, and A runs `action`. A system `Slider` or `Stepper` needs nothing.
+    @ViewBuilder
+    func controllerAdjustable(action: @escaping () -> Void = {}, adjust: @escaping (Int) -> Void) -> some View {
+        #if os(iOS)
+        background(ControllerFocusAnchor(action: action, adjust: adjust))
         #else
         self
         #endif
@@ -717,6 +744,50 @@ public extension View {
         }
         #else
         self
+        #endif
+    }
+}
+
+/// A `DisclosureGroup` the controller cursor can open and close. A disclosure group takes its
+/// touches inside SwiftUI, so nothing outside it can press its arrow; this one keeps its own
+/// state and gives the cursor a stop beside the arrow, which leaves the label free to be a
+/// link of its own.
+public struct ControllerDisclosureGroup<Label: View, Content: View>: View {
+    private let label: Label
+    private let content: Content
+    @State private var isExpanded = false
+
+    /// Width and height of the cursor's stop beside the arrow.
+    private static var toggleStopSize: CGFloat { 28 }
+
+    /// Creates a disclosure row with `label` beside the arrow and `content` shown when expanded.
+    /// On tvOS the content is always visible below the label.
+    public init(@ViewBuilder content: () -> Content, @ViewBuilder label: () -> Label) {
+        self.content = content()
+        self.label = label()
+    }
+
+    /// Shows a controller stop beside the disclosure arrow on iOS and the label above always-visible content on tvOS.
+    public var body: some View {
+        #if os(tvOS)
+        // tvOS has no disclosure group; its screens lay these out themselves.
+        VStack(alignment: .leading) {
+            label
+            content
+        }
+        #else
+        DisclosureGroup(isExpanded: $isExpanded) {
+            content
+        } label: {
+            HStack(spacing: 0) {
+                label
+                Spacer(minLength: 0)
+                Color.clear
+                    .frame(width: Self.toggleStopSize, height: Self.toggleStopSize)
+                    .controllerFocusable { withAnimation { isExpanded.toggle() } }
+                    .accessibilityHidden(true)
+            }
+        }
         #endif
     }
 }

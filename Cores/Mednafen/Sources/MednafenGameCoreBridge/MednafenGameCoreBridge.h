@@ -57,6 +57,7 @@ __attribute__((visibility("default")))
 #pragma clang diagnostic pop
 {
     uint32_t *inputBuffer[13];
+    uint32_t _saturnResponderButtons[8];
     int16_t axis[8];
     int videoWidth, videoHeight;
     int videoOffsetX, videoOffsetY;

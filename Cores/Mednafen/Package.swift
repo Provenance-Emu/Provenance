@@ -740,7 +740,7 @@ let targets: [Target] = [
   // MARK: --------- MednafenGameCore Tests ------------ //
   .testTarget(
     name: "MednafenGameCoreTests",
-    dependencies: ["MednafenGameCore", "MednafenGameCoreBridge", "mednafen-server"],
+    dependencies: ["MednafenGameCore", "MednafenGameCoreBridge", "MednafenGameCoreC", "MednafenGameCoreOptions", "PVCoreBridge", "mednafen-server"],
     // Importing the bridge builds the `mednafen` Clang module, which needs the
     // same defines and header paths as the core.
     cSettings: engineHeaderPaths([

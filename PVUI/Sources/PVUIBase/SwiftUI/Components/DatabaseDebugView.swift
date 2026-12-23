@@ -7,19 +7,17 @@ import PVLogging
 
 /// A wrapper that provides a DisclosureGroup on iOS and a custom implementation on tvOS
 struct ConditionalDisclosureGroup<Label: View, Content: View>: View {
-    @Binding var isExpanded: Bool
+    @State private var isExpanded = false
     let label: () -> Label
     let content: () -> Content
 
-    init(isExpanded: Binding<Bool>, @ViewBuilder label: @escaping () -> Label, @ViewBuilder content: @escaping () -> Content) {
-        self._isExpanded = isExpanded
+    init(@ViewBuilder label: @escaping () -> Label, @ViewBuilder content: @escaping () -> Content) {
         self.label = label
         self.content = content
     }
 
     // Convenience initializer for string labels
-    init(_ titleKey: String, isExpanded: Binding<Bool>, @ViewBuilder content: @escaping () -> Content) where Label == Text {
-        self._isExpanded = isExpanded
+    init(_ titleKey: String, @ViewBuilder content: @escaping () -> Content) where Label == Text {
         self.label = { Text(titleKey) }
         self.content = content
     }
@@ -47,7 +45,7 @@ struct ConditionalDisclosureGroup<Label: View, Content: View>: View {
         DisclosureGroup(
             isExpanded: $isExpanded,
             content: content,
-            label: label
+            label: { label().controllerFocusable { isExpanded.toggle() } }
         )
         #endif
     }
@@ -59,13 +57,8 @@ public struct DatabaseDebugView: View {
     @State private var systems: Results<PVSystem>?
     @State private var cores: Results<PVCore>?
 
-    @State private var showGames = false
-    @State private var showSystems = false
-    @State private var showCores = false
-
     private var gamesSection: some View {
         ConditionalDisclosureGroup(
-            isExpanded: $showGames,
             label: {
                 HStack {
                     Image(systemName: "gamecontroller")
@@ -103,7 +96,6 @@ public struct DatabaseDebugView: View {
 
     private var systemsSection: some View {
         ConditionalDisclosureGroup(
-            isExpanded: $showSystems,
             label: {
                 HStack {
                     Image(systemName: "cpu")
@@ -126,7 +118,7 @@ public struct DatabaseDebugView: View {
                                     .foregroundColor(.blue)
                             }
 
-                            ConditionalDisclosureGroup("Associated Cores (\(system.cores.count))", isExpanded: .constant(false)) {
+                            ConditionalDisclosureGroup("Associated Cores (\(system.cores.count))") {
                                 ForEach(Array(system.cores), id: \.identifier) { core in
                                     Text(core.projectName)
                                         .font(.caption)
@@ -147,7 +139,6 @@ public struct DatabaseDebugView: View {
 
     private var coresSection: some View {
         ConditionalDisclosureGroup(
-            isExpanded: $showCores,
             label: {
                 HStack {
                     Image(systemName: "memorychip")
@@ -173,7 +164,7 @@ public struct DatabaseDebugView: View {
                             Text("Has Core Class: \(core.hasCoreClass ? "Yes" : "No")")
                                 .font(.caption)
 
-                            ConditionalDisclosureGroup("Supported Systems (\(core.supportedSystems.count))", isExpanded: .constant(false)) {
+                            ConditionalDisclosureGroup("Supported Systems (\(core.supportedSystems.count))") {
                                 ForEach(Array(core.supportedSystems), id: \.identifier) { system in
                                     Text(system.name)
                                         .font(.caption)

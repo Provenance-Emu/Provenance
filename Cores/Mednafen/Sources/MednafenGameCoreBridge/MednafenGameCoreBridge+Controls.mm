@@ -229,27 +229,15 @@
 
 #pragma mark SS Sega Saturn
 - (void)didMoveSaturnJoystickDirection:(PVSaturnButton)button withXValue:(CGFloat)xValue withYValue:(CGFloat)yValue forPlayer:(NSInteger)player {
-    static float xAxis=0;
-    static float yAxis=0;
-    static float axisRounding = 0.66;
-    yAxis =  yValue > axisRounding ? 1.0 : yValue < -axisRounding ? -1.0 : 0;
-    xAxis =  xValue > axisRounding ? 1.0 : xValue < -axisRounding ? -1.0 : 0;
-    if (yAxis < 0)
-        [self didPushSSButton:PVSaturnButtonDown forPlayer:player];
-    else if (yAxis > 0)
-        [self didPushSSButton:PVSaturnButtonUp forPlayer:player];
-    else {
-        [self didReleaseSSButton:PVSaturnButtonDown forPlayer:player];
-        [self didReleaseSSButton:PVSaturnButtonUp forPlayer:player];
-    }
-    if (xAxis > 0)
-        [self didPushSSButton:PVSaturnButtonRight forPlayer:player];
-    else if (xAxis < 0)
-        [self didPushSSButton:PVSaturnButtonLeft forPlayer:player];
-    else {
-        [self didReleaseSSButton:PVSaturnButtonRight forPlayer:player];
-        [self didReleaseSSButton:PVSaturnButtonLeft forPlayer:player];
-    }
+    if ((NSUInteger)player >= sizeof(_saturnResponderButtons) / sizeof(_saturnResponderButtons[0])) return;
+    if (_isLightGunGame && player == 0) return;
+    // A stick can cross directly from one direction to its opposite without a centered event.
+    const CGFloat threshold = 0.66;
+    uint32_t *buttons = &_saturnResponderButtons[player];
+    MednafenSaturnSetButton(buttons, PVSaturnButtonDown, yValue < -threshold);
+    MednafenSaturnSetButton(buttons, PVSaturnButtonUp, yValue > threshold);
+    MednafenSaturnSetButton(buttons, PVSaturnButtonRight, xValue > threshold);
+    MednafenSaturnSetButton(buttons, PVSaturnButtonLeft, xValue < -threshold);
 }
 - (void)didPushSSButton:(enum PVSaturnButton)button forPlayer:(NSInteger)player {
     // When the active port is configured as a light gun, writing gamepad button bits
@@ -264,11 +252,9 @@
         }
         return;
     }
-    if (button == PVSaturnButtonStart) {
-        DLOG("Start on");
-        self.isStartPressed = true;
+    if ((NSUInteger)player < sizeof(_saturnResponderButtons) / sizeof(_saturnResponderButtons[0])) {
+        MednafenSaturnSetButton(&_saturnResponderButtons[player], button, true);
     }
-    inputBuffer[player][0] |= 1 << [InputMaps.SSMap[button] intValue];
 }
 
 -(void)didReleaseSSButton:(enum PVSaturnButton)button forPlayer:(NSInteger)player {
@@ -281,11 +267,9 @@
         }
         return;
     }
-    if (button == PVSaturnButtonStart) {
-        DLOG("Start off");
-        self.isStartPressed = false;
+    if ((NSUInteger)player < sizeof(_saturnResponderButtons) / sizeof(_saturnResponderButtons[0])) {
+        MednafenSaturnSetButton(&_saturnResponderButtons[player], button, false);
     }
-    inputBuffer[player][0] &= ~(1 << [InputMaps.SSMap[button] intValue]);
 }
 
 #pragma mark PSX
@@ -556,7 +540,7 @@
             case PVSaturnButtonStart:
                 /// The pad's own Start button. Share/Create/View opens the pause menu on the
                 /// Saturn (it has no Select), so that button is no longer read as Start.
-                return self.isStartPressed || [PVStartButtonForController(controller) isPressed];
+                return [PVStartButtonForController(controller) isPressed];
             case PVSaturnButtonR:
                 return [[gamepad rightTrigger] isPressed];
             default:
@@ -591,20 +575,13 @@
                     return [[gamepad leftTrigger] isPressed];
                 case PVSaturnButtonStart:
                 {
-                    BOOL isStart = self.isStartPressed;
                     /// The pad's own Start button; Share/Create/View opens the pause menu here.
                     /// A pad without one (its single Menu button is its pause button) keeps
                     /// the four-shoulders + X combination.
                     GCControllerButtonInput *startButton = PVStartButtonForController(controller);
-                    if (startButton) {
-                        isStart = isStart || [startButton isPressed];
-                    } else {
-                        bool modifier1Pressed = [[gamepad leftShoulder] isPressed] && [[gamepad rightShoulder] isPressed];
-                        bool modifier2Pressed = [[gamepad leftTrigger] isPressed] && [[gamepad rightTrigger] isPressed];
-                        bool modifiersPressed = modifier1Pressed && modifier2Pressed;
-                        isStart = isStart || (modifiersPressed && [[gamepad buttonX] isPressed]);
-                    }
-                    return isStart;
+                    if (startButton) return startButton.isPressed;
+                    return gamepad.leftShoulder.isPressed && gamepad.rightShoulder.isPressed &&
+                           gamepad.leftTrigger.isPressed && gamepad.rightTrigger.isPressed && gamepad.buttonX.isPressed;
                 }
                 case PVSaturnButtonR:
                     return [[gamepad rightTrigger] isPressed];
@@ -641,7 +618,7 @@
             case PVSaturnButtonR:
                 return modifierPressed && [[dpad down] isPressed];
             case PVSaturnButtonStart:
-                return self.isStartPressed || (modifierPressed && [[gamepad buttonA] isPressed]);
+                return modifierPressed && [[gamepad buttonA] isPressed];
             default:
                 break;
         }

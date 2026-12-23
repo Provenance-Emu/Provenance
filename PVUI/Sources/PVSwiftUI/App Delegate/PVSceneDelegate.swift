@@ -34,6 +34,7 @@ public final class PVSceneDelegate: UIResponder, UIWindowSceneDelegate {
         #if os(iOS) && !targetEnvironment(macCatalyst)
         ClamshellScreenCover.shared.start()
         #endif
+        HomeButtonOverridePrompt.start()
 
         if let shortcutItem = connectionOptions.shortcutItem {
             ILOG("PVSceneDelegate: cold-launch shortcut \(shortcutItem.type)")
