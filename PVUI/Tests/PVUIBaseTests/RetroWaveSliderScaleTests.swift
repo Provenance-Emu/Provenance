@@ -58,6 +58,29 @@ struct RetroWaveSliderScaleTests {
         #expect(continuous.stepped(0, direction: 1) == 5)
     }
 
+    @Test func sustainedRemoteMovesCrossLongAudioRangesAndPreserveFineTaps() {
+        let start = ContinuousClock.now
+        for scale in [
+            RetroWaveSliderScale(range: 0...2, step: 0.001),
+            RetroWaveSliderScale(range: 0.01...3, step: 0.001),
+            RetroWaveSliderScale(range: 0.0001...0.2, step: 0.0001),
+            RetroWaveSliderScale(range: -40...40, step: 0.1),
+            RetroWaveSliderScale(range: 20...22050, step: 1)
+        ] {
+            var remote = SliderRemoteInput()
+            var value = remote.move(1, from: scale.range.lowerBound, on: scale, at: start)
+            #expect(value == scale.range.lowerBound + scale.step)
+            for press in 1...21 {
+                value = remote.move(1, from: value, on: scale, at: start + .milliseconds(press * 100))
+            }
+            #expect(value == scale.range.upperBound)
+            let reversed = remote.move(-1, from: value, on: scale, at: start + .milliseconds(2200))
+            #expect(reversed == scale.stepped(value, direction: -1))
+            let paused = remote.move(-1, from: reversed, on: scale, at: start + .seconds(3))
+            #expect(paused == scale.stepped(reversed, direction: -1))
+        }
+    }
+
     @Test func continuousAndFineSteps() {
         let continuous = RetroWaveSliderScale(range: 0...100, step: 0)
         #expect(continuous.adjusted(10, direction: -1) == 5)

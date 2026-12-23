@@ -43,3 +43,18 @@ struct RetroWaveSliderScale {
         return min(upper, lower + index * step)
     }
 }
+
+/// Keep taps precise and accelerate sustained movement on long tvOS sliders.
+struct SliderRemoteInput {
+    private var lastMove: (direction: Int, time: ContinuousClock.Instant)?
+
+    mutating func move(_ direction: Int, from value: Double, on scale: RetroWaveSliderScale, at time: ContinuousClock.Instant = .now) -> Double {
+        defer { lastMove = (direction, time) }
+        if let lastMove, direction == lastMove.direction,
+           lastMove.time.duration(to: time) < .milliseconds(250),
+           scale.range.upperBound - scale.range.lowerBound > 100 * scale.step {
+            return scale.adjusted(value, direction: direction)
+        }
+        return scale.stepped(value, direction: direction)
+    }
+}

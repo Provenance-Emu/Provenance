@@ -15,6 +15,9 @@ struct ControllerDisclosureGroupTests {
             Marker(view: label).frame(height: 32)
         }
         .transaction { $0.disablesAnimations = true }
+        #if os(iOS)
+        try await checkToggle(group, content: content)
+        #else
         let host = UIHostingController(rootView: group)
         let view = try #require(host.view)
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 240))
@@ -23,7 +26,22 @@ struct ControllerDisclosureGroupTests {
         defer { window.isHidden = true }
         window.layoutIfNeeded()
         view.layoutIfNeeded()
-        #if os(iOS)
+        #expect(label.isDescendant(of: view))
+        #expect(content.isDescendant(of: view))
+        #expect(label.convert(label.bounds, to: view).maxY <= content.convert(content.bounds, to: view).minY)
+        #endif
+    }
+
+    #if os(iOS)
+    private func checkToggle(_ group: some View, content: UIView) async throws {
+        let host = UIHostingController(rootView: group)
+        let view = try #require(host.view)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 240))
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+        window.layoutIfNeeded()
+        view.layoutIfNeeded()
         let anchor = try #require(toggle(in: view))
         #expect(!content.isDescendant(of: view))
         for expanded in [true, false] {
@@ -36,14 +54,18 @@ struct ControllerDisclosureGroupTests {
             }
             #expect(content.isDescendant(of: view) == expanded)
         }
-        #else
-        #expect(label.isDescendant(of: view))
-        #expect(content.isDescendant(of: view))
-        #expect(label.convert(label.bounds, to: view).maxY <= content.convert(content.bounds, to: view).minY)
-        #endif
     }
 
-    #if os(iOS)
+    @Test(arguments: ["Associated Cores", "Supported Systems"])
+    func nestedDatabaseDisclosure(_ title: String) async throws {
+        let content = UIView()
+        let group = ConditionalDisclosureGroup(title) {
+            Marker(view: content).frame(height: 80)
+        }
+        .transaction { $0.disablesAnimations = true }
+        try await checkToggle(group, content: content)
+    }
+
     private func toggle(in view: UIView) -> ControllerFocusAnchorView? {
         if let anchor = view as? ControllerFocusAnchorView { return anchor }
         for child in view.subviews {

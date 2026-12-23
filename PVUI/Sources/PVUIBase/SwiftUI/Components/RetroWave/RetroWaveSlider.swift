@@ -27,6 +27,7 @@ public struct RetroWaveSlider<Value: BinaryFloatingPoint>: View where Value.Stri
     @State private var geometry: GeometryProxy? = nil
     #if os(tvOS)
     @FocusState private var isSliderFocused: Bool
+    @State private var remote = SliderRemoteInput()
     #endif
     
     public init(value: Binding<Value>, 
@@ -234,9 +235,9 @@ public struct RetroWaveSlider<Value: BinaryFloatingPoint>: View where Value.Stri
         .onMoveCommand { direction in
             switch direction {
             case .left:
-                value = Value(scale.stepped(Double(value), direction: -1))
+                value = Value(remote.move(-1, from: Double(value), on: scale))
             case .right:
-                value = Value(scale.stepped(Double(value), direction: 1))
+                value = Value(remote.move(1, from: Double(value), on: scale))
             default:
                 break
             }
