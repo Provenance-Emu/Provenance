@@ -49,4 +49,8 @@ import Foundation
     func configureNativeAudio(_ chain: String, output: String, tracking: Bool)
     var nativeAudioReady: (() -> Void)? { get set }
     @MainActor func nativeAudioUnits() -> [AnyObject]
+    /// Request an editable native graph even when the initial DSP rack is empty.
+    @objc optional func enableNativeLiveEffects()
+    /// Replace only the built-in prefix while preserving third-party effects and the mixer.
+    @MainActor @objc optional func replaceNativeEffects(_ units: [AnyObject]) -> Bool
 }

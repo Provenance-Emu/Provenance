@@ -29,6 +29,7 @@ final public class DSPGameAudioEngine: AudioEngineProtocol {
     private var isRunning = false
     private let muteSwitchMonitor = PVMuteSwitchMonitor()
     private var effects: [AVAudioUnit] = []
+    private var externalEffects: [AVAudioUnit] = []
     private var outputBus: AVAudioMixerNode?
     private var environment: AVAudioEnvironmentNode?
     private weak var nativeRack: PVNativeAudioRack?
@@ -252,6 +253,8 @@ final public class DSPGameAudioEngine: AudioEngineProtocol {
         }
         effects.forEach { engine.detach($0) }
         effects.removeAll()
+        externalEffects.forEach { engine.detach($0) }
+        externalEffects.removeAll()
         #if os(iOS)
         liveUnits.removeAll()
         #endif
@@ -345,10 +348,22 @@ final public class DSPGameAudioEngine: AudioEngineProtocol {
 
 }
 
-extension DSPGameAudioEngine {
+extension DSPGameAudioEngine: LiveAudioEffects {
+    @MainActor public func applyLiveEffects(_ chain: AUEffectsChain) -> Bool {
+        let requested = chain.makeActiveUnits()
+        guard requested.count == chain.activeNodes.count else { return false }
+        if let nativeRack { return LiveEffectGraph.applyNative(requested, to: nativeRack) }
+        graphLock.lock()
+        defer { graphLock.unlock() }
+        guard isRunning, let src, let outputBus, src.outputFormat(forBus: 0).channelCount == 2 else { return false }
+        let destination: AVAudioNode = externalEffects.first.map { $0 as AVAudioNode } ?? outputBus
+        return LiveEffectGraph.replace(in: engine, source: src, destination: destination, installed: &effects, requested: requested)
+    }
+
     /// Keep the shared graph from consuming the native core's mixer writer slot.
     public func configureNativeAudio(_ rack: PVNativeAudioRack) {
         nativeRack = rack
+        rack.enableNativeLiveEffects?()
         var chain = AUEffectsChain.configuredNativeEntries()
         #if os(iOS)
         let slots = Defaults[.dspRack]
@@ -464,7 +479,7 @@ extension DSPGameAudioEngine {
         engine.connect(previous, to: outputBus, format: format)
         do {
             try engine.start()
-            effects.append(contentsOf: units)
+            externalEffects = units
             for (id, unit) in inserts { liveUnits[id] = unit }
         } catch {
             ELOG("Bypassing failed AUv3 rack: \(error)")

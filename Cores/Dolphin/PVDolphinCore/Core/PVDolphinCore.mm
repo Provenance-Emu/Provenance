@@ -294,6 +294,7 @@ static void ResetDolphinStaticState() {
     NSString *_frontendChain;
     NSString *_frontendOutput;
     BOOL _frontendTracking;
+    BOOL _frontendLiveEffects;
     //DolHost *dol_host;
     uint16_t *_soundBuffer;
     float _frameInterval;
@@ -531,6 +532,57 @@ static void ResetDolphinStaticState() {
             [units addObject:unit];
     }
     return units;
+}
+
+- (void)enableNativeLiveEffects {
+    _frontendLiveEffects = YES;
+}
+
+// Stage the new built-ins after the existing graph. Leave the original rack intact
+// if the route rejects a component, including stereo-only effects on a 5.1 route.
+- (BOOL)replaceNativeEffects:(NSArray *)effects {
+    std::unique_lock lock(_netplayBootMutex, std::try_to_lock);
+    if (!lock || _emulationShuttingDown.load() || Core::GetState(Core::System::GetInstance()) != Core::State::Running)
+        return NO;
+    auto *stream = AVAudioEngineSound::Active();
+    if (!stream)
+        return NO;
+    const size_t count = stream->fxCount();
+    size_t builtins = 0;
+    while (builtins < count) {
+        AVAudioUnit *unit = stream->fxAt(builtins);
+        const auto d = unit.audioComponentDescription;
+        if (d.componentManufacturer != kAudioUnitManufacturer_Apple || (d.componentFlags & kAudioComponentFlag_IsV3AudioUnit))
+            break;
+        ++builtins;
+    }
+    size_t staged = 0;
+    for (AVAudioUnit *source in effects) {
+        const auto d = source.audioComponentDescription;
+        NSString *identifier = [NSString stringWithFormat:@"type:%u sub:%u manu:%u", (unsigned)d.componentType,
+                                (unsigned)d.componentSubType, (unsigned)d.componentManufacturer];
+        NSDictionary *state = source.AUAudioUnit.fullState;
+        if (!state || !stream->addEffectWithIdentifier(identifier.UTF8String) || stream->fxCount() != count + staged + 1) {
+            // Only remove this attempt's staged suffix, even if a route change rebuilt the graph.
+            for (size_t i = staged; i > 0 && stream->fxCount() == count + i; --i)
+                stream->removeEffectAt(count + i - 1);
+            return NO;
+        }
+        AVAudioUnit *added = stream->fxAt(count + staged);
+        added.AUAudioUnit.fullState = state;
+        added.AUAudioUnit.shouldBypassEffect = YES;
+        ++staged;
+    }
+    for (size_t i = 0; i < builtins; ++i)
+        stream->removeEffectAt(0);
+    for (size_t i = 0; i < staged; ++i) {
+        if (count > builtins)
+            stream->moveEffect(count - builtins + i, i);
+        AVAudioUnit *unit = stream->fxAt(i);
+        unit.AUAudioUnit.shouldBypassEffect = NO;
+    }
+    stream->saveEffectChain();
+    return YES;
 }
 
 - (void)setOptionValues {
@@ -833,7 +885,7 @@ static void ResetDolphinStaticState() {
         Config::SetBase(Config::MAIN_AUDIO_BACKEND, std::string(BACKEND_OPENAL));
     } else if (self.audioBackend == 2) {
         Config::SetBase(Config::MAIN_AUDIO_BACKEND, std::string(BACKEND_NULLSOUND));
-    } else if (self.audioBackend == 3 || surround || rack.length > 0) {
+    } else if (self.audioBackend == 3 || _frontendLiveEffects || surround || rack.length > 0) {
         Config::SetBase(Config::MAIN_DPL2_DECODER, surround);
         Config::SetBase(Config::MAIN_AUDIO_SPATIAL, spatial);
         Config::SetBase(Config::MAIN_AUDIO_SPATIAL_HEAD_TRACKING, spatial && _frontendTracking);

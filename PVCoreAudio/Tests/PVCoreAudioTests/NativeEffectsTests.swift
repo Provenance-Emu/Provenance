@@ -9,7 +9,15 @@ final class NativeEffectsTests: XCTestCase {
     private final class Rack: NSObject, PVNativeAudioRack {
         var entries: [String] = []
         var nativeAudioReady: (() -> Void)?
-        func nativeAudioUnits() -> [AnyObject] { [] }
+        var live: [AVAudioUnit] = []
+        var replacements = 0
+
+        func nativeAudioUnits() -> [AnyObject] { live }
+        func replaceNativeEffects(_ units: [AnyObject]) -> Bool {
+            replacements += 1
+            live = units.compactMap { $0 as? AVAudioUnit }
+            return true
+        }
         func configureNativeAudio(_ chain: String, output: String, tracking: Bool) {
             entries = chain.split(separator: ";").map(String.init)
         }
@@ -45,6 +53,57 @@ final class NativeEffectsTests: XCTestCase {
         }
     }
     #endif
+
+    @MainActor
+    func testNativeParameterEditsPreserveInstanceAndPresetSwitchReplacesIt() async throws {
+        let rack = Rack()
+        var echo = AUEffectsPreset.builtinRetroEcho.chain
+        XCTAssertTrue(LiveEffectGraph.applyNative(echo.makeActiveUnits(), to: rack))
+        let original = try XCTUnwrap(rack.live.first as? AVAudioUnitDelay)
+        echo.nodes[0].parameters[AUEffectParameterKey.wetDryMix] = 42
+        XCTAssertTrue(LiveEffectGraph.applyNative(echo.makeActiveUnits(), to: rack))
+        XCTAssertEqual(rack.replacements, 1)
+        XCTAssertTrue(original === rack.live.first)
+        XCTAssertEqual(original.wetDryMix, 42, accuracy: 0.01)
+        XCTAssertTrue(LiveEffectGraph.applyNative(AUEffectsPreset.builtinLoFi.chain.makeActiveUnits(), to: rack))
+        XCTAssertEqual(rack.live.count, 2)
+        XCTAssertTrue(LiveEffectGraph.applyNative([], to: rack))
+        XCTAssertTrue(rack.live.isEmpty)
+    }
+
+    func testRunningGraphKeepsDownstreamUnitWhenSwitchingPresets() throws {
+        let engine = AVAudioEngine()
+        let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 2))
+        let source = AVAudioSourceNode(format: format) { silence, _, frames, list in
+            for buffer in UnsafeMutableAudioBufferListPointer(list) {
+                buffer.mData?.assumingMemoryBound(to: Float.self).update(repeating: 0.25, count: Int(frames))
+            }
+            silence.pointee = false
+            return noErr
+        }
+        let downstream = AVAudioUnitDelay()
+        downstream.wetDryMix = 0
+        engine.connect(engine.mainMixerNode, to: engine.outputNode, format: format)
+        engine.attach(source)
+        engine.attach(downstream)
+        engine.connect(source, to: downstream, format: format)
+        engine.connect(downstream, to: engine.mainMixerNode, format: format)
+        try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 512)
+        try engine.start()
+        defer { engine.stop() }
+        var installed: [AVAudioUnit] = []
+        let output = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 512))
+        for preset in AUEffectsPreset.builtinPresets.map(\.chain) + [.empty] {
+            XCTAssertTrue(LiveEffectGraph.replace(in: engine, source: source, destination: downstream,
+                                                 installed: &installed, requested: preset.makeActiveUnits()))
+            XCTAssertEqual(installed.count, preset.activeNodes.count)
+            XCTAssertTrue(engine.isRunning)
+            XCTAssertTrue(downstream.engine === engine)
+            XCTAssertEqual(try engine.renderOffline(512, to: output), .success)
+        }
+        let data = try XCTUnwrap(output.floatChannelData)
+        XCTAssertEqual(data[0][511], 0.25, accuracy: 0.001)
+    }
 
     /// Exercise the restored Warm filter at 48 kHz, Dolphin’s native playback rate.
     private func verifyWarmFilter(_ unit: AVAudioUnit) throws {

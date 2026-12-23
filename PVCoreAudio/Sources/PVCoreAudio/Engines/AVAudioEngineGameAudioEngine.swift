@@ -31,7 +31,7 @@ private final class AudioEngineContext {
 }
 
 @available(macOS 11.0, iOS 14.0, *)
-final public class AVAudioEngineGameAudioEngine: AudioEngineProtocol, AUFilterableAudioEngine {
+final public class AVAudioEngineGameAudioEngine: AudioEngineProtocol, AUFilterableAudioEngine, LiveAudioEffects {
     /// Non-lazy on purpose. An instance `lazy var` is not thread-safe (no once token),
     /// and this property is reached from the mute-switch `notify` callback as well as
     /// from the main thread, so a lazy initializer could race and produce two engines.
@@ -258,6 +258,14 @@ final public class AVAudioEngineGameAudioEngine: AudioEngineProtocol, AUFilterab
     }
 
     private weak var nativeRack: PVNativeAudioRack?
+
+    @MainActor public func applyLiveEffects(_ chain: AUEffectsChain) -> Bool {
+        let requested = chain.makeActiveUnits()
+        guard requested.count == chain.activeNodes.count else { return false }
+        if let nativeRack { return LiveEffectGraph.applyNative(requested, to: nativeRack) }
+        guard isRunning, let src else { return false }
+        return LiveEffectGraph.replace(in: engine, source: src, destination: engine.mainMixerNode, installed: &effectChainNodes, requested: requested)
+    }
 
     /// Standard AVAudioEngine uses built-ins only. DSP output and external inserts are opt-in.
     public func configureNativeAudio(_ rack: PVNativeAudioRack) {
@@ -712,6 +720,9 @@ final public class AVAudioEngineGameAudioEngine: AudioEngineProtocol, AUFilterab
     /// Called when the AU effects chain settings change while audio is playing.
     public func reloadEffectsChainIfRunning() {
         guard isRunning else { return }
+        // The live panel already applied parameter-only edits to the running units.
+        let requested = Defaults[.auFiltersEnabled] ? Defaults[.auEffectsChain].makeActiveUnits() : []
+        if LiveEffectGraph.update(effectChainNodes, from: requested) { return }
         // Stop before mutating the graph to avoid AVAudioEngine internal assertions.
         isRunning = false
         engine.stop()

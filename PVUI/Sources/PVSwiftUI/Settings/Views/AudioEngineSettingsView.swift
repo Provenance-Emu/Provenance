@@ -171,7 +171,7 @@ struct AudioEngineSettingsView: View {
                     }
                 }
                 .buttonStyle(.plain)
-                Text("Restart Dolphin games to apply effects and presets. OpenAL and Null bypass effects.")
+                Text("Use Pause → Settings → Live Audio Effects during play. For Dolphin, choose AVAudioEngine + DSP or Dolphin’s AVAudioEngine backend.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
