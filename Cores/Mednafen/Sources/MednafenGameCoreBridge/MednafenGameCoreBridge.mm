@@ -527,48 +527,6 @@ static void mednafen_init(MednafenGameCoreBridge* current)
         PCFXMap[PVPCFXButtonSelect]     = 6;
         PCFXMap[PVPCFXButtonRun]        = 7;
         PCFXMap[PVPCFXButtonMode]       = 12;
-
-        // Saturn SS map
-        // static const int SSMap[]   = { 4, 5, 6, 7, 10, 8, 9, 2, 1, 0, 15, 3, 11 };
-        /* IDIISG IODevice_Gamepad_IDII =
-         {
-          IDIIS_Button("z", "Z", 10),
-          IDIIS_Button("y", "Y", 9),
-          IDIIS_Button("x", "X", 8),
-          IDIIS_Button("rs", "Right Shoulder", 12),
-
-          IDIIS_Button("up", "UP ↑", 0, "down"),
-          IDIIS_Button("down", "DOWN ↓", 1, "up"),
-          IDIIS_Button("left", "LEFT ←", 2, "right"),
-          IDIIS_Button("right", "RIGHT →", 3, "left"),
-
-          IDIIS_Button("b", "B", 6),
-          IDIIS_Button("c", "C", 7),
-          IDIIS_Button("a", "A", 5),
-          IDIIS_Button("start", "START", 4),
-
-          IDIIS_Padding<1>(),
-          IDIIS_Padding<1>(),
-          IDIIS_Padding<1>(),
-          IDIIS_Button("ls", "Left Shoulder", 11),
-         };
-         */
-        SSMap[PVSaturnButtonUp]    = 4;
-        SSMap[PVSaturnButtonDown]  = 5;
-        SSMap[PVSaturnButtonLeft]  = 6;
-        SSMap[PVSaturnButtonRight] = 7;
-
-        SSMap[PVSaturnButtonStart] = 3;
-
-        SSMap[PVSaturnButtonA]     = 10;
-        SSMap[PVSaturnButtonB]     = 8;
-        SSMap[PVSaturnButtonC]     = 9;
-        SSMap[PVSaturnButtonX]     = 2;
-        SSMap[PVSaturnButtonY]     = 1;
-        SSMap[PVSaturnButtonZ]     = 0;
-
-        SSMap[PVSaturnButtonL]     = 11;
-        SSMap[PVSaturnButtonR]     = 12;
     }
 
 //    [MednafenGameCoreOptions boolForOption:@""];
@@ -1493,7 +1451,8 @@ static void emulation_run(BOOL skipFrame) {
             map = PCFXMap;
             break;
         case MednaSystemSS:
-            maxValue = PVSaturnButtonCount;
+            // PVSaturnButtonCount includes leftAnalog, which has no digital bit.
+            maxValue = MednafenSaturnButtonCount;
             map = SSMap;
             break;
         case MednaSystemVirtualBoy:
@@ -1559,7 +1518,7 @@ static void emulation_run(BOOL skipFrame) {
                                             forPlayer:playerIndex];
                 }
             }
-        } else if (!(self.systemType == MednaSystemSS && self->_isLightGunGame && playerIndex == 0)) {
+        } else {
             // No controller present — reset the input buffer to a safe neutral state
             // to prevent phantom button holds from leaking when a controller disconnects.
             // (Gun ports are excluded: the LightGunResponder path owns their buffers.)
@@ -1576,6 +1535,10 @@ static void emulation_run(BOOL skipFrame) {
                 // Non-PSX: the relevant state is just the button bitfield in word 0.
                 inputBuffer[playerIndex][0] = 0;
             }
+        }
+        if (self.systemType == MednaSystemSS) {
+            // Polling rebuilds the digital pad each frame, even when no controller is assigned.
+            inputBuffer[playerIndex][0] = MednafenSaturnPadState(&_saturnResponderButtons[playerIndex], inputBuffer[playerIndex][0]);
         }
     }
 }
@@ -1630,6 +1593,10 @@ static void emulation_run(BOOL skipFrame) {
     // Close any loaded content and kill Mednafen to reset global/static state
     Mednafen::MDFNI_CloseGame();
     Mednafen::MDFNI_Kill();
+
+    for (auto &buttons : _saturnResponderButtons) {
+        __atomic_store_n(&buttons, 0u, __ATOMIC_RELAXED);
+    }
 
     // Reset Saturn light gun state so the next session starts clean.
     [self resetLightGunState];
