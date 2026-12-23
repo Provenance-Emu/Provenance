@@ -15,7 +15,7 @@ struct ControllerKeyboardView: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            Text(model.text.isEmpty ? model.placeholder : model.text)
+            Text(model.displayText)
                 .font(.body.monospaced())
                 .foregroundStyle(model.text.isEmpty ? .secondary : .primary)
                 .lineLimit(1)
@@ -60,7 +60,13 @@ struct ControllerKeyboardView: View {
 @MainActor
 final class ControllerKeyboardModel: ObservableObject {
     @Published private(set) var text: String
-    let placeholder: String
+    private let placeholder: String
+
+    var displayText: String {
+        guard !text.isEmpty else { return placeholder }
+        guard field?.isSecureTextEntry == false else { return String(repeating: "•", count: text.count) }
+        return text
+    }
     private weak var field: UITextField?
 
     init(field: UITextField) {

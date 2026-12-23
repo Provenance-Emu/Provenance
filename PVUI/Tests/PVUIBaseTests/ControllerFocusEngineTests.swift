@@ -5,6 +5,21 @@ import UIKit
 
 @MainActor
 struct ControllerFocusEngineTests {
+    @Test func keyboardMasksSecureInput() {
+        let field = UITextField()
+        field.placeholder = "Password"
+        field.isSecureTextEntry = true
+        let model = ControllerKeyboardModel(field: field)
+        #expect(model.displayText == "Password")
+        model.insert("A9!")
+        #expect(model.displayText == "•••")
+        model.deleteBackward()
+        #expect(model.displayText == "••")
+        #expect(field.text == "A9")
+        field.isSecureTextEntry = false
+        #expect(model.displayText == "A9")
+    }
+
     @Test func compositeRowHasIndependentActions() {
         let cell = UITableViewCell()
         let load = ControllerFocusAnchorView()

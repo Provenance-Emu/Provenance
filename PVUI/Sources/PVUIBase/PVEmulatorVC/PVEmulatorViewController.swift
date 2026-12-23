@@ -878,24 +878,17 @@ final class PVEmulatorViewController: PVEmulatorViewControllerRootClass, Emulato
                 //                let customError = error as! CreateEmulatorError
                 //
                 //                presentingViewController?.presentError(customError.localizedDescription, source: self.view)
-            } catch let error as CloudSyncError {
-                // Handle CloudSyncError cases
-                if case .downloadCancelled = error {
-                    // Download was cancelled - just dismiss, don't show error
-                    ILOG("Emulator creation cancelled due to download cancellation")
-                    await MainActor.run {
-                        self.hideBootHUDIfNeeded()
-                        self.dismiss(animated: true)
-                    }
-                    return
+            } catch CloudSyncError.downloadCancelled {
+                ILOG("Emulator creation cancelled due to download cancellation")
+                await MainActor.run {
+                    self.hideBootHUDIfNeeded()
+                    self.dismissAndCloseEmulator()
                 }
-                // Fall through to show error for other CloudSyncError cases
-                let neError = error as NSError
             } catch {
                 let neError = error as NSError
                 Task { @MainActor in
                     self.hideBootHUDIfNeeded()
-                    self.present(PVAlert(
+                    self.presentBlockingAlert(PVAlert(
                         title: neError.localizedDescription,
                         message: neError.localizedRecoverySuggestion,
                         type: .error,
@@ -999,7 +992,6 @@ final class PVEmulatorViewController: PVEmulatorViewControllerRootClass, Emulato
             /// sync): ask nearby libraries and servers instead of starting a download that
             /// cannot finish.
             guard await recoverMissingROM() else {
-                await MainActor.run { self.dismiss(animated: true) }
                 throw CreateEmulatorError.fileDoesNotExist(path: game.file?.url?.path)
             }
             didDownloadOnDemand = true
@@ -1019,15 +1011,12 @@ final class PVEmulatorViewController: PVEmulatorViewControllerRootClass, Emulato
                 /// again" report. Resolution happens after rehydration instead.
                 didDownloadOnDemand = true
             } catch {
-                // Download was cancelled or failed - dismiss emulator and return
+                // The launch caller owns dismissal and releases library input through the scene coordinator.
                 ELOG("Download cancelled or failed for \(game.title): \(error.localizedDescription)")
                 /// A failed download (not a cancelled one) gets one try from nearby libraries.
                 if Self.isRecoverableDownloadFailure(error), await recoverMissingROM() {
                     didDownloadOnDemand = true
                 } else {
-                    await MainActor.run {
-                        self.dismiss(animated: true)
-                    }
                     throw error
                 }
             }
@@ -1062,9 +1051,6 @@ final class PVEmulatorViewController: PVEmulatorViewControllerRootClass, Emulato
         /// Ensure we have a valid ROM URL before attempting to load
         guard let romURL = romPathMaybe, !romURL.path.isEmpty else {
             ELOG("Cannot create emulator: ROM path is nil or empty for \(game.title)")
-            await MainActor.run {
-                self.dismiss(animated: true)
-            }
             throw CreateEmulatorError.gameHasNilRomPath
         }
         /// Ensure file exists locally and is not an iCloud placeholder
@@ -1073,9 +1059,6 @@ final class PVEmulatorViewController: PVEmulatorViewControllerRootClass, Emulato
             #if !os(tvOS)
             UIPasteboard.general.string = romURL.path
             #endif
-            await MainActor.run {
-                self.dismiss(animated: true)
-            }
             throw CreateEmulatorError.fileDoesNotExist(path: romURL.path)
         }
 

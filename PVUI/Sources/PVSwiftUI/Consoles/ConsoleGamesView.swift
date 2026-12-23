@@ -1360,12 +1360,20 @@ struct ConsoleGamesView: SwiftUI.View {
         holdPressStart = nil
     }
 
+#endif
+
     /// Whether this visible library can receive input without an overlay intercepting it.
     private var acceptsLibraryInput: Bool {
-        isActiveTabState && !viewModel.isMenuVisible && !viewModel.isLibraryInputBlocked
-            && !GamepadManager.shared.isModalAlertPresented && keyboardMenuState == nil
+        guard !viewModel.isMenuVisible, !viewModel.isLibraryInputBlocked,
+              !GamepadManager.shared.isModalAlertPresented else { return false }
+        #if os(iOS)
+        return isActiveTabState && keyboardMenuState == nil
+        #else
+        return isActiveTab
+        #endif
     }
 
+#if os(iOS)
     /// Whether this instance should act on an incoming navigation event.
     ///
     /// Reads `isActiveTabState` rather than the stored `isActiveTab` — see that
