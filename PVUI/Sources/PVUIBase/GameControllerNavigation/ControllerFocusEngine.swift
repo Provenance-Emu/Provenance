@@ -233,23 +233,19 @@ public final class ControllerFocusEngine {
 
     static func nextView(from current: UIView, origin: CGRect, direction: ControllerCursorDirection,
                          in scope: UIView, window: UIWindow, candidates: [Item]) -> UIView? {
-        let vertical = direction == .up || direction == .down
-        let container = vertical ? scrollView(containing: current, scrollable: direction) : nil
+        let scroll = scrollTarget(containing: current, direction: direction)
         let eligible = candidates.filter { item in
-            item.view !== current && (container.map { item.view.isDescendant(of: $0) } ?? true)
+            item.view !== current && (scroll.map { item.view.isDescendant(of: $0.view) } ?? true)
         }
         if let next = nearest(to: origin, direction, among: eligible) { return next.view }
-        guard let container else { return nil }
+        guard let (container, target) = scroll else { return nil }
 
-        // While there is content in this direction, scroll before considering a bar outside the list.
-        let oldY = container.contentOffset.y
-        let step = container.bounds.height * 0.5 * (direction == .down ? 1 : -1)
-        let minY = -container.adjustedContentInset.top
-        let maxY = max(minY, container.contentSize.height - container.bounds.height + container.adjustedContentInset.bottom)
-        container.setContentOffset(CGPoint(x: container.contentOffset.x, y: min(max(oldY + step, minY), maxY)), animated: false)
+        // Scroll before leaving the container, then measure how far the content actually moved.
+        let previous = container.contentOffset
+        container.setContentOffset(target, animated: false)
         container.layoutIfNeeded()
-        // The list may have recycled the original cell, so use its previous frame and the actual scroll distance.
-        let moved = origin.offsetBy(dx: 0, dy: oldY - container.contentOffset.y)
+        // The list may have recycled the original cell during layout.
+        let moved = origin.offsetBy(dx: previous.x - container.contentOffset.x, dy: previous.y - container.contentOffset.y)
         let revealed = items(in: scope, window: window).filter { $0.view.isDescendant(of: container) }
         return nearest(to: moved, direction, among: revealed)?.view
     }
@@ -276,18 +272,29 @@ public final class ControllerFocusEngine {
         return best?.item
     }
 
-    private static func scrollView(containing view: UIView, scrollable direction: ControllerCursorDirection) -> UIScrollView? {
+    /// Find the innermost scroll view with room to move along the requested axis.
+    private static func scrollTarget(containing view: UIView, direction: ControllerCursorDirection) -> (view: UIScrollView, offset: CGPoint)? {
+        let horizontal = direction == .left || direction == .right
+        let forward = direction == .right || direction == .down
         var current = view.superview
         while let candidate = current {
-            if let scrollView = candidate as? UIScrollView, scrollView.isScrollEnabled,
-               scrollView.contentSize.height > scrollView.bounds.height + 1 {
-                let top = -scrollView.adjustedContentInset.top
-                let bottom = scrollView.contentSize.height - scrollView.bounds.height + scrollView.adjustedContentInset.bottom
-                if direction == .down ? scrollView.contentOffset.y < bottom - 1 : scrollView.contentOffset.y > top + 1 {
-                    return scrollView
-                }
-            }
             current = candidate.superview
+            guard let scroll = candidate as? UIScrollView, scroll.isScrollEnabled else { continue }
+            let insets = scroll.adjustedContentInset
+            let viewport = horizontal ? scroll.bounds.width : scroll.bounds.height
+            let content = horizontal ? scroll.contentSize.width : scroll.contentSize.height
+            let start = -(horizontal ? insets.left : insets.top)
+            let end = content - viewport + (horizontal ? insets.right : insets.bottom)
+            guard viewport > 0, end > start + 1 else { continue }
+
+            var target = scroll.contentOffset
+            let position = horizontal ? target.x : target.y
+            let remaining = forward ? end - position : position - start
+            guard remaining > 1 else { continue }
+            let distance = min(remaining, viewport * 0.5)
+            let next = position + (forward ? distance : -distance)
+            if horizontal { target.x = next } else { target.y = next }
+            return (scroll, target)
         }
         return nil
     }

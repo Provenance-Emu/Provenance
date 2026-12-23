@@ -116,6 +116,38 @@ struct ControllerFocusEngineTests {
         #expect(remaining.map { $0.view } == [load])
     }
 
+    @Test("A horizontal chip strip scrolls before focus leaves it", arguments: [0, 12])
+    func scrollToClippedChips(visibleWidth: Int) {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 480))
+        let strip = UIScrollView(frame: CGRect(x: 80, y: 60, width: 240, height: 60))
+        strip.contentInsetAdjustmentBehavior = .never
+        strip.contentInset = UIEdgeInsets(top: 4, left: 8, bottom: 0, right: 12)
+        strip.contentSize = CGSize(width: 420, height: 56)
+        window.addSubview(strip)
+        let outside = UIButton(frame: CGRect(x: 330, y: 70, width: 60, height: 40))
+        window.addSubview(outside)
+        let first = UIButton(frame: CGRect(x: 10, y: 6, width: 60, height: 40))
+        let middle = UIButton(frame: CGRect(x: 136, y: 6, width: 60, height: 40))
+        let last = UIButton(frame: CGRect(x: 232 - CGFloat(visibleWidth), y: 6, width: 80, height: 40))
+        for chip in [first, middle, last] { strip.addSubview(chip) }
+        strip.contentOffset = CGPoint(x: -8, y: -4)
+
+        func move(_ direction: ControllerCursorDirection, from view: UIView) -> UIView? {
+            ControllerFocusEngine.nextView(from: view, origin: view.convert(view.bounds, to: nil), direction: direction,
+                                           in: window, window: window, candidates: ControllerFocusEngine.items(in: window, window: window))
+        }
+
+        let right = move(.right, from: middle)
+        #expect(right === last)
+        #expect(strip.contentOffset == CGPoint(x: 112, y: -4))
+        let left = move(.left, from: middle)
+        #expect(left === first)
+        #expect(strip.contentOffset == CGPoint(x: -8, y: -4))
+        strip.contentOffset.x = 192
+        let beyond = move(.right, from: last)
+        #expect(beyond === outside)
+    }
+
     @Test func scrollBeforeMovingToHeader() {
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 480))
         let list = UIScrollView(frame: CGRect(x: 0, y: 80, width: 320, height: 300))
