@@ -77,7 +77,7 @@ let package = Package(
         .package(path: "../PVSupport"),
         .package(path: "../PVArchiving"),
         .package(path: "../PVRcheevos"),
-        .package(url: "https://github.com/Provenance-Emu/PVJIT.git", exact: "1.1.0"),
+        .package(url: "https://github.com/Provenance-Emu/PVJIT.git", exact: "1.2.1"),
         .package(path: "../MoltenVK"),
         .package(url: "https://github.com/Provenance-Emu/PVSystems.git", from: "1.0.5"),
         .package(url: "https://github.com/sindresorhus/Defaults.git", from: "9.0.2")
