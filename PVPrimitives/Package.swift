@@ -21,6 +21,7 @@ let package = Package(
     ],
     dependencies: [
         // Dependencies declare other packages that this package depends on.
+        .package(url: "https://github.com/Provenance-Emu/PVPlists.git", exact: "1.0.0"),
         .package(
             name: "PVSupport",
             path: "../PVSupport"
@@ -34,7 +35,7 @@ let package = Package(
     targets: [
         .target(
             name: "PVPrimitives",
-            dependencies: ["PVSupport", "PVLogging", "PVHashing"]
+            dependencies: ["PVSupport", "PVLogging", "PVHashing", "PVPlists"]
         ),
         // MARK: ------------ Tests ------------
         .testTarget(

@@ -4,9 +4,7 @@ on:
   push:
     branches: [develop, master]
     paths:
-      - 'PVPlists/**'
       - 'PVSettings/**'
-      - 'PVFeatureFlags/**'
       - 'PVArchiving/**'
       - 'PVLibrarySharing/**'
       - 'Dependencies/LzhArchive/**'
@@ -14,9 +12,7 @@ on:
   pull_request:
     branches: [develop, master]
     paths:
-      - 'PVPlists/**'
       - 'PVSettings/**'
-      - 'PVFeatureFlags/**'
       - 'PVArchiving/**'
       - 'PVLibrarySharing/**'
       - 'Dependencies/LzhArchive/**'

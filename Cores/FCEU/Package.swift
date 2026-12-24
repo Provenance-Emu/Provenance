@@ -403,7 +403,7 @@ let package = Package(
     dependencies: [
         .package(path: "../../PVCoreBridge"),
         .package(path: "../../PVCoreObjCBridge"),
-        .package(path: "../../PVPlists"),
+        .package(url: "https://github.com/Provenance-Emu/PVPlists.git", exact: "1.0.0"),
         .package(path: "../../PVEmulatorCore"),
         .package(path: "../../PVSupport"),
         .package(path: "../../PVAudio"),

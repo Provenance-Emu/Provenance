@@ -4448,7 +4448,7 @@
 				B3C078562C74DDA2006F109B /* XCLocalSwiftPackageReference "../../PVSettings" */,
 				B3B6E8002CA5217400002BFD /* XCLocalSwiftPackageReference "../../PVCoreObjCBridge" */,
 				B3C65E3F2CA52EA7000E37B0 /* XCRemoteSwiftPackageReference "PVLogging" */,
-				B3E264D52CA54426002BB0FE /* XCLocalSwiftPackageReference "../../PVPlists" */,
+				B3E264D52CA54426002BB0FE /* XCRemoteSwiftPackageReference "PVPlists" */,
 				B3A483312F569B14004A995B /* XCLocalSwiftPackageReference "../../PVPrimitives" */,
 				B391B43B2F73A3D800A03B02 /* XCRemoteSwiftPackageReference "PVNetplay" */,
 			);
@@ -7102,10 +7102,6 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../../PVSettings;
 		};
-		B3E264D52CA54426002BB0FE /* XCLocalSwiftPackageReference "../../PVPlists" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../../PVPlists;
-		};
 		B3EED1F92C7179BB00443F64 /* XCLocalSwiftPackageReference "../../PVSupport" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../../PVSupport;
@@ -7124,6 +7120,14 @@
 		B391B43B2F73A3D800A03B02 /* XCRemoteSwiftPackageReference "PVNetplay" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/Provenance-Emu/PVNetplay.git";
+			requirement = {
+				kind = exactVersion;
+				version = 1.0.0;
+			};
+		};
+		B3E264D52CA54426002BB0FE /* XCRemoteSwiftPackageReference "PVPlists" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Provenance-Emu/PVPlists.git";
 			requirement = {
 				kind = exactVersion;
 				version = 1.0.0;
@@ -7213,6 +7217,7 @@
 		};
 		B3E264D62CA54426002BB0FE /* PVPlists */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B3E264D52CA54426002BB0FE /* XCRemoteSwiftPackageReference "PVPlists" */;
 			productName = PVPlists;
 		};
 		B3EED1FA2C7179BB00443F64 /* PVSupport */ = {

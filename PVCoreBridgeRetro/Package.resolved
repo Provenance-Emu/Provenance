@@ -38,6 +38,15 @@
       }
     },
     {
+      "identity" : "pvarchivingformats",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVArchivingFormats.git",
+      "state" : {
+        "revision" : "9f96c98b9226de4ba616ed753153cc192b5dd225",
+        "version" : "1.0.0"
+      }
+    },
+    {
       "identity" : "pvhashing",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVHashing.git",
@@ -70,6 +79,24 @@
       "location" : "https://github.com/Provenance-Emu/PVNetplay.git",
       "state" : {
         "revision" : "526e302f84be77986896e9fe33fd92693da2b5fe",
+        "version" : "1.0.0"
+      }
+    },
+    {
+      "identity" : "pvplists",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVPlists.git",
+      "state" : {
+        "revision" : "c61b13c1dcffda4e6c89d9803307e6eb9ff72d3b",
+        "version" : "1.0.0"
+      }
+    },
+    {
+      "identity" : "pvrcheevoscore",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVRcheevosCore.git",
+      "state" : {
+        "revision" : "f2940be79e607a1f83aad4026f1f98fdb53aa7e0",
         "version" : "1.0.0"
       }
     },

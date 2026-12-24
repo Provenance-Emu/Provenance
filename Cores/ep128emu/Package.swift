@@ -14,7 +14,7 @@ let package = Package(
         .package(path: "../../PVCoreObjCBridge"),
         .package(path: "../../PVEmulatorCore"),
         .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.1")),
-        .package(path: "../../PVPlists")
+        .package(url: "https://github.com/Provenance-Emu/PVPlists.git", exact: "1.0.0")
     ],
     targets: [
         .target(
