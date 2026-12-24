@@ -299,7 +299,7 @@ let package = Package(
     dependencies: [
         .package(path: "../../PVCoreBridge"),
         .package(path: "../../PVCoreObjCBridge"),
-        .package(path: "../../PVPlists"),
+        .package(url: "https://github.com/Provenance-Emu/PVPlists.git", exact: "1.0.0"),
         .package(path: "../../PVEmulatorCore"),
         .package(path: "../../PVSupport"),
         .package(path: "../../PVAudio"),
@@ -307,7 +307,7 @@ let package = Package(
         .package(path: "../../PVObjCUtils"),
         .package(name: "PVPrimitives", path: "../../PVPrimitives/"),
         .package(url: "https://github.com/Provenance-Emu/PVNetplay.git", exact: "1.0.0"),
-        .package(path: "../../PVPatching"),
+        .package(url: "https://github.com/Provenance-Emu/PVPatching.git", exact: "1.0.0"),
         .package(path: "../../PVRcheevos"),
         .package(name: "PVRcheevosBridge", path: "../../PVRcheevosBridge"),
 

@@ -7353,7 +7353,7 @@
 				B30E9ACA2C6FADDA00C1431E /* XCLocalSwiftPackageReference "../../PVEmulatorCore" */,
 				B396AE612C719E3B00DF1EBD /* XCLocalSwiftPackageReference "../../PVObjCUtils" */,
 				B396AE642C719E4600DF1EBD /* XCLocalSwiftPackageReference "../../PVSettings" */,
-				B396AE672C719E5A00DF1EBD /* XCLocalSwiftPackageReference "../../PVPlists" */,
+				B396AE672C719E5A00DF1EBD /* XCRemoteSwiftPackageReference "PVPlists" */,
 				C0C0CAFE090200000000000C /* XCLocalSwiftPackageReference "../../PVPrimitives" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -11890,10 +11890,6 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../../PVSettings;
 		};
-		B396AE672C719E5A00DF1EBD /* XCLocalSwiftPackageReference "../../PVPlists" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../../PVPlists;
-		};
 		C0C0CAFE090200000000000C /* XCLocalSwiftPackageReference "../../PVPrimitives" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../../PVPrimitives;
@@ -11907,6 +11903,14 @@
 			requirement = {
 				kind = upToNextMinorVersion;
 				minimumVersion = 1.0.1;
+			};
+		};
+		B396AE672C719E5A00DF1EBD /* XCRemoteSwiftPackageReference "PVPlists" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Provenance-Emu/PVPlists.git";
+			requirement = {
+				kind = exactVersion;
+				version = 1.0.0;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

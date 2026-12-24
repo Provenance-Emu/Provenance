@@ -741,7 +741,7 @@
 				B30E9AD92C6FB25400C1431E /* XCLocalSwiftPackageReference "../../PVEmulatorCore" */,
 				B3A478F52C964C590052500A /* XCLocalSwiftPackageReference "../../PVCoreObjCBridge" */,
 				B3A478F82C964C6A0052500A /* XCRemoteSwiftPackageReference "PVLogging" */,
-				B3D270DB2C967013004C0A92 /* XCLocalSwiftPackageReference "../../PVPlists" */,
+				B3D270DB2C967013004C0A92 /* XCRemoteSwiftPackageReference "PVPlists" */,
 				B3A483372F569B7C004A995B /* XCLocalSwiftPackageReference "../../PVPrimitives" */,
 				C0C0CAFE0001000000000003 /* XCLocalSwiftPackageReference "../../PVRcheevos" */,
 				C0C0CAFE0001000000000006 /* XCLocalSwiftPackageReference "../../PVRcheevosBridge" */,
@@ -1668,10 +1668,6 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../../PVPrimitives;
 		};
-		B3D270DB2C967013004C0A92 /* XCLocalSwiftPackageReference "../../PVPlists" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../../PVPlists;
-		};
 		C0C0CAFE0001000000000003 /* XCLocalSwiftPackageReference "../../PVRcheevos" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../../PVRcheevos;
@@ -1689,6 +1685,14 @@
 			requirement = {
 				kind = upToNextMinorVersion;
 				minimumVersion = 1.0.1;
+			};
+		};
+		B3D270DB2C967013004C0A92 /* XCRemoteSwiftPackageReference "PVPlists" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Provenance-Emu/PVPlists.git";
+			requirement = {
+				kind = exactVersion;
+				version = 1.0.0;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

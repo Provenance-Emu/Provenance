@@ -33,7 +33,7 @@ let package = Package(
     dependencies: [
         .package(name: "PVAudio", path: "../PVAudio/"),
         .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.1")),
-        .package(name: "PVPlists", path: "../PVPlists/"),
+        .package(url: "https://github.com/Provenance-Emu/PVPlists.git", exact: "1.0.0"),
         .package(name: "PVObjCUtils", path: "../PVObjCUtils/"),
         .package(name: "PVPrimitives", path: "../PVPrimitives/"),
         .package(url: "https://github.com/Provenance-Emu/PVSystems.git", exact: "1.0.5"),

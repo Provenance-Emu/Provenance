@@ -643,7 +643,7 @@ Also add it to the default `databases` array and to `getArtworkURLs(forRom:)` / 
 
 #### 3. Gate behind a feature flag (optional)
 
-If your source is experimental, add a case to `PVFeature` in `PVFeatureFlags/Sources/PVFeatureFlags/PVFeatureFlags.swift`:
+If your source is experimental, add a case to `PVFeature` in the [PVFeatureFlags package](https://github.com/Provenance-Emu/PVFeatureFlags/blob/main/Sources/PVFeatureFlags/PVFeatureFlags.swift) and update the package pin after release:
 
 ```swift
 /// Enables artwork lookup from MyNewDB.

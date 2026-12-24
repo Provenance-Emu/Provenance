@@ -56,6 +56,15 @@
       }
     },
     {
+      "identity" : "pvfeatureflags",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVFeatureFlags.git",
+      "state" : {
+        "revision" : "5198e3321b4181e6e300d910314ad33006d8a1b9",
+        "version" : "1.0.0"
+      }
+    },
+    {
       "identity" : "pvhashing",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVHashing.git",
@@ -98,6 +107,24 @@
       "state" : {
         "revision" : "2f07bfcae1b4db39868a8c697668773b47b044cd",
         "version" : "1.0.5"
+      }
+    },
+    {
+      "identity" : "pvpatching",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVPatching.git",
+      "state" : {
+        "revision" : "737e989a87f9ab20b6686d0fb2e6daafbf66fff7",
+        "version" : "1.0.0"
+      }
+    },
+    {
+      "identity" : "pvplists",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVPlists.git",
+      "state" : {
+        "revision" : "c61b13c1dcffda4e6c89d9803307e6eb9ff72d3b",
+        "version" : "1.0.0"
       }
     },
     {

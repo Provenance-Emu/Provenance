@@ -38,6 +38,15 @@
       }
     },
     {
+      "identity": "pvplists",
+      "kind": "remoteSourceControl",
+      "location": "https://github.com/Provenance-Emu/PVPlists.git",
+      "state": {
+        "revision": "c61b13c1dcffda4e6c89d9803307e6eb9ff72d3b",
+        "version": "1.0.0"
+      }
+    },
+    {
       "identity": "pvsystems",
       "kind": "remoteSourceControl",
       "location": "https://github.com/Provenance-Emu/PVSystems.git",
