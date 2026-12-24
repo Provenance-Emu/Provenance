@@ -446,9 +446,7 @@
 			mainGroup = 02695356143169EA003A07D4;
 			packageReferences = (
 				FEC549A0E64C60F17D4846BC /* XCRemoteSwiftPackageReference "PVLogging" */,
-				B37C00742BFF750400FEC6AC /* XCLocalSwiftPackageReference "../../PVSupport" */,
-				B37C00772BFF754400FEC6AC /* XCLocalSwiftPackageReference "../../PVEmulatorCore" */,
-				B37C007A2BFF757800FEC6AC /* XCLocalSwiftPackageReference "../../PVObjCUtils" */,
+				B37C00742BFF750400FEC6AC /* XCRemoteSwiftPackageReference "PVCoreSDK" */,
 			);
 			productRefGroup = 02695362143169EB003A07D4 /* Products */;
 			projectDirPath = "";
@@ -878,18 +876,6 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		B37C00742BFF750400FEC6AC /* XCLocalSwiftPackageReference "../../PVSupport" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../../PVSupport;
-		};
-		B37C00772BFF754400FEC6AC /* XCLocalSwiftPackageReference "../../PVEmulatorCore" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../../PVEmulatorCore;
-		};
-		B37C007A2BFF757800FEC6AC /* XCLocalSwiftPackageReference "../../PVObjCUtils" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../../PVObjCUtils;
-		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
@@ -899,6 +885,14 @@
 			requirement = {
 				kind = upToNextMinorVersion;
 				minimumVersion = 1.0.1;
+			};
+		};
+		B37C00742BFF750400FEC6AC /* XCRemoteSwiftPackageReference "PVCoreSDK" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Provenance-Emu/PVCoreSDK.git";
+			requirement = {
+				kind = revision;
+				revision = "c8827ef51ee4b3df2b13f8457a27ebc148b11dc3";
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

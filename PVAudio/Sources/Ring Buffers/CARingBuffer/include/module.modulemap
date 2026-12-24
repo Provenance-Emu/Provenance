@@ -1,5 +1,0 @@
-module CARingBuffer {
-    
-    header "../CARingBuffer.hpp"
-    export *
-}

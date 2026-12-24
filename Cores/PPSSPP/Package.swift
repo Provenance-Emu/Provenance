@@ -2292,13 +2292,14 @@ let modules = [
     "PVRcheevos",
     "PVRcheevosBridge"
 ]
-let dependencies: [Package.Dependency] = modules.map { .package(path: "../../" + $0) } + [
+let dependencies: [Package.Dependency] = [
+    .package(url: "https://github.com/Provenance-Emu/PVCoreSDK.git", revision: "c8827ef51ee4b3df2b13f8457a27ebc148b11dc3"),
     .package(url: "https://github.com/Provenance-Emu/PVPlists.git", exact: "1.0.0"),
     .package(url: "https://github.com/Provenance-Emu/PVNetplay.git", exact: "1.0.0"),
     .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.1")),
     .package(url: "https://github.com/sindresorhus/Defaults.git", from: "9.0.2")
 ]
-let shared: [Target.Dependency] = modules.map { .product(name: $0, package: $0) } + [
+let shared: [Target.Dependency] = modules.map { .product(name: $0, package: "PVCoreSDK") } + [
     .product(name: "PVPlists", package: "PVPlists"),
     .product(name: "PVNetplay", package: "PVNetplay"),
     .product(name: "PVLogging", package: "PVLogging")

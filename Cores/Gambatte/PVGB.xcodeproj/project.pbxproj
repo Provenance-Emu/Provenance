@@ -676,10 +676,7 @@
 			mainGroup = 1AABDFD31ABE366000FF6AEF;
 			packageReferences = (
 				C985785BCD7606264491860D /* XCRemoteSwiftPackageReference "PVLogging" */,
-				B37C00892C01A6B300FEC6AC /* XCLocalSwiftPackageReference "../../PVEmulatorCore" */,
-				B30E9AFD2C6FBA5300C1431E /* XCLocalSwiftPackageReference "../../PVCoreBridge" */,
-				B30E9B022C6FBA7300C1431E /* XCLocalSwiftPackageReference "../../PVSupport" */,
-				B3A47A0B2C96583F0052500A /* XCLocalSwiftPackageReference "../../PVCoreObjCBridge" */,
+				B30E9AFD2C6FBA5300C1431E /* XCRemoteSwiftPackageReference "PVCoreSDK" */,
 			);
 			productRefGroup = 1AABDFDD1ABE366000FF6AEF /* Products */;
 			projectDirPath = "";
@@ -1344,22 +1341,6 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		B30E9AFD2C6FBA5300C1431E /* XCLocalSwiftPackageReference "../../PVCoreBridge" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../../PVCoreBridge;
-		};
-		B30E9B022C6FBA7300C1431E /* XCLocalSwiftPackageReference "../../PVSupport" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../../PVSupport;
-		};
-		B37C00892C01A6B300FEC6AC /* XCLocalSwiftPackageReference "../../PVEmulatorCore" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../../PVEmulatorCore;
-		};
-		B3A47A0B2C96583F0052500A /* XCLocalSwiftPackageReference "../../PVCoreObjCBridge" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../../PVCoreObjCBridge;
-		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
@@ -1369,6 +1350,14 @@
 			requirement = {
 				kind = upToNextMinorVersion;
 				minimumVersion = 1.0.1;
+			};
+		};
+		B30E9AFD2C6FBA5300C1431E /* XCRemoteSwiftPackageReference "PVCoreSDK" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Provenance-Emu/PVCoreSDK.git";
+			requirement = {
+				kind = revision;
+				revision = "c8827ef51ee4b3df2b13f8457a27ebc148b11dc3";
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

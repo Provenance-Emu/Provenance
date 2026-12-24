@@ -4440,16 +4440,9 @@
 			mainGroup = 089C166AFE841209C02AAC07 /* Mupen64Plus */;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				C0C0CAFE000400000000000C /* XCLocalSwiftPackageReference "../../PVRcheevos" */,
-				C0C0CAFE000400000000000D /* XCLocalSwiftPackageReference "../../PVRcheevosBridge" */,
-				B30E9B262C71348100C1431E /* XCLocalSwiftPackageReference "../../PVCoreBridge" */,
-				B30E9B292C71349500C1431E /* XCLocalSwiftPackageReference "../../PVEmulatorCore" */,
-				B3EED1F92C7179BB00443F64 /* XCLocalSwiftPackageReference "../../PVSupport" */,
-				B3C078562C74DDA2006F109B /* XCLocalSwiftPackageReference "../../PVSettings" */,
-				B3B6E8002CA5217400002BFD /* XCLocalSwiftPackageReference "../../PVCoreObjCBridge" */,
+				C0C0CAFE000400000000000C /* XCRemoteSwiftPackageReference "PVCoreSDK" */,
 				B3C65E3F2CA52EA7000E37B0 /* XCRemoteSwiftPackageReference "PVLogging" */,
 				B3E264D52CA54426002BB0FE /* XCRemoteSwiftPackageReference "PVPlists" */,
-				B3A483312F569B14004A995B /* XCLocalSwiftPackageReference "../../PVPrimitives" */,
 				B391B43B2F73A3D800A03B02 /* XCRemoteSwiftPackageReference "PVNetplay" */,
 			);
 			projectDirPath = "";
@@ -7074,38 +7067,6 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		C0C0CAFE000400000000000C /* XCLocalSwiftPackageReference "../../PVRcheevos" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../../PVRcheevos;
-		};
-		C0C0CAFE000400000000000D /* XCLocalSwiftPackageReference "../../PVRcheevosBridge" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../../PVRcheevosBridge;
-		};
-		B30E9B262C71348100C1431E /* XCLocalSwiftPackageReference "../../PVCoreBridge" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../../PVCoreBridge;
-		};
-		B30E9B292C71349500C1431E /* XCLocalSwiftPackageReference "../../PVEmulatorCore" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../../PVEmulatorCore;
-		};
-		B3A483312F569B14004A995B /* XCLocalSwiftPackageReference "../../PVPrimitives" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../../PVPrimitives;
-		};
-		B3B6E8002CA5217400002BFD /* XCLocalSwiftPackageReference "../../PVCoreObjCBridge" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../../PVCoreObjCBridge;
-		};
-		B3C078562C74DDA2006F109B /* XCLocalSwiftPackageReference "../../PVSettings" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../../PVSettings;
-		};
-		B3EED1F92C7179BB00443F64 /* XCLocalSwiftPackageReference "../../PVSupport" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../../PVSupport;
-		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
@@ -7133,22 +7094,30 @@
 				version = 1.0.0;
 			};
 		};
+		C0C0CAFE000400000000000C /* XCRemoteSwiftPackageReference "PVCoreSDK" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Provenance-Emu/PVCoreSDK.git";
+			requirement = {
+				kind = revision;
+				revision = "c8827ef51ee4b3df2b13f8457a27ebc148b11dc3";
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
 		C0C0CAFE0004000000000007 /* PVRcheevos */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = C0C0CAFE000400000000000C /* XCLocalSwiftPackageReference "../../PVRcheevos" */;
+			package = C0C0CAFE000400000000000C /* XCRemoteSwiftPackageReference "PVCoreSDK" */;
 			productName = PVRcheevos;
 		};
 		C0C0CAFE0004000000000009 /* PVRcheevosBridge */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = C0C0CAFE000400000000000D /* XCLocalSwiftPackageReference "../../PVRcheevosBridge" */;
+			package = C0C0CAFE000400000000000C /* XCRemoteSwiftPackageReference "PVCoreSDK" */;
 			productName = PVRcheevosBridge;
 		};
 		C0C0CAFE000400000000000B /* CRcheevos */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = C0C0CAFE000400000000000C /* XCLocalSwiftPackageReference "../../PVRcheevos" */;
+			package = C0C0CAFE000400000000000C /* XCRemoteSwiftPackageReference "PVCoreSDK" */;
 			productName = CRcheevos;
 		};
 		B30E98F92C6EF15700C1431E /* PVSupport */ = {
@@ -7212,7 +7181,7 @@
 		};
 		B3C65E432CA52F9B000E37B0 /* PVCoreObjCBridge */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B3B6E8002CA5217400002BFD /* XCLocalSwiftPackageReference "../../PVCoreObjCBridge" */;
+			package = C0C0CAFE000400000000000C /* XCRemoteSwiftPackageReference "PVCoreSDK" */;
 			productName = PVCoreObjCBridge;
 		};
 		B3E264D62CA54426002BB0FE /* PVPlists */ = {

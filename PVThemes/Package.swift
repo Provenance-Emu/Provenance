@@ -28,7 +28,7 @@ let package = Package(
 
     dependencies: [
         .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.1")),
-        .package(path: "../PVSettings"),
+        .package(url: "https://github.com/Provenance-Emu/PVCoreSDK.git", revision: "c8827ef51ee4b3df2b13f8457a27ebc148b11dc3"),
 
         /// Macros
 
@@ -43,7 +43,7 @@ let package = Package(
             name: "PVThemes",
             dependencies: [
                 "PVLogging",
-                "PVSettings",
+                .product(name: "PVSettings", package: "PVCoreSDK"),
                 "HexColors",
             ],
             resources: [.copy("PrivacyInfo.xcprivacy")],

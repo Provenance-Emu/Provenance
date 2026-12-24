@@ -11,7 +11,6 @@ set -euo pipefail
 # Leaf modules that support standalone SPM build. Mostly tier 0-2; the operative
 # criterion is `swift build && swift test` on macOS without the Xcode workspace.
 LEAF_MODULES=(
-    "PVSettings"
     # Pulls third-party compression backends and ../Dependencies/{SWCompression,LzhArchive},
     # so CI initialises the SWCompression submodule before this script. Its tests could not
     # link until the stray `-Wl,-segalign,4000` was dropped from the lhasa target (swiftc has no `-Wl,`

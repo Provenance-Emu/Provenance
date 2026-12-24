@@ -10,9 +10,7 @@ let package = Package(
     ],
     dependencies: [
         .package(path: "../../PVCoreBridgeRetro"),
-        .package(path: "../../PVCoreBridge"),
-        .package(path: "../../PVCoreObjCBridge"),
-        .package(path: "../../PVEmulatorCore"),
+        .package(url: "https://github.com/Provenance-Emu/PVCoreSDK.git", revision: "c8827ef51ee4b3df2b13f8457a27ebc148b11dc3"),
         .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.1")),
         .package(url: "https://github.com/Provenance-Emu/PVPlists.git", exact: "1.0.0")
     ],
@@ -20,7 +18,10 @@ let package = Package(
         .target(
             name: "PVEP128Emu",
             dependencies: [
-                "PVEP128EmuBridge", "PVCoreBridge", "PVCoreObjCBridge", "PVEmulatorCore", "PVLogging", "PVPlists",
+                "PVEP128EmuBridge",
+                .product(name: "PVCoreBridge", package: "PVCoreSDK"),
+                .product(name: "PVCoreObjCBridge", package: "PVCoreSDK"),
+                .product(name: "PVEmulatorCore", package: "PVCoreSDK"), "PVLogging", "PVPlists",
                 .product(name: "PVCoreBridgeRetro", package: "PVCoreBridgeRetro")
             ],
             path: "PVEP128EmuCore",
@@ -30,7 +31,7 @@ let package = Package(
         .target(
             name: "PVEP128EmuBridge",
             dependencies: [
-                "libep128emu", "PVCoreBridge", "PVCoreObjCBridge",
+                "libep128emu", .product(name: "PVCoreBridge", package: "PVCoreSDK"), .product(name: "PVCoreObjCBridge", package: "PVCoreSDK"),
                 .product(name: "PVCoreBridgeRetro", package: "PVCoreBridgeRetro")
             ],
             path: "Sources/PVEP128EmuBridge",

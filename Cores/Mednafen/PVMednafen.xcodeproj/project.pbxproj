@@ -7348,13 +7348,8 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				D24E84F9B2B8871025AD361E /* XCRemoteSwiftPackageReference "PVLogging" */,
-				B30E98F52C6EF13E00C1431E /* XCLocalSwiftPackageReference "../../PVSupport" */,
-				B30E9AC72C6FADCA00C1431E /* XCLocalSwiftPackageReference "../../PVCoreBridge" */,
-				B30E9ACA2C6FADDA00C1431E /* XCLocalSwiftPackageReference "../../PVEmulatorCore" */,
-				B396AE612C719E3B00DF1EBD /* XCLocalSwiftPackageReference "../../PVObjCUtils" */,
-				B396AE642C719E4600DF1EBD /* XCLocalSwiftPackageReference "../../PVSettings" */,
+				B30E98F52C6EF13E00C1431E /* XCRemoteSwiftPackageReference "PVCoreSDK" */,
 				B396AE672C719E5A00DF1EBD /* XCRemoteSwiftPackageReference "PVPlists" */,
-				C0C0CAFE090200000000000C /* XCLocalSwiftPackageReference "../../PVPrimitives" */,
 			);
 			preferredProjectObjectVersion = 77;
 			projectDirPath = "";
@@ -11870,30 +11865,6 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		B30E98F52C6EF13E00C1431E /* XCLocalSwiftPackageReference "../../PVSupport" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../../PVSupport;
-		};
-		B30E9AC72C6FADCA00C1431E /* XCLocalSwiftPackageReference "../../PVCoreBridge" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../../PVCoreBridge;
-		};
-		B30E9ACA2C6FADDA00C1431E /* XCLocalSwiftPackageReference "../../PVEmulatorCore" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../../PVEmulatorCore;
-		};
-		B396AE612C719E3B00DF1EBD /* XCLocalSwiftPackageReference "../../PVObjCUtils" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../../PVObjCUtils;
-		};
-		B396AE642C719E4600DF1EBD /* XCLocalSwiftPackageReference "../../PVSettings" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../../PVSettings;
-		};
-		C0C0CAFE090200000000000C /* XCLocalSwiftPackageReference "../../PVPrimitives" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../../PVPrimitives;
-		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
@@ -11911,6 +11882,14 @@
 			requirement = {
 				kind = exactVersion;
 				version = 1.0.0;
+			};
+		};
+		B30E98F52C6EF13E00C1431E /* XCRemoteSwiftPackageReference "PVCoreSDK" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Provenance-Emu/PVCoreSDK.git";
+			requirement = {
+				kind = revision;
+				revision = "c8827ef51ee4b3df2b13f8457a27ebc148b11dc3";
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

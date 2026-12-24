@@ -29,6 +29,14 @@
       }
     },
     {
+      "identity" : "pvcoresdk",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVCoreSDK.git",
+      "state" : {
+        "revision" : "c8827ef51ee4b3df2b13f8457a27ebc148b11dc3"
+      }
+    },
+    {
       "identity" : "pvhashing",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVHashing.git",
