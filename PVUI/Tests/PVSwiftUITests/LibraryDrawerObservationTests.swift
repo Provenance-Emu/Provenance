@@ -3,6 +3,24 @@ import Combine
 @testable import PVSwiftUI
 
 final class LibraryDrawerObservationTests: XCTestCase {
+    func testHeaderMovementOnlyPublishesToHeaderObservers() {
+        let model = PVRootViewModel()
+        var libraryChanges = 0
+        var headerChanges = 0
+        let library = model.objectWillChange.sink { _ in libraryChanges += 1 }
+        let header = model.headerState.objectWillChange.sink { _ in headerChanges += 1 }
+        defer { library.cancel(); header.cancel() }
+
+        model.headerFocus = .menu
+        XCTAssertTrue(model.isLibraryInputBlocked)
+        model.headerFocus = .imports
+        model.headerFocus = .imports
+        model.toggleMenu()
+        XCTAssertNil(model.headerFocus)
+        XCTAssertEqual(headerChanges, 3)
+        XCTAssertEqual(libraryChanges, 0)
+    }
+
     func testMenuVisibilityUpdatesOnlyDrawerObservers() {
         let model = PVRootViewModel()
         var libraryChanges = 0

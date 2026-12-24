@@ -361,6 +361,9 @@ struct HomeView: SwiftUI.View {
         }
         .task { setInitialFocus() }
         .onChange(of: viewModel.libraryDestination) { _ in setInitialFocus() }
+        .onReceive(viewModel.headerState.$focus.map { $0 != nil }.removeDuplicates().filter { $0 }) { _ in
+            cancelConfirmHold()
+        }
         .onChange(of: acceptsControllerInput) { accepts in
             if !accepts { cancelConfirmHold() }
         }

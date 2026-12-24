@@ -120,7 +120,14 @@ public class PVRootViewModel: ObservableObject {
         headerFocus != nil || isLibraryCovered
     }
 
-    @Published var headerFocus: LibraryHeaderItem?
+    let headerState = LibraryHeaderState()
+
+    var headerFocus: LibraryHeaderItem? {
+        get { headerState.focus }
+        set {
+            if headerState.focus != newValue { headerState.focus = newValue }
+        }
+    }
 
     var isLibraryCovered: Bool {
         if inputOwnership.isBlocked { return true }
@@ -144,6 +151,11 @@ public class PVRootViewModel: ObservableObject {
         viewGamesAsGrid = !ProcessInfo.processInfo.arguments.contains("-PVLibraryList")
         #endif
     }
+}
+
+/// Repeating left/right should invalidate the header alone, not every library page.
+final class LibraryHeaderState: ObservableObject {
+    @Published var focus: LibraryHeaderItem?
 }
 
 /// Drawer motion must not invalidate every library view observing the root model.

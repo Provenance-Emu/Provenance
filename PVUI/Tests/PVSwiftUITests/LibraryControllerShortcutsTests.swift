@@ -5,6 +5,31 @@ import PVUIBase
 
 @Suite("Library controller shortcuts")
 struct LibraryControllerShortcutsTests {
+    @Test func headerActivationAndCancellation() {
+        var focus: LibraryHeaderItem?
+        func send(_ event: GamepadEvent) -> LibraryHeaderResponse {
+            LibraryHeaderResponse.handle(event, focus: &focus)
+        }
+        #expect(send(.buttonPress(true)) == .forward)
+        #expect(send(.start(true)) == .consumed)
+        #expect(focus == .menu)
+        #expect(send(.horizontalNavigation(1, true)) == .consumed)
+        #expect(focus == .destinations)
+        #expect(send(.buttonPress(false)) == .consumed)
+        #expect(send(.buttonPress(true)) == .activate(.destinations))
+        #expect(focus == nil)
+        for event in [GamepadEvent.start(true), .buttonB(true), .verticalNavigation(-1, true)] {
+            _ = send(.start(true))
+            #expect(send(event) == .consumed)
+            #expect(focus == nil)
+        }
+        for event in [GamepadEvent.shoulderLeft(true), .shoulderRight(true), .menuToggle(true)] {
+            _ = send(.start(true))
+            #expect(send(event) == .forward)
+            #expect(focus == nil)
+        }
+    }
+
     @Test func headerOrder() {
         var item = LibraryHeaderItem.menu
         for target in [LibraryHeaderItem.destinations, .imports, .add, .settings, .menu] {

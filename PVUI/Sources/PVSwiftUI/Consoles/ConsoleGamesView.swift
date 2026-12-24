@@ -1039,11 +1039,9 @@ struct ConsoleGamesView: SwiftUI.View {
                         filterFocusRequest = true
                     }
                 }
-                .onChange(of: viewModel.headerFocus) { focus in
-                    if focus != nil {
-                        cancelHoldMenuTimer()
-                        holdPressStart = nil
-                    }
+                .onReceive(viewModel.headerState.$focus.map { $0 != nil }.removeDuplicates().filter { $0 }) { _ in
+                    cancelHoldMenuTimer()
+                    holdPressStart = nil
                 }
                 .onChange(of: isActiveTab) { nowActive in
                     isActiveTabState = nowActive
