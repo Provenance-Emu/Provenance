@@ -4448,6 +4448,7 @@
 			mainGroup = 1A3D408B17B2DCE4004DFFFC;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				67B2CD109DD640418AB21E1A /* XCRemoteSwiftPackageReference "PVArchivingFormats" */,
 				C0C0CAFE422FE528D3D897DA /* Cores/PPSSPP */,
 				C0C0CAFECDB5BAF12FEAA90B /* Cores/Dolphin */,
 				3FFB285FA9EA9AB4592DE91C /* Cores/emuThree */,
@@ -4503,7 +4504,7 @@
 				3F9D6D721C96424F9D931C3B /* XCLocalSwiftPackageReference "PVQuickLookSupport" */,
 				B336F2EA2F6E85FD004ABEE6 /* XCLocalSwiftPackageReference "PVCheevos" */,
 				B3CBD44F2F778106009327EB /* XCLocalSwiftPackageReference "PVAppIntents" */,
-				B3A450DC2F7782F000B6449F /* XCLocalSwiftPackageReference "PVRcheevosCore" */,
+				B3A450DC2F7782F000B6449F /* XCRemoteSwiftPackageReference "PVRcheevosCore" */,
 				B3A450FC2F77832100B6449F /* XCRemoteSwiftPackageReference "PVNetplay" */,
 				B3D9A2C82F78C6F5002F1DCB /* XCLocalSwiftPackageReference "PVLiveActivities" */,
 				B3B521E32F78DABC008244D1 /* XCLocalSwiftPackageReference "PVArchiving" */,
@@ -11198,10 +11199,6 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = PVSettings;
 		};
-		B3A450DC2F7782F000B6449F /* XCLocalSwiftPackageReference "PVRcheevosCore" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = PVRcheevosCore;
-		};
 		B3B521E32F78DABC008244D1 /* XCLocalSwiftPackageReference "PVArchiving" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = PVArchiving;
@@ -11573,6 +11570,22 @@
 				version = 1.0.0;
 			};
 		};
+		B3A450DC2F7782F000B6449F /* XCRemoteSwiftPackageReference "PVRcheevosCore" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Provenance-Emu/PVRcheevosCore.git";
+			requirement = {
+				kind = exactVersion;
+				version = 1.0.0;
+			};
+		};
+		67B2CD109DD640418AB21E1A /* XCRemoteSwiftPackageReference "PVArchivingFormats" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Provenance-Emu/PVArchivingFormats.git";
+			requirement = {
+				kind = exactVersion;
+				version = 1.0.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -11911,27 +11924,27 @@
 		};
 		B33D87B02F90141D00248544 /* PVArchivingFormats */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B3B521E32F78DABC008244D1 /* XCLocalSwiftPackageReference "PVArchiving" */;
+			package = 67B2CD109DD640418AB21E1A /* XCRemoteSwiftPackageReference "PVArchivingFormats" */;
 			productName = PVArchivingFormats;
 		};
 		B33D87B22F90147200248544 /* PVArchivingFormats */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B3B521E32F78DABC008244D1 /* XCLocalSwiftPackageReference "PVArchiving" */;
+			package = 67B2CD109DD640418AB21E1A /* XCRemoteSwiftPackageReference "PVArchivingFormats" */;
 			productName = PVArchivingFormats;
 		};
 		B33D87B42F9014C000248544 /* PVArchivingFormats */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B3B521E32F78DABC008244D1 /* XCLocalSwiftPackageReference "PVArchiving" */;
+			package = 67B2CD109DD640418AB21E1A /* XCRemoteSwiftPackageReference "PVArchivingFormats" */;
 			productName = PVArchivingFormats;
 		};
 		B33D87B82F9014D500248544 /* PVArchivingFormats */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B3B521E32F78DABC008244D1 /* XCLocalSwiftPackageReference "PVArchiving" */;
+			package = 67B2CD109DD640418AB21E1A /* XCRemoteSwiftPackageReference "PVArchivingFormats" */;
 			productName = PVArchivingFormats;
 		};
 		B33D87BA2F9014E200248544 /* PVArchivingFormats */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B3B521E32F78DABC008244D1 /* XCLocalSwiftPackageReference "PVArchiving" */;
+			package = 67B2CD109DD640418AB21E1A /* XCRemoteSwiftPackageReference "PVArchivingFormats" */;
 			productName = PVArchivingFormats;
 		};
 		B3416C07727A438EB2EE9A87 /* PVQuickLookSupport */ = {
@@ -12342,6 +12355,7 @@
 		};
 		B3A450DD2F7782F000B6449F /* PVRcheevosCore */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B3A450DC2F7782F000B6449F /* XCRemoteSwiftPackageReference "PVRcheevosCore" */;
 			productName = PVRcheevosCore;
 		};
 		B3A450FD2F77832100B6449F /* PVNetplay */ = {
@@ -12430,6 +12444,7 @@
 		};
 		B3B521E62F78DABC008244D1 /* PVArchivingFormats */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = 67B2CD109DD640418AB21E1A /* XCRemoteSwiftPackageReference "PVArchivingFormats" */;
 			productName = PVArchivingFormats;
 		};
 		B3BD3A222D7298BB000FBB11 /* PVLibrary */ = {

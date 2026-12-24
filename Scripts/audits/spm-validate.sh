@@ -99,7 +99,10 @@ log "Starting SPM validation in ${ROOT_DIR}"
 echo ""
 
 if [[ -n "$TARGET_MODULE" ]]; then
-    # Validate a specific module
+    if [[ ! -f "$ROOT_DIR/$TARGET_MODULE/Package.swift" ]]; then
+        log "FAIL: no local Package.swift for $TARGET_MODULE. Run standalone package tests in the owning repository."
+        exit 1
+    fi
     build_and_test "$TARGET_MODULE"
 else
     # Validate all leaf modules

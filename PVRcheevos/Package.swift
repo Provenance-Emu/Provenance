@@ -15,13 +15,12 @@
 //                     Requires the rcheevos git submodule (see Setup above).
 //   PVRcheevosCore  — Pure-Swift utilities (byte-swap, address constants, region descriptors).
 //                     No C dependency — safe on all platforms including Linux.
-//                     Lives in the sibling PVRcheevosCore/ package and is re-exported here.
+//                     Ships in the standalone PVRcheevosCore package and is re-exported here.
 //   PVRcheevos      — Swift entry point; re-exports both CRcheevos and PVRcheevosCore.
 //
 // ## Testing
 //
-//   Tests live in PVRcheevosCore/ (no submodule needed):
-//     cd PVRcheevosCore && swift test
+//   Swift utility tests live at https://github.com/Provenance-Emu/PVRcheevosCore.
 //
 
 import PackageDescription
@@ -87,7 +86,7 @@ let package = Package(
     dependencies: [
         // Pure-Swift utilities with no C dependency.
         // Tests live here so they can run without the rcheevos submodule.
-        .package(path: "../PVRcheevosCore"),
+        .package(url: "https://github.com/Provenance-Emu/PVRcheevosCore.git", exact: "1.0.0"),
     ],
     targets: [
         // MARK: - CRcheevos (C library)
