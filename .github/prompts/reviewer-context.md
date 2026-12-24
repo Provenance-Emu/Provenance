@@ -10,7 +10,7 @@ Higher tiers may import lower tiers. **Never the reverse.**
 
 | Tier | Modules |
 |------|---------|
-| 0 | PVObjCUtils, PVFeatureFlags, PVCheevos, PVControllerDSU |
+| 0 | PVObjCUtils, PVFeatureFlags, PVCheevos |
 | 1 | PVLogging, PVPlists, PVHashing |
 | 2 | PVSettings, PVPrimitives |
 | 3 | PVSupport, PVAudio, PVCoreAudio |
@@ -66,13 +66,13 @@ Higher tiers may import lower tiers. **Never the reverse.**
 
 ### Netplay — `PVNetplayCapable` pattern (added in #3319)
 - Any emulator core that supports netplay MUST conform to `PVNetplayCapable`
-  (defined in `PVNetplay/Sources/PVNetplay/Protocols/PVNetplayCapable.swift`).
+  (defined in [PVNetplayCapable.swift](https://github.com/Provenance-Emu/PVNetplay/blob/1.0.0/Sources/PVNetplay/Protocols/PVNetplayCapable.swift)).
 - ObjC-backed cores need `extension MyBridge: @unchecked Sendable {}` BEFORE
   the `PVNetplayCapable` conformance extension (Sendable is a protocol requirement).
 - `PVEmulatorViewController.quit()` must call `PVNetplayManager.shared.setActiveBridge(nil)`
   when the core stops. Guard with `#if canImport(PVNetplay)`.
 - New `PVNetplayCapable` conformances placed in Xcode-project targets need
-  `PVNetplay` added to that target's SPM package dependencies in `project.pbxproj`.
+  the `PVNetplay` product associated with the pinned remote Swift package in the project and its generation inputs.
 
 ### Module Boundaries
 - Submodule upstream source (`Cores/<name>/<upstream-dir>/`) must **never** be
@@ -144,6 +144,7 @@ Higher tiers may import lower tiers. **Never the reverse.**
 - Options stored in `UserDefaults` with key `"pvcore.<bundleIdentifier>.<optionKey>.<md5>"`.
 
 ### PVControllerDSU — DSU/CemuHook Protocol (added in #3569)
+- Review storage changes in [DSUFileStorage.swift](https://github.com/Provenance-Emu/PVControllerDSU/blob/1.0.0/Sources/PVControllerDSU/DSUFileStorage.swift).
 - `DSUFileStorage.baseURL` → `<Caches>/PVControllerDSU/`. **Never** use `.documentDirectory` —
   it is restricted on tvOS and will crash at runtime. Flag 🔴 CRITICAL if any code in this module
   passes `.documentDirectory` to `FileManager`.
@@ -291,7 +292,7 @@ Higher tiers may import lower tiers. **Never the reverse.**
 
 | Tier | Modules |
 |------|---------|
-| 0 | PVObjCUtils, PVFeatureFlags, PVCheevos, PVControllerDSU |
+| 0 | PVObjCUtils, PVFeatureFlags, PVCheevos |
 | 1 | PVLogging, PVPlists, PVHashing |
 | 2 | PVSettings, PVPrimitives |
 | 3 | PVSupport, PVAudio, PVCoreAudio |
@@ -398,7 +399,7 @@ will fail Linux CI — flag as 🟡 MINOR if in a Tier 0–2 module, ⚪ NIT oth
 - **Flag 🟠 MAJOR** if `SaveExporter` writes the old flat `[String: String]` manifest — it must use `SaveBundleManifestV2.jsonData()`.
 
 ### PVControllerDSU — DSU/CemuHook Protocol Module (added in #3569)
-- `PVControllerDSU` is a **Tier 0** standalone Swift Package — zero external dependencies, Linux-compatible pure-Swift protocol layer.
+- [PVControllerDSU](https://github.com/Provenance-Emu/PVControllerDSU) ships a pinned XCFramework. Its pure Swift protocol layer also supports Linux source builds.
 - `DSUPacket` — typed packet enum; always encode via `.encode()` which auto-stamps CRC32. Never construct raw `Data` buffers manually for DSU packets.
 - `DSUCRC32` — pure-Swift CRC-32/ISO-HDLC; CRC field is at bytes 8-11 in every packet header (zeroed before computing, written LE). Verify incoming packets with `DSUCRC32.verify(_:)` before parsing.
 - `DSUSocket` — `actor DSUSocket`; call `startListening()` **after** init (two-step init is intentional — avoids race where early datagrams arrive before the `newConnectionHandler` is installed). Callers must `await` all actor methods. `close()` clears both the pending-receive queue and all waiters.
