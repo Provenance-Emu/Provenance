@@ -404,9 +404,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/pvcbr-package-deriveddata
-          key: ${{ runner.os }}-pvcbr-package-deriveddata-${{ hashFiles('PVCoreBridgeRetro/**/project.pbxproj', '**/Package.swift', '**/Package.resolved') }}
-          restore-keys: |
-            ${{ runner.os }}-pvcbr-package-deriveddata-
+          # A source-built Swift module can shadow its replacement XCFramework. Only reuse an exact dependency graph.
+          key: ${{ runner.os }}-pvcbr-package-deriveddata-v2-${{ runner.arch }}-xcode27.2-${{ hashFiles('PVCoreBridgeRetro/**/project.pbxproj', '**/Package.swift', '**/Package.resolved') }}
 
       - name: Test PVCoreBridgeRetro
         working-directory: PVCoreBridgeRetro
@@ -493,9 +492,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/pvcb-package-deriveddata
-          key: ${{ runner.os }}-pvcb-package-deriveddata-${{ hashFiles('**/Package.swift', '**/Package.resolved') }}
-          restore-keys: |
-            ${{ runner.os }}-pvcb-package-deriveddata-
+          # A source-built Swift module can shadow its replacement XCFramework. Only reuse an exact dependency graph.
+          key: ${{ runner.os }}-pvcb-package-deriveddata-v2-${{ runner.arch }}-xcode27.2-${{ hashFiles('**/Package.swift', '**/Package.resolved') }}
 
       - name: Test PVCoreBridge
         working-directory: PVCoreBridge
