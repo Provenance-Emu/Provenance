@@ -209,7 +209,7 @@ let packageProducts: [Product] = [
 
 let packageDependencies: [Package.Dependency] = [
     .package(path: "../../PVCoreBridge"),
-    .package(path: "../../PVJIT"),
+    .package(url: "https://github.com/Provenance-Emu/PVJIT.git", exact: "1.1.0"),
     .package(path: "../../PVCoreObjCBridge"),
     .package(path: "../../PVPlists"),
     .package(path: "../../PVEmulatorCore"),
@@ -220,7 +220,7 @@ let packageDependencies: [Package.Dependency] = [
     .package(name: "PVPrimitives", path: "../../PVPrimitives/"),
     .package(path: "../../PVSettings"),
     .package(url: "https://github.com/sindresorhus/Defaults.git", from: "9.0.2"),   // same spec as PVSettings
-    .package(path: "../../PVNetplay"),
+    .package(url: "https://github.com/Provenance-Emu/PVNetplay.git", exact: "1.0.0"),
     .package(path: "../../PVRcheevos"),
     .package(name: "PVRcheevosBridge", path: "../../PVRcheevosBridge"),
 

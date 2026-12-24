@@ -122,7 +122,7 @@ let package = Package(
         .package(path: "../../PVPlists"),
         .package(path: "../../PVObjCUtils"),
         .package(name: "PVPrimitives", path: "../../PVPrimitives/"),
-        .package(name: "PVNetplay", path: "../../PVNetplay"),
+        .package(url: "https://github.com/Provenance-Emu/PVNetplay.git", exact: "1.0.0"),
         .package(path: "../../PVRcheevos"),
         .package(name: "PVRcheevosBridge", path: "../../PVRcheevosBridge"),
         .package(url: "https://github.com/Provenance-Emu/SwiftGenPlugin.git", from: "1.1.3"),

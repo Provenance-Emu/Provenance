@@ -173,6 +173,15 @@
       }
     },
     {
+      "identity" : "pvjit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVJIT.git",
+      "state" : {
+        "revision" : "1215a1d9aeafd8cf98afee168c0999289508838f",
+        "version" : "1.1.0"
+      }
+    },
+    {
       "identity" : "pvlibrarysnapshot",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVLibrarySnapshot.git",
@@ -197,6 +206,15 @@
       "state" : {
         "revision" : "966b84be32a602f543c0ce2eb6f32d316d307e85",
         "version" : "1.2.3"
+      }
+    },
+    {
+      "identity" : "pvnetplay",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVNetplay.git",
+      "state" : {
+        "revision" : "526e302f84be77986896e9fe33fd92693da2b5fe",
+        "version" : "1.0.0"
       }
     },
     {
@@ -314,14 +332,6 @@
       "state" : {
         "revision" : "1864341857f35cf8fafa38fb9426bfa021323c8c",
         "version" : "9.38.0"
-      }
-    },
-    {
-      "identity" : "sidekit",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/SideStore/SideKit.git",
-      "state" : {
-        "revision" : "ab959a54fc2217464ffabd09322ec3351e3ca456"
       }
     },
     {

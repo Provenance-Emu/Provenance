@@ -1,4 +1,0 @@
-
-public final class PVApp {
-    
-}

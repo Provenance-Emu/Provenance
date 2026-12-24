@@ -11,7 +11,7 @@
 >
 > - **Libretro cores** run on the thin wrapper and get netplay only through the
 >   libretro netpacket interface (env 78), for cores that implement it (e.g.
->   gpSP, melonDS DS). `PVNetplay/Sources/PVNetplay/Transport/NetpacketTransport.swift`
+>   gpSP, melonDS DS). [NetpacketTransport.swift](https://github.com/Provenance-Emu/PVNetplay/blob/1.0.0/Sources/PVNetplay/Transport/NetpacketTransport.swift)
 >   carries the packets over one TCP connection per client, with the host
 >   relaying between clients; `PVThinLibretroCore+Netplay.swift` connects it to
 >   the core, and `PVThinLibretroFrontend.mm` delivers callbacks on the
@@ -303,7 +303,7 @@ Once `HAVE_NETPLAY` is enabled:
 ### 5.2 PVNetplayManager Protocol
 
 ```swift
-// PVNetplay/Sources/PVNetplay/PVNetplayManager.swift
+// https://github.com/Provenance-Emu/PVNetplay/blob/1.0.0/Sources/PVNetplay/PVNetplayManager.swift
 
 public enum NetplayRole {
     case host(port: UInt16)
@@ -412,7 +412,7 @@ For MultipeerConnectivity (Bluetooth + P2P Wi-Fi), a separate `PVNetplayMCDiscov
 
 ### 5.5 Module Structure
 
-New `PVNetplay` SPM package:
+The original proposed layout follows. The current [PVNetplay package](https://github.com/Provenance-Emu/PVNetplay) ships separately as an XCFramework.
 
 ```
 PVNetplay/

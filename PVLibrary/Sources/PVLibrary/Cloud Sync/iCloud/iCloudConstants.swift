@@ -92,7 +92,7 @@ public enum iCloudConstants {
     /// `SecTask*` path and the device `embedded.mobileprovision` path both miss them.
     private static func _embeddedEntitlementContainers() -> [String]? {
         // Validate the magic before interpreting the header as 64-bit, matching
-        // `mainExecutableMachHeader64()` in PVJIT/CodeSignatureUtils.swift. Rebinding
+        // `mainExecutableMachHeader64()` in Provenance-Emu/PVJIT under Sources/JITManager/CodeSignatureUtils.swift. Rebinding
         // blind would be undefined behaviour if the image were ever not 64-bit.
         guard let machHeader = _dyld_get_image_header(0) else { return nil }
         let rawHeader = UnsafeRawPointer(machHeader)
