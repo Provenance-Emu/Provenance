@@ -3714,6 +3714,11 @@
 			dependencies = (
 			);
 			name = SpotlightImportExtension;
+			packageProductDependencies = (
+				B3EE55DD2C66EBC0004D06E4 /* PVSettings */,
+				B39620972C66E1D70094F6F0 /* PVSupport */,
+				B39620912C66E1BE0094F6F0 /* PVCoreBridge */,
+			);
 			productName = SpotlightImportExtension;
 			productReference = B355E0112920AA9800E4C858 /* SpotlightImportExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
@@ -3732,6 +3737,9 @@
 			);
 			name = WidgetExtension;
 			packageProductDependencies = (
+				B396209B2C66E1F30094F6F0 /* PVSupport */,
+				B3470E652F6E493D0066B958 /* PVSettings */,
+				B396209F2C66E20B0094F6F0 /* PVCoreBridge */,
 				C0C0CAFE5700000000000002 /* PVWidgets */,
 			);
 			productName = WidgetExtensionExtension;
@@ -11622,6 +11630,7 @@
 		};
 		855FAFEACE11956CEF62A156 /* PVEmulatorCore */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B323B00C2BF46DB900CEA3CF /* XCRemoteSwiftPackageReference "PVCoreSDK" */;
 			productName = PVEmulatorCore;
 		};
 		930498C52A93073800BF257F /* AltKit */ = {
@@ -11769,6 +11778,7 @@
 		};
 		B323B00D2BF46DB900CEA3CF /* PVSupport */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B323B00C2BF46DB900CEA3CF /* XCRemoteSwiftPackageReference "PVCoreSDK" */;
 			productName = PVSupport;
 		};
 		B323B00F2BF46DC200CEA3CF /* PVSupport */ = {
@@ -11827,6 +11837,7 @@
 		};
 		B336F2EB2F6E85FD004ABEE6 /* PVCheevos */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B323B00C2BF46DB900CEA3CF /* XCRemoteSwiftPackageReference "PVCoreSDK" */;
 			productName = PVCheevos;
 		};
 		B336F30A2F6E8609004ABEE6 /* PVCheevos */ = {
@@ -12085,10 +12096,12 @@
 		};
 		B35EEF692C6C6D1A00EBD1A8 /* PVEmulatorCore */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B323B00C2BF46DB900CEA3CF /* XCRemoteSwiftPackageReference "PVCoreSDK" */;
 			productName = PVEmulatorCore;
 		};
 		B35EEF6A2C6C6D1A00EBD1A8 /* PVCoreAudio */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B323B00C2BF46DB900CEA3CF /* XCRemoteSwiftPackageReference "PVCoreSDK" */;
 			productName = PVCoreAudio;
 		};
 		B35EEF6B2C6C6D1A00EBD1A8 /* PVWebServerHost */ = {
@@ -12126,6 +12139,7 @@
 		};
 		B35EEF762C6C6D1A00EBD1A8 /* PVSettings */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B323B00C2BF46DB900CEA3CF /* XCRemoteSwiftPackageReference "PVCoreSDK" */;
 			productName = PVSettings;
 		};
 		B35EEF772C6C6D1A00EBD1A8 /* PVUI */ = {
@@ -12310,6 +12324,7 @@
 		};
 		B39B53872C66E7A900C220C6 /* PVSettings */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B323B00C2BF46DB900CEA3CF /* XCRemoteSwiftPackageReference "PVCoreSDK" */;
 			productName = PVSettings;
 		};
 		B39B53892C66E7BA00C220C6 /* PVSettings */ = {
@@ -12476,10 +12491,12 @@
 		};
 		B3E0CFA42C054FC200F45074 /* PVEmulatorCore */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B323B00C2BF46DB900CEA3CF /* XCRemoteSwiftPackageReference "PVCoreSDK" */;
 			productName = PVEmulatorCore;
 		};
 		B3E0CFA72C05508500F45074 /* PVCoreAudio */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B323B00C2BF46DB900CEA3CF /* XCRemoteSwiftPackageReference "PVCoreSDK" */;
 			productName = PVCoreAudio;
 		};
 		B3E1BC4A2C96DD0500EB4238 /* PVProSystem-Dynamic */ = {
@@ -12572,6 +12589,7 @@
 		};
 		B3F904A62C2002F9002283B3 /* PVCoreBridge */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B323B00C2BF46DB900CEA3CF /* XCRemoteSwiftPackageReference "PVCoreSDK" */;
 			productName = PVCoreBridge;
 		};
 		B3FB9678276DD7F600F7EDEE /* SteamController */ = {
@@ -12672,10 +12690,12 @@
 		};
 		EC3973475423A71BFE0C679F /* PVSettings */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B323B00C2BF46DB900CEA3CF /* XCRemoteSwiftPackageReference "PVCoreSDK" */;
 			productName = PVSettings;
 		};
 		ED84A99FC9CA95BB3BDF047D /* PVCoreAudio */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B323B00C2BF46DB900CEA3CF /* XCRemoteSwiftPackageReference "PVCoreSDK" */;
 			productName = PVCoreAudio;
 		};
 		F295BF10148E4848062B0AE9 /* PVLibrary */ = {

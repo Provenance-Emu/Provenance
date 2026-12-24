@@ -900,14 +900,17 @@
 /* Begin XCSwiftPackageProductDependency section */
 		B37C00752BFF750400FEC6AC /* PVSupport */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B37C00742BFF750400FEC6AC /* XCRemoteSwiftPackageReference "PVCoreSDK" */;
 			productName = PVSupport;
 		};
 		B37C00782BFF754400FEC6AC /* PVEmulatorCore */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B37C00742BFF750400FEC6AC /* XCRemoteSwiftPackageReference "PVCoreSDK" */;
 			productName = PVEmulatorCore;
 		};
 		B37C007B2BFF757800FEC6AC /* PVObjCUtils */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B37C00742BFF750400FEC6AC /* XCRemoteSwiftPackageReference "PVCoreSDK" */;
 			productName = PVObjCUtils;
 		};
 		B3AFCF932977A7EA00A01010 /* PVLogging */ = {

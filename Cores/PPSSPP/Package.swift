@@ -2377,7 +2377,7 @@ let engineDependencies: [Target.Dependency] = useEngineBinary
 // The engine calls rc_client directly, including when it comes from the static XCFramework.
 let bridgeDependencies: [Target.Dependency] = shared + engineDependencies + [
     "PPSSPPFFmpeg",
-    .product(name: "CRcheevos", package: "PVRcheevos")
+    .product(name: "CRcheevos", package: "PVCoreSDK")
 ]
 let bridge = Target.target(name: "PVPPSSPPBridge", dependencies: bridgeDependencies, path: ".",
                            exclude: exclusions(for: bridgeSources, resources: ["cmake/assets"]), sources: bridgeSources,

@@ -708,6 +708,7 @@
 /* Begin XCSwiftPackageProductDependency section */
 		B300D6382DA0A95E003A9ED4 /* PVSettings */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B3D00000000000000000AA01 /* XCRemoteSwiftPackageReference "PVCoreSDK" */;
 			productName = PVSettings;
 		};
 		B36DFC3D2CF1975B00BAE9BE /* PVUI */ = {
@@ -734,6 +735,7 @@
 		};
 		B3C42D582D93999900E367CF /* PVSupport */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B3D00000000000000000AA01 /* XCRemoteSwiftPackageReference "PVCoreSDK" */;
 			productName = PVSupport;
 		};
 /* End XCSwiftPackageProductDependency section */

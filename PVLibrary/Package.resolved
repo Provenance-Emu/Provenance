@@ -1,5 +1,5 @@
 {
-  "originHash" : "217da0dd182d4a16f847f034d67df2c71242adfc272ec5546b69de293b2affab",
+  "originHash" : "b62aa74fb53de770fdd8fe3df200a0394f6566aced7bfa42112ae336799bc3b9",
   "pins" : [
     {
       "identity" : "bitbytedata",
@@ -154,6 +154,15 @@
       }
     },
     {
+      "identity" : "pvslangruntime",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVSlangRuntime.git",
+      "state" : {
+        "revision" : "6887b108e27c55476e2966e0c5b1403075e004c9",
+        "version" : "1.1.0"
+      }
+    },
+    {
       "identity" : "pvsyncrules",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVSyncRules.git",
@@ -205,6 +214,15 @@
       "state" : {
         "revision" : "132aea4f236ccadc51590b38af0357a331d51fa2",
         "version" : "6.10.2"
+      }
+    },
+    {
+      "identity" : "skinkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/SkinKit",
+      "state" : {
+        "revision" : "6df4b0c57768e958e9b823ae418af41a97669e05",
+        "version" : "0.17.6"
       }
     },
     {

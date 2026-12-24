@@ -1,6 +1,15 @@
 {
-  "originHash" : "30ff3b1ce9e493b0402605ef3499e99b6d261b8e79ea68896d4d6ffd8abd87ca",
+  "originHash" : "3aeed146d4f2294ab22ed9adb29d93769314327fc515a42360df30a96018a76d",
   "pins" : [
+    {
+      "identity" : "core-tgbdual",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/Core-TGBDual.git",
+      "state" : {
+        "revision" : "69319b92759b431500b363aa14497a0cd587ca68",
+        "version" : "0.1.1"
+      }
+    },
     {
       "identity" : "defaults",
       "kind" : "remoteSourceControl",
@@ -28,6 +37,15 @@
       }
     },
     {
+      "identity" : "pvdependencies",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVDependencies.git",
+      "state" : {
+        "revision" : "b464b29a27b392fc04d270cf841b30f5538e8b30",
+        "version" : "1.0.2"
+      }
+    },
+    {
       "identity" : "pvhashing",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVHashing.git",
@@ -46,6 +64,15 @@
       }
     },
     {
+      "identity" : "pvnetplay",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVNetplay.git",
+      "state" : {
+        "revision" : "526e302f84be77986896e9fe33fd92693da2b5fe",
+        "version" : "1.0.0"
+      }
+    },
+    {
       "identity" : "pvplists",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVPlists.git",
@@ -55,12 +82,39 @@
       }
     },
     {
+      "identity" : "pvrcheevoscore",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVRcheevosCore.git",
+      "state" : {
+        "revision" : "f2940be79e607a1f83aad4026f1f98fdb53aa7e0",
+        "version" : "1.0.0"
+      }
+    },
+    {
+      "identity" : "pvslangruntime",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVSlangRuntime.git",
+      "state" : {
+        "revision" : "6887b108e27c55476e2966e0c5b1403075e004c9",
+        "version" : "1.1.0"
+      }
+    },
+    {
       "identity" : "pvsystems",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVSystems.git",
       "state" : {
         "revision" : "e3b941208e044ecd5dfb01d70c4ec5f36205733e",
         "version" : "1.0.5"
+      }
+    },
+    {
+      "identity" : "skinkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/SkinKit",
+      "state" : {
+        "revision" : "6df4b0c57768e958e9b823ae418af41a97669e05",
+        "version" : "0.17.6"
       }
     },
     {
