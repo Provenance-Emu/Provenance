@@ -1,5 +1,6 @@
 #if os(iOS)
 import AVFoundation
+import CoreAudio
 import Defaults
 import PVCoreBridge
 import XCTest
