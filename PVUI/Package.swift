@@ -57,7 +57,7 @@ let package = Package(
         .package(path: "../PVTouchOverlay"),
         .package(path: "../PVWebServerHost"),
         .package(path: "../PVOpticalDiscReader"),
-        .package(url: "https://github.com/Provenance-Emu/PVJIT.git", exact: "1.2.0"),
+        .package(url: "https://github.com/Provenance-Emu/PVJIT.git", exact: "1.2.1"),
         // Close-to-menu-bar, Dock icon, first-close prompt and Open Recent for the Mac, shared
         // with iCube, iFly and the Drobo apps. Pinned to a commit until the repo is tagged.
         .package(url: "https://github.com/Provenance-Emu/MacDesktopKit.git", revision: "2444bfa3e07b2bfd50e6f638bedd127b2bb75602"),

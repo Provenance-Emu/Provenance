@@ -11558,7 +11558,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVJIT.git";
 			requirement = {
 				kind = exactVersion;
-				version = 1.2.0;
+				version = 1.2.1;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
