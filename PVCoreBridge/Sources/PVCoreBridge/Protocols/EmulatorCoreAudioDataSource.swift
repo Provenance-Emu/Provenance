@@ -51,6 +51,9 @@ import Foundation
     @MainActor func nativeAudioUnits() -> [AnyObject]
     /// Request an editable native graph even when the initial DSP rack is empty.
     @objc optional func enableNativeLiveEffects()
+    /// Edit one insert in the exact graph observed by the caller. NSNotFound denotes an absent endpoint.
+    @MainActor @objc(editNativeInsert:fromIndex:toIndex:identifier:)
+    optional func editNativeInsert(_ snapshot: [AnyObject], from: Int, to: Int, identifier: String?) -> Bool
     /// Replace only the built-in prefix while preserving third-party effects and the mixer.
     @MainActor @objc optional func replaceNativeEffects(_ units: [AnyObject]) -> Bool
 }
