@@ -112,7 +112,7 @@ final class PauseMenuControllerInput {
         case .rightShoulder: return .nextTab
         case .secondary: return .quickSave
         case .tertiary: return .quickLoad
-        case .leftTrigger, .options, .start: return nil
+        case .leftTrigger, .options, .start, .rightTrigger, .leftStick, .rightStick: return nil
         }
     }
 

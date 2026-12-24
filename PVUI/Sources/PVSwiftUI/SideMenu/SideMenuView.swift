@@ -115,6 +115,8 @@ SideMenuView: SwiftUI.View {
         gamepadCancellable?.cancel()
 
         gamepadCancellable = GamepadManager.shared.eventPublisher
+            // The root may close the header before this queued subscriber gets the press.
+            .filter { _ in viewModel.headerFocus == nil }
             .receive(on: DispatchQueue.main)
             .filter { _ in
                 // Presented sheets own the controller while they are up.

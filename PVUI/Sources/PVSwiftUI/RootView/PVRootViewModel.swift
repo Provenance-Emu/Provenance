@@ -97,6 +97,7 @@ public class PVRootViewModel: ObservableObject {
     var isMenuShown: Bool { usesPinnedSidebar ? !isSidebarCollapsed : isMenuVisible }
 
     func toggleMenu() {
+        headerFocus = nil
         if usesPinnedSidebar { isSidebarCollapsed.toggle() } else { isMenuVisible.toggle() }
     }
 
@@ -116,6 +117,12 @@ public class PVRootViewModel: ObservableObject {
     /// does a game, from the moment it starts launching, and anything else presented over the
     /// library: the pad is read by sampling, which the library behind would otherwise answer too.
     public var isLibraryInputBlocked: Bool {
+        headerFocus != nil || isLibraryCovered
+    }
+
+    @Published var headerFocus: LibraryHeaderItem?
+
+    var isLibraryCovered: Bool {
         if inputOwnership.isBlocked { return true }
         // Asked from views and controller events, both on the main thread.
         guard Thread.isMainThread else { return false }

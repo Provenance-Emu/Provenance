@@ -30,6 +30,11 @@
             "enabled": true,
             "description": "Allow Mac users to choose a menu bar icon style."
         },
+        "libraryControllerShortcuts": {
+            "enabled": true,
+            "allowedPlatforms": ["ios"],
+            "description": "Enable controller navigation of the library header and configurable library shortcuts."
+        },
         "libraryKeyboardShortcuts": {
             "enabled": true,
             "allowedPlatforms": ["ios"],

@@ -7,6 +7,34 @@ struct GamepadNavigationSamplerTests {
         events.map { String(describing: $0) }
     }
 
+    @Test("Desktop game bindings cannot trigger library shortcuts")
+    func keyboardSnapshotButtons() {
+        let excluded = GamepadNavigationButton.allCases.filter { !$0.allowsKeyboardSnapshot }
+        #expect(Set(excluded) == [.secondary, .rightTrigger, .leftStick, .rightStick, .start])
+    }
+
+    @Test("Library extras keep their identity and do not repeat")
+    func libraryExtraEdges() {
+        for button in [GamepadNavigationButton.rightTrigger, .leftStick, .rightStick] {
+            var sampler = GamepadNavigationSampler()
+            _ = sampler.update(held: [], at: 0)
+            let down = sampler.update(held: [button], at: 0.1)
+            guard case .libraryExtra(let pressed, true) = down.first else {
+                Issue.record("Missing shortcut press")
+                continue
+            }
+            #expect(pressed == button)
+            #expect(down.count == 1)
+            #expect(sampler.update(held: [button], at: 1).isEmpty)
+            let up = sampler.update(held: [], at: 2)
+            guard case .libraryExtra(let released, false) = up.first else {
+                Issue.record("Missing shortcut release")
+                continue
+            }
+            #expect(released == button)
+        }
+    }
+
     @Test("Buttons held when sampling starts do not fire until released")
     func ignoresButtonsHeldAtStart() {
         var sampler = GamepadNavigationSampler()

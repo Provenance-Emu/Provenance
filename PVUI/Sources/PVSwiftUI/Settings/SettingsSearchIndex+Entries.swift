@@ -162,6 +162,8 @@ extension SettingsSearchIndex {
     private static let controller: [SettingsSearchEntry] = [
         entry("ctrl.guide", "Controller Guide", "Supported controllers, pairing steps, and platform notes.",
               .controller, SettingsSectionTitle.controller, keywords: ["pair", "bluetooth", "gamepad", "help"]),
+        entry("ctrl.libraryShortcuts", "Library Shortcuts", "Choose what X, R2, L3 and R3 do in the library.",
+              .controller, SettingsSectionTitle.controller, keywords: ["header", "navigation", "gamepad", "square", "buttons"], tvOS: false),
         entry("ctrl.selection", "Controller Selection", "Configure external controller mappings.",
               .controller, SettingsSectionTitle.controller, keywords: ["gamepad", "remap", "mapping", "buttons", "player"]),
         entry("ctrl.icade", "iCade / 8Bitdo", "Configure iCade and 8Bitdo controller settings.",

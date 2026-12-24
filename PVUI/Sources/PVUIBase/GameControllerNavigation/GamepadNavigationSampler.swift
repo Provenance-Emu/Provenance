@@ -17,10 +17,20 @@ public enum GamepadNavigationButton: String, CaseIterable, Sendable {
     case leftShoulder
     case rightShoulder
     case leftTrigger
+    case rightTrigger, leftStick, rightStick
     /// Options / Share / Create / Select.
     case options
     /// Menu / Start.
     case start
+
+    /// Desktop keyboard snapshots use game bindings for ordinary letter keys.
+    /// Filter them before merging samples so a real pad can still send the same button.
+    var allowsKeyboardSnapshot: Bool {
+        switch self {
+        case .secondary, .rightTrigger, .leftStick, .rightStick, .start: return false
+        default: return true
+        }
+    }
 
     /// Held directions repeat; every other button fires once per press.
     static let directions: [GamepadNavigationButton] = [.up, .down, .left, .right]
@@ -147,6 +157,7 @@ public struct GamepadNavigationSampler: Sendable {
         case .rightShoulder: return .shoulderRight(pressed)
         case .leftTrigger, .options: return .menuToggle(pressed)
         case .start: return .start(pressed)
+        case .rightTrigger, .leftStick, .rightStick: return .libraryExtra(button, pressed)
         case .up, .down, .left, .right: return nil
         }
     }
