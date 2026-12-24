@@ -1333,6 +1333,8 @@ struct ConsoleGamesView: SwiftUI.View {
     private func setupGamepadHandling() {
         gamepadCancellable?.cancel()
         gamepadCancellable = GamepadManager.shared.eventPublisher
+            // The root may close the header before this queued subscriber gets the press.
+            .filter { _ in viewModel.headerFocus == nil }
             .receive(on: DispatchQueue.main)
             .sink { event in
                 guard shouldHandleNavigationEvents else { return }

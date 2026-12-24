@@ -23,6 +23,10 @@ public struct PVLibraryRootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var navigation: PVLibraryNavigation
     @ObservedObject private var sceneCoordinator = SceneCoordinator.shared
+    #if os(iOS)
+    @State private var showsControllerDestinations = false
+    @State private var pendingDestination: (() -> Void)?
+    #endif
     @State private var navigationTask: Task<Void, Never>?
     @State private var netplayRequest: NetplayLibraryRequest?
     @State private var isWebServerRunning = false
@@ -156,13 +160,26 @@ public struct PVLibraryRootView: View {
                 }
             }
             #endif
-            .onReceive(GamepadManager.shared.eventPublisher.receive(on: DispatchQueue.main), perform: handleGamepad)
+            #if os(iOS)
+            .sheet(isPresented: $showsControllerDestinations, onDismiss: {
+                let action = pendingDestination
+                pendingDestination = nil
+                action?()
+            }) { controllerDestinations }
+            #endif
+            .onReceive(GamepadManager.shared.eventPublisher
+                .filter { _ in !navigation.viewModel.isLibraryCovered && !GamepadManager.shared.isModalAlertPresented }
+                .receive(on: DispatchQueue.main), perform: handleGamepad)
             .onChange(of: sceneCoordinator.currentScene) {
+                navigation.viewModel.headerFocus = nil
                 navigationTask?.cancel()
                 navigation.closeMenu()
             }
             .onChange(of: scenePhase) {
-                if scenePhase != .active { navigationTask?.cancel() }
+                if scenePhase != .active {
+                    navigationTask?.cancel()
+                    navigation.viewModel.headerFocus = nil
+                }
             }
             .onDisappear {
                 navigationTask?.cancel()
@@ -336,11 +353,38 @@ public struct PVLibraryRootView: View {
 
     private func handleGamepad(_ event: GamepadEvent) {
         guard sceneCoordinator.currentScene == .main,
-              !navigation.viewModel.isLibraryInputBlocked,
+              !navigation.viewModel.isLibraryCovered,
               !GamepadManager.shared.isModalAlertPresented else {
             navigationTask?.cancel()
             return
         }
+        #if os(iOS)
+        let model = navigation.viewModel
+        if !model.isMenuVisible {
+            if let action = LibraryShortcut.resolve(event) {
+                navigationTask?.cancel()
+                if action == .header {
+                    model.headerFocus = model.headerFocus == nil ? .menu : nil
+                } else if let item = LibraryHeaderItem(rawValue: action.rawValue) {
+                    activateHeader(item)
+                }
+                return
+            }
+            if let item = model.headerFocus {
+                switch event {
+                case .horizontalNavigation(let value, true):
+                    model.headerFocus = item.moved(right: value > 0)
+                case .buttonPress(true):
+                    activateHeader(item)
+                case .buttonB(true), .verticalNavigation(_, true):
+                    model.headerFocus = nil
+                case .menuToggle(true), .shoulderLeft(true), .shoulderRight(true):
+                    model.headerFocus = nil
+                default: return
+                }
+            }
+        }
+        #endif
         switch event {
         case .menuToggle(let pressed):
             if pressed {
@@ -355,6 +399,62 @@ public struct PVLibraryRootView: View {
             break
         }
     }
+
+    #if os(iOS)
+    private func activateHeader(_ item: LibraryHeaderItem) {
+        navigation.viewModel.headerFocus = nil
+        switch item {
+        case .menu: navigation.viewModel.toggleMenu()
+        case .imports: navigation.didTapImports()
+        case .add: navigation.didTapAddGames()
+        case .settings: navigation.didTapSettings()
+        case .destinations: showsControllerDestinations = true
+        }
+    }
+
+    /// Defer presenting a second sheet until the destination list has closed.
+    private func destination(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(title) {
+            pendingDestination = action
+            showsControllerDestinations = false
+        }
+        .controllerButtonStyle(.plain)
+    }
+
+    private var controllerDestinations: some View {
+        NavigationStack {
+            List {
+                Section("Library") {
+                    ForEach(LibraryDestination.allCases) { item in
+                        destination(item.title) {
+                            selectedContentServerID = ""
+                            navigation.didTapHome()
+                            navigation.viewModel.libraryDestination = item
+                        }
+                    }
+                }
+                Section("Nearby Libraries") {
+                    ForEach(contentServerDiscovery.servers) { server in
+                        destination(server.name) {
+                            selectedContentServer = server
+                            showingContentServers = true
+                        }
+                    }
+                    destination("Browse Nearby Libraries") { navigation.viewModel.sidebarSheet = .nearbyLibraries }
+                }
+                Section("Emulation Servers") {
+                    destination("Local Library") { selectedContentServerID = "" }
+                    ForEach(contentLibraries.contentServers) { server in
+                        let peer = contentLibraries.contentServerPeer(server)
+                        destination(server.url.host ?? peer.serviceName) { selectedContentServerID = peer.id }
+                    }
+                    destination("Add Emulation Server") { showingContentServers = true }
+                }
+            }
+            .navigationTitle("Library")
+        }
+    }
+    #endif
 
     private func repeatNavigation(pressed: Bool, isNext: Bool) {
         navigationTask?.cancel()
@@ -524,7 +624,7 @@ private struct LibraryHeader: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            headerAction("line.3.horizontal", title: "Open Library Menu", action: viewModel.toggleMenu)
+            headerAction(.menu, "line.3.horizontal", title: "Open Library Menu", action: viewModel.toggleMenu)
 
             Menu {
                 ForEach(LibraryDestination.allCases) { destination in
@@ -558,6 +658,7 @@ private struct LibraryHeader: View {
                     Capsule().fill(Color.retroBlue).frame(width: 24, height: 1.5).offset(y: -8)
                 }
             }
+            .overlay { headerRing(.destinations) }
             .accessibilityLabel("Library destinations")
             #if os(iOS)
             if verticalSizeClass == .compact {
@@ -572,8 +673,8 @@ private struct LibraryHeader: View {
             #else
             Spacer(minLength: 0)
             #endif
-            headerAction("tray.and.arrow.down", title: "Import Queue", action: navigation.didTapImports)
-            headerAction("plus", title: "Add Games", action: navigation.didTapAddGames)
+            headerAction(.imports, "tray.and.arrow.down", title: "Import Queue", action: navigation.didTapImports)
+            headerAction(.add, "plus", title: "Add Games", action: navigation.didTapAddGames)
             Button(action: navigation.didTapSettings) {
                 ViewThatFits(in: .horizontal) {
                     Label("Settings", systemImage: "gearshape.fill")
@@ -587,6 +688,7 @@ private struct LibraryHeader: View {
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
+            .overlay { headerRing(.settings) }
             .accessibilityLabel("App Settings")
             .accessibilityIdentifier("library.appSettings")
         }
@@ -614,7 +716,16 @@ private struct LibraryHeader: View {
         }
     }
 
-    private func headerAction(_ symbol: String, title: String, action: @escaping () -> Void) -> some View {
+    @ViewBuilder
+    private func headerRing(_ item: LibraryHeaderItem) -> some View {
+        if viewModel.headerFocus == item {
+            RoundedRectangle(cornerRadius: 10)
+                .strokeBorder(Color.accentColor, lineWidth: 3)
+                .allowsHitTesting(false)
+        }
+    }
+
+    private func headerAction(_ item: LibraryHeaderItem, _ symbol: String, title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .frame(
@@ -625,6 +736,7 @@ private struct LibraryHeader: View {
                 .frame(width: LibraryChrome.controlSize, height: LibraryChrome.controlSize)
                 .contentShape(Rectangle())
         }
+        .overlay { headerRing(item) }
         .accessibilityLabel(title)
     }
 }

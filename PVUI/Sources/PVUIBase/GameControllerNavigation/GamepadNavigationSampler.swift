@@ -17,6 +17,7 @@ public enum GamepadNavigationButton: String, CaseIterable, Sendable {
     case leftShoulder
     case rightShoulder
     case leftTrigger
+    case rightTrigger, leftStick, rightStick
     /// Options / Share / Create / Select.
     case options
     /// Menu / Start.
@@ -147,6 +148,7 @@ public struct GamepadNavigationSampler: Sendable {
         case .rightShoulder: return .shoulderRight(pressed)
         case .leftTrigger, .options: return .menuToggle(pressed)
         case .start: return .start(pressed)
+        case .rightTrigger, .leftStick, .rightStick: return .libraryExtra(button, pressed)
         case .up, .down, .left, .right: return nil
         }
     }

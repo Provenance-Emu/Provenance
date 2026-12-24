@@ -18,6 +18,7 @@ public enum GamepadEvent {
     case buttonX(Bool)
     /// Y / Triangle.
     case buttonY(Bool)
+    case libraryExtra(GamepadNavigationButton, Bool)
 }
 
 /// Desktop-keyboard library commands that have no gamepad equivalent.
@@ -320,6 +321,11 @@ public class GamepadManager: ObservableObject {
             if gamepad.leftShoulder.isPressed { held.insert(.leftShoulder) }
             if gamepad.rightShoulder.isPressed { held.insert(.rightShoulder) }
             if gamepad.leftTrigger.isPressed { held.insert(.leftTrigger) }
+            #if os(iOS)
+            if gamepad.rightTrigger.isPressed { held.insert(.rightTrigger) }
+            if gamepad.leftThumbstickButton?.isPressed == true { held.insert(.leftStick) }
+            if gamepad.rightThumbstickButton?.isPressed == true { held.insert(.rightStick) }
+            #endif
             if gamepad.buttonOptions?.isPressed == true { held.insert(.options) }
             if gamepad.buttonMenu.isPressed { held.insert(.start) }
         }

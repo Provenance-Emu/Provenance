@@ -1931,6 +1931,11 @@ private struct ControllerRowsSection: View {
             #if os(tvOS)
             .retroFocusButtonStyle(showBorder: false)
             #endif
+            #if os(iOS)
+            ControllerNavigationLink(destination: LibraryShortcutSettings()) {
+                SettingsRow(title: "Library Shortcuts", subtitle: "Choose what X, R2, L3 and R3 do in the library.", icon: .sfSymbol("gamecontroller"))
+            }
+            #endif
             ControllerNavigationLink(destination: ControllerSettingsView()) {
                 SettingsRow(title: "Controller Selection",
                             subtitle: "Configure external controller mappings.",
