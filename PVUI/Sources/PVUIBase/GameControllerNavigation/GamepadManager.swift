@@ -307,27 +307,31 @@ public class GamepadManager: ObservableObject {
         for controller in PVControllerManager.shared.controllers {
             /// The keyboard-backed controller is a snapshot; it navigates only where
             /// keyboard-driven navigation is on (Mac, or the iPad setting).
-            if controller.isSnapshot, !isDesktopInputMode { continue }
+            let isKeyboard = controller.isSnapshot
+            if isKeyboard, !isDesktopInputMode { continue }
             guard let gamepad = controller.extendedGamepad else { continue }
+            func record(_ button: GamepadNavigationButton) {
+                if !isKeyboard || button.allowsKeyboardSnapshot { held.insert(button) }
+            }
             let stick = gamepad.leftThumbstick
-            if gamepad.dpad.up.isPressed || stick.yAxis.value > stickThreshold { held.insert(.up) }
-            if gamepad.dpad.down.isPressed || stick.yAxis.value < -stickThreshold { held.insert(.down) }
-            if gamepad.dpad.left.isPressed || stick.xAxis.value < -stickThreshold { held.insert(.left) }
-            if gamepad.dpad.right.isPressed || stick.xAxis.value > stickThreshold { held.insert(.right) }
-            if gamepad.buttonA.isPressed { held.insert(.confirm) }
-            if gamepad.buttonB.isPressed { held.insert(.back) }
-            if gamepad.buttonX.isPressed { held.insert(.secondary) }
-            if gamepad.buttonY.isPressed { held.insert(.tertiary) }
-            if gamepad.leftShoulder.isPressed { held.insert(.leftShoulder) }
-            if gamepad.rightShoulder.isPressed { held.insert(.rightShoulder) }
-            if gamepad.leftTrigger.isPressed { held.insert(.leftTrigger) }
+            if gamepad.dpad.up.isPressed || stick.yAxis.value > stickThreshold { record(.up) }
+            if gamepad.dpad.down.isPressed || stick.yAxis.value < -stickThreshold { record(.down) }
+            if gamepad.dpad.left.isPressed || stick.xAxis.value < -stickThreshold { record(.left) }
+            if gamepad.dpad.right.isPressed || stick.xAxis.value > stickThreshold { record(.right) }
+            if gamepad.buttonA.isPressed { record(.confirm) }
+            if gamepad.buttonB.isPressed { record(.back) }
+            if gamepad.buttonX.isPressed { record(.secondary) }
+            if gamepad.buttonY.isPressed { record(.tertiary) }
+            if gamepad.leftShoulder.isPressed { record(.leftShoulder) }
+            if gamepad.rightShoulder.isPressed { record(.rightShoulder) }
+            if gamepad.leftTrigger.isPressed { record(.leftTrigger) }
             #if os(iOS)
-            if gamepad.rightTrigger.isPressed { held.insert(.rightTrigger) }
-            if gamepad.leftThumbstickButton?.isPressed == true { held.insert(.leftStick) }
-            if gamepad.rightThumbstickButton?.isPressed == true { held.insert(.rightStick) }
+            if gamepad.rightTrigger.isPressed { record(.rightTrigger) }
+            if gamepad.leftThumbstickButton?.isPressed == true { record(.leftStick) }
+            if gamepad.rightThumbstickButton?.isPressed == true { record(.rightStick) }
             #endif
-            if gamepad.buttonOptions?.isPressed == true { held.insert(.options) }
-            if gamepad.buttonMenu.isPressed { held.insert(.start) }
+            if gamepad.buttonOptions?.isPressed == true { record(.options) }
+            if gamepad.buttonMenu.isPressed { record(.start) }
         }
         return held
     }

@@ -1039,6 +1039,12 @@ struct ConsoleGamesView: SwiftUI.View {
                         filterFocusRequest = true
                     }
                 }
+                .onChange(of: viewModel.headerFocus) { focus in
+                    if focus != nil {
+                        cancelHoldMenuTimer()
+                        holdPressStart = nil
+                    }
+                }
                 .onChange(of: isActiveTab) { nowActive in
                     isActiveTabState = nowActive
                     if !nowActive {
@@ -1403,7 +1409,7 @@ struct ConsoleGamesView: SwiftUI.View {
             guard let model = focusedGameModel else { return }
             holdMenuTask = Task { @MainActor in
                 try? await Task.sleep(nanoseconds: ConsoleGamesKeyboardNavigation.holdMenuThresholdNanoseconds)
-                guard !Task.isCancelled, holdPressStart != nil else { return }
+                guard !Task.isCancelled, shouldHandleNavigationEvents, holdPressStart != nil else { return }
                 holdPressStart = nil
                 showOptionsMenu(for: model)
             }

@@ -1917,6 +1917,9 @@ private struct ControllerSection: View {
 
 /// Controller selection, mapping and input-source rows.
 private struct ControllerRowsSection: View {
+    #if os(iOS)
+    @ObservedObject private var controllerShortcuts = PVFeatureFlagsManager.shared.flag(.libraryControllerShortcuts)
+    #endif
     @Default(.use8BitdoM30) var use8BitdoM30
     @Default(.pauseButtonIsMenuButton) var pauseButtonIsMenuButton
     @Default(.controllerStyleNavigation) var controllerStyleNavigation
@@ -1932,8 +1935,10 @@ private struct ControllerRowsSection: View {
             .retroFocusButtonStyle(showBorder: false)
             #endif
             #if os(iOS)
-            ControllerNavigationLink(destination: LibraryShortcutSettings()) {
-                SettingsRow(title: "Library Shortcuts", subtitle: "Choose what X, R2, L3 and R3 do in the library.", icon: .sfSymbol("gamecontroller"))
+            if controllerShortcuts.value {
+                ControllerNavigationLink(destination: LibraryShortcutSettings()) {
+                    SettingsRow(title: "Library Shortcuts", subtitle: "Choose what X, R2, L3 and R3 do in the library.", icon: .sfSymbol("gamecontroller"))
+                }
             }
             #endif
             ControllerNavigationLink(destination: ControllerSettingsView()) {

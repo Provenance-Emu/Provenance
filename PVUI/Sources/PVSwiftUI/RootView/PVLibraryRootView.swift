@@ -2,6 +2,7 @@ import SwiftUI
 import Combine
 import RealmSwift
 import UniformTypeIdentifiers
+import PVFeatureFlags
 import PVLibrary
 import PVUIBase
 import PVThemes
@@ -24,6 +25,7 @@ public struct PVLibraryRootView: View {
     @StateObject private var navigation: PVLibraryNavigation
     @ObservedObject private var sceneCoordinator = SceneCoordinator.shared
     #if os(iOS)
+    @ObservedObject private var controllerShortcuts = PVFeatureFlagsManager.shared.flag(.libraryControllerShortcuts)
     @State private var showsControllerDestinations = false
     @State private var pendingDestination: (() -> Void)?
     #endif
@@ -161,6 +163,22 @@ public struct PVLibraryRootView: View {
             }
             #endif
             #if os(iOS)
+            .onChange(of: controllerShortcuts.value) {
+                if !controllerShortcuts.value {
+                    navigation.viewModel.headerFocus = nil
+                    pendingDestination = nil
+                    showsControllerDestinations = false
+                }
+            }
+            .onReceive(GamepadManager.shared.$isControllerConnected.dropFirst().filter { !$0 }) { _ in
+                navigation.viewModel.headerFocus = nil
+            }
+            .onReceive(navigation.viewModel.drawerState.$isPresented.dropFirst().filter { $0 }) { _ in
+                navigation.viewModel.headerFocus = nil
+            }
+            .simultaneousGesture(TapGesture().onEnded {
+                if navigation.viewModel.headerFocus != nil { navigation.viewModel.headerFocus = nil }
+            })
             .sheet(isPresented: $showsControllerDestinations, onDismiss: {
                 let action = pendingDestination
                 pendingDestination = nil
@@ -350,7 +368,9 @@ public struct PVLibraryRootView: View {
             .navigationTitle("Choose Core")
         }
     }
+}
 
+extension PVLibraryRootView {
     private func handleGamepad(_ event: GamepadEvent) {
         guard sceneCoordinator.currentScene == .main,
               !navigation.viewModel.isLibraryCovered,
@@ -360,7 +380,7 @@ public struct PVLibraryRootView: View {
         }
         #if os(iOS)
         let model = navigation.viewModel
-        if !model.isMenuVisible {
+        if controllerShortcuts.value && !model.isMenuVisible {
             if let action = LibraryShortcut.resolve(event) {
                 navigationTask?.cancel()
                 if action == .header {

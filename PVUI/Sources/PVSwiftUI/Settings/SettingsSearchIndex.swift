@@ -8,6 +8,7 @@
 //
 
 import Foundation
+import PVFeatureFlags
 import PVUIBase
 
 // MARK: - Section titles
@@ -79,6 +80,7 @@ struct SettingsSearchEntry: Identifiable, Hashable {
 
     /// Whether the row is actually shown on this platform and build, so search never lands on a missing row.
     func isVisible(isAppStore: Bool) -> Bool {
+        if id == "ctrl.libraryShortcuts", !PVFeatureFlags.shared[.libraryControllerShortcuts] { return false }
         #if os(tvOS)
         let onThisPlatform = isAvailableOnTVOS
         #else

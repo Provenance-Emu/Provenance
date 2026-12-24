@@ -7,6 +7,12 @@ struct GamepadNavigationSamplerTests {
         events.map { String(describing: $0) }
     }
 
+    @Test("Desktop game bindings cannot trigger library shortcuts")
+    func keyboardSnapshotButtons() {
+        let excluded = GamepadNavigationButton.allCases.filter { !$0.allowsKeyboardSnapshot }
+        #expect(Set(excluded) == [.secondary, .rightTrigger, .leftStick, .rightStick, .start])
+    }
+
     @Test("Library extras keep their identity and do not repeat")
     func libraryExtraEdges() {
         for button in [GamepadNavigationButton.rightTrigger, .leftStick, .rightStick] {
