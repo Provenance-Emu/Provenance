@@ -188,7 +188,8 @@ packages:
   PVObjCUtils:
     path: ../../PVObjCUtils
   PVPlists:
-    path: ../../PVPlists
+    url: https://github.com/Provenance-Emu/PVPlists.git
+    exactVersion: 1.0.0
   PVSettings:
     path: ../../PVSettings
   PVSupport:

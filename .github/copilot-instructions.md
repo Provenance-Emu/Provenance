@@ -137,7 +137,7 @@ let frozenGame = game.freeze()
 ```
 
 ### Feature Flags
-Gate new features behind `PVFeatureFlags` (Tier 0, importable anywhere):
+Define flags in [PVFeatureFlags](https://github.com/Provenance-Emu/PVFeatureFlags) and pin the tagged package here. Gate features with its Tier 0 API.
 ```swift
 import PVFeatureFlags
 
@@ -286,8 +286,8 @@ Modules are organized by dependency depth. Scope changes to the lowest tier poss
 
 | Tier | Modules | Can `swift build` standalone? |
 |------|---------|------------------------------|
-| 0 | PVObjCUtils, PVFeatureFlags, PVCheevos | Yes |
-| 1 | PVLogging, PVPlists, PVHashing | Yes |
+| 0 | PVObjCUtils, PVFeatureFlags (external), PVCheevos | Yes |
+| 1 | PVLogging, PVPlists (external), PVHashing | Yes |
 | 2 | PVSettings, PVPrimitives | Yes |
 | 3 | PVSupport, PVAudio, PVCoreAudio | Needs Xcode |
 | 4 | PVCoreBridge, PVEmulatorCore, PVShaders | Needs Xcode |

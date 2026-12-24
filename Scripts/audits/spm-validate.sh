@@ -11,9 +11,7 @@ set -euo pipefail
 # Leaf modules that support standalone SPM build. Mostly tier 0-2; the operative
 # criterion is `swift build && swift test` on macOS without the Xcode workspace.
 LEAF_MODULES=(
-    "PVPlists"
     "PVSettings"
-    "PVFeatureFlags"
     # Pulls third-party compression backends and ../Dependencies/{SWCompression,LzhArchive},
     # so CI initialises the SWCompression submodule before this script. Its tests could not
     # link until the stray `-Wl,-segalign,4000` was dropped from the lhasa target (swiftc has no `-Wl,`
@@ -101,7 +99,10 @@ log "Starting SPM validation in ${ROOT_DIR}"
 echo ""
 
 if [[ -n "$TARGET_MODULE" ]]; then
-    # Validate a specific module
+    if [[ ! -f "$ROOT_DIR/$TARGET_MODULE/Package.swift" ]]; then
+        log "FAIL: no local Package.swift for $TARGET_MODULE. Run standalone package tests in the owning repository."
+        exit 1
+    fi
     build_and_test "$TARGET_MODULE"
 else
     # Validate all leaf modules

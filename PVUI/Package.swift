@@ -26,7 +26,7 @@ let package = Package(
         .package(path: "../PVAppIntents"),
         .package(path: "../PVLiveActivities"),
         .package(path: "../PVAudio"),
-        .package(path: "../PVFeatureFlags"),
+        .package(url: "https://github.com/Provenance-Emu/PVFeatureFlags.git", exact: "1.0.0"),
         .package(url: "https://github.com/Provenance-Emu/PVNetplay.git", exact: "1.0.0"),
         .package(path: "../PVLibrarySharing"),
         .package(url: "https://github.com/Provenance-Emu/PVRemoteLibrary.git", exact: "0.3.6"),
@@ -56,7 +56,7 @@ let package = Package(
         .package(path: "../PVThemes"),
         .package(path: "../PVTouchOverlay"),
         .package(path: "../PVWebServerHost"),
-        .package(path: "../PVOpticalDiscReader"),
+        .package(url: "https://github.com/Provenance-Emu/PVOpticalDiscReader.git", exact: "1.0.0"),
         .package(url: "https://github.com/Provenance-Emu/PVJIT.git", exact: "1.2.1"),
         // Close-to-menu-bar, Dock icon, first-close prompt and Open Recent for the Mac, shared
         // with iCube, iFly and the Drobo apps. Pinned to a commit until the repo is tagged.

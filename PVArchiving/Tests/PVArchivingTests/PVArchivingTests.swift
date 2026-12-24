@@ -7,7 +7,7 @@
 
 import Testing
 import Foundation
-@testable import PVArchivingFormats
+import PVArchivingFormats
 @testable import PVArchiving
 import SWCompression
 
