@@ -136,6 +136,7 @@ public struct DiscRipperView: View {
         case .trayOpen:     return "tray.2"
         case .discPresent:  return "opticaldisc.fill"
         case .reading:      return "opticaldisc.fill"
+        @unknown default: return "opticaldisc"
         }
     }
 
@@ -146,6 +147,7 @@ public struct DiscRipperView: View {
         case .trayOpen:     return .yellow
         case .discPresent:  return .green
         case .reading:      return .blue
+        @unknown default: return .gray
         }
     }
 
@@ -156,6 +158,7 @@ public struct DiscRipperView: View {
         case .trayOpen:     return String(localized: "disc_ripper.status.tray_open")
         case .discPresent:  return String(localized: "disc_ripper.status.disc_ready")
         case .reading:      return String(localized: "disc_ripper.status.reading")
+        @unknown default: return String(localized: "disc_ripper.status.no_drive")
         }
     }
 
@@ -166,6 +169,7 @@ public struct DiscRipperView: View {
         case .trayOpen:     return String(localized: "disc_ripper.status.tray_open.subtitle")
         case .discPresent:  return String(localized: "disc_ripper.status.disc_ready.subtitle")
         case .reading:      return String(localized: "disc_ripper.status.reading.subtitle")
+        @unknown default: return String(localized: "disc_ripper.status.no_drive.subtitle")
         }
     }
 
@@ -187,6 +191,7 @@ public struct DiscRipperView: View {
         case .trayOpen:     return String(localized: "disc_ripper.badge.tray_open")
         case .discPresent:  return String(localized: "disc_ripper.badge.ready")
         case .reading:      return String(localized: "disc_ripper.badge.reading")
+        @unknown default: return String(localized: "disc_ripper.badge.no_drive")
         }
     }
 

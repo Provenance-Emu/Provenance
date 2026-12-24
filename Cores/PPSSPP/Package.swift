@@ -2285,7 +2285,6 @@ let modules = [
     "PVCoreBridge",
     "PVCoreObjCBridge",
     "PVEmulatorCore",
-    "PVPlists",
     "PVPrimitives",
     "PVSettings",
     "PVShaders",
@@ -2294,11 +2293,13 @@ let modules = [
     "PVRcheevosBridge"
 ]
 let dependencies: [Package.Dependency] = modules.map { .package(path: "../../" + $0) } + [
+    .package(url: "https://github.com/Provenance-Emu/PVPlists.git", exact: "1.0.0"),
     .package(url: "https://github.com/Provenance-Emu/PVNetplay.git", exact: "1.0.0"),
     .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.1")),
     .package(url: "https://github.com/sindresorhus/Defaults.git", from: "9.0.2")
 ]
 let shared: [Target.Dependency] = modules.map { .product(name: $0, package: $0) } + [
+    .product(name: "PVPlists", package: "PVPlists"),
     .product(name: "PVNetplay", package: "PVNetplay"),
     .product(name: "PVLogging", package: "PVLogging")
 ]

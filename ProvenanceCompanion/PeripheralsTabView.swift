@@ -239,6 +239,7 @@ private struct DeviceRowView: View {
         case .opticalDrive:     return "opticaldisc.fill"
         case .serialAdapter:    return "cable.connector.horizontal"
         case .unknown:          return "questionmark.square"
+        @unknown default:      return "questionmark.square"
         }
     }
 
@@ -263,6 +264,7 @@ private struct DeviceRowView: View {
             case .bluetooth:    return ("BT", .indigo)
             case .mfi:          return ("MFi", .green)
             case .gcController: return ("HID", .purple)
+            @unknown default:   return ("?", .secondary)
             }
         }()
         Text(verbatim: label)

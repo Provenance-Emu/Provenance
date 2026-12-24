@@ -11,12 +11,30 @@
       }
     },
     {
+      "identity" : "pvfeatureflags",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVFeatureFlags.git",
+      "state" : {
+        "revision" : "5198e3321b4181e6e300d910314ad33006d8a1b9",
+        "version" : "1.0.0"
+      }
+    },
+    {
       "identity" : "pvlogging",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVLogging.git",
       "state" : {
         "revision" : "88015b9ec48ee7b29b28f192b0782d7bfcb62550",
         "version" : "1.0.1"
+      }
+    },
+    {
+      "identity" : "pvplists",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVPlists.git",
+      "state" : {
+        "revision" : "c61b13c1dcffda4e6c89d9803307e6eb9ff72d3b",
+        "version" : "1.0.0"
       }
     },
     {
