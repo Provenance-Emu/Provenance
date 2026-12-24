@@ -1735,6 +1735,7 @@
 		};
 		B3D270DC2C967013004C0A92 /* PVPlists */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B3D270DB2C967013004C0A92 /* XCRemoteSwiftPackageReference "PVPlists" */;
 			productName = PVPlists;
 		};
 		C0C0CAFE0001000000000002 /* PVRcheevos */ = {

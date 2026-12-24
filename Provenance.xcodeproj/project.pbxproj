@@ -11616,6 +11616,7 @@
 		};
 		21B1155DF69D6E4AC6779A41 /* PVPlists */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B34A20132C62F96100E34059 /* XCRemoteSwiftPackageReference "PVPlists" */;
 			productName = PVPlists;
 		};
 		245CBAC51A0F1090FA578A80 /* PVWebServerHost */ = {
@@ -11828,10 +11829,12 @@
 		};
 		B32CEE3E2D20D40C0083552D /* PVFeatureFlags */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B3E77F822D1F57E6004A3AD2 /* XCRemoteSwiftPackageReference "PVFeatureFlags" */;
 			productName = PVFeatureFlags;
 		};
 		B32CEE402D20D4530083552D /* PVFeatureFlags */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B3E77F822D1F57E6004A3AD2 /* XCRemoteSwiftPackageReference "PVFeatureFlags" */;
 			productName = PVFeatureFlags;
 		};
 		B32D45BC2CB730AE006B76C2 /* PVGambatte */ = {
@@ -11978,6 +11981,7 @@
 		};
 		B34A20142C62F96100E34059 /* PVPlists */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B34A20132C62F96100E34059 /* XCRemoteSwiftPackageReference "PVPlists" */;
 			productName = PVPlists;
 		};
 		B34E4F492C11796B001559E8 /* PVLogging */ = {
@@ -12148,6 +12152,7 @@
 		};
 		B35EEF752C6C6D1A00EBD1A8 /* PVPlists */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B34A20132C62F96100E34059 /* XCRemoteSwiftPackageReference "PVPlists" */;
 			productName = PVPlists;
 		};
 		B35EEF762C6C6D1A00EBD1A8 /* PVSettings */ = {
@@ -12518,6 +12523,7 @@
 		};
 		B3E77F832D1F57E6004A3AD2 /* PVFeatureFlags */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B3E77F822D1F57E6004A3AD2 /* XCRemoteSwiftPackageReference "PVFeatureFlags" */;
 			productName = PVFeatureFlags;
 		};
 		B3E77F852D1F57F3004A3AD2 /* PVFeatureFlags */ = {
