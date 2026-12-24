@@ -268,7 +268,8 @@ jobs:
     needs: spm-changed
     if: needs.spm-changed.outputs.pvui == 'true'
     runs-on: xcode-27
-    timeout-minutes: 60
+    # Reserve time for simulator diagnostics and xcresult upload after a test timeout.
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -309,6 +310,7 @@ jobs:
           cache-path: ${{ runner.temp }}/pvui-package-cache-${{ matrix.platform }}
 
       - name: Test PVUI
+        timeout-minutes: 75
         working-directory: PVUI
         run: |
           set -eo pipefail
