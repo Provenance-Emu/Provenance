@@ -48,10 +48,17 @@ permissions:
 jobs:
   build:
     name: ${{ matrix.scheme }} (${{ matrix.destination }})
-    runs-on: xcode-27
+    # Xcode's AppSSO client traps during resolution on Studio launch daemons.
+    # Keep fork PRs on hosted Macs and use a GUI session for trusted builds.
+    runs-on: >-
+      ${{ (vars.TESTFLIGHT_RUNNER_LABELS != '' &&
+          (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) &&
+          fromJSON(vars.TESTFLIGHT_RUNNER_LABELS)) || 'xcode-27' }}
     timeout-minutes: 90
     strategy:
       fail-fast: false
+      # Leave room in the shared GUI runner queue for smoke builds and releases.
+      max-parallel: 1
       matrix:
         scheme: ["Provenance-Dev-UI", "Provenance-Dev-N64", "Provenance-Dev-Coreless"]
         destination: ["generic/platform=iOS Simulator", "generic/platform=tvOS Simulator"]
@@ -67,8 +74,18 @@ jobs:
           submodules: false
           fetch-depth: 1
 
-      - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_27.2.app
+      - name: Select Studio Xcode
+        if: runner.environment == 'self-hosted'
+        env:
+          XCODE_PATH: ${{ vars.XCODE_PATH || '/Applications/Xcode.app' }}
+        run: |
+          export DEVELOPER_DIR="$XCODE_PATH/Contents/Developer"
+          xcodebuild -version | grep -E '^Xcode 27([.]|$)'
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          echo "/opt/homebrew/bin" >> "$GITHUB_PATH"
+      - name: Select hosted Xcode
+        if: runner.environment == 'github-hosted'
+        run: echo 'DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer' >> "$GITHUB_ENV"
 
       # Same set as agent-validation's smoke build (package resolution needs them), plus the
       # cores Provenance-Dev-UI (mGBA, Stella, snes9x, FCEU, Genesis) and Provenance-Dev-N64
@@ -132,11 +149,14 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           MISE_GITHUB_TOKEN: ${{ github.token }}
         run: |
-          curl -fsSL https://mise.run | sh
+          if ! command -v mise >/dev/null && [[ ! -x "$HOME/.local/bin/mise" ]]; then
+            curl -fsSL https://mise.run | sh
+          fi
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           echo "$HOME/.local/share/mise/shims" >> "$GITHUB_PATH"
-          "$HOME/.local/bin/mise" install "tuist@${TUIST_VERSION}"
-          "$HOME/.local/bin/mise" exec -- tuist version | tee /dev/stderr | grep -qx "${TUIST_VERSION}" \
+          export PATH="$HOME/.local/bin:$PATH"
+          mise install "tuist@${TUIST_VERSION}"
+          mise exec -- tuist version | tee /dev/stderr | grep -qx "${TUIST_VERSION}" \
             || { echo "::error::tuist ${TUIST_VERSION} not installed"; exit 1; }
 
       - name: Manifest checks
@@ -168,12 +188,13 @@ jobs:
             args+=(CODE_SIGNING_ALLOWED=NO ARCHS=arm64)
           fi
           xcodebuild build "${args[@]}" \
+            -derivedDataPath "$RUNNER_TEMP/dev-derived-data" \
             -workspace Provenance-Dev.xcworkspace \
             -scheme "${{ matrix.scheme }}" \
             -destination "${{ matrix.destination }}" \
             -skipPackagePluginValidation -skipMacroValidation \
             EXCLUDED_ARCHS=x86_64 \
-            2>&1 | tee /tmp/dev-xcodebuild.log | grep -E "(^error:|: (fatal )?error:|BUILD (SUCCEEDED|FAILED)|The following build commands failed)" | tail -60
+            2>&1 | tee "$RUNNER_TEMP/dev-xcodebuild.log" | grep -E "(^error:|: (fatal )?error:|BUILD (SUCCEEDED|FAILED)|The following build commands failed)" | tail -60
 
       - name: Check Catalyst catalog and framework validation
         if: matrix.scheme == 'Provenance-Dev-Catalyst'
@@ -181,14 +202,14 @@ jobs:
           bash Cores/Mupen64Plus/Sources/Plugins/Core/generate-offsets.sh
           git diff --exit-code -- Cores/Mupen64Plus/Sources/Plugins/Core/asm_defines_gas.h
           python3 -m unittest Scripts.tests.test_verify_catalyst_distribution
-          apps=("$HOME"/Library/Developer/Xcode/DerivedData/Provenance-Dev-*/Build/Products/Debug-maccatalyst/Provenance-Dev-Catalyst.app)
-          [[ ${#apps[@]} == 1 && -d "${apps[0]}" ]] || { echo "::error::Expected one Catalyst app in DerivedData"; exit 1; }
-          python3 Scripts/release/verify-catalyst-distribution.py --cores-only "${apps[0]}"
+          app="$RUNNER_TEMP/dev-derived-data/Build/Products/Debug-maccatalyst/Provenance-Dev-Catalyst.app"
+          [[ -d "$app" ]] || { echo "::error::Expected Catalyst app in DerivedData"; exit 1; }
+          python3 Scripts/release/verify-catalyst-distribution.py --cores-only "$app"
 
       - name: Upload log on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: dev-xcodebuild-log-${{ strategy.job-index }}
-          path: /tmp/dev-xcodebuild.log
+          path: ${{ runner.temp }}/dev-xcodebuild.log
           retention-days: 3
