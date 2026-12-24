@@ -182,6 +182,10 @@ extension PVDolphinCore: PVNetplayCapable {
                             traversalCode: useTraversal ? host : nil,
                             password: settings.password
                         )
+                    @unknown default:
+                        self._bridge.dolphinNetplayEventHandler = nil
+                        continuation.resume(throwing: NetplayError.unsupported)
+                        return
                     }
 
                     self._netplayContext = context
@@ -350,6 +354,8 @@ extension PVDolphinCore: PVNetplayCapable {
             return ("127.0.0.1", rolePort > 0 ? rolePort : defaultPort)
         case .client(let host, let port), .spectator(let host, let port):
             return (host, port == 0 ? defaultPort : port)
+        @unknown default:
+            return ("", 0)
         }
     }
 }

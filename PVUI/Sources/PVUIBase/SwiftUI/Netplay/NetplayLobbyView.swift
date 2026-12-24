@@ -253,6 +253,8 @@ public struct NetplayLobbyView: View {
                                   leaveTitle: String(localized: "Cancel"))
         case .idle, .disconnected:
             return nil
+        @unknown default:
+            return nil
         }
     }
 

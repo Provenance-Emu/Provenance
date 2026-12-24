@@ -53,6 +53,8 @@ struct NetplayLibraryGameDetail: View {
                             .netplayButtonStyle(prominent: true)
                             .disabled(!Defaults[.netplayEnabled])
                             .netplayCursorItem(NetplayDetailCursor.host, cursor: cursor)
+                    @unknown default:
+                        Label("Netplay unavailable", systemImage: "exclamationmark.triangle")
                     }
                 }
                 if !roomsForGame.isEmpty {

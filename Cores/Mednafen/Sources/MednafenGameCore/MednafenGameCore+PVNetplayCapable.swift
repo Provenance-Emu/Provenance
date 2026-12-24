@@ -217,6 +217,8 @@ extension MednafenGameCore: PVNetplayCapable {
             connectHost = host
             advertisedHost = host
             spectator = true
+        @unknown default:
+            throw NetplayError.unsupported
         }
 
         do {
@@ -297,6 +299,8 @@ extension MednafenGameCore: PVNetplayCapable {
         case .connecting: return .connecting
         case .connected: return .connected
         case .disconnected: return .disconnected
+        @unknown default:
+            return .disconnected
         }
     }
 
