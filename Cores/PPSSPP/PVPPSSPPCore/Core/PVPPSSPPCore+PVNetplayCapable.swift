@@ -206,6 +206,8 @@ extension PVPPSSPPCore: PVNetplayCapable {
                     isHost = false
                     effectiveAddress = host.trimmingCharacters(in: .whitespaces)
                     try _bridge.connect(toAdhocServer: effectiveAddress, restartRequired: &restartRequired)
+                @unknown default:
+                    throw NetplayError.unsupported
                 }
                 lastNetplayContext = PPSSPPNetplayContext(role: role, settings: settings, effectiveServerAddress: effectiveAddress)
                 PVOSDNotification.postMessage(

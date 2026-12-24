@@ -174,6 +174,8 @@ extension PVEmulatorViewController {
             try? await Task.sleep(for: NetplayLaunchIntentDefaults.hostMenuDelay)
             opensNetworkPlayOnNextMenu = true
             showMenu(nil)
+        @unknown default:
+            Self.postNetplayUnsupportedToast()
         }
     }
 

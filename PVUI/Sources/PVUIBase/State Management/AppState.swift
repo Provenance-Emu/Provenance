@@ -205,6 +205,8 @@ public class AppState: ObservableObject {
             case .development, .sideloaded, .jailbroken: return .sideload
             case .testFlight: return .testFlight
             case .appStore: return .appStore
+            @unknown default:
+                return .appStore
             }
         }
         #endif

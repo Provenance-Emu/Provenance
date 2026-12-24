@@ -87,6 +87,8 @@ extension PVThinLibretroCore: PVNetplayCapable {
             transportRole = .client(host: host, port: port)
         case .spectator:
             throw NetplayError.invalidSettings("This game can't be watched as a spectator. Join as a player instead.")
+        @unknown default:
+            throw NetplayError.unsupported
         }
 
         let transport = NetpacketTransport(
@@ -158,6 +160,9 @@ extension PVThinLibretroCore: PVNetplayCapable {
                 frameDelay: 0,
                 isRollbackEnabled: false
             )))
+        @unknown default:
+            endNetplaySession(reason: nil)
+            throw NetplayError.unsupported
         }
     }
 
@@ -231,6 +236,8 @@ extension PVThinLibretroCore {
         switch role {
         case .host(let hostPort): (address, port) = ("0.0.0.0", hostPort)
         case .client(let host, let hostPort), .spectator(let host, let hostPort): (address, port) = (host, hostPort)
+        @unknown default:
+            (address, port) = ("", 0)
         }
         return NetplayRoom(
             hostName: settings.nickname.isEmpty ? "Provenance" : settings.nickname,
@@ -507,6 +514,8 @@ extension PVThinLibretroCore {
             }
             isHost = false
             serverIPv4 = trimmed
+        @unknown default:
+            throw NetplayError.unsupported
         }
         guard !PPSSPPAdhocOptions.isLoopback(serverIPv4) else {
             throw NetplayError.invalidSettings("A loopback address only works on one device. Use the host's Wi-Fi address.")

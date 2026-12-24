@@ -62,6 +62,8 @@ private final class MGBALinkContext: NSObject {
             self.hostAddress = NetplayLocalAddresses.current().first ?? ""
         case .client(let host, _), .spectator(let host, _):
             self.hostAddress = host
+        @unknown default:
+            self.hostAddress = ""
         }
     }
 }
@@ -220,6 +222,9 @@ extension PVmGBACore: PVNetplayCapable {
                             try bridge.joinLink(atHost: host, port: port, password: password)
                         case .spectator:
                             break // rejected above
+                        @unknown default:
+                            continuation.resume(throwing: NetplayError.unsupported)
+                            return
                         }
                         continuation.resume()
                     } catch {
