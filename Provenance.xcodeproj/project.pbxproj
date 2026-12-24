@@ -4470,7 +4470,7 @@
 				B3E0CFA32C054FC200F45074 /* XCLocalSwiftPackageReference "PVEmulatorCore" */,
 				B3E0CFA62C05508500F45074 /* XCLocalSwiftPackageReference "PVCoreAudio" */,
 				B30585672C0C14ED00B91D7A /* XCLocalSwiftPackageReference "PVWebServerHost" */,
-				B305856A2C0C150100B91D7A /* XCLocalSwiftPackageReference "PVJIT" */,
+				B305856A2C0C150100B91D7A /* XCRemoteSwiftPackageReference "PVJIT" */,
 				B34E4F482C11796B001559E8 /* XCRemoteSwiftPackageReference "PVLogging" */,
 				B33B4F3E2C198F32007371C5 /* XCRemoteSwiftPackageReference "MBProgressHUD" */,
 				B3F904A52C2002F9002283B3 /* XCLocalSwiftPackageReference "PVCoreBridge" */,
@@ -4504,10 +4504,10 @@
 				B336F2EA2F6E85FD004ABEE6 /* XCLocalSwiftPackageReference "PVCheevos" */,
 				B3CBD44F2F778106009327EB /* XCLocalSwiftPackageReference "PVAppIntents" */,
 				B3A450DC2F7782F000B6449F /* XCLocalSwiftPackageReference "PVRcheevosCore" */,
-				B3A450FC2F77832100B6449F /* XCLocalSwiftPackageReference "PVNetplay" */,
+				B3A450FC2F77832100B6449F /* XCRemoteSwiftPackageReference "PVNetplay" */,
 				B3D9A2C82F78C6F5002F1DCB /* XCLocalSwiftPackageReference "PVLiveActivities" */,
 				B3B521E32F78DABC008244D1 /* XCLocalSwiftPackageReference "PVArchiving" */,
-				C0C0DE0300000001 /* XCLocalSwiftPackageReference "PVControllerDSU" */,
+				C0C0DE0300000001 /* XCRemoteSwiftPackageReference "PVControllerDSU" */,
 				C0C0DE0400000001 /* XCLocalSwiftPackageReference "PVUSBManager" */,
 			);
 			preferredProjectObjectVersion = 63;
@@ -11146,10 +11146,6 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = PVWebServerHost;
 		};
-		B305856A2C0C150100B91D7A /* XCLocalSwiftPackageReference "PVJIT" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = PVJIT;
-		};
 		B306E5642CB70C5700068610 /* XCLocalSwiftPackageReference "Cores/mGBA" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Cores/mGBA;
@@ -11209,10 +11205,6 @@
 		B3A450DC2F7782F000B6449F /* XCLocalSwiftPackageReference "PVRcheevosCore" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = PVRcheevosCore;
-		};
-		B3A450FC2F77832100B6449F /* XCLocalSwiftPackageReference "PVNetplay" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = PVNetplay;
 		};
 		B3B521E32F78DABC008244D1 /* XCLocalSwiftPackageReference "PVArchiving" */ = {
 			isa = XCLocalSwiftPackageReference;
@@ -11277,10 +11269,6 @@
 		B3F904A52C2002F9002283B3 /* XCLocalSwiftPackageReference "PVCoreBridge" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = PVCoreBridge;
-		};
-		C0C0DE0300000001 /* XCLocalSwiftPackageReference "PVControllerDSU" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = PVControllerDSU;
 		};
 		C0C0DE0400000001 /* XCLocalSwiftPackageReference "PVUSBManager" */ = {
 			isa = XCLocalSwiftPackageReference;
@@ -11549,6 +11537,30 @@
 				version = 1.0.1;
 			};
 		};
+		B3A450FC2F77832100B6449F /* XCRemoteSwiftPackageReference "PVNetplay" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Provenance-Emu/PVNetplay.git";
+			requirement = {
+				kind = exactVersion;
+				version = 1.0.0;
+			};
+		};
+		C0C0DE0300000001 /* XCRemoteSwiftPackageReference "PVControllerDSU" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Provenance-Emu/PVControllerDSU.git";
+			requirement = {
+				kind = exactVersion;
+				version = 1.0.0;
+			};
+		};
+		B305856A2C0C150100B91D7A /* XCRemoteSwiftPackageReference "PVJIT" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Provenance-Emu/PVJIT.git";
+			requirement = {
+				kind = exactVersion;
+				version = 1.1.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -11688,52 +11700,52 @@
 		};
 		B3061F912F776FBD000F8839 /* JITManager */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B305856A2C0C150100B91D7A /* XCLocalSwiftPackageReference "PVJIT" */;
+			package = B305856A2C0C150100B91D7A /* XCRemoteSwiftPackageReference "PVJIT" */;
 			productName = JITManager;
 		};
 		B3061FB02F776FCB000F8839 /* JITManager */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B305856A2C0C150100B91D7A /* XCLocalSwiftPackageReference "PVJIT" */;
+			package = B305856A2C0C150100B91D7A /* XCRemoteSwiftPackageReference "PVJIT" */;
 			productName = JITManager;
 		};
 		B3061FB22F776FD5000F8839 /* JITManager */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B305856A2C0C150100B91D7A /* XCLocalSwiftPackageReference "PVJIT" */;
+			package = B305856A2C0C150100B91D7A /* XCRemoteSwiftPackageReference "PVJIT" */;
 			productName = JITManager;
 		};
 		B3061FB42F776FDE000F8839 /* JITManager */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B305856A2C0C150100B91D7A /* XCLocalSwiftPackageReference "PVJIT" */;
+			package = B305856A2C0C150100B91D7A /* XCRemoteSwiftPackageReference "PVJIT" */;
 			productName = JITManager;
 		};
 		B3061FB62F776FEA000F8839 /* JITManager */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B305856A2C0C150100B91D7A /* XCLocalSwiftPackageReference "PVJIT" */;
+			package = B305856A2C0C150100B91D7A /* XCRemoteSwiftPackageReference "PVJIT" */;
 			productName = JITManager;
 		};
 		B3061FB82F776FEA000F8839 /* PVJIT */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B305856A2C0C150100B91D7A /* XCLocalSwiftPackageReference "PVJIT" */;
+			package = B305856A2C0C150100B91D7A /* XCRemoteSwiftPackageReference "PVJIT" */;
 			productName = PVJIT;
 		};
 		B3061FBA2F776FF4000F8839 /* JITManager */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B305856A2C0C150100B91D7A /* XCLocalSwiftPackageReference "PVJIT" */;
+			package = B305856A2C0C150100B91D7A /* XCRemoteSwiftPackageReference "PVJIT" */;
 			productName = JITManager;
 		};
 		B3061FBC2F776FF4000F8839 /* PVJIT */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B305856A2C0C150100B91D7A /* XCLocalSwiftPackageReference "PVJIT" */;
+			package = B305856A2C0C150100B91D7A /* XCRemoteSwiftPackageReference "PVJIT" */;
 			productName = PVJIT;
 		};
 		B3061FBE2F777019000F8839 /* JITManager */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B305856A2C0C150100B91D7A /* XCLocalSwiftPackageReference "PVJIT" */;
+			package = B305856A2C0C150100B91D7A /* XCRemoteSwiftPackageReference "PVJIT" */;
 			productName = JITManager;
 		};
 		B3061FC02F777019000F8839 /* PVJIT */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B305856A2C0C150100B91D7A /* XCLocalSwiftPackageReference "PVJIT" */;
+			package = B305856A2C0C150100B91D7A /* XCRemoteSwiftPackageReference "PVJIT" */;
 			productName = PVJIT;
 		};
 		B30ED0D62CFD3C4200AFCFCE /* PVCoreMednafen-Dynamic */ = {
@@ -11842,7 +11854,7 @@
 		};
 		B33A09332D2D0B0C00BFB6C9 /* PVJIT */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B305856A2C0C150100B91D7A /* XCLocalSwiftPackageReference "PVJIT" */;
+			package = B305856A2C0C150100B91D7A /* XCRemoteSwiftPackageReference "PVJIT" */;
 			productName = PVJIT;
 		};
 		B33A763A2CC5168C00FC746F /* SiriusRating */ = {
@@ -11960,7 +11972,7 @@
 		};
 		B35AB3FF2CB6D0DF003273D4 /* PVJIT */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B305856A2C0C150100B91D7A /* XCLocalSwiftPackageReference "PVJIT" */;
+			package = B305856A2C0C150100B91D7A /* XCRemoteSwiftPackageReference "PVJIT" */;
 			productName = PVJIT;
 		};
 		B35AB4042CB6DA6A003273D4 /* PVCrabEmu-Dynamic */ = {
@@ -12178,7 +12190,7 @@
 		};
 		B36A8D4F2CCD5518002357DD /* PVJIT */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B305856A2C0C150100B91D7A /* XCLocalSwiftPackageReference "PVJIT" */;
+			package = B305856A2C0C150100B91D7A /* XCRemoteSwiftPackageReference "PVJIT" */;
 			productName = PVJIT;
 		};
 		B36C8E7A2C7ECE6100BD4377 /* PVStella-Dynamic */ = {
@@ -12322,6 +12334,7 @@
 		};
 		B3A450FD2F77832100B6449F /* PVNetplay */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B3A450FC2F77832100B6449F /* XCRemoteSwiftPackageReference "PVNetplay" */;
 			productName = PVNetplay;
 		};
 		B3A457272F77950300B6449F /* WhatsNewKit */ = {
@@ -12336,7 +12349,7 @@
 		};
 		B3A610002CB88492001D99C2 /* PVJIT */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B305856A2C0C150100B91D7A /* XCLocalSwiftPackageReference "PVJIT" */;
+			package = B305856A2C0C150100B91D7A /* XCRemoteSwiftPackageReference "PVJIT" */;
 			productName = PVJIT;
 		};
 		B3A610022CB885BD001D99C2 /* PVCoremGBA-Dynamic */ = {
@@ -12647,7 +12660,7 @@
 		};
 		C0C0DE0300000002 /* PVControllerDSU */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = C0C0DE0300000001 /* XCLocalSwiftPackageReference "PVControllerDSU" */;
+			package = C0C0DE0300000001 /* XCRemoteSwiftPackageReference "PVControllerDSU" */;
 			productName = PVControllerDSU;
 		};
 		C0C0DE0400000002 /* PVUSBManager */ = {

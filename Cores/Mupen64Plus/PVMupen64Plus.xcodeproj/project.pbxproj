@@ -4450,7 +4450,7 @@
 				B3C65E3F2CA52EA7000E37B0 /* XCRemoteSwiftPackageReference "PVLogging" */,
 				B3E264D52CA54426002BB0FE /* XCLocalSwiftPackageReference "../../PVPlists" */,
 				B3A483312F569B14004A995B /* XCLocalSwiftPackageReference "../../PVPrimitives" */,
-				B391B43B2F73A3D800A03B02 /* XCLocalSwiftPackageReference "../../PVNetplay" */,
+				B391B43B2F73A3D800A03B02 /* XCRemoteSwiftPackageReference "PVNetplay" */,
 			);
 			projectDirPath = "";
 			projectRoot = "";
@@ -7090,10 +7090,6 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../../PVEmulatorCore;
 		};
-		B391B43B2F73A3D800A03B02 /* XCLocalSwiftPackageReference "../../PVNetplay" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../../PVNetplay;
-		};
 		B3A483312F569B14004A995B /* XCLocalSwiftPackageReference "../../PVPrimitives" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../../PVPrimitives;
@@ -7123,6 +7119,14 @@
 			requirement = {
 				kind = upToNextMinorVersion;
 				minimumVersion = 1.0.1;
+			};
+		};
+		B391B43B2F73A3D800A03B02 /* XCRemoteSwiftPackageReference "PVNetplay" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Provenance-Emu/PVNetplay.git";
+			requirement = {
+				kind = exactVersion;
+				version = 1.0.0;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

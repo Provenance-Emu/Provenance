@@ -133,7 +133,7 @@ let package = Package(
         .package(path: "../../PVSupport"),
         .package(name: "PVPrimitives", path: "../../PVPrimitives/"),
         .package(url: "https://github.com/Provenance-Emu/PVSystems.git", from: "1.0.5"),
-        .package(name: "PVNetplay", path: "../../PVNetplay"),
+        .package(url: "https://github.com/Provenance-Emu/PVNetplay.git", exact: "1.0.0"),
         .package(path: "../../PVRcheevos"),
         .package(name: "PVRcheevosBridge", path: "../../PVRcheevosBridge"),
 

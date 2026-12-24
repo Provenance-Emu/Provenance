@@ -186,7 +186,7 @@ let packageDependencies: [Package.Dependency] = [
     .package(path: "../../PVCoreBridge"),
     .package(path: "../../PVCoreObjCBridge"),
     .package(path: "../../PVEmulatorCore"),
-    .package(path: "../../PVJIT"),
+    .package(url: "https://github.com/Provenance-Emu/PVJIT.git", exact: "1.1.0"),
     .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.1")),
     .package(path: "../../PVObjCUtils"),
     .package(path: "../../PVPlists"),

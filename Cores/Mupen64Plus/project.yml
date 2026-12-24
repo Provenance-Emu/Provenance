@@ -183,7 +183,8 @@ packages:
     url: https://github.com/Provenance-Emu/PVLogging.git
     minorVersion: 1.0.1
   PVNetplay:
-    path: ../../PVNetplay
+    url: https://github.com/Provenance-Emu/PVNetplay.git
+    exactVersion: 1.0.0
   PVObjCUtils:
     path: ../../PVObjCUtils
   PVPlists:
