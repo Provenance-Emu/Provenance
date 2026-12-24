@@ -82,7 +82,7 @@ let package = Package(
         /// configuration — previously the module was only visible in CI archive builds
         /// (via the app target's package ref), letting broken code ship for weeks.
         /// URL + version intentionally match Provenance.xcodeproj's XCRemoteSwiftPackageReference.
-        .package(url: "https://github.com/getsentry/sentry-cocoa", .upToNextMajor(from: "9.37.1")),
+        .package(url: "https://github.com/getsentry/sentry-cocoa", .upToNextMajor(from: "9.38.0")),
         /// FreemiumKit
         .package(url: "https://github.com/FlineDev/FreemiumKit.git", from: "1.19.0"),
         /// SwiftUIKit
