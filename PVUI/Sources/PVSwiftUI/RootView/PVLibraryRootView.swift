@@ -104,10 +104,11 @@ public struct PVLibraryRootView: View {
             }
             #endif
             .pvAlert(isPresented: $navigation.showsImportSources) {
-                PVAlert(title: "Select Import Source", style: .actionSheet, actions: importSourceActions)
+                PVAlert(title: "Select Import Source", message: liveContainerImportHint,
+                        style: .actionSheet, actions: importSourceActions)
             }
             #if !os(tvOS)
-            .fileImporter(isPresented: $navigation.showsFileImporter, allowedContentTypes: [.data, .item], allowsMultipleSelection: true) { result in
+            .libraryGameImporter(isPresented: $navigation.showsFileImporter, types: [.data, .item]) { result in
                 switch result {
                 case .success(let urls):
                     navigation.updatesController.handlePickedDocuments(urls)
@@ -479,11 +480,23 @@ extension PVLibraryRootView {
         }
     }
 
+    private var liveContainerImportHint: String? {
+        #if os(iOS) && !targetEnvironment(macCatalyst)
+        if LibraryImportHost.isLiveContainer {
+            return "Files are copied. If Open does nothing, press and hold Provenance in LiveContainer, choose Settings, enable Fix File Picker, then reopen Provenance."
+        }
+        #endif
+        return nil
+    }
+
     /// Choices in the "Select Import Source" sheet.
     private var importSourceActions: [PVAlertAction] {
         var actions: [PVAlertAction] = []
         #if !os(tvOS)
         actions.append(PVAlertAction("Cloud & Local Files") { navigation.showsFileImporter = true })
+        if liveContainerImportHint != nil, let guide = URL(string: "https://livecontainer.github.io/docs/guides/app-settings") {
+            actions.append(PVAlertAction("LiveContainer App Settings Guide") { openURL(guide) })
+        }
         #endif
         #if canImport(PVWebServerHost)
         actions.append(PVAlertAction(isWebServerRunning ? "Web Server — Running" : "Web Server") { startWebServer() })
