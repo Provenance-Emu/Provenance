@@ -157,7 +157,7 @@ jobs:
 
           # These packages build and test standalone. PVLibrary uses its Xcode scheme
           # because its realm-core dependency has failed under standalone SwiftPM.
-          modules = "PVSettings PVPlists PVFeatureFlags PVObjCUtils PVCheevos PVWebServerHost".split()
+          modules = "PVSettings PVObjCUtils PVCheevos PVWebServerHost".split()
           # PVUI and PVCoreBridge need UIKit. PVLibrary uses its simulator scheme,
           # and PVCoreBridgeRetro's workspace signs the embedded dynamic dependencies.
           simulator_modules = {
@@ -268,7 +268,8 @@ jobs:
     needs: spm-changed
     if: needs.spm-changed.outputs.pvui == 'true'
     runs-on: xcode-27
-    timeout-minutes: 60
+    # Reserve time for simulator diagnostics and xcresult upload after a test timeout.
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -309,6 +310,7 @@ jobs:
           cache-path: ${{ runner.temp }}/pvui-package-cache-${{ matrix.platform }}
 
       - name: Test PVUI
+        timeout-minutes: 75
         working-directory: PVUI
         run: |
           set -eo pipefail
@@ -404,9 +406,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/pvcbr-package-deriveddata
-          key: ${{ runner.os }}-pvcbr-package-deriveddata-${{ hashFiles('PVCoreBridgeRetro/**/project.pbxproj', '**/Package.swift', '**/Package.resolved') }}
-          restore-keys: |
-            ${{ runner.os }}-pvcbr-package-deriveddata-
+          # A source-built Swift module can shadow its replacement XCFramework. Only reuse an exact dependency graph.
+          key: ${{ runner.os }}-pvcbr-package-deriveddata-v2-${{ runner.arch }}-xcode27.2-${{ hashFiles('PVCoreBridgeRetro/**/project.pbxproj', '**/Package.swift', '**/Package.resolved') }}
 
       - name: Test PVCoreBridgeRetro
         working-directory: PVCoreBridgeRetro
@@ -493,9 +494,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/pvcb-package-deriveddata
-          key: ${{ runner.os }}-pvcb-package-deriveddata-${{ hashFiles('**/Package.swift', '**/Package.resolved') }}
-          restore-keys: |
-            ${{ runner.os }}-pvcb-package-deriveddata-
+          # A source-built Swift module can shadow its replacement XCFramework. Only reuse an exact dependency graph.
+          key: ${{ runner.os }}-pvcb-package-deriveddata-v2-${{ runner.arch }}-xcode27.2-${{ hashFiles('**/Package.swift', '**/Package.resolved') }}
 
       - name: Test PVCoreBridge
         working-directory: PVCoreBridge

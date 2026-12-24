@@ -257,6 +257,8 @@ public final class RcheevosSession: @unchecked Sendable {
                     for i in 0..<chunk {
                         dst[Int(i)] = basePtr[Int((offset &+ i) ^ 1)]
                     }
+                @unknown default:
+                    return totalRead
                 }
                 totalRead &+= chunk
                 serviced = true

@@ -10,8 +10,8 @@ Higher tiers may import lower tiers. **Never the reverse.**
 
 | Tier | Modules |
 |------|---------|
-| 0 | PVObjCUtils, PVFeatureFlags, PVCheevos |
-| 1 | PVLogging, PVPlists, PVHashing |
+| 0 | PVObjCUtils, PVFeatureFlags (external), PVCheevos |
+| 1 | PVLogging, PVPlists (external), PVHashing |
 | 2 | PVSettings, PVPrimitives |
 | 3 | PVSupport, PVAudio, PVCoreAudio |
 | 4 | PVCoreBridge, PVEmulatorCore, PVShaders |
@@ -292,15 +292,15 @@ Higher tiers may import lower tiers. **Never the reverse.**
 
 | Tier | Modules |
 |------|---------|
-| 0 | PVObjCUtils, PVFeatureFlags, PVCheevos |
-| 1 | PVLogging, PVPlists, PVHashing |
+| 0 | PVObjCUtils, PVFeatureFlags (external), PVCheevos |
+| 1 | PVLogging, PVPlists (external), PVHashing |
 | 2 | PVSettings, PVPrimitives |
 | 3 | PVSupport, PVAudio, PVCoreAudio |
 | 4 | PVCoreBridge, PVEmulatorCore, PVShaders |
-| 5 | PVCoreBridgeRetro, PVCoreLoader, PVLibrary, PVRealm, PVPatching |
+| 5 | PVCoreBridgeRetro, PVCoreLoader, PVLibrary, PVRealm, PVPatching (external) |
 | 6 | PVUI (PVSwiftUI, PVUIBase, PVUI_IOS, PVUI_TV), App targets |
 
-Note: `PVPatching` (new module for ROM patching/IPS/BPS) is Tier 5.
+Update ROM patch formats in [PVPatching](https://github.com/Provenance-Emu/PVPatching), feature definitions in [PVFeatureFlags](https://github.com/Provenance-Emu/PVFeatureFlags), and plist schemas in [PVPlists](https://github.com/Provenance-Emu/PVPlists). Pin their tagged releases here.
 `PVCheevos` is Tier 0 (no dependencies on higher tiers).
 
 ## New Patterns (2026)
