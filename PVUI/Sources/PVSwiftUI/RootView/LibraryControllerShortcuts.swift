@@ -69,3 +69,38 @@ extension LibraryShortcut {
         }
     }
 }
+
+/// Only a menu or shoulder press should leave the header and also reach the root.
+enum LibraryHeaderResponse: Equatable {
+    case forward
+    case consumed
+    case activate(LibraryHeaderItem)
+
+    static func handle(_ event: GamepadEvent, focus: inout LibraryHeaderItem?, defaults: UserDefaults = .standard) -> Self {
+        if let shortcut = LibraryShortcut.resolve(event, defaults: defaults) {
+            if shortcut == .header {
+                focus = focus == nil ? .menu : nil
+            } else if let item = LibraryHeaderItem(rawValue: shortcut.rawValue) {
+                focus = nil
+                return .activate(item)
+            }
+            return .consumed
+        }
+
+        guard let item = focus else { return .forward }
+        switch event {
+        case .horizontalNavigation(let value, true):
+            focus = item.moved(right: value > 0)
+        case .buttonPress(true):
+            focus = nil
+            return .activate(item)
+        case .buttonB(true), .verticalNavigation(_, true):
+            focus = nil
+        case .menuToggle(true), .shoulderLeft(true), .shoulderRight(true):
+            focus = nil
+            return .forward
+        default: break
+        }
+        return .consumed
+    }
+}

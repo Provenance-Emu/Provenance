@@ -284,13 +284,13 @@ public struct PVLibraryRootView: View {
             GeometryReader { geometry in
                 VStack(spacing: 0) {
                     #if os(iOS) || os(tvOS)
-                    LibraryHeader(viewModel: navigation.viewModel, navigation: navigation, servers: contentServerDiscovery.servers) { server in
+                    LibraryHeader(viewModel: navigation.viewModel, headerState: navigation.viewModel.headerState, navigation: navigation, servers: contentServerDiscovery.servers) { server in
                         selectedContentServer = server
                         showingContentServers = true
                     }
                     serverTabs
                     #else
-                    LibraryHeader(viewModel: navigation.viewModel, navigation: navigation)
+                    LibraryHeader(viewModel: navigation.viewModel, headerState: navigation.viewModel.headerState, navigation: navigation)
                     #endif
                     NavigationStack {
                         Group {
@@ -381,27 +381,16 @@ extension PVLibraryRootView {
         #if os(iOS)
         let model = navigation.viewModel
         if controllerShortcuts.value && !model.isMenuVisible {
-            if let action = LibraryShortcut.resolve(event) {
+            switch LibraryHeaderResponse.handle(event, focus: &model.headerFocus) {
+            case .activate(let item):
                 navigationTask?.cancel()
-                if action == .header {
-                    model.headerFocus = model.headerFocus == nil ? .menu : nil
-                } else if let item = LibraryHeaderItem(rawValue: action.rawValue) {
-                    activateHeader(item)
-                }
+                activateHeader(item)
                 return
-            }
-            if let item = model.headerFocus {
-                switch event {
-                case .horizontalNavigation(let value, true):
-                    model.headerFocus = item.moved(right: value > 0)
-                case .buttonPress(true):
-                    activateHeader(item)
-                case .buttonB(true), .verticalNavigation(_, true):
-                    model.headerFocus = nil
-                case .menuToggle(true), .shoulderLeft(true), .shoulderRight(true):
-                    model.headerFocus = nil
-                default: return
-                }
+            case .consumed:
+                navigationTask?.cancel()
+                return
+            case .forward:
+                break
             }
         }
         #endif
@@ -422,7 +411,6 @@ extension PVLibraryRootView {
 
     #if os(iOS)
     private func activateHeader(_ item: LibraryHeaderItem) {
-        navigation.viewModel.headerFocus = nil
         switch item {
         case .menu: navigation.viewModel.toggleMenu()
         case .imports: navigation.didTapImports()
@@ -625,6 +613,7 @@ private enum LibraryChrome {
 
 private struct LibraryHeader: View {
     @ObservedObject var viewModel: PVRootViewModel
+    @ObservedObject var headerState: LibraryHeaderState
     @ObservedObject var navigation: PVLibraryNavigation
     #if os(iOS) || os(tvOS)
     var servers: [DiscoveredContentServer]
@@ -738,7 +727,7 @@ private struct LibraryHeader: View {
 
     @ViewBuilder
     private func headerRing(_ item: LibraryHeaderItem) -> some View {
-        if viewModel.headerFocus == item {
+        if headerState.focus == item {
             RoundedRectangle(cornerRadius: 10)
                 .strokeBorder(Color.accentColor, lineWidth: 3)
                 .allowsHitTesting(false)
