@@ -5,9 +5,9 @@ import PVMixerTransport
 /// In-process pass-through at the end of Dolphin's native effects chain.
 /// Pull directly into the host's buffers and publish just the front pair.
 final class NativeMixerInsert: AUAudioUnit, @unchecked Sendable {
-    static let registeredIdentifier: String = {
-        let component = AudioComponentDescription(componentType: kAudioUnitType_Effect, componentSubType: 0x70766d78,
+    static let component = AudioComponentDescription(componentType: kAudioUnitType_Effect, componentSubType: 0x70766d78,
                                                   componentManufacturer: 0x5076456d, componentFlags: 0, componentFlagsMask: 0)
+    static let registeredIdentifier: String = {
         AUAudioUnit.registerSubclass(NativeMixerInsert.self, as: component, name: "Provenance: Mixer Send", version: 65536)
         return "type:\(component.componentType) sub:\(component.componentSubType) manu:\(component.componentManufacturer)|0|"
     }()

@@ -538,6 +538,44 @@ static void ResetDolphinStaticState() {
     _frontendLiveEffects = YES;
 }
 
+// Swift resolves slot UUIDs to absolute positions, excluding the built-ins and mixer.
+// Refuse stale positions after a route rebuild, even for two instances of the same AU.
+- (BOOL)editNativeInsert:(NSArray *)snapshot fromIndex:(NSInteger)from toIndex:(NSInteger)to identifier:(NSString *)identifier {
+    std::unique_lock lock(_netplayBootMutex, std::try_to_lock);
+    if (!lock || _emulationShuttingDown.load() || Core::GetState(Core::System::GetInstance()) != Core::State::Running)
+        return NO;
+    auto *stream = AVAudioEngineSound::Active();
+    if (!stream || stream->fxCount() != snapshot.count)
+        return NO;
+    const size_t count = snapshot.count;
+    for (size_t i = 0; i < count; ++i) {
+        if (stream->fxAt(i) != snapshot[i])
+            return NO;
+    }
+    if (identifier.length) {
+        if (from != NSNotFound || to < 0 || (size_t)to > count ||
+            !stream->addEffectWithIdentifier(identifier.UTF8String) || stream->fxCount() != count + 1)
+            return NO;
+        // Dolphin appends. Move the new instance ahead of the optional mixer send.
+        if ((size_t)to < count)
+            stream->moveEffect(count, to);
+        return stream->fxCount() == count + 1;
+    }
+    if (from == NSNotFound)
+        return to == NSNotFound; // Reordering or deleting an unavailable slot.
+    if (from < 0 || (size_t)from >= count)
+        return NO;
+    if (to == NSNotFound) {
+        stream->removeEffectAt(from);
+        return stream->fxCount() == count - 1;
+    }
+    if (to < 0 || (size_t)to >= count)
+        return NO;
+    if (from != to)
+        stream->moveEffect(from, to);
+    return stream->fxAt(to) == snapshot[from];
+}
+
 // Stage the new built-ins after the existing graph. Leave the original rack intact
 // if the route rejects a component, including stereo-only effects on a 5.1 route.
 - (BOOL)replaceNativeEffects:(NSArray *)effects {

@@ -36,7 +36,7 @@ public struct DSPRackView: View {
             } header: {
                 Text("Stereo effects")
             } footer: {
-                Text("Effects run from top to bottom after built-in effects. Save the editor and restart playback to apply changes. Incompatible units are skipped.")
+                Text("Effects run from top to bottom after built-in effects. This editor configures the next game. Use Live Audio Units in the pause menu to edit a running game.")
             }
             Section("Add an installed effect") {
                 if available.isEmpty { Text("No AUv3 effects installed") }
@@ -58,40 +58,104 @@ struct LiveDSPRackView: View {
     let engine: DSPGameAudioEngine
     @Default(.dspRack) private var rack
     @State private var units: [UUID: AVAudioUnit] = [:]
+    @State private var available: [DSPInsert] = []
+    @State private var pending: Task<Void, Never>?
+    @State private var failure: String?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
             List {
-                ForEach(rack) { slot in
-                    if let unit = units[slot.id] {
-                        VStack(alignment: .leading) {
-                            NavigationLink(slot.name) {
-                                DSPEditor(slot: slot, liveUnit: unit)
-                                    .id(ObjectIdentifier(unit))
-                            }
-                            Toggle("Bypass", isOn: Binding(get: { slot.bypass }, set: { bypass in
-                                guard let index = rack.firstIndex(where: { $0.id == slot.id }) else { return }
-                                unit.auAudioUnit.shouldBypassEffect = bypass
-                                rack[index].bypass = bypass
-                            }))
+                Section {
+                    if rack.isEmpty {
+                        Text("Choose an installed effect below to start a chain.").foregroundStyle(.secondary)
+                    }
+                    ForEach(rack) { slot in
+                        row(slot)
+                    }
+                    .onDelete { offsets in
+                        guard let index = offsets.first, rack.indices.contains(index) else { return }
+                        apply(.remove(rack[index].id))
+                    }
+                    .onMove { offsets, destination in
+                        guard let index = offsets.first, rack.indices.contains(index) else { return }
+                        let target = destination > index ? destination - 1 : destination
+                        if index != target { apply(.move(rack[index].id, to: target)) }
+                    }
+                } header: {
+                    Text("Signal order")
+                } footer: {
+                    Text("Effects run from top to bottom. Edit to reorder or remove. Rack changes are saved automatically. Use Save in an editor to keep parameter changes.")
+                }
+                Section("Add an installed effect") {
+                    if available.isEmpty { Text("No AUv3 effects installed").foregroundStyle(.secondary) }
+                    ForEach(available) { component in
+                        Button { apply(.add(component)) } label: {
+                            Label(component.name, systemImage: "plus.circle")
                         }
-                    } else {
-                        Text("\(slot.name) • Not active").foregroundStyle(.secondary)
                     }
                 }
-                Text("Changes are audible immediately. Save to keep parameter edits for the next session. Add and reorder effects in Audio Engine settings.")
-                    .font(.caption)
             }
+            .disabled(pending != nil)
             .navigationTitle("Live Audio Units")
-            .toolbar { Button("Done") { dismiss() } }
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) { EditButton().disabled(rack.isEmpty || pending != nil) }
+                ToolbarItem(placement: .confirmationAction) {
+                    if pending != nil {
+                        ProgressView("Updating")
+                    } else {
+                        Button("Done") { dismiss() }
+                    }
+                }
+            }
+            .alert("Couldn’t update Audio Units", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
+                Button("OK") { failure = nil }
+            } message: {
+                Text(failure ?? "")
+            }
         }
+        .onDisappear { pending?.cancel() }
         .task {
+            available = DSPInsert.available
             // Rebind after async instantiation and device route changes.
             while !Task.isCancelled {
                 let current = engine.activeInserts()
                 if current != units { units = current }
                 do { try await Task.sleep(for: .milliseconds(500)) } catch { break }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func row(_ slot: DSPInsertSlot) -> some View {
+        if let unit = units[slot.id] {
+            VStack(alignment: .leading) {
+                NavigationLink(slot.name) {
+                    DSPEditor(slot: slot, liveUnit: unit)
+                        .id(ObjectIdentifier(unit))
+                }
+                Toggle("Bypass", isOn: Binding(get: { slot.bypass }, set: { bypass in
+                    guard let index = rack.firstIndex(where: { $0.id == slot.id }) else { return }
+                    unit.auAudioUnit.shouldBypassEffect = bypass
+                    rack[index].bypass = bypass
+                }))
+            }
+        } else {
+            Text("\(slot.name) • Not active").foregroundStyle(.secondary)
+        }
+    }
+
+    private func apply(_ edit: LiveInsertEdit) {
+        guard pending == nil else { return }
+        pending = Task { @MainActor in
+            defer { pending = nil }
+            do {
+                try await engine.editLiveInserts(edit)
+                units = engine.activeInserts()
+            } catch is CancellationError {
+                return
+            } catch {
+                failure = error.localizedDescription
             }
         }
     }

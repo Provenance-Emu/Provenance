@@ -35,6 +35,8 @@ final public class DSPGameAudioEngine: AudioEngineProtocol {
     private weak var nativeRack: PVNativeAudioRack?
     #if os(iOS)
     @MainActor private lazy var nativeBinding = NativeRackBinding()
+    @MainActor private var editingRack = false
+    private var loadingRack = false
     private var liveUnits: [UUID: AVAudioUnit] = [:]
     #endif
     private var sending = false
@@ -256,6 +258,7 @@ final public class DSPGameAudioEngine: AudioEngineProtocol {
         externalEffects.forEach { engine.detach($0) }
         externalEffects.removeAll()
         #if os(iOS)
+        loadingRack = false
         liveUnits.removeAll()
         #endif
         if sending { outputBus?.removeTap(onBus: 0) }
@@ -421,11 +424,56 @@ extension DSPGameAudioEngine: LiveAudioEffects {
 
 #if os(iOS)
 extension DSPGameAudioEngine {
-    /// Native backends resolve their own rack. Shared multichannel graphs skip stereo inserts.
+    /// Available even before the first insert is added. Shared multichannel routes skip stereo inserts.
     public var supportsLiveInserts: Bool {
         graphLock.lock()
         defer { graphLock.unlock() }
-        return nativeRack != nil || !liveUnits.isEmpty
+        return nativeRack != nil || src?.outputFormat(forBus: 0).channelCount == 2
+    }
+
+    /// Apply and persist a single edit only if playback accepts the new order.
+    @MainActor public func editLiveInserts(_ edit: LiveInsertEdit) async throws {
+        try Task.checkCancellation()
+        guard !editingRack else { throw LiveInsertError.busy }
+        editingRack = true
+        defer { editingRack = false }
+        let original = Defaults[.dspRack]
+        let updated = try edit.applying(to: original)
+        if let nativeRack {
+            try edit.applyNative(to: nativeRack, binding: nativeBinding, original: original, updated: updated)
+        } else {
+            let (source, format) = try liveRackSource()
+            var added: AVAudioUnit?
+            if case .add(let component) = edit {
+                let unit = try await AVAudioUnit.instantiate(with: component.description, options: [.loadOutOfProcess])
+                try Task.checkCancellation()
+                guard DSPInsert.accepts(unit, format: format) else { throw LiveInsertError.incompatible }
+                added = unit
+            }
+            try commitLiveRack(original: original, updated: updated, added: added, source: source, format: format)
+        }
+        Defaults[.dspRack] = updated
+    }
+
+    private func liveRackSource() throws -> (AVAudioSourceNode, AVAudioFormat) {
+        graphLock.lock()
+        defer { graphLock.unlock() }
+        guard !loadingRack else { throw LiveInsertError.busy }
+        guard isRunning, let src else { throw LiveInsertError.changed }
+        let format = src.outputFormat(forBus: 0)
+        guard format.channelCount == 2 else { throw LiveInsertError.incompatible }
+        return (src, format)
+    }
+
+    private func commitLiveRack(original: [DSPInsertSlot], updated: [DSPInsertSlot], added: AVAudioUnit?,
+                                source: AVAudioSourceNode, format: AVAudioFormat) throws {
+        graphLock.lock()
+        defer { graphLock.unlock() }
+        guard isRunning, source === src, original == Defaults[.dspRack] else { throw LiveInsertError.changed }
+        var mapping = liveUnits
+        if let added, let slot = updated.last { mapping[slot.id] = added }
+        let inserts = updated.compactMap { slot in mapping[slot.id].map { (slot.id, $0) } }
+        try connectRack(inserts, source: source, format: format)
     }
 
     /// Match by component and occurrence because Dolphin skips unavailable or incompatible units.
@@ -442,6 +490,7 @@ extension DSPGameAudioEngine {
     private func loadRack(for source: AVAudioSourceNode, format: AVAudioFormat) {
         let rack = Defaults[.dspRack]
         guard !rack.isEmpty else { return }
+        loadingRack = true
         Task { @MainActor [weak self, weak source] in
             let available = DSPInsert.available
             var units: [(UUID, AVAudioUnit)] = []
@@ -456,36 +505,37 @@ extension DSPGameAudioEngine {
                     ELOG("Unable to load AUv3 \(slot.name): \(error)")
                 }
             }
-            guard let source, !units.isEmpty else { return }
-            self?.connectRack(units, source: source, format: format)
+            guard let source else { return }
+            self?.finishLoadingRack(units, source: source, format: format)
         }
     }
 
-    private func connectRack(_ inserts: [(UUID, AVAudioUnit)], source: AVAudioSourceNode, format: AVAudioFormat) {
+    private func finishLoadingRack(_ inserts: [(UUID, AVAudioUnit)], source: AVAudioSourceNode, format: AVAudioFormat) {
         graphLock.lock()
         defer { graphLock.unlock() }
-        guard src === source, isRunning, let outputBus else { return }
-        let units = inserts.map { $0.1 }
-        let dry = effects.last.map { $0 as AVAudioNode } ?? source
-        engine.stop()
-        engine.disconnectNodeOutput(dry)
-        var previous = dry
-        for unit in units {
-            engine.attach(unit)
-            engine.connect(previous, to: unit, format: format)
-            previous = unit
-        }
-        engine.connect(previous, to: outputBus, format: format)
+        guard src === source else { return }
+        loadingRack = false
+        guard isRunning, !inserts.isEmpty else { return }
         do {
-            try engine.start()
-            externalEffects = units
-            for (id, unit) in inserts { liveUnits[id] = unit }
+            try connectRack(inserts, source: source, format: format)
         } catch {
             ELOG("Bypassing failed AUv3 rack: \(error)")
-            units.forEach { engine.detach($0) }
-            engine.connect(dry, to: outputBus, format: format)
-            do { try engine.start() } catch { stopAudio() }
         }
+    }
+
+    /// Caller holds graphLock. Commit the slot map only after the graph restarts.
+    private func connectRack(_ inserts: [(UUID, AVAudioUnit)], source: AVAudioSourceNode, format: AVAudioFormat) throws {
+        guard let outputBus else { throw LiveInsertError.changed }
+        let units = inserts.map { $0.1 }
+        let dry = effects.last.map { $0 as AVAudioNode } ?? source
+        do {
+            try LiveInsertGraph.connect(units, replacing: externalEffects, in: engine, from: dry, to: outputBus, format: format)
+        } catch {
+            if !engine.isRunning { stopAudio() }
+            throw error
+        }
+        externalEffects = units
+        liveUnits = Dictionary(inserts, uniquingKeysWith: { first, _ in first })
     }
 }
 #endif

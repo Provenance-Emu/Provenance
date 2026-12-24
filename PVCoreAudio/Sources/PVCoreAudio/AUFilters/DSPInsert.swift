@@ -25,9 +25,21 @@ public struct DSPInsert: Identifiable {
         let query = AudioComponentDescription(componentType: kAudioUnitType_Effect, componentSubType: 0,
                                               componentManufacturer: 0, componentFlags: 0, componentFlagsMask: 0)
         return AVAudioUnitComponentManager.shared().components(matching: query)
-            .filter { $0.audioComponentDescription.componentFlags & AudioComponentFlags.isV3AudioUnit.rawValue != 0 }
+            .filter { component in
+                let description = component.audioComponentDescription
+                return description.componentFlags & AudioComponentFlags.isV3AudioUnit.rawValue != 0 && !isMixerSend(description)
+            }
             .map { Self(name: $0.name, description: $0.audioComponentDescription) }
             .sorted { $0.name < $1.name }
+    }
+
+    static func isMixerSend(_ description: AudioComponentDescription) -> Bool {
+        #if targetEnvironment(macCatalyst)
+        return false
+        #else
+        let send = NativeMixerInsert.component
+        return description.componentManufacturer == send.componentManufacturer && description.componentSubType == send.componentSubType
+        #endif
     }
 
     /// Dolphin's AVAudioEngine backend stores an NSKeyedArchiver state per component.
