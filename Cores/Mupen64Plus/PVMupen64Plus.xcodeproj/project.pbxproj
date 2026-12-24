@@ -7161,6 +7161,7 @@
 		};
 		B391B43C2F73A3D800A03B02 /* PVNetplay */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B391B43B2F73A3D800A03B02 /* XCRemoteSwiftPackageReference "PVNetplay" */;
 			productName = PVNetplay;
 		};
 		B3A483322F569B14004A995B /* PVPrimitives */ = {
