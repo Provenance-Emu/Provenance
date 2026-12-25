@@ -103,6 +103,28 @@ class StalenessTests(RepoTestCase):
         self.write("out.txt", "ONE")
         self.commit()
 
+    def test_resource_freshness_follows_the_adopted_pvui_pin(self):
+        path = "PVUI/Sources/Resources/DefaultSkins/skin.json"
+        registry = self.registry(self.TOML.replace("out.txt", "PVUI/Sources/Resources/DefaultSkins/**"))
+        self.git("init", "-q", "PVUI")
+        self.git("-C", "PVUI", "config", "user.name", "Test")
+        self.git("-C", "PVUI", "config", "user.email", "test@example.com")
+        self.git("-C", "PVUI", "config", "commit.gpgsign", "false")
+        self.git("-C", "PVUI", "config", "core.hooksPath", "/dev/null")
+        self.write(path, "one")
+        self.git("-C", "PVUI", "add", ".")
+        self.git("-C", "PVUI", "commit", "-qm", "seed")
+        self.commit("adopt PVUI")
+        self.assertEqual(self.status(registry, "gen").state, maint.CURRENT)
+        self.write("data/a.txt", "two")
+        self.commit("update inputs")
+        self.assertEqual(self.status(registry, "gen").state, maint.STALE)
+        self.write(path, "two")
+        self.assertEqual(maint.dirty_paths(["out.txt", path]), [path])
+        self.git("-C", "PVUI", "commit", "-qam", "regenerate")
+        self.commit("advance PVUI")
+        self.assertEqual(self.status(registry, "gen").state, maint.CURRENT)
+
     def test_current_when_outputs_newer_than_inputs(self):
         self.assertEqual(self.status(self.registry(self.TOML), "gen").state, maint.CURRENT)
 

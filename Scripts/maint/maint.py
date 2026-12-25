@@ -245,6 +245,10 @@ def last_commit(patterns: list[str]) -> tuple[str, int] | None:
     """(sha, unix time) of the newest commit touching any of `patterns`."""
     if not patterns:
         return None
+    # rev-list below needs a commit in the parent history. A nested file is
+    # published to the app when its wrapper pin advances, even in a shallow checkout.
+    if any(path.startswith("PVUI/") for path in patterns) and git("ls-tree", "HEAD", "--", "PVUI").startswith("160000 "):
+        patterns = ["PVUI" if path.startswith("PVUI/") else path for path in patterns]
     out = git("log", "-1", "--format=%H %ct", "--", *pathspecs(patterns)).strip()
     if not out:
         return None
@@ -255,8 +259,16 @@ def last_commit(patterns: list[str]) -> tuple[str, int] | None:
 def dirty_paths(patterns: list[str]) -> list[str]:
     if not patterns:
         return []
-    out = git("status", "--porcelain", "--", *pathspecs(patterns))
-    return [line[3:] for line in out.splitlines() if line.strip()]
+    nested = [p.removeprefix("PVUI/") for p in patterns if p.startswith("PVUI/")]
+    paths = []
+    if nested and (REPO_ROOT / "PVUI" / ".git").exists():
+        out = git("status", "--porcelain", "--", *pathspecs(nested), cwd=REPO_ROOT / "PVUI")
+        paths.extend("PVUI/" + line[3:] for line in out.splitlines() if line.strip())
+        patterns = [p for p in patterns if not p.startswith("PVUI/")]
+    if patterns:
+        out = git("status", "--porcelain", "--", *pathspecs(patterns))
+        paths.extend(line[3:] for line in out.splitlines() if line.strip())
+    return paths
 
 
 def humanize_age(seconds: float) -> str:
