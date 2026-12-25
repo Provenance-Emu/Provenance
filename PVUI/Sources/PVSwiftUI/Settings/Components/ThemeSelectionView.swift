@@ -586,12 +586,14 @@ struct ThemeSelectionView: View {
 
     private func saveCustomTheme(_ theme: CustomTheme) {
         customTheme = theme
+        AppInterfaceStylePicker.restoreClassic()
         currentTheme = .custom
         ThemeManager.applySavedTheme()
     }
     #endif
 
     private func apply(_ option: ThemeOption) {
+        AppInterfaceStylePicker.restoreClassic()
         currentTheme = option
         ThemeManager.applySavedTheme()
         dismiss()
@@ -602,6 +604,7 @@ struct ThemeSelectionView: View {
     /// Main content container
     private var contentView: some View {
         VStack(spacing: 20) {
+            AppInterfaceStylePicker()
             // Theme sections
             standardThemesSection
             cgaThemesSection
@@ -654,6 +657,7 @@ struct ThemeSelectionView: View {
     /// Apply a standard theme
     private func applyStandardTheme(_ option: ThemeOptionsStandard) {
         // Apply the selected theme
+        AppInterfaceStylePicker.restoreClassic()
         currentTheme = .standard(option)
         ThemeManager.applySavedTheme()
         dismiss()
@@ -663,6 +667,7 @@ struct ThemeSelectionView: View {
     private func applyCGATheme(_ cgaTheme: CGAThemes) {
         // Apply selected CGA theme
         let themeOptionCGA = ThemeOptionsCGA(rawValue: cgaTheme.rawValue) ?? .blue
+        AppInterfaceStylePicker.restoreClassic()
         currentTheme = .cga(themeOptionCGA)
         ThemeManager.applySavedTheme()
         dismiss()
@@ -672,6 +677,7 @@ struct ThemeSelectionView: View {
     private func applyRetroWaveTheme() {
         // Apply the official RetroWave theme
         // Persist RetroWave independently of the standard dark appearance.
+        AppInterfaceStylePicker.restoreClassic()
         currentTheme = .retrowave
         ThemeManager.applySavedTheme()
         dismiss()

@@ -1,7 +1,10 @@
 import Foundation
+import PVFeatureFlags
+import PVThemes
+import SwiftUI
 import SkinKitWidgets
 
-/// A local pause-menu preference, independent of the game skin and app palette.
+/// Shared by the app and pause menu. Classic restores the saved app palette.
 enum PauseInterfaceStyle: String, CaseIterable, Sendable {
     case classic, afterglow, workbench, bubble2000, walnut76, studioRGB, atomicViolet, aquaGT
     case woodgrain, win31, win98, starship, aqua, nextstep, platinum
@@ -81,4 +84,96 @@ enum PauseInterfaceStyle: String, CaseIterable, Sendable {
 extension PauseMenuTile {
     /// Quit shares Classic's pink tint with recording controls. Only the action discards progress.
     var usesDestructiveTint: Bool { id == "quit" || colorKey == .red }
+}
+
+
+/// Resolve SkinKit tokens for the active scheme. This palette is transient and never
+/// replaces the saved ThemeOption or the user's custom color document.
+struct ConsoleInterfacePalette: UXThemePalette {
+    let preference: String
+    let dark: Bool
+
+    init?(style: PauseInterfaceStyle, dark: Bool) {
+        guard style.theme != nil else { return nil }
+        preference = style.rawValue
+        self.dark = dark
+    }
+
+    private var style: PauseInterfaceStyle { PauseInterfaceStyle(storedValue: preference) }
+    private var theme: WidgetTheme { (style.theme ?? .afterglow).resolved(for: dark ? .dark : .light) }
+    var name: String { style.title }
+    var defaultTintColor: UIColor { UIColor(theme.color(.accent)) }
+    var gameLibraryBackground: UIColor { UIColor(theme.color(.selection)) }
+    var gameLibraryText: UIColor { UIColor(theme.color(.text)) }
+    var gameLibraryHeaderBackground: UIColor { UIColor(theme.color(.surface)) }
+    var gameLibraryHeaderText: UIColor { gameLibraryText }
+    var gameLibraryCellBackground: UIColor? { gameLibraryHeaderBackground }
+    var settingsCellBackground: UIColor? { gameLibraryHeaderBackground }
+    var settingsCellText: UIColor? { gameLibraryText }
+    var settingsCellTextDetail: UIColor? { gameLibraryText.withAlphaComponent(0.75) }
+    var settingsHeaderBackground: UIColor? { gameLibraryBackground }
+    var settingsHeaderText: UIColor? { defaultTintColor }
+    var navigationBarBackgroundColor: UIColor? { gameLibraryBackground }
+    var navigationBarTitleColor: UIColor? { gameLibraryText }
+    var uiviewBackground: UIColor? { gameLibraryBackground }
+    var tableViewBackgroundColor: UIColor? { gameLibraryBackground }
+    var segmentedControlTint: UIColor? { defaultTintColor }
+    var segmentedControlSelectedTint: UIColor? { defaultTintColor }
+    var menuBackground: UIColor { gameLibraryBackground }
+    var menuText: UIColor { gameLibraryText }
+    var menuDivider: UIColor { gameLibraryText.withAlphaComponent(0.18) }
+    var menuIconTint: UIColor { defaultTintColor }
+    var menuHeaderBackground: UIColor { gameLibraryHeaderBackground }
+    var menuHeaderIconTint: UIColor { defaultTintColor }
+    var keyboardAppearance: UIKeyboardAppearance { dark ? .dark : .light }
+}
+
+public struct AppInterfaceStylePicker: View {
+    @AppStorage(PauseInterfaceStyle.defaultsKey) private var stored = PauseInterfaceStyle.classic.rawValue
+    @ObservedObject private var stylesEnabled = PVFeatureFlagsManager.shared.flag(.pauseMenuStyles)
+    public init() {}
+
+    public static func restoreClassic() {
+        UserDefaults.standard.set(PauseInterfaceStyle.classic.rawValue, forKey: PauseInterfaceStyle.defaultsKey)
+    }
+
+    public var body: some View {
+        if stylesEnabled.value {
+            Picker("Interface Style", selection: $stored) {
+                ForEach(PauseInterfaceStyle.allCases, id: \.rawValue) { style in
+                    Text(style.title).tag(style.rawValue)
+                }
+            }
+            .pickerStyle(.menu)
+            .accessibilityHint("Applies to the library, settings and pause menu.")
+        }
+    }
+}
+
+private struct AppInterfaceStyle: ViewModifier {
+    @AppStorage(PauseInterfaceStyle.defaultsKey) private var stored = PauseInterfaceStyle.classic.rawValue
+    @ObservedObject private var stylesEnabled = PVFeatureFlagsManager.shared.flag(.pauseMenuStyles)
+    @ObservedObject private var manager = ThemeManager.shared
+    @Environment(\.skinKitWidgetTheme) private var inherited
+
+    func body(content: Content) -> some View {
+        let style = stylesEnabled.value ? PauseInterfaceStyle(storedValue: stored) : .classic
+        let palette = ConsoleInterfacePalette(style: style, dark: manager.currentPalette.dark)
+        let deck = ConsoleStyle(style.theme)
+        return content
+            .environment(\.skinKitWidgetTheme, style.theme?.resolved(for: manager.currentPalette.dark ? .dark : .light) ?? inherited)
+            .fontDesign(deck?.type)
+            .tint(Color(manager.currentPalette.defaultTintColor))
+            .onChange(of: palette, initial: true) { _, next in
+                if let next {
+                    if manager.currentPalette as? ConsoleInterfacePalette != next { manager.setCurrentPalette(next) }
+                } else if manager.currentPalette is ConsoleInterfacePalette {
+                    ThemeManager.applySavedTheme()
+                }
+            }
+    }
+}
+
+public extension View {
+    func appInterfaceStyle() -> some View { modifier(AppInterfaceStyle()) }
 }

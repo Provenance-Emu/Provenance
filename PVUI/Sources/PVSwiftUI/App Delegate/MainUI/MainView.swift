@@ -109,6 +109,7 @@ struct MainView: View {
                     .allowsHitTesting(false)
             }
         }
+        .appInterfaceStyle()
         .onAppear {
             ILOG("MainView: Appeared")
             appServices.installLibraryNotificationHandlersIfNeeded()

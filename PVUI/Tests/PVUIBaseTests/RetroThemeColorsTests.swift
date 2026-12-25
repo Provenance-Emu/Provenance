@@ -5,6 +5,19 @@ import PVThemes
 
 @Suite("Coordinated library accents")
 struct RetroThemeColorsTests {
+    @Test("App and pause styles share readable tokens and keep Classic native")
+    func consoleStyles() throws {
+        #expect(ConsoleInterfacePalette(style: .classic, dark: true) == nil)
+        for style in PauseInterfaceStyle.allCases where style != .classic {
+            for dark in [true, false] {
+                let palette = try #require(ConsoleInterfacePalette(style: style, dark: dark))
+                #expect(palette.gameLibraryText != palette.gameLibraryBackground)
+                #expect(palette.settingsCellText == palette.gameLibraryText)
+                #expect(palette.menuIconTint == palette.defaultTintColor)
+            }
+        }
+    }
+
     @Test("Every built-in appearance keeps distinct accent roles", arguments: [ProvenanceThemes.dark, .light, .retrowave])
     func distinctRoles(theme: ProvenanceThemes) {
         let traits = UITraitCollection(userInterfaceStyle: theme == .light ? .light : .dark)
