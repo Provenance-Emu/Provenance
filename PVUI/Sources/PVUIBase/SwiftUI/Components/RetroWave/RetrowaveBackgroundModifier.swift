@@ -7,12 +7,12 @@
 
 import SwiftUI
 import PVThemes
+import SkinKitWidgets
 
 // MARK: - Retrowave Background Modifier
 
 /// A view modifier that applies a retro-style background with grid lines and scanline effects
 public struct RetrowaveBackgroundModifier: ViewModifier {
-    @State private var scanlineOffset: CGFloat = 0
     @ObservedObject private var themeManager = ThemeManager.shared
 
     let lineSpacing: CGFloat
@@ -47,6 +47,17 @@ public struct RetrowaveBackgroundModifier: ViewModifier {
 
     public func body(content: Content) -> some View {
         ZStack {
+            if let deck = themeManager.settingsConsoleStyle {
+                ConsoleHousing(deck).ignoresSafeArea().allowsHitTesting(false)
+            } else {
+                classicBackground
+            }
+            content
+        }
+    }
+
+    private var classicBackground: some View {
+        ZStack {
             // Base background - theme-aware
             backgroundColor.ignoresSafeArea()
 
@@ -68,20 +79,26 @@ public struct RetrowaveBackgroundModifier: ViewModifier {
             )
             .ignoresSafeArea()
 
-            // Scanline effect - theme-aware
-            VStack(spacing: 4) {
-                ForEach(0..<100) { _ in
-                    Rectangle()
-                        .fill(scanlineColor)
-                        .frame(height: 1)
-                }
-            }
-            .offset(y: scanlineOffset)
-            .ignoresSafeArea()
-
-            // Content
-            content
+            ClassicScanlines(color: scanlineColor)
         }
+    }
+}
+
+// Keep the animation state tied to the lifetime of the Classic layer.
+private struct ClassicScanlines: View {
+    let color: Color
+    @State private var scanlineOffset: CGFloat = 0
+
+    var body: some View {
+        VStack(spacing: 4) {
+            ForEach(0..<100) { _ in
+                Rectangle()
+                    .fill(color)
+                    .frame(height: 1)
+            }
+        }
+        .offset(y: scanlineOffset)
+        .ignoresSafeArea()
         .onAppear {
             // Scanline animation
             withAnimation(.linear(duration: 10).repeatForever(autoreverses: false)) {
