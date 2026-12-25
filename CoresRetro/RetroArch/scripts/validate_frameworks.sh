@@ -14,6 +14,28 @@ if [ ! -d "$APP_FRAMEWORKS" ]; then
     exit 1
 fi
 
+# Xcode can embed a generated SwiftPM product alongside the released binary
+# with the same identifier. Keep both link paths and leave the vendor binary
+# unchanged. This phase runs after Embed Frameworks and before app signing.
+framework_id() {
+    /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$1/Info.plist"
+}
+
+pvplists="$APP_FRAMEWORKS/PVPlists.framework"
+if [ -f "$pvplists/Info.plist" ] && [ "$(framework_id "$pvplists")" = pvplists.PVPlists ]; then
+    for product in "$APP_FRAMEWORKS"/PVPlists_*_PackageProduct.framework; do
+        [ -f "$product/Info.plist" ] || continue
+        [ "$(framework_id "$product")" = pvplists.PVPlists ] || continue
+        identifier=pvplists.PVPlists.PackageProduct
+        /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $identifier" "$product/Info.plist"
+        if [ "${CODE_SIGNING_ALLOWED:-YES}" != NO ]; then
+            /usr/bin/codesign --force --sign "${EXPANDED_CODE_SIGN_IDENTITY:?Expected Xcode signing identity}" \
+                --identifier "$identifier" --preserve-metadata=entitlements,flags --generate-entitlement-der "$product"
+        fi
+        echo "ValidateFrameworks: assigned $identifier to ${product##*/}"
+    done
+fi
+
 # Count libretro core frameworks in the app bundle
 LIBRETRO_COUNT=$(find "$APP_FRAMEWORKS" -maxdepth 1 -type d -name "*.libretro.framework" 2>/dev/null | wc -l | tr -d ' ')
 

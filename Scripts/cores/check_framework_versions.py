@@ -8,6 +8,7 @@ from archive_app import archived_application
 
 def check_versions(app: Path) -> None:
     errors = []
+    identifiers = {}
     for framework in sorted(app.rglob("Frameworks/*.framework")):
         info_path = framework / "Info.plist"
         if not info_path.is_file():
@@ -18,6 +19,12 @@ def check_versions(app: Path) -> None:
         except (OSError, plistlib.InvalidFileException) as error:
             errors.append(f"{framework.relative_to(app)}: {error}")
             continue
+        identifier = info.get("CFBundleIdentifier")
+        if isinstance(identifier, str) and identifier:
+            # Extensions can carry separate copies. Compare siblings in each Frameworks directory.
+            previous = identifiers.setdefault((framework.parent, identifier), framework)
+            if previous != framework:
+                errors.append(f"Duplicate CFBundleIdentifier {identifier}: {previous.relative_to(app)} and {framework.relative_to(app)}")
         for key in ("CFBundleShortVersionString", "CFBundleVersion"):
             value = info.get(key)
             if not isinstance(value, str) or not value.strip():
