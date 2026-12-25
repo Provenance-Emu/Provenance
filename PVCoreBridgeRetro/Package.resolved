@@ -1,5 +1,5 @@
 {
-  "originHash" : "ea499694a73b67e1456b99527777aed00247d5d7a9647d09d9a56182d64f58e7",
+  "originHash" : "d5ae9c166c6730995e9e0d17b1c5dde76c4e341ef57c229863130ca8cf1c203c",
   "pins" : [
     {
       "identity" : "bitbytedata",
@@ -51,7 +51,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVCoreSDK.git",
       "state" : {
-        "revision" : "c8827ef51ee4b3df2b13f8457a27ebc148b11dc3"
+        "revision" : "7eca88cccf338d531293e2c6fa8662e9ac95f3c0"
       }
     },
     {
@@ -165,7 +165,7 @@
     {
       "identity" : "swift-syntax",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/swiftlang/swift-syntax",
+      "location" : "https://github.com/swiftlang/swift-syntax.git",
       "state" : {
         "revision" : "2b59c0c741e9184ab057fd22950b491076d42e91",
         "version" : "603.0.0"

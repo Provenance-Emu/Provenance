@@ -25,7 +25,7 @@ let package = Package(
     dependencies: [
         .package(path: "../PVAppIntents"),
         .package(path: "../PVLiveActivities"),
-        .package(url: "https://github.com/Provenance-Emu/PVCoreSDK.git", revision: "c8827ef51ee4b3df2b13f8457a27ebc148b11dc3"),
+        .package(url: "https://github.com/Provenance-Emu/PVCoreSDK.git", revision: "7eca88cccf338d531293e2c6fa8662e9ac95f3c0"),
         .package(url: "https://github.com/Provenance-Emu/PVFeatureFlags.git", exact: "1.0.0"),
         .package(url: "https://github.com/Provenance-Emu/PVNetplay.git", exact: "1.0.0"),
         .package(path: "../PVLibrarySharing"),

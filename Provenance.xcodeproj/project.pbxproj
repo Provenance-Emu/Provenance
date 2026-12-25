@@ -767,8 +767,8 @@
 		C0C0CAFEEFA0802A51D95544 /* PVMupen64PlusVideoGlideN64-Dynamic in Embed Frameworks */ = {isa = PBXBuildFile; productRef = C0C0CAFE6DF7E00D0E497DF7 /* PVMupen64PlusVideoGlideN64-Dynamic */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		2E26F27F87062CE2C2BC3302 /* Mixer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9C18B9A0A679E9B3DAF1D67 /* Mixer.swift */; };
 		3BF377A75634E50667575AA2 /* ProvenanceMixer.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A381BE4850F27172623C0B15 /* ProvenanceMixer.appex */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		6461D2FF749794B2404D0298 /* PVMixerTransport.c in Sources */ = {isa = PBXBuildFile; fileRef = 85CE56DA18B491938F6338AF /* PVMixerTransport.c */; };
 		D9B4E67127E80A22552F945B /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 928DA26E321AA76BBF48ABEC /* Foundation.framework */; };
+		6461D2FF749794B2404D0298 /* PVMixerTransport in Frameworks */ = {isa = PBXBuildFile; productRef = 85CE56DA18B491938F6338AF /* PVMixerTransport */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1666,7 +1666,6 @@
 		EC51A109C1C4AE07721D70ED /* Provenance-CI.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Provenance-CI.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		FEB7FA87625F4D0ADE667929 /* Provenance-CI.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Provenance-CI.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		3B7FB88CC97F5604E13AFCF2 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		85CE56DA18B491938F6338AF /* PVMixerTransport.c */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.c; name = PVMixerTransport.c; path = ../../PVCoreAudio/Sources/PVMixerTransport/PVMixerTransport.c; sourceTree = "<group>"; };
 		988A5040D593DC517C3B334C /* Mixer.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = Mixer.entitlements; sourceTree = "<group>"; };
 		A381BE4850F27172623C0B15 /* ProvenanceMixer.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ProvenanceMixer.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		C9C18B9A0A679E9B3DAF1D67 /* Mixer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Mixer.swift; sourceTree = "<group>"; };
@@ -2765,6 +2764,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				6461D2FF749794B2404D0298 /* PVMixerTransport in Frameworks */,
 				D9B4E67127E80A22552F945B /* Foundation.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -3397,7 +3397,6 @@
 			isa = PBXGroup;
 			children = (
 				C9C18B9A0A679E9B3DAF1D67 /* Mixer.swift */,
-				85CE56DA18B491938F6338AF /* PVMixerTransport.c */,
 				3B7FB88CC97F5604E13AFCF2 /* Info.plist */,
 				988A5040D593DC517C3B334C /* Mixer.entitlements */,
 			);
@@ -4316,6 +4315,9 @@
 			dependencies = (
 			);
 			name = ProvenanceMixer;
+			packageProductDependencies = (
+				85CE56DA18B491938F6338AF /* PVMixerTransport */,
+			);
 			productName = ProvenanceMixer;
 			productReference = A381BE4850F27172623C0B15 /* ProvenanceMixer.appex */;
 			productType = "com.apple.product-type.app-extension";
@@ -5770,7 +5772,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				2E26F27F87062CE2C2BC3302 /* Mixer.swift in Sources */,
-				6461D2FF749794B2404D0298 /* PVMixerTransport.c in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -10751,16 +10752,11 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = Extensions/ProvenanceMixer/Mixer.entitlements;
 				GENERATE_INFOPLIST_FILE = NO;
-				HEADER_SEARCH_PATHS = (
-					"$(inherited)",
-					"$(SRCROOT)/PVCoreAudio/Sources/PVMixerTransport/include",
-				);
 				INFOPLIST_FILE = Extensions/ProvenanceMixer/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(_PRODUCT_BUNDLE_IDENTIFIER_).mixer";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
-				SWIFT_OBJC_BRIDGING_HEADER = PVCoreAudio/Sources/PVMixerTransport/include/PVMixerTransport.h;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				VALIDATE_PRODUCT = YES;
@@ -10775,16 +10771,11 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = Extensions/ProvenanceMixer/Mixer.entitlements;
 				GENERATE_INFOPLIST_FILE = NO;
-				HEADER_SEARCH_PATHS = (
-					"$(inherited)",
-					"$(SRCROOT)/PVCoreAudio/Sources/PVMixerTransport/include",
-				);
 				INFOPLIST_FILE = Extensions/ProvenanceMixer/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(_PRODUCT_BUNDLE_IDENTIFIER_).mixer";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
-				SWIFT_OBJC_BRIDGING_HEADER = PVCoreAudio/Sources/PVMixerTransport/include/PVMixerTransport.h;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -10798,16 +10789,11 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = Extensions/ProvenanceMixer/Mixer.entitlements;
 				GENERATE_INFOPLIST_FILE = NO;
-				HEADER_SEARCH_PATHS = (
-					"$(inherited)",
-					"$(SRCROOT)/PVCoreAudio/Sources/PVMixerTransport/include",
-				);
 				INFOPLIST_FILE = Extensions/ProvenanceMixer/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(_PRODUCT_BUNDLE_IDENTIFIER_).mixer";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
-				SWIFT_OBJC_BRIDGING_HEADER = PVCoreAudio/Sources/PVMixerTransport/include/PVMixerTransport.h;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				VALIDATE_PRODUCT = YES;
@@ -11560,7 +11546,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVCoreSDK.git";
 			requirement = {
 				kind = revision;
-				revision = "c8827ef51ee4b3df2b13f8457a27ebc148b11dc3";
+				revision = "7eca88cccf338d531293e2c6fa8662e9ac95f3c0";
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
@@ -12934,6 +12920,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = C0C0CAFE5700000000000001 /* XCRemoteSwiftPackageReference "PVWidgets" */;
 			productName = PVWidgets;
+		};
+		85CE56DA18B491938F6338AF /* PVMixerTransport */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B323B00C2BF46DB900CEA3CF /* XCRemoteSwiftPackageReference "PVCoreSDK" */;
+			productName = PVMixerTransport;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

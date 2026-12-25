@@ -1,4 +1,5 @@
 import AVFoundation
+import PVMixerTransport
 
 @objc(ProvenanceMixerFactory)
 final class ProvenanceMixerFactory: NSObject, AUAudioUnitFactory {

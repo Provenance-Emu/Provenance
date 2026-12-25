@@ -140,6 +140,7 @@ jobs:
       pvui: ${{ steps.detect.outputs.pvui }}
       pvlibrary: ${{ steps.detect.outputs.pvlibrary }}
       corebridgeretro: ${{ steps.detect.outputs.corebridgeretro }}
+      loader: ${{ steps.detect.outputs.loader }}
       corebridge: ${{ steps.detect.outputs.corebridge }}
     steps:
       - name: Detect
@@ -164,7 +165,7 @@ jobs:
               "pvui": "PVUI",
               "pvlibrary": "PVLibrary",
               "corebridgeretro": "PVCoreBridgeRetro",
-              "corebridge": "PVCoreLoader",
+              "corebridge": "Provenance.xcworkspace",
           }
           pr = os.environ["PR_NUMBER"]
           endpoint = f"repos/{os.environ['REPO']}/pulls/{pr}"
@@ -202,6 +203,8 @@ jobs:
           outputs = {"modules": selected}
           for key, module in simulator_modules.items():
               outputs[key] = paths is None or module in roots or (workflow_changed and key in ("corebridge", "corebridgeretro"))
+          outputs["loader"] = paths is None or "PVCoreLoader" in roots
+          outputs["corebridge"] |= outputs["loader"]
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
               for key, value in outputs.items():
                   print(f"{key}={json.dumps(value)}", file=output)
@@ -523,6 +526,16 @@ jobs:
             -collect-test-diagnostics never \
             EXCLUDED_ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO \
             2>&1 | tee /tmp/pvcb-test.log | grep -E "(: (fatal )?error:|^Undefined symbols|Test Case .* failed|Executed [0-9]+ tests|TEST (SUCCEEDED|FAILED))" | tail -200
+
+          if [[ "$TEST_LOADER" == true ]]; then
+            cd "$GITHUB_WORKSPACE/PVCoreLoader"
+            xcodebuild test -scheme PVCoreLoader-Package -only-testing:PVCoreLoaderTests \
+              -destination "id=$udid" -derivedDataPath "$RUNNER_TEMP/pvloader-deriveddata" \
+              -skipPackagePluginValidation -skipMacroValidation \
+              EXCLUDED_ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a /tmp/pvcb-test.log
+          fi
+        env:
+          TEST_LOADER: ${{ needs.spm-changed.outputs.loader }}
 
       - name: Upload PVCoreBridge test log
         if: failure()

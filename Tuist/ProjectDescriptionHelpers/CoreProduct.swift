@@ -5,6 +5,8 @@ import ProjectDescription
 public enum CoreLink: Equatable {
     /// A dynamic product of a local Swift package.
     case package(path: String, product: String)
+    /// Product of a remote package declared by DevSettings.
+    case remote(product: String)
     /// A framework target of a hand-maintained `.xcodeproj`. Tuist can only depend on targets
     /// of projects it generates, so the project is listed in the workspace, the product is
     /// linked by name (Xcode schedules the producer as an implicit dependency) and a post
@@ -16,6 +18,7 @@ public enum CoreLink: Equatable {
     /// Every repo-relative path this link needs (for the manifest checks).
     public var paths: [String] {
         switch self {
+        case .remote: return []
         case let .package(path, _): return [path, path + "/Package.swift"]
         case let .project(path, _, _): return [path]
         case let .prebuilt(path): return [path]
@@ -150,7 +153,7 @@ public extension CoreProduct {
 
     // MARK: Non-core products every app embeds
 
-    static let cheevos = CoreProduct(id: "pvcheevos", link: .package(path: "PVCheevos", product: "PVCheevos"))
+    static let cheevos = CoreProduct(id: "pvcheevos", link: .remote(product: "PVCheevos"))
     static let moltenVK = CoreProduct(id: "moltenvk", link: .package(path: "MoltenVK", product: "MoltenVK"))
 
     static let coreBridgeRetro = CoreProduct(
