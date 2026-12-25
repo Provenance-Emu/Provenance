@@ -49,7 +49,7 @@ jobs:
       # deps (the same set pvui-test needs, since PVUI depends on PVLibrary).
       - name: Init required submodules (shallow)
         run: |
-          git submodule update --init --depth 1 PVLibrary PVUI PVCoreBridgeRetro MoltenVK Cores/ProSystem Cores/TGBDual \
+          bash Scripts/ci/ci-init-submodules.sh --packages \
             Cores/Mednafen/ThirdParty/libchdr \
             PVRcheevos/rcheevos
           if ! git submodule update --init --depth 1 Dependencies/ZipArchive 2>/dev/null; then

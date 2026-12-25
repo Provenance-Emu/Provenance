@@ -1,4 +1,0 @@
-module PVPicoDriveBridge {
-    header "../PVPicoDriveBridge.h"
-    export *
-}

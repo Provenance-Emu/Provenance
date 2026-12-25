@@ -198,11 +198,11 @@ jobs:
           outputs = {}
           for key, module in simulator_modules.items():
               outputs[key] = paths is None or module in roots or (workflow_changed and key in ("corebridge", "corebridgeretro"))
-          outputs["loader"] = paths is None or "PVCoreLoader" in roots or bool({"Cores/TGBDual", "Cores/ProSystem"}.intersection(paths or []))
+          outputs["loader"] = paths is None or "PVCoreLoader" in roots or bool({"Cores/TGBDual", "Cores/Atari800", "Cores/PicoDrive", "Cores/Stella", "Cores/VisualBoyAdvance-M"}.intersection(paths or []))
           outputs["pvui"] |= outputs["pvlibrary"]
           outputs["corebridgeretro"] |= "MoltenVK" in roots
           sdk_inputs = {"Scripts/audits/check_core_sdk.py", "PVRcheevos/rcheevos", "Cores/PPSSPP/Package.swift"}
-          outputs["corebridge"] |= outputs["loader"] or bool(sdk_inputs.intersection(paths or []))
+          outputs["corebridge"] |= "Cores" in roots or outputs["loader"] or bool(sdk_inputs.intersection(paths or []))
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
               for key, value in outputs.items():
                   print(f"{key}={json.dumps(value)}", file=output)
@@ -245,7 +245,7 @@ jobs:
       # Same sources as smoke-build's list, minus the workspace-only Cores.
       - name: Init required submodules (shallow)
         run: |
-          git submodule update --init --depth 1 PVLibrary PVUI PVCoreBridgeRetro MoltenVK Cores/ProSystem Cores/TGBDual \
+          bash Scripts/ci/ci-init-submodules.sh --packages \
             Cores/Mednafen/ThirdParty/libchdr \
             PVRcheevos/rcheevos
           if ! git submodule update --init --depth 1 Dependencies/ZipArchive 2>/dev/null; then
@@ -460,7 +460,7 @@ jobs:
           cmp CoresRetro/RetroArch/Core.plist PVCoreDiscovery/Sources/PVCoreLoader/Resources/RetroArchCore.plist
       - name: Verify SDK revisions and PPSSPP header parity
         run: |
-          git submodule update --init --jobs 4 --depth 1 PVRcheevos/rcheevos Cores/4DO Cores/Bliss Cores/CrabEMU PVLibrary PVUI PVCoreBridgeRetro MoltenVK Cores/ProSystem Cores/TGBDual
+          bash Scripts/ci/ci-init-submodules.sh --packages PVRcheevos/rcheevos
           python3 Scripts/audits/check_core_sdk.py PVCoreSDK
 
   # Job 2e: PVCoreBridge package tests (controller remapping, core options, input
@@ -530,8 +530,7 @@ jobs:
               EXCLUDED_ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a /tmp/pvcb-test.log
             cd "$GITHUB_WORKSPACE/PVCoreLoader"
             git -C "$GITHUB_WORKSPACE" submodule update --init --recursive --depth 1 --jobs 4 \
-              Cores/Atari800/Sources/libatari800/atari800 Cores/PicoDrive/Sources/libpicodrive/picodrive \
-              Cores/Stella/Sources/libstella/stella Cores/VisualBoyAdvance-M/Sources/libvisualboyadvance/visualboyadvance-m
+              Cores/Atari800 Cores/PicoDrive Cores/Stella Cores/VisualBoyAdvance-M Cores/TGBDual
             xcodebuild test -scheme PVCoreLoader-Package -only-testing:PVCoreLoaderTests \
               -destination "id=$udid" -derivedDataPath "$RUNNER_TEMP/pvloader-deriveddata" \
               -skipPackagePluginValidation -skipMacroValidation \
@@ -629,22 +628,12 @@ jobs:
       # resolution with "invalid custom path ... for target".
       - name: Init required Core submodules (shallow)
         run: |
-          git submodule update --init --depth 1 PVLibrary PVUI PVCoreBridgeRetro MoltenVK Cores/ProSystem Cores/TGBDual \
-            Cores/4DO \
-            Cores/Bliss \
-            Cores/CrabEMU \
+          bash Scripts/ci/ci-init-submodules.sh --packages \
             Cores/Mednafen/ThirdParty/libchdr \
-            PVRcheevos/rcheevos \
-            Cores/mGBA/Sources/libmGBA-embed/mgba \
-            Cores/Stella/Sources/libstella/stella \
-            Cores/snes9x/snes9x-src \
-            Cores/snes9x/libretro-snes9x \
-            Cores/FCEU/fceux \
-            Cores/Genesis-Plus-GX/Sources/libgenesisplus/Genesis-Plus-GX \
-            Cores/Mupen64Plus/Sources/Plugins/Core/Core \
-            Cores/Mupen64Plus/Sources/Plugins/Video/rice/rice \
-            Cores/Mupen64Plus/Sources/Plugins/rsp/hle \
-            Cores/Mupen64Plus/Sources/Plugins/rsp/cxd4
+            PVRcheevos/rcheevos
+          for wrapper in mGBA Stella snes9x FCEU Genesis-Plus-GX Mupen64Plus; do
+            git -C "Cores/$wrapper" submodule update --init --depth 1 --jobs 4
+          done
 
           # ZipArchive: custom commit not available on public remote — clone public instead
           if ! git submodule update --init --depth 1 Dependencies/ZipArchive 2>/dev/null; then

@@ -92,26 +92,17 @@ jobs:
       # (Mupen64Plus + plugins) embed as SwiftPM packages.
       - name: Init required submodules (shallow)
         run: |
-          git submodule update --init --depth 1 PVLibrary PVUI PVCoreBridgeRetro MoltenVK Cores/ProSystem Cores/TGBDual \
-            Cores/4DO \
-            Cores/Bliss \
-            Cores/CrabEMU \
+          bash Scripts/ci/ci-init-submodules.sh --packages \
             Cores/Mednafen/ThirdParty/libchdr \
-            PVRcheevos/rcheevos \
-            Cores/mGBA/Sources/libmGBA-embed/mgba \
-            Cores/Stella/Sources/libstella/stella \
-            Cores/snes9x/snes9x-src \
-            Cores/snes9x/libretro-snes9x \
-            Cores/FCEU/fceux \
-            Cores/Genesis-Plus-GX/Sources/libgenesisplus/Genesis-Plus-GX \
-            Cores/Mupen64Plus/Sources/Plugins/Core/Core \
-            Cores/Mupen64Plus/Sources/Plugins/Video/rice/rice \
-            Cores/Mupen64Plus/Sources/Plugins/rsp/hle \
-            Cores/Mupen64Plus/Sources/Plugins/rsp/cxd4
+            PVRcheevos/rcheevos
+          for wrapper in mGBA Stella snes9x FCEU Genesis-Plus-GX Mupen64Plus; do
+            git -C "Cores/$wrapper" submodule update --init --depth 1 --jobs 4
+          done
           if [ "$TUIST_DEV_CATALYST" = 1 ]; then
-            git submodule update --init --depth 1 Cores/Mednafen/Sources/mednafen/mednafen-src \
-              Cores/PicoDrive/Sources/libpicodrive/picodrive Cores/Atari800/Sources/libatari800/atari800 \
-              Cores/VisualBoyAdvance-M/Sources/libvisualboyadvance/visualboyadvance-m
+            git submodule update --init --depth 1 Cores/Mednafen/Sources/mednafen/mednafen-src
+            for wrapper in PicoDrive Atari800 VisualBoyAdvance-M; do
+              git -C "Cores/$wrapper" submodule update --init --depth 1
+            done
           fi
           if ! git submodule update --init --depth 1 Dependencies/ZipArchive 2>/dev/null; then
             rm -rf Dependencies/ZipArchive

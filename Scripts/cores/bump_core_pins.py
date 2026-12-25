@@ -112,6 +112,17 @@ def rewrite_manifest(text: str, version: tuple[int, int, int], revision: str) ->
 # These wrappers own engine updates. The app follows their validated main branches
 # instead of rewriting manifests inside submodules. MoltenVK stays on its explicit tag.
 MODULES = {
+    "Cores/Atari800": "PVCore-Atari800",
+    "Cores/FCEU": "PVCore-FCEU",
+    "Cores/Gambatte": "PVCore-Gambatte",
+    "Cores/Genesis-Plus-GX": "PVCore-Genesis-Plus-GX",
+    "Cores/Mupen64Plus": "PVCore-Mupen64Plus",
+    "Cores/PicoDrive": "PVCore-PicoDrive",
+    "Cores/Stella": "PVCore-Stella",
+    "Cores/VisualBoyAdvance-M": "PVCore-VisualBoyAdvance-M",
+    "Cores/mGBA": "PVCore-mGBA",
+    "Cores/snes9x": "PVCore-snes9x",
+
     "Cores/ProSystem": "PVCore-ProSystem",
     "Cores/TGBDual": "PVCore-TGBDual",
     "PVCoreBridgeRetro": "PVCoreBridgeRetro",

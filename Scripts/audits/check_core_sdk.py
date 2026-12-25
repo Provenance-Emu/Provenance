@@ -62,7 +62,18 @@ def main():
         raise SystemExit(f"Check out PVCoreSDK at {expected}")
 
     checked = check_pins(ROOT, expected)
-    for wrapper in ("Cores/4DO", "Cores/Bliss", "Cores/CrabEMU", "Cores/ProSystem", "Cores/TGBDual", "PVLibrary", "PVUI", "PVCoreBridgeRetro"):
+    for wrapper in (
+        "Cores/Atari800",
+        "Cores/FCEU",
+        "Cores/Gambatte",
+        "Cores/Genesis-Plus-GX",
+        "Cores/Mupen64Plus",
+        "Cores/PicoDrive",
+        "Cores/Stella",
+        "Cores/VisualBoyAdvance-M",
+        "Cores/mGBA",
+        "Cores/snes9x",
+        "Cores/4DO", "Cores/Bliss", "Cores/CrabEMU", "Cores/ProSystem", "Cores/TGBDual", "PVLibrary", "PVUI", "PVCoreBridgeRetro"):
         root = ROOT / wrapper
         sha = git(ROOT, "rev-parse", "HEAD:" + wrapper)
         if not (root / ".git").exists() or git(root, "rev-parse", "HEAD") != sha:

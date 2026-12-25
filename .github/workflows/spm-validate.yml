@@ -30,7 +30,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - run: git submodule update --init --depth 1 PVLibrary PVUI PVCoreBridgeRetro MoltenVK Cores/ProSystem Cores/TGBDual
+      - run: bash Scripts/ci/ci-init-submodules.sh --packages
 
       - name: Select Xcode
         # Must match agent-validation.yml (Xcode_27.2). This job was the only one left
