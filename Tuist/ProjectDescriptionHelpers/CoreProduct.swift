@@ -154,7 +154,7 @@ public extension CoreProduct {
     // MARK: Non-core products every app embeds
 
     static let cheevos = CoreProduct(id: "pvcheevos", link: .remote(product: "PVCheevos"))
-    static let moltenVK = CoreProduct(id: "moltenvk", link: .package(path: "MoltenVK", product: "MoltenVK"))
+    static let moltenVK = CoreProduct(id: "moltenvk", link: .remote(product: "MoltenVK"))
 
     static let coreBridgeRetro = CoreProduct(
         id: "pvcorebridgeretro",
