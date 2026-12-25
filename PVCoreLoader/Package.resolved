@@ -69,7 +69,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVCoreDiscovery.git",
       "state" : {
-        "revision" : "1b721fcb8e93f504f6387d4913c9d8afab8c174a"
+        "revision" : "44c54d064d73851c9f0509142b36e6dc60653428"
       }
     },
     {

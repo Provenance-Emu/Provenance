@@ -11542,7 +11542,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVThemes.git";
 			requirement = {
 				kind = revision;
-				revision = "7014983d5191168a8a5ce7d81eba8bc120b2eae1";
+				revision = "dccd554ec864a01c39fab7bd814c21bc1896af8f";
 			};
 		};
 		B3B521E32F78DABC008244D1 /* XCRemoteSwiftPackageReference "PVArchiveKit" */ = {
