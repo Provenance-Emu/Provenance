@@ -82,7 +82,7 @@ func submoduleHead(gitDir dir: String) -> String? {
 
 let engineRelease = (
     package: "Core-PicoDrive",
-    version: Version(0, 1, 2),
+    version: Version(0, 1, 3),
     revision: "06117909043de6b17abd35f18b92c7cb8483796a",
     submodule: "Sources/libpicodrive/picodrive"
 )
