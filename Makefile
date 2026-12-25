@@ -191,6 +191,7 @@ update: pull submodules install_ruby_gems
 submodules:
 	$(info Updating submodules…)
 
+	bash Scripts/ci/prepare-wrapper-paths.sh
 	git submodule update --init --recursive
 
 ## -- QA Task Runners --
