@@ -131,6 +131,8 @@ jobs:
           if-no-files-found: error
 
       - name: Open a resource PR in the owning UI repository
+        id: ui_pr
+        continue-on-error: true
         if: steps.ui.outputs.open_pr == 'true'
         uses: peter-evans/create-pull-request@v6
         with:
@@ -145,9 +147,11 @@ jobs:
       - name: Restore the reviewed app pin before staging app outputs
         if: steps.ui.outputs.changed == 'true'
         run: |
-          if [[ "${{ steps.ui.outputs.open_pr }}" != true ]]; then
-            git -C PVUI restore --staged --worktree -- Sources/PVUIBase/Resources
+          if [[ "${{ steps.ui_pr.outcome }}" == failure ]]; then
+            echo "::warning::PVUI PR failed. Recover the generated changes from the pvui-resources artifact."
           fi
+          # The patch was uploaded before the PR attempt, including on a failed push.
+          git -C PVUI restore --staged --worktree -- Sources/PVUIBase/Resources
           git submodule update --init PVUI
 
       - name: Open or update the pull request
@@ -190,3 +194,9 @@ jobs:
           else
             gh issue create --title "$ISSUE_TITLE" --label "$ISSUE_LABEL" --body-file "$RUNNER_TEMP/issue-body.md"
           fi
+
+      - name: Report failed PVUI publication after app maintenance
+        if: always() && steps.ui_pr.outcome == 'failure'
+        run: |
+          echo "::error::PVUI publication failed. See the pvui-resources artifact."
+          exit 1

@@ -191,6 +191,11 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - uses: actions/setup-python@v5
+        if: steps.pins.outputs.new != ''
+        with:
+          python-version: '3.12'
+
       - name: Translate only the changed English keys in the UI checkout
         if: steps.pins.outputs.new != ''
         id: ui

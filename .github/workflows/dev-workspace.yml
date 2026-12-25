@@ -188,7 +188,7 @@ jobs:
         if: matrix.scheme == 'Provenance-Dev-Catalyst'
         run: |
           bash Cores/Mupen64Plus/Sources/Plugins/Core/generate-offsets.sh
-          git diff --exit-code -- Cores/Mupen64Plus/Sources/Plugins/Core/asm_defines_gas.h
+          git -C Cores/Mupen64Plus diff --exit-code HEAD -- Sources/Plugins/Core/asm_defines_gas.h
           python3 -m unittest Scripts.tests.test_verify_catalyst_distribution
           app="$RUNNER_TEMP/dev-derived-data/Build/Products/Debug-maccatalyst/Provenance-Dev-Catalyst.app"
           [[ -d "$app" ]] || { echo "::error::Expected Catalyst app in DerivedData"; exit 1; }

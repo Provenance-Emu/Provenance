@@ -350,7 +350,9 @@ jobs:
         run: sudo xcode-select -s /Applications/Xcode_27.2.app
 
       - name: Init package source dependencies
-        run: git submodule update --init --depth 1 PVRcheevos/rcheevos PVCoreBridgeRetro MoltenVK
+        run: |
+          bash Scripts/ci/prepare-wrapper-paths.sh
+          git submodule update --init --depth 1 PVRcheevos/rcheevos PVCoreBridgeRetro MoltenVK
 
       - name: Cache DerivedData
         uses: actions/cache@v4
@@ -529,9 +531,11 @@ jobs:
             xcodebuild test -scheme PVCoreDiscovery -only-testing:PVCoreLoaderTests \
               -destination "id=$udid" -derivedDataPath "$RUNNER_TEMP/pvdiscovery-deriveddata" \
               EXCLUDED_ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a /tmp/pvcb-test.log
-            cd "$GITHUB_WORKSPACE/PVCoreLoader"
-            git -C "$GITHUB_WORKSPACE" submodule update --init --recursive --depth 1 --jobs 4 \
+            cd "$GITHUB_WORKSPACE"
+            bash Scripts/ci/prepare-wrapper-paths.sh
+            git submodule update --init --recursive --depth 1 --jobs 4 \
               Cores/Atari800 Cores/PicoDrive Cores/Stella Cores/VisualBoyAdvance-M Cores/TGBDual
+            cd "$GITHUB_WORKSPACE/PVCoreLoader"
             # Xcode uses the bare package name for a single library product.
             loader_scheme=$(xcodebuild -list -json | jq -er '
               .workspace.schemes as $schemes |
