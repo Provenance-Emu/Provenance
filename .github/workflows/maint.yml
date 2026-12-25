@@ -46,6 +46,11 @@ jobs:
         with:
           fetch-depth: 0
       - run: bash Scripts/ci/ci-init-submodules.sh --packages
+      - name: Fetch PVUI history for generated resource comparisons
+        run: |
+          if [[ "$(git -C PVUI rev-parse --is-shallow-repository)" == true ]]; then
+            git -C PVUI fetch --unshallow origin
+          fi
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -80,6 +85,11 @@ jobs:
           submodules: false
 
       - run: bash Scripts/ci/ci-init-submodules.sh --packages
+      - name: Fetch PVUI history for generated resource comparisons
+        run: |
+          if [[ "$(git -C PVUI rev-parse --is-shallow-repository)" == true ]]; then
+            git -C PVUI fetch --unshallow origin
+          fi
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
