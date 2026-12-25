@@ -209,7 +209,7 @@ let packageProducts: [Product] = [
 
 let packageDependencies: [Package.Dependency] = [
     .package(path: "../../PVCoreBridge"),
-    .package(url: "https://github.com/Provenance-Emu/PVJIT.git", exact: "1.1.0"),
+    .package(url: "https://github.com/Provenance-Emu/PVJIT.git", exact: "1.2.1"),
     .package(path: "../../PVCoreObjCBridge"),
     .package(url: "https://github.com/Provenance-Emu/PVPlists.git", exact: "1.0.0"),
     .package(path: "../../PVEmulatorCore"),
