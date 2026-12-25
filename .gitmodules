@@ -1,7 +1,3 @@
-[submodule "Cores/Dolphin/dolphin-ios"]
-	path = Cores/Dolphin/dolphin-ios
-	url = https://github.com/Provenance-Emu/iCube.git
-	branch = develop
 [submodule "Cores/CrabEMU"]
 	path = Cores/CrabEMU
 	url = https://github.com/Provenance-Emu/Core-CrabEmu.git
@@ -11,42 +7,19 @@
 [submodule "Cores/4DO"]
 	path = Cores/4DO
 	url = https://github.com/Provenance-Emu/Core-4DO.git
-[submodule "Cores/ep128emu/ep128emu-core"]
-	path = Cores/ep128emu/ep128emu-core
-	url = https://github.com/Provenance-Emu/Core-ep128emu.git
 [submodule "Cores/fmsx/fmsx-libretro"]
 	path = Cores/fmsx/fmsx-libretro
 	url = https://github.com/Provenance-Emu/fmsx-libretro.git
 [submodule "CoresRetro/RetroArch/libretro-super"]
         path = CoresRetro/RetroArch/libretro-super
         url = https://github.com/libretro/libretro-super.git
-[submodule "Cores/emuThree/emuthree"]
-        path = Cores/emuThree/emuthree
-        url = https://github.com/rf2222222/emuThreeDS.git
-[submodule "Cores/PPSSPP/libretro_ppsspp"]
-	path = Cores/PPSSPP/libretro_ppsspp
-	url = https://github.com/Provenance-Emu/ppsspp.git
-	branch = Provenance/develop
-[submodule "Cores/emuThree/cmake/zstd"]
-	path = Cores/emuThree/cmake/zstd
-	url = https://github.com/facebook/zstd.git
 [submodule "CoresRetro/RetroArch/ZipArchive"]
 	path = Dependencies/ZipArchive
 	url = https://github.com/Provenance-Emu/ZipArchive.git
 	branch = provenance-patches
-[submodule "Cores/Mednafen/ThirdParty/libchdr"]
-	path = Cores/Mednafen/ThirdParty/libchdr
-	url = https://github.com/rtissera/libchdr
 [submodule "PVRcheevos/rcheevos"]
 	path = PVRcheevos/rcheevos
 	url = https://github.com/Provenance-Emu/rcheevos.git
-[submodule "Cores/Mednafen/Sources/mednafen/mednafen-src"]
-	path = Cores/Mednafen/Sources/mednafen/mednafen-src
-	url = https://github.com/Provenance-Emu/mednafen-git.git
-[submodule "Cores/Azahar/azahar"]
-	path = Cores/Azahar/azahar
-	url = https://github.com/Provenance-Emu/azahar.git
-	branch = provenance
 [submodule "PVLibrary"]
 	path = PVLibrary
 	url = https://github.com/Provenance-Emu/PVLibraryKit.git
@@ -95,3 +68,21 @@
 [submodule "Cores/snes9x"]
 	path = Cores/snes9x
 	url = https://github.com/Provenance-Emu/PVCore-snes9x.git
+[submodule "Cores/Azahar"]
+	path = Cores/Azahar
+	url = https://github.com/Provenance-Emu/PVCore-Azahar.git
+[submodule "Cores/Dolphin"]
+	path = Cores/Dolphin
+	url = https://github.com/Provenance-Emu/PVCore-Dolphin.git
+[submodule "Cores/PPSSPP"]
+	path = Cores/PPSSPP
+	url = https://github.com/Provenance-Emu/PVCore-PPSSPP.git
+[submodule "Cores/Mednafen"]
+	path = Cores/Mednafen
+	url = https://github.com/Provenance-Emu/PVCore-Mednafen.git
+[submodule "Cores/emuThree"]
+	path = Cores/emuThree
+	url = https://github.com/Provenance-Emu/PVCore-emuThree.git
+[submodule "Cores/ep128emu"]
+	path = Cores/ep128emu
+	url = https://github.com/Provenance-Emu/PVCore-ep128emu.git

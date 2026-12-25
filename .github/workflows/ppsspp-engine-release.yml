@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
+      - 'Cores/PPSSPP'
       - 'Cores/PPSSPP/**'
       - '!Cores/PPSSPP/**/*.md'
       - '!Cores/PPSSPP/cmake/assets/**'
@@ -45,6 +46,7 @@ jobs:
             done
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@v4
+      - run: git submodule update --init --depth 1 Cores/PPSSPP
       - name: Verify the release tag matches the package archive
         if: startsWith(github.ref, 'refs/tags/ppsspp-engine-')
         run: |
@@ -55,7 +57,8 @@ jobs:
           fi
       - name: Prepare pinned engine sources
         run: |
-          git submodule update --init Cores/PPSSPP/libretro_ppsspp PVRcheevos/rcheevos
+          git submodule update --init PVRcheevos/rcheevos
+          git -C Cores/PPSSPP submodule update --init libretro_ppsspp
           engine=Cores/PPSSPP/libretro_ppsspp
           if ! git -C "$engine" submodule update --init --recursive --jobs 1 --depth 1 -- ext libretro/libretro-common; then
             echo "::warning::Retrying pinned PPSSPP dependencies after the shallow checkout failed"
@@ -87,7 +90,7 @@ jobs:
         run: |
           archive=PPSSPPEngine.xcframework.zip
           sha256sum "$archive" > "$archive.sha256"
-          printf 'Engine revision: %s\n\n' "$(git rev-parse HEAD:Cores/PPSSPP/libretro_ppsspp)" > release.md
+          printf 'Engine revision: %s\n\n' "$(git -C Cores/PPSSPP rev-parse HEAD:libretro_ppsspp)" > release.md
           cat >> release.md <<'PLATFORMS'
           | Platform | Minimum OS | Device | Simulator |
           | --- | --- | --- | --- |

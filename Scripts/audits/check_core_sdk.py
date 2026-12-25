@@ -63,6 +63,12 @@ def main():
 
     checked = check_pins(ROOT, expected)
     for wrapper in (
+        "Cores/Azahar",
+        "Cores/Dolphin",
+        "Cores/PPSSPP",
+        "Cores/Mednafen",
+        "Cores/emuThree",
+        "Cores/ep128emu",
         "Cores/Atari800",
         "Cores/FCEU",
         "Cores/Gambatte",

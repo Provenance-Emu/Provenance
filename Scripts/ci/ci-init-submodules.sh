@@ -51,6 +51,12 @@ REQUIRED_FILES=("Cores/4DO/Package.swift")
 
 # Fetch wrapper sources for package checks without cloning their engine trees.
 PACKAGE_SOURCES=(
+    "Cores/Azahar"
+    "Cores/Dolphin"
+    "Cores/PPSSPP"
+    "Cores/Mednafen"
+    "Cores/emuThree"
+    "Cores/ep128emu"
     "Cores/Atari800"
     "Cores/FCEU"
     "Cores/Gambatte"

@@ -245,9 +245,8 @@ jobs:
       # Same sources as smoke-build's list, minus the workspace-only Cores.
       - name: Init required submodules (shallow)
         run: |
-          bash Scripts/ci/ci-init-submodules.sh --packages \
-            Cores/Mednafen/ThirdParty/libchdr \
-            PVRcheevos/rcheevos
+          bash Scripts/ci/ci-init-submodules.sh --packages PVRcheevos/rcheevos
+          git -C Cores/Mednafen submodule update --init --depth 1 ThirdParty/libchdr
           if ! git submodule update --init --depth 1 Dependencies/ZipArchive 2>/dev/null; then
             rm -rf Dependencies/ZipArchive
             git clone --depth 1 https://github.com/ZipArchive/ZipArchive.git Dependencies/ZipArchive
@@ -628,9 +627,8 @@ jobs:
       # resolution with "invalid custom path ... for target".
       - name: Init required Core submodules (shallow)
         run: |
-          bash Scripts/ci/ci-init-submodules.sh --packages \
-            Cores/Mednafen/ThirdParty/libchdr \
-            PVRcheevos/rcheevos
+          bash Scripts/ci/ci-init-submodules.sh --packages PVRcheevos/rcheevos
+          git -C Cores/Mednafen submodule update --init --depth 1 ThirdParty/libchdr
           for wrapper in mGBA Stella snes9x FCEU Genesis-Plus-GX Mupen64Plus; do
             git -C "Cores/$wrapper" submodule update --init --depth 1 --jobs 4
           done
