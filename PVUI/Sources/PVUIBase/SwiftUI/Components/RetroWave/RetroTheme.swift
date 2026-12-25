@@ -1,4 +1,5 @@
 import SwiftUI
+import SkinKitWidgets
 import PVUIBase
 import PVThemes
 
@@ -46,6 +47,14 @@ public struct RetroTheme {
         public init() {}
 
         public var body: some View {
+            if let deck = themeManager.settingsConsoleStyle {
+                ConsoleHousing(deck).ignoresSafeArea().allowsHitTesting(false)
+            } else {
+                classicBackground
+            }
+        }
+
+        private var classicBackground: some View {
             GeometryReader { geometry in
                 ZStack {
                     Color.retroBlack
@@ -75,8 +84,22 @@ public struct RetroTheme {
         }
     }
 
-    /// Legacy static background (always dark) - kept for backward compatibility
-    public static var retroBackground: some View {
+    /// Keep legacy screens in sync with the library while retaining Classic's grid.
+    public static var retroBackground: some View { LegacyBackground() }
+
+    private struct LegacyBackground: View {
+        @ObservedObject private var manager = ThemeManager.shared
+
+        var body: some View {
+            if let deck = manager.settingsConsoleStyle {
+                ConsoleHousing(deck).ignoresSafeArea().allowsHitTesting(false)
+            } else {
+                RetroTheme.classicGrid
+            }
+        }
+    }
+
+    private static var classicGrid: some View {
         ZStack {
             // Dark background
             retroBlack.edgesIgnoringSafeArea(.all)

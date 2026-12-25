@@ -290,6 +290,7 @@ let package = Package(
         .target(
             name: "PVSwiftUI",
             dependencies: [
+                .product(name: "SkinKitWidgets", package: "SkinKit"),
                 .product(name: "MacDesktopKit", package: "MacDesktopKit", condition: .when(platforms: [.iOS, .macCatalyst])),
                 .product(name: "GamepadKit", package: "GamepadKit", condition: .when(platforms: [.iOS])),
                 .product(name: "PVSystems", package: "PVSystems"),

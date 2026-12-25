@@ -3,7 +3,7 @@
 //  PVUIBase
 //
 //  One decision for every place that presents the app Settings screen on iOS: a sheet on
-//  iPhone, a full-screen cover on iPad (#3780).
+//  iPhone, a full-window cover on iPad and Catalyst.
 //
 //  A SwiftUI `.sheet` on a regular-width iPad is a form sheet about 540pt wide whatever the
 //  window size, so in landscape most of the screen sat unused around a cramped Settings. That
@@ -24,10 +24,12 @@ import UIKit
 public enum SettingsPresentation {
     /// Whether Settings should fill the window instead of appearing in a sheet.
     ///
-    /// iPad only (which includes "Designed for iPad" on a Mac). iPhone keeps the sheet; tvOS
+    /// iPad and Mac use the whole window. iPhone keeps the sheet; tvOS
     /// callers already use their own full-screen presentation.
     public static var fillsScreen: Bool {
-        #if os(iOS)
+        #if targetEnvironment(macCatalyst)
+        return true
+        #elseif os(iOS)
         return fillsScreen(for: UIDevice.current.userInterfaceIdiom)
         #else
         return false
@@ -37,14 +39,14 @@ public enum SettingsPresentation {
     #if canImport(UIKit)
     /// The pure rule behind `fillsScreen`, kept separate so it can be unit-tested.
     public static func fillsScreen(for idiom: UIUserInterfaceIdiom) -> Bool {
-        idiom == .pad
+        idiom == .pad || idiom == .mac
     }
     #endif
 }
 
 public extension View {
     /// Presents the app Settings screen: as a full-screen cover where
-    /// `SettingsPresentation.fillsScreen` is true (iPad), as a sheet everywhere else.
+    /// `SettingsPresentation.fillsScreen` is true (iPad or Mac), as a sheet everywhere else.
     ///
     /// The choice is fixed for the process lifetime, so the two branches never swap while
     /// the view is alive.

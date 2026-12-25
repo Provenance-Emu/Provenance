@@ -109,6 +109,13 @@ struct MainView: View {
                     .allowsHitTesting(false)
             }
         }
+        #if targetEnvironment(macCatalyst)
+        .environment(\.settingsPlatform, .catalyst(media: effectiveUseTVMedia))
+        .onChange(of: effectiveUseTVMedia, initial: true) { _, media in
+            SettingsNavigator.shared.usesMediaLayout = media
+        }
+        #endif
+        .appInterfaceStyle()
         .onAppear {
             ILOG("MainView: Appeared")
             appServices.installLibraryNotificationHandlersIfNeeded()
