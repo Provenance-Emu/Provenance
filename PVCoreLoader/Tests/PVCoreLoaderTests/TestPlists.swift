@@ -1,6 +1,7 @@
 import XCTest
 import PVCoreBridge
-@testable import PVCoreLoader
+import PVCoreLoader
+import PVPlists
 
 #if canImport(PVAtari800)
 @_exported import PVAtari800
@@ -11,14 +12,14 @@ import PVCoreBridge
 #if canImport(PVStella)
 @_exported import PVStella
 #endif
-#if canImport(PVTGBDUal)
-@_exported import PVTGBDUal
+#if canImport(PVTGBDual)
+@_exported import PVTGBDual
 #endif
 
 final class PVCoreLoaderTests: XCTestCase {
 
     func testGetCorePlists() async {
-        let corePlists: [EmulatorCoreInfoPlist] = CoreLoader.shared.getCorePlists()
+        let corePlists: [EmulatorCoreInfoPlist] = CoreLoader.getCorePlists()
 
         // Check that the returned array is not empty
         XCTAssertFalse(corePlists.isEmpty, "The corePlists array should not be empty")

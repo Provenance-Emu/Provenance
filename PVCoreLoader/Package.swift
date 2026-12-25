@@ -13,13 +13,10 @@ let package = Package(
         .macCatalyst(.v17),
         .visionOS(.v1)
     ],
-    products: [
-        // Products define the executables and libraries a package produces, making them visible to other packages.
-        .library(
-            name: "PVCoreLoader",
-            targets: ["PVCoreLoader"])
-    ],
+    // Only the integration tests need the native core sources.
+    products: [.library(name: "PVCoreEnumerator", targets: ["PVCoreEnumerator"])],
     dependencies: [
+        .package(url: "https://github.com/Provenance-Emu/PVCoreDiscovery.git", revision: "1b721fcb8e93f504f6387d4913c9d8afab8c174a"),
         .package(url: "https://github.com/Provenance-Emu/PVCoreSDK.git", revision: "9248e05e2560f88a521ad55a3f672a73ca655459"),
         .package(url: "https://github.com/Provenance-Emu/PVPlists.git", exact: "1.0.0"),
         .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.1")),
@@ -58,34 +55,11 @@ let package = Package(
             path: "Sources/Macros/CorePlistParserMacro"
         ),
 
-        // Targets are the basic building blocks of a package, defining a module or a test suite.
-        // Targets can depend on other targets in this package and products from dependencies.
-        .target(
-            name: "PVCoreLoader",
-            dependencies: [
-                .product(name: "PVCoreBridge", package: "PVCoreSDK"),
-                .product(name: "PVPrimitives", package: "PVCoreSDK"),
-                .product(name: "PVFeatureFlags", package: "PVFeatureFlags"),
-                .product(name: "PVEmulatorCore", package: "PVCoreSDK"),
-                "PVLogging",
-                .product(name: "PVSupport", package: "PVCoreSDK")
-
-//                .product(name: "PVAtari800-Dynamic", package: "Atari800"),
-//                .product(name: "PVPicoDrive-Dynamic", package: "PicoDrive"),
-//                .product(name: "PVStella-Dynamic", package: "Stella"),
-//                .product(name: "PVTGBDual-Dynamic", package: "TGBDual"),
-//                .product(name: "PVVisualBoyAdvance-Dynamic", package: "VisualBoyAdvance-M")
-            ],
-            resources: [
-                .process("Resources/CoreCapabilities.json"),
-                .copy("Resources/RetroArchCore.plist")
-            ]
-        ),
-
         // Target to wrap test cores
         .target(
             name: "PVCoreEnumerator",
             dependencies: [
+                .product(name: "PVEmulatorCore", package: "PVCoreSDK"),
                 .product(name: "PVAtari800-Dynamic", package: "Atari800"),
                 .product(name: "PVPicoDrive-Dynamic", package: "PicoDrive"),
                 .product(name: "PVStella-Dynamic", package: "Stella"),
@@ -100,7 +74,8 @@ let package = Package(
         .testTarget(
             name: "PVCoreLoaderTests",
             dependencies: [
-                "PVCoreLoader",
+                .product(name: "PVCoreLoader", package: "PVCoreDiscovery"),
+                .product(name: "PVPlists", package: "PVPlists"),
                 "PVLogging",
                 .product(name: "PVCoreBridge", package: "PVCoreSDK"),
                 .product(name: "PVEmulatorCore", package: "PVCoreSDK"),
@@ -108,5 +83,5 @@ let package = Package(
                 "PVCoreEnumerator"
             ])
     ],
-    swiftLanguageModes: [.v5, .v6]
+    swiftLanguageModes: [.v5]
 )

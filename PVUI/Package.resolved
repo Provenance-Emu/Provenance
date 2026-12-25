@@ -214,6 +214,14 @@
       }
     },
     {
+      "identity" : "pvcorediscovery",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVCoreDiscovery.git",
+      "state" : {
+        "revision" : "1b721fcb8e93f504f6387d4913c9d8afab8c174a"
+      }
+    },
+    {
       "identity" : "pvcoresdk",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVCoreSDK.git",

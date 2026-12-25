@@ -443,6 +443,19 @@ jobs:
           ref: ${{ steps.sdk.outputs.revision }}
           path: PVCoreSDK
           persist-credentials: false
+      - name: Verify remote SDK clients and embedded RetroArch catalog
+        run: |
+          set -euo pipefail
+          lock=Provenance.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          for repo in PVCoreDiscovery PVThemes; do
+            revision=$(jq -er --arg repo "$repo" '.pins[] | select(.identity == ($repo | ascii_downcase)) | .state.revision' "$lock")
+            [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+            git init -q "$repo"
+            git -C "$repo" fetch --depth 1 "https://github.com/Provenance-Emu/$repo.git" "$revision"
+            git -C "$repo" checkout --quiet --detach "$revision"
+            grep -Fq "PVCoreSDK.git\", revision: \"${{ steps.sdk.outputs.revision }}\"" "$repo/Package.swift"
+          done
+          cmp CoresRetro/RetroArch/Core.plist PVCoreDiscovery/Sources/PVCoreLoader/Resources/RetroArchCore.plist
       - name: Verify SDK revisions and PPSSPP header parity
         run: |
           git submodule update --init --jobs 4 --depth 1 PVRcheevos/rcheevos Cores/4DO Cores/Bliss Cores/CrabEMU
@@ -502,7 +515,21 @@ jobs:
             2>&1 | tee /tmp/pvcb-test.log | grep -E "(: (fatal )?error:|^Undefined symbols|Test Case .* failed|Executed [0-9]+ tests|TEST (SUCCEEDED|FAILED))" | tail -200
 
           if [[ "$TEST_LOADER" == true ]]; then
+            lock="$GITHUB_WORKSPACE/Provenance.xcworkspace/xcshareddata/swiftpm/Package.resolved"
+            loader=$(jq -er '.pins[] | select(.identity == "pvcorediscovery") | .state.revision' "$lock")
+            [[ "$loader" =~ ^[0-9a-f]{40}$ ]]
+            discovery="$RUNNER_TEMP/PVCoreDiscovery-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+            git init -q "$discovery"
+            git -C "$discovery" fetch --depth 1 https://github.com/Provenance-Emu/PVCoreDiscovery.git "$loader"
+            git -C "$discovery" checkout --quiet --detach "$loader"
+            cd "$discovery"
+            xcodebuild test -scheme PVCoreDiscovery-Package -only-testing:PVCoreLoaderTests \
+              -destination "id=$udid" -derivedDataPath "$RUNNER_TEMP/pvdiscovery-deriveddata" \
+              EXCLUDED_ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a /tmp/pvcb-test.log
             cd "$GITHUB_WORKSPACE/PVCoreLoader"
+            git -C "$GITHUB_WORKSPACE" submodule update --init --recursive --depth 1 --jobs 4 \
+              Cores/Atari800/Sources/libatari800/atari800 Cores/PicoDrive/Sources/libpicodrive/picodrive \
+              Cores/Stella/Sources/libstella/stella Cores/VisualBoyAdvance-M/Sources/libvisualboyadvance/visualboyadvance-m
             xcodebuild test -scheme PVCoreLoader-Package -only-testing:PVCoreLoaderTests \
               -destination "id=$udid" -derivedDataPath "$RUNNER_TEMP/pvloader-deriveddata" \
               -skipPackagePluginValidation -skipMacroValidation \
