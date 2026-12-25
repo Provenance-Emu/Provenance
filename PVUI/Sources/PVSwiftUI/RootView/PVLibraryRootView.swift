@@ -1,3 +1,4 @@
+import PVLiveContainer
 import SwiftUI
 import Combine
 import RealmSwift
@@ -482,7 +483,7 @@ extension PVLibraryRootView {
 
     private var liveContainerImportHint: String? {
         #if os(iOS) && !targetEnvironment(macCatalyst)
-        if LibraryImportHost.isLiveContainer {
+        if LiveContainer.isGuest {
             return "Files are copied. If Open does nothing, press and hold Provenance in LiveContainer, choose Settings, enable Fix File Picker, then reopen Provenance."
         }
         #endif
@@ -494,7 +495,7 @@ extension PVLibraryRootView {
         var actions: [PVAlertAction] = []
         #if !os(tvOS)
         actions.append(PVAlertAction("Cloud & Local Files") { navigation.showsFileImporter = true })
-        if liveContainerImportHint != nil, let guide = URL(string: "https://livecontainer.github.io/docs/guides/app-settings") {
+        if liveContainerImportHint != nil, let guide = LiveContainer.appSettingsGuide {
             actions.append(PVAlertAction("LiveContainer App Settings Guide") { openURL(guide) })
         }
         #endif

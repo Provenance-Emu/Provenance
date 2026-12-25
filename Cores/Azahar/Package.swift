@@ -183,7 +183,7 @@ let allTargets: [Target] = [
 let packageDependencies: [Package.Dependency] = [
     .package(url: "https://github.com/sindresorhus/Defaults.git", from: "9.0.2"),
     .package(url: "https://github.com/Provenance-Emu/PVCoreSDK.git", revision: "9248e05e2560f88a521ad55a3f672a73ca655459"),
-    .package(url: "https://github.com/Provenance-Emu/PVJIT.git", exact: "1.1.0"),
+    .package(url: "https://github.com/Provenance-Emu/PVJIT.git", exact: "1.2.1"),
     .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.1")),
     .package(url: "https://github.com/Provenance-Emu/PVPlists.git", exact: "1.0.0"),
 ]

@@ -43,11 +43,12 @@ let package = Package(
         .package(url: "https://github.com/Provenance-Emu/PVDependencies.git", from: "1.0.2"),
         /// Direct dependency so `PVUIBase` can `import GamepadKit` (the synthesized-pad wrapper PVSupport configures).
         .package(url: "https://github.com/Provenance-Emu/GamepadKit.git", .exact("0.4.2")),
+        .package(url: "https://github.com/Provenance-Emu/PVButtonAudio.git", exact: "1.0.0"),
         .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.1")),
         .package(path: "../PVPatreon"),
         .package(path: "../PVThemes"),
         .package(url: "https://github.com/Provenance-Emu/PVOpticalDiscReader.git", exact: "1.0.0"),
-        .package(url: "https://github.com/Provenance-Emu/PVJIT.git", exact: "1.1.0"),
+        .package(url: "https://github.com/Provenance-Emu/PVJIT.git", exact: "1.2.1"),
         // Close-to-menu-bar, Dock icon, first-close prompt and Open Recent for the Mac, shared
         // with iCube, iFly and the Drobo apps. Pinned to a commit until the repo is tagged.
         .package(url: "https://github.com/Provenance-Emu/MacDesktopKit.git", revision: "2444bfa3e07b2bfd50e6f638bedd127b2bb75602"),
@@ -123,6 +124,7 @@ let package = Package(
         .target(
             name: "PVUIBase",
             dependencies: [
+                .product(name: "PVButtonAudio", package: "PVButtonAudio"),
                 .product(name: "PVSystems", package: "PVSystems"),
                 .product(name: "GamepadKit", package: "GamepadKit"),
                 .product(name: "PVLookup", package: "PVLookup"),
@@ -320,6 +322,7 @@ let package = Package(
                 .product(name: "EmulatorContentClient", package: "emulator-content-server"),
                 .product(name: "RomMClient", package: "emulator-content-server"),
                 .product(name: "PVCheevos", package: "PVCoreSDK"),
+                .product(name: "PVLiveContainer", package: "PVJIT"),
                 .product(name: "PVJIT", package: "PVJIT", condition: .when(platforms: [.iOS, .tvOS, .macCatalyst])),
                 .product(name: "JITManager", package: "PVJIT", condition: .when(platforms: [.iOS, .tvOS, .macCatalyst])),
                 .product(name: "WhatsNewKit", package: "whatsnewkit", condition: .when(platforms: [.iOS, .macCatalyst, .visionOS])),

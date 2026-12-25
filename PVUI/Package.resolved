@@ -180,6 +180,15 @@
       }
     },
     {
+      "identity" : "pvbuttonaudio",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVButtonAudio.git",
+      "state" : {
+        "revision" : "67eb92a3c386d05ed3c2a6edd95fbebeebf21a81",
+        "version" : "1.0.0"
+      }
+    },
+    {
       "identity" : "pvcloudsync",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVCloudSync.git",
@@ -237,8 +246,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVJIT.git",
       "state" : {
-        "revision" : "1215a1d9aeafd8cf98afee168c0999289508838f",
-        "version" : "1.1.0"
+        "revision" : "2a25c7d97043d0c7cb4058857b71d468a5d9e454",
+        "version" : "1.2.1"
       }
     },
     {

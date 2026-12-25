@@ -72,7 +72,7 @@ public enum DevSettings {
         .remote(url: "https://github.com/Provenance-Emu/PVCoreSDK.git", requirement: .revision("9248e05e2560f88a521ad55a3f672a73ca655459")),
         .remote(url: "https://github.com/Provenance-Emu/PVPlists.git", requirement: .exact("1.0.0")),
         .remote(url: "https://github.com/Provenance-Emu/PVFeatureFlags.git", requirement: .exact("1.0.0")),
-        .remote(url: "https://github.com/Provenance-Emu/PVJIT.git", requirement: .exact("1.1.0")),
+        .remote(url: "https://github.com/Provenance-Emu/PVJIT.git", requirement: .exact("1.2.1")),
         .remote(url: "https://github.com/Provenance-Emu/PVLogging.git", requirement: .exact("1.0.1")),
         .remote(url: "https://github.com/Provenance-Emu/SteamController.git", requirement: .revision("55d2fe0484f4cc5ed3535033af6b0218621e37b2")),
         .remote(url: "https://github.com/ashleymills/Reachability.swift", requirement: .branch("master")),
