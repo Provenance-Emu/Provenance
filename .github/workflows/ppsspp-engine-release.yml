@@ -83,6 +83,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: git submodule update --init --depth 1 Cores/PPSSPP
       - uses: actions/download-artifact@v4
         with:
           name: PPSSPPEngine
