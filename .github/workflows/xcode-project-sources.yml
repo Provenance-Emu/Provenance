@@ -9,6 +9,8 @@ on:
   push:
     branches: [develop, master]
     paths:
+      - 'PVCoreBridgeRetro'
+      - 'Cores/*'
       - '**.swift'
       - '**.m'
       - '**.mm'
@@ -30,6 +32,8 @@ on:
   pull_request:
     branches: [develop, master]
     paths:
+      - 'PVCoreBridgeRetro'
+      - 'Cores/*'
       - '**.swift'
       - '**.m'
       - '**.mm'
@@ -65,7 +69,8 @@ jobs:
 
       - name: Prepare PPSSPP source membership inputs
         run: |
-          git submodule update --init --depth 1 Cores/PPSSPP/libretro_ppsspp
+          bash Scripts/ci/ci-init-submodules.sh --packages
+          git -C Cores/PPSSPP submodule update --init --depth 1 libretro_ppsspp
           git -C Cores/PPSSPP/libretro_ppsspp submodule update --init --depth 1 \
             ext/OpenXR-SDK ext/SPIRV-Cross ext/aemu_postoffice ext/armips ext/cpu_features ext/freetype ext/glslang ext/libchdr ext/lua ext/miniupnp ext/zstd
 

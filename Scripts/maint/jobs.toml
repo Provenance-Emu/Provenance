@@ -44,14 +44,12 @@ paths = [
   "Scripts/tests/test_create_ci_target_patterns.py",
   "Scripts/tests/test_prune_dead_project_refs.py",
   "Scripts/tests/test_swap_core_to_package.py",
-  # Wrapped by Scripts/cores/build_slice.py (outside the scan roots; listed for discoverability).
-  "Cores/Azahar/build_azahar_core.py",
-  "Cores/Dolphin/dolphin-ios/BuildiOSXCFramework.py",
   # Verifies the signed package exported by release.sh.
   "Scripts/release/verify-catalyst-distribution.py",
   # Only meaningful inside GitHub Actions.
   "Scripts/ci/ci-core-manifest.py",
   "Scripts/ci/ci-init-submodules.sh",
+  "Scripts/ci/prepare-wrapper-paths.sh",
   "Scripts/ci/ci-local-dylib-alert.sh",
   "Scripts/ci/ci-pr-build-comment.sh",
   "Scripts/ci/print-build-failure-logs.sh",
@@ -154,7 +152,8 @@ category = "Generated files"
 description = "LICENSES.md and licenses.json from every Core.plist (also runs on push in generate-licenses.yml)."
 run = ["python3", "Scripts/generators/generate_licenses.py"]
 mode = "auto"
-inputs = ["Cores/*/**/Core.plist", "CoresRetro/**/Core.plist"]
+# Match wrapper pins as well as manifests still tracked directly.
+inputs = ["Cores/*", "Cores/*/**/Core.plist", "CoresRetro/**/Core.plist"]
 outputs = ["LICENSES.md", "Scripts/generators/licenses.json"]
 
 [jobs.license-gaps]
@@ -442,6 +441,7 @@ run = """python3 Scripts/tests/test_check_pbxproj_sources.py \
   && python3 -m unittest discover -s Scripts/cores/tests -p 'test_*.py' \
   && bash Scripts/tests/test-get-modules-validation.sh \
   && bash Scripts/tests/test-local-dylibs.sh \
+  && bash Scripts/tests/test-wrapper-checkout.sh \
   && bash Scripts/tests/test-ci-init-submodules.sh"""
 
 # ─────────────────────────────────────────────────────────── release

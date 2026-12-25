@@ -1,3 +1,0 @@
-module PVMupen64PlusCore {
-    export *
-}

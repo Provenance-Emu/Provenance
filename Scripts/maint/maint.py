@@ -241,11 +241,53 @@ def pathspecs(patterns: Iterable[str]) -> list[str]:
     return [f":(glob){pattern}" for pattern in patterns]
 
 
+def pvui_outputs(revision: str, patterns: list[str]) -> set[str] | None:
+    """Matching blob IDs and paths, or unknown when a checkout lacks the pinned tree."""
+    entry = git("ls-tree", revision, "--", "PVUI").split()
+    if not entry:
+        return set()
+    root = REPO_ROOT
+    tree = f"{revision}:PVUI"
+    if entry[0] == "160000":
+        root = REPO_ROOT / "PVUI"
+        if not (root / ".git").exists():
+            return None
+        tree = entry[2]
+    try:
+        files = git("ls-tree", "-r", "-z", tree, cwd=root)
+    except RuntimeError:
+        # A shallow submodule may lack older pins. Never credit an unverified refresh.
+        return None
+    return {row for row in files.split("\0") if row and matches_any(row.split("\t", 1)[1], patterns)}
+
+
 def last_commit(patterns: list[str]) -> tuple[str, int] | None:
     """(sha, unix time) of the newest commit touching any of `patterns`."""
     if not patterns:
         return None
-    out = git("log", "-1", "--format=%H %ct", "--", *pathspecs(patterns)).strip()
+    nested = [path.removeprefix("PVUI/") for path in patterns if path.startswith("PVUI/")]
+    revision = "HEAD"
+    if nested:
+        local = [path for path in patterns if not path.startswith("PVUI/")]
+        # Keep the adoption commit in the parent history for rev-list. Skip UI
+        # pins that changed neither the generated files nor a parent-side output.
+        while git("ls-tree", revision, "--", "PVUI").startswith("160000 "):
+            row = git("log", "-1", "--first-parent", "--format=%H %ct %P", revision,
+                      "--", *pathspecs([*local, "PVUI"])).split()
+            if not row:
+                return None
+            sha, stamp, *parents = row
+            if local and git("diff-tree", "--root", "--no-commit-id", "-r", "--name-only",
+                             *parents[:1], sha, "--", *pathspecs(local)).strip():
+                return sha, int(stamp)
+            current = pvui_outputs(sha, nested)
+            previous = pvui_outputs(parents[0], nested) if parents else set()
+            if current is not None and previous is not None and current != previous:
+                return sha, int(stamp)
+            if not parents:
+                return None
+            revision = parents[0]
+    out = git("log", "-1", "--format=%H %ct", revision, "--", *pathspecs(patterns)).strip()
     if not out:
         return None
     sha, stamp = out.split()
@@ -255,8 +297,16 @@ def last_commit(patterns: list[str]) -> tuple[str, int] | None:
 def dirty_paths(patterns: list[str]) -> list[str]:
     if not patterns:
         return []
-    out = git("status", "--porcelain", "--", *pathspecs(patterns))
-    return [line[3:] for line in out.splitlines() if line.strip()]
+    nested = [p.removeprefix("PVUI/") for p in patterns if p.startswith("PVUI/")]
+    paths = []
+    if nested and (REPO_ROOT / "PVUI" / ".git").exists():
+        out = git("status", "--porcelain", "--", *pathspecs(nested), cwd=REPO_ROOT / "PVUI")
+        paths.extend("PVUI/" + line[3:] for line in out.splitlines() if line.strip())
+        patterns = [p for p in patterns if not p.startswith("PVUI/")]
+    if patterns:
+        out = git("status", "--porcelain", "--", *pathspecs(patterns))
+        paths.extend(line[3:] for line in out.splitlines() if line.strip())
+    return paths
 
 
 def humanize_age(seconds: float) -> str:

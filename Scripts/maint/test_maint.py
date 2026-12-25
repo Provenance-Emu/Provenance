@@ -103,6 +103,55 @@ class StalenessTests(RepoTestCase):
         self.write("out.txt", "ONE")
         self.commit()
 
+    def test_license_inputs_follow_wrapper_gitlinks(self):
+        registry = maint.load_registry(self.saved["REGISTRY_PATH"])
+        inputs = registry.jobs["licenses"].inputs
+        self.assertTrue(maint.matches_any("Cores/Stella", inputs))
+        self.assertTrue(maint.matches_any("Cores/Stella/Sources/Core.plist", inputs))
+        self.assertTrue(maint.matches_any("CoresRetro/RetroArch/Core.plist", inputs))
+        self.assertFalse(maint.matches_any("Cores/Stella/Sources/Core.swift", inputs))
+        self.git("init", "-q", "Cores/Stella")
+        self.write("Cores/Stella/Core.plist", "first version")
+        self.git("-C", "Cores/Stella", "add", ".")
+        self.git("-C", "Cores/Stella", "-c", "user.name=Test", "-c", "user.email=test@example.com",
+                 "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", "commit", "-qm", "seed")
+        self.commit("adopt wrapper")
+        self.assertEqual(maint.last_commit(inputs)[0], self.git("rev-parse", "HEAD").strip())
+
+    def test_resource_freshness_follows_the_adopted_pvui_pin(self):
+        path = "PVUI/Sources/Resources/DefaultSkins/skin.json"
+        registry = self.registry(self.TOML.replace("out.txt", "PVUI/Sources/Resources/DefaultSkins/**"))
+        self.git("init", "-q", "PVUI")
+        self.git("-C", "PVUI", "config", "user.name", "Test")
+        self.git("-C", "PVUI", "config", "user.email", "test@example.com")
+        self.git("-C", "PVUI", "config", "commit.gpgsign", "false")
+        self.git("-C", "PVUI", "config", "core.hooksPath", "/dev/null")
+        self.write(path, "one")
+        self.git("-C", "PVUI", "add", ".")
+        self.git("-C", "PVUI", "commit", "-qm", "seed")
+        self.commit("adopt PVUI")
+        self.assertEqual(self.status(registry, "gen").state, maint.CURRENT)
+        outputs = registry.jobs["gen"].outputs
+        adopted = maint.last_commit(outputs)
+        self.write("data/a.txt", "two")
+        self.commit("update inputs")
+        self.assertEqual(self.status(registry, "gen").state, maint.STALE)
+        self.write("PVUI/View.swift", "// unrelated")
+        self.git("-C", "PVUI", "add", ".")
+        self.git("-C", "PVUI", "commit", "-qm", "update view")
+        self.commit("adopt unrelated UI")
+        self.assertEqual(maint.last_commit(outputs), adopted)
+        self.assertEqual(maint.last_commit(["out.txt", path]), adopted)
+        self.assertEqual(self.status(registry, "gen").state, maint.STALE)
+        self.write("out.txt", "catalog")
+        self.commit("refresh parent catalog")
+        self.assertEqual(maint.last_commit(["out.txt", path])[0], self.git("rev-parse", "HEAD").strip())
+        self.write(path, "two")
+        self.assertEqual(maint.dirty_paths(["out.txt", path]), [path])
+        self.git("-C", "PVUI", "commit", "-qam", "regenerate")
+        self.commit("advance PVUI")
+        self.assertEqual(self.status(registry, "gen").state, maint.CURRENT)
+
     def test_current_when_outputs_newer_than_inputs(self):
         self.assertEqual(self.status(self.registry(self.TOML), "gen").state, maint.CURRENT)
 

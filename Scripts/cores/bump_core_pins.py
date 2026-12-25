@@ -18,6 +18,7 @@ for a vendored engine without one, the Core repo commit the release was cut from
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import re
@@ -109,14 +110,115 @@ def rewrite_manifest(text: str, version: tuple[int, int, int], revision: str) ->
     return text[:block.start()] + new_block + text[block.end():]
 
 
+# These wrappers own engine updates. The app follows their validated main branches
+# instead of rewriting manifests inside submodules. MoltenVK stays on its explicit tag.
+MODULES = {
+    "Cores/Azahar": "PVCore-Azahar",
+    "Cores/Dolphin": "PVCore-Dolphin",
+    "Cores/PPSSPP": "PVCore-PPSSPP",
+    "Cores/Mednafen": "PVCore-Mednafen",
+    "Cores/emuThree": "PVCore-emuThree",
+    "Cores/ep128emu": "PVCore-ep128emu",
+
+    "Cores/Atari800": "PVCore-Atari800",
+    "Cores/FCEU": "PVCore-FCEU",
+    "Cores/Gambatte": "PVCore-Gambatte",
+    "Cores/Genesis-Plus-GX": "PVCore-Genesis-Plus-GX",
+    "Cores/Mupen64Plus": "PVCore-Mupen64Plus",
+    "Cores/PicoDrive": "PVCore-PicoDrive",
+    "Cores/Stella": "PVCore-Stella",
+    "Cores/VisualBoyAdvance-M": "PVCore-VisualBoyAdvance-M",
+    "Cores/mGBA": "PVCore-mGBA",
+    "Cores/snes9x": "PVCore-snes9x",
+
+    "Cores/ProSystem": "PVCore-ProSystem",
+    "Cores/TGBDual": "PVCore-TGBDual",
+    "PVCoreBridgeRetro": "PVCoreBridgeRetro",
+    "PVLibrary": "PVLibraryKit",
+    "PVUI": "PVUI",
+}
+
+
+def sync_engine_locks(manifest: str, api) -> None:
+    """Pin the Core-* release commit, distinct from the emulator source revision."""
+    versions = dict(re.findall(
+        r'\.package\(url:\s*"https://github\.com/Provenance-Emu/(Core-[\w-]+)\.git",\s*exact:\s*"(\d+\.\d+\.\d+)"', manifest))
+    release = RELEASE.search(manifest)
+    if release:
+        versions[release["package"]] = ".".join(release.group(key) for key in ("major", "minor", "patch"))
+    elif "let engineRelease =" in manifest:
+        raise ValueError("Unrecognized engine release in wrapper manifest")
+    if not versions:
+        return
+
+    # Restrict edits to tracked consumer locks. Wrapper checkouts are absent in CI.
+    locks = git("ls-files", "--", "*Package.resolved").splitlines()
+    for package, version in versions.items():
+        if not re.fullmatch(r"Core-[\w-]+", package) or package in HELD:
+            raise ValueError(f"Unexpected engine dependency: {package}")
+        revision = api(package, f"commits/v{version}")["sha"]
+        if not re.fullmatch("[0-9a-f]{40}", revision):
+            raise ValueError(f"Invalid release revision for {package}")
+        for name in locks:
+            path = ROOT / name
+            data = json.loads(path.read_text())
+            for pin in data.get("pins", []):
+                if pin["identity"] != package.lower():
+                    continue
+                if pin["location"].removesuffix(".git").lower() != f"{ORG}/{package}".lower():
+                    raise ValueError(f"Unexpected origin for {package} in {name}")
+                state = {"revision": revision, "version": version}
+                if pin["state"] != state:
+                    pin["state"] = state
+                    path.write_text(json.dumps(data, indent=2, separators=(",", " : "), ensure_ascii=False) + "\n")
+                    git("add", "--", name)
+
+
+def module_updates(dry_run: bool) -> list[str]:
+    def api(repo, endpoint):
+        return json.loads(subprocess.check_output(
+            ["gh", "api", f"repos/Provenance-Emu/{repo}/{endpoint}"], text=True))
+
+    changes = []
+    for path, repo in MODULES.items():
+        # Moving a PVCore-* wrapper also adopts its nested Core-* engine.
+        engine = repo.removeprefix("PV")
+        if engine in HELD:
+            print(f"{path}: {engine} held: {HELD[engine]}", file=sys.stderr)
+            continue
+        old = git("rev-parse", f"HEAD:{path}")
+        head = api(repo, "commits/main")["sha"]
+        if old == head:
+            continue
+        if not re.fullmatch("[0-9a-f]{40}", head):
+            raise ValueError(f"Invalid {repo} revision")
+        if api(repo, f"compare/{old}...{head}")["status"] != "ahead":
+            print(f"::warning::Keeping divergent {repo} pin {old}")
+            continue
+        checks = api(repo, f"actions/workflows/package.yml/runs?event=push&branch=main&head_sha={head}")
+        if not checks["workflow_runs"] or checks["workflow_runs"][0]["conclusion"] != "success":
+            print(f"Waiting for {repo} package checks at {head}")
+            continue
+        if not dry_run:
+            if path.startswith("Cores/"):
+                source = api(repo, f"contents/Package.swift?ref={head}")
+                sync_engine_locks(base64.b64decode(source["content"]).decode(), api)
+            git("update-index", "--cacheinfo", f"160000,{head},{path}")
+        changes.append(f"{repo}: {old[:8]} -> {head[:8]}")
+    return changes
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--github-output", action="store_true")
+    parser.add_argument("--modules", action="store_true", help="Follow validated wrapper and shared module revisions")
     args = parser.parse_args()
 
-    bumped: list[str] = []
+    bumped = module_updates(args.dry_run) if args.modules else []
     for manifest in sorted(ROOT.glob("Cores/*/Package.swift")):
+        if f"Cores/{manifest.parent.name}" in MODULES:
+            continue
         engine = parse_manifest(manifest)
         if not engine:
             continue

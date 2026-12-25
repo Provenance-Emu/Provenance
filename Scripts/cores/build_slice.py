@@ -306,6 +306,10 @@ def cheap_inputs(spec: CoreSpec, slice_name: str, runner: Runner, env: Mapping[s
         inputs["pgo_mode"] = "generate" if mode == "generate" else ("use" if has_profile else "off")
         inputs["pgo_profile"] = file_hash(profile) if has_profile and profile is not None else ""
     if spec.moltenvk is not None:
+        fetch = spec.moltenvk.parents[2] / "fetch.py"
+        if fetch.is_file():
+            # --print-key reserves stdout for the single GitHub Actions cache key.
+            subprocess.run([sys.executable, str(fetch), "MoltenVK-Static"], check=True, stdout=subprocess.DEVNULL)
         inputs["moltenvk"] = file_hash(spec.moltenvk / sl["mvk"] / "libMoltenVK.a")
     return inputs
 

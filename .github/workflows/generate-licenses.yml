@@ -4,6 +4,8 @@ on:
   push:
     branches: [develop, master]
     paths:
+      # A wrapper update appears in the parent commit as just the gitlink.
+      - 'Cores/*'
       - 'Cores/**/Core.plist'
       - 'CoresRetro/**/Core.plist'
       - 'CoresRetro/RetroArch/scripts/catalyst-cores.py'
@@ -38,7 +40,7 @@ jobs:
       # these, shallow; the big core submodules aren't needed. If a new core ships
       # its Core.plist from a submodule, add its path here.
       - name: Fetch submodules that carry a Core.plist
-        run: git submodule update --init --depth 1 Cores/4DO Cores/Bliss Cores/CrabEMU
+        run: bash Scripts/ci/ci-init-submodules.sh --packages
 
       - name: Set up Python
         uses: actions/setup-python@v5

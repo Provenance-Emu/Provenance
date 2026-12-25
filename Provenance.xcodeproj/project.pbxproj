@@ -1509,7 +1509,6 @@
 		B35EF0042C6C6D1A00EBD1A8 /* Provenance Lite.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Provenance Lite.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		B35EF0062C6C6DBF00EBD1A8 /* Provenance-Lite (AppStore)-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Provenance-Lite (AppStore)-Info.plist"; sourceTree = "<group>"; };
 		B361938F221FB93B00F73875 /* Provenance-Free.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = "Provenance-Free.entitlements"; path = "Provenance/Provenance-Free.entitlements"; sourceTree = SOURCE_ROOT; };
-		B364D1D02E2DEC4A0038EB2A /* glslang.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = glslang.xcframework; path = MoltenVK/glslang.xcframework; sourceTree = "<group>"; };
 		B36A8D422CCD53DB002357DD /* Provenance-Lite-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Provenance-Lite-Info.plist"; sourceTree = "<group>"; };
 		B36C7D5627AE2CF400715677 /* PVAtari800-tvOS.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = "PVAtari800-tvOS.framework"; sourceTree = BUILT_PRODUCTS_DIR; };
 		B37021F52872538400B3F6DA /* PVFBNeo.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = PVFBNeo.framework; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -1521,7 +1520,6 @@
 		B379D0472B4FB9A80067325A /* Provenance-JB.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = "Provenance-JB.entitlements"; path = "Provenance/Provenance-JB.entitlements"; sourceTree = SOURCE_ROOT; };
 		B379D0482B4FBF240067325A /* ProvenanceTV-Free.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "ProvenanceTV-Free.entitlements"; sourceTree = "<group>"; };
 		B379D0492B4FBF240067325A /* ProvenanceTV-JB.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "ProvenanceTV-JB.entitlements"; sourceTree = "<group>"; };
-		B37CCD332E2FFD9400ABFCF5 /* MoltenVK-1.2.8.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = "MoltenVK-1.2.8.xcframework"; path = "MoltenVK/MoltenVK/dynamic/MoltenVK-1.2.8.xcframework"; sourceTree = "<group>"; };
 		B37CE7C3293F29940010B746 /* PVBliss.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = PVBliss.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		B3804D032B4E0D3700637102 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B380EAC12759D689001B8532 /* Build.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Build.xcconfig; sourceTree = "<group>"; };
@@ -1542,7 +1540,6 @@
 		B399119326C0F41300E54426 /* CHANGELOG.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CHANGELOG.md; sourceTree = "<group>"; };
 		B39B54E32DAF722B004EEF79 /* SpotlightMockDriver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotlightMockDriver.swift; sourceTree = "<group>"; };
 		B39C4B652BF09F0400F199BB /* libMoltenVK.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = libMoltenVK.dylib; path = Cores/PPSSPP/lib/libMoltenVK.dylib; sourceTree = "<group>"; };
-		B39C4B682BF0A2AD00F199BB /* MoltenVK.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = MoltenVK.xcframework; path = MoltenVK/MoltenVK/dynamic/MoltenVK.xcframework; sourceTree = "<group>"; };
 		B39C4B6D2BF0AB6000F199BB /* libMoltenVK.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = libMoltenVK.dylib; path = MoltenVK/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib; sourceTree = "<group>"; };
 		B39D8F082D0CEC5300577667 /* Assets-Lite.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Assets-Lite.xcassets"; sourceTree = "<group>"; };
 		B39FAC182D5E7E690065B66B /* CONTRIBUTORS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CONTRIBUTORS.md; sourceTree = "<group>"; };
@@ -2850,8 +2847,6 @@
 		1A3D409617B2DCE4004DFFFC /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
-				B37CCD332E2FFD9400ABFCF5 /* MoltenVK-1.2.8.xcframework */,
-				B364D1D02E2DEC4A0038EB2A /* glslang.xcframework */,
 				B372F3502E2CB13E00B6B563 /* libdolphin.dylib */,
 				B372F3532E2CB6AD00B6B563 /* libdolphin.dylib */,
 				B3082DBD2E27520E009DFE5D /* libdolphin.dylib */,
@@ -2923,7 +2918,6 @@
 				B3F9049D2C1FE9D8002283B3 /* libbz2.tbd */,
 				B3DC23362C1F9A840038A6A6 /* VisualBoyAdvance-M */,
 				B39C4B6D2BF0AB6000F199BB /* libMoltenVK.dylib */,
-				B39C4B682BF0A2AD00F199BB /* MoltenVK.xcframework */,
 				B3EF26EF2BE7F9690066D4B6 /* libc.tbd */,
 				B3EF26ED2BE7F8EC0066D4B6 /* libc++.tbd */,
 				B3EF26EB2BE7F8DD0066D4B6 /* libxml2.tbd */,
@@ -4498,7 +4492,7 @@
 				B306E5642CB70C5700068610 /* XCLocalSwiftPackageReference "Cores/mGBA" */,
 				B32D45BB2CB730AE006B76C2 /* XCLocalSwiftPackageReference "Cores/Gambatte" */,
 				B382362A2CC4623100DCE080 /* XCRemoteSwiftPackageReference "SiriusRating-iOS" */,
-				B3D1679D2CC481D600EBB132 /* XCLocalSwiftPackageReference "MoltenVK" */,
+				B3D1679D2CC481D600EBB132 /* XCRemoteSwiftPackageReference "PVMoltenVK" */,
 				B37228C82CCDC7A700E6F627 /* XCRemoteSwiftPackageReference "FreemiumKit" */,
 				B38A68BA2CCEFB73001C57D0 /* XCLocalSwiftPackageReference "Cores/VisualBoyAdvance-M" */,
 				B3E77F822D1F57E6004A3AD2 /* XCRemoteSwiftPackageReference "PVFeatureFlags" */,
@@ -11164,9 +11158,13 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Cores/Mednafen;
 		};
-		B3D1679D2CC481D600EBB132 /* XCLocalSwiftPackageReference "MoltenVK" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = MoltenVK;
+		B3D1679D2CC481D600EBB132 /* XCRemoteSwiftPackageReference "PVMoltenVK" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Provenance-Emu/PVMoltenVK.git";
+			requirement = {
+				kind = exactVersion;
+				version = 1.4.2;
+			};
 		};
 		B3D61CD52C54C53400877AC7 /* XCLocalSwiftPackageReference "Cores/TGBDual" */ = {
 			isa = XCLocalSwiftPackageReference;
@@ -11544,7 +11542,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVThemes.git";
 			requirement = {
 				kind = revision;
-				revision = "7014983d5191168a8a5ce7d81eba8bc120b2eae1";
+				revision = "2277bb2449df8a649e209b7e4b9f99a84a617ae7";
 			};
 		};
 		B3B521E32F78DABC008244D1 /* XCRemoteSwiftPackageReference "PVArchiveKit" */ = {
@@ -11786,17 +11784,17 @@
 		};
 		B32C08E52D0538240024A3E2 /* MoltenVK */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B3D1679D2CC481D600EBB132 /* XCLocalSwiftPackageReference "MoltenVK" */;
+			package = B3D1679D2CC481D600EBB132 /* XCRemoteSwiftPackageReference "PVMoltenVK" */;
 			productName = MoltenVK;
 		};
 		B32C08E72D05382F0024A3E2 /* MoltenVK-Catalyst */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B3D1679D2CC481D600EBB132 /* XCLocalSwiftPackageReference "MoltenVK" */;
+			package = B3D1679D2CC481D600EBB132 /* XCRemoteSwiftPackageReference "PVMoltenVK" */;
 			productName = "MoltenVK-Catalyst";
 		};
 		B32C08F62D053F680024A3E2 /* MoltenVK */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B3D1679D2CC481D600EBB132 /* XCLocalSwiftPackageReference "MoltenVK" */;
+			package = B3D1679D2CC481D600EBB132 /* XCRemoteSwiftPackageReference "PVMoltenVK" */;
 			productName = MoltenVK;
 		};
 		B32CEE3E2D20D40C0083552D /* PVFeatureFlags */ = {
@@ -11965,7 +11963,7 @@
 		};
 		B35573732CC4843600A4BA16 /* MoltenVK */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B3D1679D2CC481D600EBB132 /* XCLocalSwiftPackageReference "MoltenVK" */;
+			package = B3D1679D2CC481D600EBB132 /* XCRemoteSwiftPackageReference "PVMoltenVK" */;
 			productName = MoltenVK;
 		};
 		B35AB3FD2CB6CF4A003273D4 /* PVUI */ = {
@@ -12255,7 +12253,7 @@
 		};
 		B39342132CC57837008AA673 /* MoltenVK */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B3D1679D2CC481D600EBB132 /* XCLocalSwiftPackageReference "MoltenVK" */;
+			package = B3D1679D2CC481D600EBB132 /* XCRemoteSwiftPackageReference "PVMoltenVK" */;
 			productName = MoltenVK;
 		};
 		B394CC5F2BDEE53A006B63E8 /* SteamController */ = {
@@ -12468,7 +12466,7 @@
 		};
 		B3D58F4D2E30194000E130BC /* MoltenVK-1.2.8 */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B3D1679D2CC481D600EBB132 /* XCLocalSwiftPackageReference "MoltenVK" */;
+			package = B3D1679D2CC481D600EBB132 /* XCRemoteSwiftPackageReference "PVMoltenVK" */;
 			productName = "MoltenVK-1.2.8";
 		};
 		B3D9A2C92F78C6F5002F1DCB /* PVLiveActivities */ = {

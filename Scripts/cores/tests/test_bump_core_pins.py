@@ -1,5 +1,8 @@
 """bump_core_pins.py: moving prebuilt cores onto their newest Core-* release."""
+from io import StringIO
 from pathlib import Path
+import json
+import tempfile
 import sys
 import unittest
 import unittest.mock
@@ -111,6 +114,72 @@ class HeldPackageTests(unittest.TestCase):
                                         side_effect=AssertionError("asked GitHub")), \
              unittest.mock.patch.object(sys, "argv", ["bump_core_pins.py", "--dry-run"]):
             self.assertEqual(bump_core_pins.main(), 0)
+
+
+class EngineLockTests(unittest.TestCase):
+    def test_wrapper_uses_release_sha_and_only_stages_matching_locks(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            pin = {"identity": "core-snes9x", "location": "https://github.com/Provenance-Emu/Core-SNES9x.git",
+                   "state": {"revision": OLD, "version": "0.0.9"}}
+            target = root / "Package.resolved"
+            target.write_text(json.dumps({"pins": [pin], "version": 3}))
+            (root / "legacy").write_text('{"object":{"pins":[]}, "version":1}')
+            api = unittest.mock.Mock(return_value={"sha": NEW})
+            with unittest.mock.patch.object(bump_core_pins, "ROOT", root), \
+                    unittest.mock.patch.object(bump_core_pins, "git", return_value="legacy\nPackage.resolved") as git:
+                bump_core_pins.sync_engine_locks(MANIFEST, api)
+                api.assert_called_once_with("Core-SNES9x", "commits/v0.1.0")
+                git.assert_called_with("add", "--", "Package.resolved")
+                self.assertEqual(json.loads(target.read_text())["pins"][0]["state"], {"version": "0.1.0", "revision": NEW})
+                git.reset_mock()
+                bump_core_pins.sync_engine_locks(MANIFEST, api)
+                git.assert_called_once_with("ls-files", "--", "*Package.resolved")
+
+    def test_direct_exact_dependency_and_invalid_revision(self):
+        manifest = '.package(url: "https://github.com/Provenance-Emu/Core-Atari800.git", exact: "0.1.3")'
+        api = unittest.mock.Mock(return_value={"sha": "invalid"})
+        with unittest.mock.patch.object(bump_core_pins, "git", return_value=""), self.assertRaises(ValueError):
+            bump_core_pins.sync_engine_locks(manifest, api)
+        api.assert_called_once_with("Core-Atari800", "commits/v0.1.3")
+
+
+class WrapperUpdates(unittest.TestCase):
+    def test_held_gambatte_wrapper_is_never_staged(self):
+        with unittest.mock.patch.object(bump_core_pins, "MODULES", {"Cores/Gambatte": "PVCore-Gambatte"}), \
+                unittest.mock.patch.object(bump_core_pins, "git", return_value=OLD) as git, \
+                unittest.mock.patch.object(bump_core_pins.subprocess, "check_output") as api, \
+                unittest.mock.patch("sys.stderr", new_callable=StringIO) as stderr:
+            api.side_effect = [f'{{"sha": "{NEW}"}}', '{"status":"ahead"}', '{"workflow_runs":[{"conclusion":"success"}]}']
+            self.assertEqual(bump_core_pins.module_updates(dry_run=False), [])
+            git.assert_not_called()
+            api.assert_not_called()
+            self.assertIn(bump_core_pins.HELD["Core-Gambatte"], stderr.getvalue())
+
+    def test_only_green_forward_pins_are_staged(self):
+        old, new = "a" * 40, "b" * 40
+        for comparison, result, dry in [
+            ("diverged", "success", False),
+            ("ahead", "failure", False),
+            ("ahead", None, False),
+            ("ahead", "success", True),
+            ("ahead", "success", False),
+        ]:
+            with self.subTest(comparison=comparison, result=result, dry_run=dry), \
+                    unittest.mock.patch.object(bump_core_pins, "MODULES", {"PVUI": "PVUI"}), \
+                    unittest.mock.patch.object(bump_core_pins, "git", return_value=old) as git, \
+                    unittest.mock.patch.object(bump_core_pins.subprocess, "check_output") as api:
+                import json
+                api.side_effect = [json.dumps(value) for value in [
+                    {"sha": new}, {"status": comparison}, {"workflow_runs": [{"conclusion": result}]},
+                ]]
+                changes = bump_core_pins.module_updates(dry)
+                valid = comparison == "ahead" and result == "success"
+                self.assertEqual(bool(changes), valid)
+                if valid and not dry:
+                    git.assert_called_with("update-index", "--cacheinfo", f"160000,{new},PVUI")
+                else:
+                    git.assert_called_once_with("rev-parse", "HEAD:PVUI")
 
 
 if __name__ == "__main__":

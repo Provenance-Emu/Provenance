@@ -1,1 +1,0 @@
-../png/pngconf.h

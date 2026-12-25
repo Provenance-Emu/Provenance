@@ -192,7 +192,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVCoreDiscovery.git",
       "state" : {
-        "revision" : "1b721fcb8e93f504f6387d4913c9d8afab8c174a"
+        "revision" : "08638aa5bc4fd60ce5d75281fd5ea80879d2143f"
       }
     },
     {
@@ -284,6 +284,15 @@
       }
     },
     {
+      "identity" : "pvmoltenvk",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVMoltenVK.git",
+      "state" : {
+        "revision" : "edb5825165990d2ef46f6071eae1d9468bfa23c6",
+        "version" : "1.4.2"
+      }
+    },
+    {
       "identity" : "pvnetplay",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVNetplay.git",
@@ -333,7 +342,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVPresentation.git",
       "state" : {
-        "revision" : "e29a2ffac59c45d8fac03aed57ca2a20efd0887d"
+        "revision" : "4ad5abb7331e975b7bd3816e0fe0178662eb0865",
+        "version" : "1.0.0"
       }
     },
     {
@@ -386,7 +396,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVThemes.git",
       "state" : {
-        "revision" : "7014983d5191168a8a5ce7d81eba8bc120b2eae1"
+        "revision" : "2277bb2449df8a649e209b7e4b9f99a84a617ae7"
       }
     },
     {

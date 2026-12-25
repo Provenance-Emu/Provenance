@@ -10,23 +10,18 @@ import PVEmulatorCore
 
 #if canImport(PVAtari800)
 @_exported public import PVAtari800
-@_exported public import PVAtari800Swift
 #endif
 #if canImport(PVPicoDrive)
 @_exported public import PVPicoDrive
-@_exported public import PVPicoDriveSwift
 #endif
 #if canImport(PVStella)
 @_exported public import PVStella
-@_exported public import PVStellaSwift
 #endif
 #if canImport(PVTGBDual)
 @_exported public import PVTGBDual
-@_exported public  import PVTGBDualSwift
 #endif
 #if canImport(PVVisualBoyAdvance)
 @_exported public import PVVisualBoyAdvance
-@_exported public import PVVisualBoyAdvanceSwift
 #endif
 
 public enum CoreEnumerator: String, CaseIterable, Codable, Hashable {
@@ -47,21 +42,25 @@ public enum CoreEnumerator: String, CaseIterable, Codable, Hashable {
 #endif
 
     var core: PVEmulatorCore {
+        coreType.init()
+    }
+
+    var coreType: PVEmulatorCore.Type {
         switch self {
 #if canImport(PVAtari800)
-        case .Atari800: return ATR800GameCore()
+        case .Atari800: return PVAtari800.self
 #endif
 #if canImport(PVPicoDrive)
-        case .PicoDrive: return PicodriveGameCore()
+        case .PicoDrive: return PVPicoDrive.self
 #endif
 #if canImport(PVStella)
-        case .Stella: return PVStellaGameCore()
+        case .Stella: return PVStellaGameCore.self
 #endif
 #if canImport(PVTGBDual)
-        case .TGBDual: return PVTGBDualCore()
+        case .TGBDual: return PVTGBDualCore.self
 #endif
 #if canImport(PVVisualBoyAdvance)
-        case .PVVisualBoyAdvance: return PVVisualBoyAdvanceCore()
+        case .PVVisualBoyAdvance: return PVVisualBoyAdvanceCore.self
 #endif
         }
     }

@@ -7,6 +7,7 @@ import importlib.util
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -574,6 +575,20 @@ class CLITests(unittest.TestCase):
                 code = build_slice.main(["azahar", "tvos", "--print-key", "--repo-root", tmp], runner=runner, env={})
             self.assertEqual(code, 0)
             self.assertEqual(out.getvalue().strip(), build_slice.compute_key(repo.specs["azahar"], "tvos", runner, {}))
+
+    def test_print_key_excludes_moltenvk_fetch_output(self):
+        # redirect_stdout cannot capture a child's inherited file descriptor.
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = FakeRepo(Path(tmp))
+            expected = build_slice.compute_key(repo.specs["azahar"], "ios-sim", FakeRunner(), {})
+            write(repo.root / "MoltenVK/fetch.py", 'print("staged MoltenVK")\n')
+            result = subprocess.run(
+                [sys.executable, "-c",
+                 "from test_build_slice import build_slice, FakeRunner; "
+                 "raise SystemExit(build_slice.main(runner=FakeRunner(), env={}))",
+                 "azahar", "ios-sim", "--print-key", "--repo-root", tmp],
+                cwd=Path(__file__).resolve().parent, check=True, capture_output=True, text=True)
+            self.assertEqual(result.stdout, expected + "\n")
 
     def test_slice_from_platform_name(self):
         self.assertEqual(build_slice.SLICE_FOR_PLATFORM_NAME["appletvsimulator"], "tvos-sim")

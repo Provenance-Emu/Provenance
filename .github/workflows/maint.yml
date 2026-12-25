@@ -45,6 +45,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - run: bash Scripts/ci/ci-init-submodules.sh --packages
+      - name: Fetch PVUI history for generated resource comparisons
+        run: |
+          if [[ "$(git -C PVUI rev-parse --is-shallow-repository)" == true ]]; then
+            git -C PVUI fetch --unshallow origin
+          fi
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -78,6 +84,12 @@ jobs:
           fetch-depth: 0   # staleness is read from git history
           submodules: false
 
+      - run: bash Scripts/ci/ci-init-submodules.sh --packages
+      - name: Fetch PVUI history for generated resource comparisons
+        run: |
+          if [[ "$(git -C PVUI rev-parse --is-shallow-repository)" == true ]]; then
+            git -C PVUI fetch --unshallow origin
+          fi
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -94,6 +106,53 @@ jobs:
         run: |
           python3 Scripts/maint/maint.py run --stale --auto-only --keep-going \
             --report "$RUNNER_TEMP/pr-body.md" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Detect generated UI resources
+        id: ui
+        env:
+          TOKEN: ${{ secrets.SHARED_PACKAGES_TOKEN }}
+        run: |
+          if [[ -n "$(git -C PVUI status --porcelain -- Sources/PVUIBase/Resources)" ]]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git -C PVUI add -A -- Sources/PVUIBase/Resources
+            git -C PVUI diff --cached --binary -- Sources/PVUIBase/Resources > "$RUNNER_TEMP/pvui-resources.patch"
+            if [[ -n "$TOKEN" ]]; then
+              echo "open_pr=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "::warning::Set SHARED_PACKAGES_TOKEN to open PVUI PRs automatically. Resource changes are attached to this run."
+            fi
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: steps.ui.outputs.changed == 'true'
+        with:
+          name: pvui-resources
+          path: ${{ runner.temp }}/pvui-resources.patch
+          if-no-files-found: error
+
+      - name: Open a resource PR in the owning UI repository
+        id: ui_pr
+        continue-on-error: true
+        if: steps.ui.outputs.open_pr == 'true'
+        uses: peter-evans/create-pull-request@v6
+        with:
+          path: PVUI
+          token: ${{ secrets.SHARED_PACKAGES_TOKEN }}
+          base: main
+          branch: deps/generated-ui-resources
+          commit-message: 'chore: refresh generated UI resources'
+          title: '[Auto] Refresh generated UI resources'
+          add-paths: Sources/PVUIBase/Resources
+
+      - name: Restore the reviewed app pin before staging app outputs
+        if: steps.ui.outputs.changed == 'true'
+        run: |
+          if [[ "${{ steps.ui_pr.outcome }}" == failure ]]; then
+            echo "::warning::PVUI PR failed. Recover the generated changes from the pvui-resources artifact."
+          fi
+          # The patch was uploaded before the PR attempt, including on a failed push.
+          git -C PVUI restore --staged --worktree -- Sources/PVUIBase/Resources
+          git submodule update --init PVUI
 
       - name: Open or update the pull request
         uses: peter-evans/create-pull-request@v6
@@ -135,3 +194,9 @@ jobs:
           else
             gh issue create --title "$ISSUE_TITLE" --label "$ISSUE_LABEL" --body-file "$RUNNER_TEMP/issue-body.md"
           fi
+
+      - name: Report failed PVUI publication after app maintenance
+        if: always() && steps.ui_pr.outcome == 'failure'
+        run: |
+          echo "::error::PVUI publication failed. See the pvui-resources artifact."
+          exit 1

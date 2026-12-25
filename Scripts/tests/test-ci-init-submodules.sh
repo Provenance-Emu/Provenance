@@ -97,6 +97,23 @@ out="$(verify)"
 if [ -z "$out" ]; then pass "complete tree verifies clean"; else
     fail "complete tree verifies clean — got: $out"; fi
 
+# A cached runner can cross from a local wrapper to a gitlink with matching
+# HEAD but missing or stale files. Package checks must use the pinned sources.
+if (
+    source "$INIT_SCRIPT"
+    PACKAGE_SOURCES=(a c)
+    mv a/Package.swift "$TMP/missing-manifest" || exit 1
+    echo stale > c/README
+    GITHUB_ACTIONS=false init_package_sources && exit 1
+    [[ ! -e a/Package.swift && "$(cat c/README)" == stale ]] || exit 1
+    GITHUB_ACTIONS=true init_package_sources || exit 1
+    cmp a/Package.swift "$TMP/missing-manifest" && git -C c diff --quiet HEAD -- README
+); then
+    pass "package checkout repairs cached CI sources and preserves local changes"
+else
+    fail "package checkout did not restore the CI gitlinks or overwrote local edits"
+fi
+
 mkdir -p Cores/4DO && echo "// stub" > Cores/4DO/Package.swift
 out="$(bash "$INIT_SCRIPT" 2>&1)"
 rc=$?

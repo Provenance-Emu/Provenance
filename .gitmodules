@@ -1,19 +1,3 @@
-[submodule "Cores/Mupen64Plus/Sources/Plugins/Core/Core"]
-	path = Cores/Mupen64Plus/Sources/Plugins/Core/Core
-	url = https://github.com/Provenance-Emu/mupen64plus-core.git
-	branch = Provenance-master
-[submodule "Cores/Mupen64Plus/Sources/Plugins/rsp/hle"]
-	path = Cores/Mupen64Plus/Sources/Plugins/rsp/hle
-	url = https://github.com/Provenance-Emu/mupen64plus-rsp-hle.git
-	branch = Provenance-master
-[submodule "mupen64plus-video-rice"]
-	path = Cores/Mupen64Plus/Sources/Plugins/Video/rice/rice
-	url = https://github.com/Provenance-Emu/mupen64plus-video-rice.git
-	branch = Provenance-master
-[submodule "Cores/Dolphin/dolphin-ios"]
-	path = Cores/Dolphin/dolphin-ios
-	url = https://github.com/Provenance-Emu/iCube.git
-	branch = develop
 [submodule "Cores/CrabEMU"]
 	path = Cores/CrabEMU
 	url = https://github.com/Provenance-Emu/Core-CrabEmu.git
@@ -23,78 +7,82 @@
 [submodule "Cores/4DO"]
 	path = Cores/4DO
 	url = https://github.com/Provenance-Emu/Core-4DO.git
-[submodule "Cores/FCEU/fceux"]
-	path = Cores/FCEU/fceux
-	url = https://github.com/Provenance-Emu/fceux.git
-[submodule "Cores/ep128emu/ep128emu-core"]
-	path = Cores/ep128emu/ep128emu-core
-	url = https://github.com/Provenance-Emu/Core-ep128emu.git
 [submodule "Cores/fmsx/fmsx-libretro"]
 	path = Cores/fmsx/fmsx-libretro
 	url = https://github.com/Provenance-Emu/fmsx-libretro.git
-[submodule "Cores/Stella/Sources/libstella/stella"]
-	path = Cores/Stella/Sources/libstella/stella
-	url = https://github.com/Provenance-Emu/stella.git
-	branch = Provenance-master
-[submodule "Cores/Genesis-Plus-GX/Sources/libgenesisplus/Genesis-Plus-GX"]
-	path = Cores/Genesis-Plus-GX/Sources/libgenesisplus/Genesis-Plus-GX
-	url = https://github.com/Provenance-Emu/Genesis-Plus-GX.git
-[submodule "Cores/Mupen64Plus/Sources/Plugins/rsp/cxd4"]
-	path = Cores/Mupen64Plus/Sources/Plugins/rsp/cxd4
-	url = https://github.com/Provenance-Emu/mupen64plus-rsp-cxd4.git
-	branch = Provenance-master
 [submodule "CoresRetro/RetroArch/libretro-super"]
         path = CoresRetro/RetroArch/libretro-super
         url = https://github.com/libretro/libretro-super.git
-[submodule "Cores/snes9x/libretro-snes9x"]
-	path = Cores/snes9x/libretro-snes9x
-	url = https://github.com/libretro/snes9x.git
-[submodule "Cores/emuThree/emuthree"]
-        path = Cores/emuThree/emuthree
-        url = https://github.com/rf2222222/emuThreeDS.git
-[submodule "Cores/PPSSPP/libretro_ppsspp"]
-	path = Cores/PPSSPP/libretro_ppsspp
-	url = https://github.com/Provenance-Emu/ppsspp.git
-	branch = Provenance/develop
-[submodule "Cores/emuThree/cmake/zstd"]
-	path = Cores/emuThree/cmake/zstd
-	url = https://github.com/facebook/zstd.git
 [submodule "CoresRetro/RetroArch/ZipArchive"]
 	path = Dependencies/ZipArchive
 	url = https://github.com/Provenance-Emu/ZipArchive.git
 	branch = provenance-patches
-[submodule "Cores/Mednafen/ThirdParty/libchdr"]
-	path = Cores/Mednafen/ThirdParty/libchdr
-	url = https://github.com/rtissera/libchdr
 [submodule "PVRcheevos/rcheevos"]
 	path = PVRcheevos/rcheevos
 	url = https://github.com/Provenance-Emu/rcheevos.git
-[submodule "Cores/snes9x/snes9x-src"]
-	path = Cores/snes9x/snes9x-src
-	url = https://github.com/Provenance-Emu/snes9x.git
-[submodule "Cores/Atari800/Sources/libatari800/atari800"]
-	path = Cores/Atari800/Sources/libatari800/atari800
-	url = https://github.com/Provenance-Emu/atari800.git
-[submodule "Cores/Mednafen/Sources/mednafen/mednafen-src"]
-	path = Cores/Mednafen/Sources/mednafen/mednafen-src
-	url = https://github.com/Provenance-Emu/mednafen-git.git
-[submodule "Cores/PicoDrive/Sources/libpicodrive/picodrive"]
-	path = Cores/PicoDrive/Sources/libpicodrive/picodrive
-	url = https://github.com/Provenance-Emu/picodrive.git
-	branch = Provenance-master
-[submodule "Cores/mGBA/Sources/libmGBA-embed/mgba"]
-	path = Cores/mGBA/Sources/libmGBA-embed/mgba
-	url = https://github.com/Provenance-Emu/mgba.git
-	branch = Provenance-master
-[submodule "Cores/VisualBoyAdvance-M/Sources/libvisualboyadvance/visualboyadvance-m"]
-	path = Cores/VisualBoyAdvance-M/Sources/libvisualboyadvance/visualboyadvance-m
-	url = https://github.com/Provenance-Emu/visualboyadvance-m.git
-	branch = Provenance-master
-[submodule "Cores/Azahar/azahar"]
-	path = Cores/Azahar/azahar
-	url = https://github.com/Provenance-Emu/azahar.git
-	branch = provenance
-[submodule "Cores/Gambatte/Sources/libgambatte/gambatte"]
-	path = Cores/Gambatte/Sources/libgambatte/gambatte
-	url = https://github.com/Provenance-Emu/gambatte-core.git
-	branch = Provenance-master
+[submodule "PVLibrary"]
+	path = PVLibrary
+	url = https://github.com/Provenance-Emu/PVLibraryKit.git
+[submodule "PVUI"]
+	path = PVUI
+	url = https://github.com/Provenance-Emu/PVUI.git
+[submodule "PVCoreBridgeRetro"]
+	path = PVCoreBridgeRetro
+	url = https://github.com/Provenance-Emu/PVCoreBridgeRetro.git
+[submodule "MoltenVK"]
+	path = MoltenVK
+	url = https://github.com/Provenance-Emu/PVMoltenVK.git
+[submodule "wrappers/Cores/ProSystem"]
+	path = Cores/ProSystem
+	url = https://github.com/Provenance-Emu/PVCore-ProSystem.git
+[submodule "wrappers/Cores/TGBDual"]
+	path = Cores/TGBDual
+	url = https://github.com/Provenance-Emu/PVCore-TGBDual.git
+[submodule "wrappers/Cores/Atari800"]
+	path = Cores/Atari800
+	url = https://github.com/Provenance-Emu/PVCore-Atari800.git
+[submodule "wrappers/Cores/FCEU"]
+	path = Cores/FCEU
+	url = https://github.com/Provenance-Emu/PVCore-FCEU.git
+[submodule "wrappers/Cores/Gambatte"]
+	path = Cores/Gambatte
+	url = https://github.com/Provenance-Emu/PVCore-Gambatte.git
+[submodule "wrappers/Cores/Genesis-Plus-GX"]
+	path = Cores/Genesis-Plus-GX
+	url = https://github.com/Provenance-Emu/PVCore-Genesis-Plus-GX.git
+[submodule "wrappers/Cores/Mupen64Plus"]
+	path = Cores/Mupen64Plus
+	url = https://github.com/Provenance-Emu/PVCore-Mupen64Plus.git
+[submodule "wrappers/Cores/PicoDrive"]
+	path = Cores/PicoDrive
+	url = https://github.com/Provenance-Emu/PVCore-PicoDrive.git
+[submodule "wrappers/Cores/Stella"]
+	path = Cores/Stella
+	url = https://github.com/Provenance-Emu/PVCore-Stella.git
+[submodule "wrappers/Cores/VisualBoyAdvance-M"]
+	path = Cores/VisualBoyAdvance-M
+	url = https://github.com/Provenance-Emu/PVCore-VisualBoyAdvance-M.git
+[submodule "wrappers/Cores/mGBA"]
+	path = Cores/mGBA
+	url = https://github.com/Provenance-Emu/PVCore-mGBA.git
+[submodule "wrappers/Cores/snes9x"]
+	path = Cores/snes9x
+	url = https://github.com/Provenance-Emu/PVCore-snes9x.git
+[submodule "wrappers/Cores/Azahar"]
+	path = Cores/Azahar
+	url = https://github.com/Provenance-Emu/PVCore-Azahar.git
+[submodule "wrappers/Cores/Dolphin"]
+	path = Cores/Dolphin
+	url = https://github.com/Provenance-Emu/PVCore-Dolphin.git
+[submodule "wrappers/Cores/PPSSPP"]
+	path = Cores/PPSSPP
+	url = https://github.com/Provenance-Emu/PVCore-PPSSPP.git
+[submodule "wrappers/Cores/Mednafen"]
+	path = Cores/Mednafen
+	url = https://github.com/Provenance-Emu/PVCore-Mednafen.git
+[submodule "wrappers/Cores/emuThree"]
+	path = Cores/emuThree
+	url = https://github.com/Provenance-Emu/PVCore-emuThree.git
+[submodule "wrappers/Cores/ep128emu"]
+	path = Cores/ep128emu
+	url = https://github.com/Provenance-Emu/PVCore-ep128emu.git

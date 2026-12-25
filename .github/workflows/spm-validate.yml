@@ -4,12 +4,12 @@ on:
   push:
     branches: [develop, master]
     paths:
-      - 'PVLibrary/Package.resolved'
+      - 'PVLibrary'
       - 'Scripts/audits/spm-validate.sh'
   pull_request:
     branches: [develop, master]
     paths:
-      - 'PVLibrary/Package.resolved'
+      - 'PVLibrary'
       - 'Scripts/audits/spm-validate.sh'
   workflow_dispatch:
     inputs:
@@ -29,6 +29,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - run: bash Scripts/ci/ci-init-submodules.sh --packages
 
       - name: Select Xcode
         # Must match agent-validation.yml (Xcode_27.2). This job was the only one left

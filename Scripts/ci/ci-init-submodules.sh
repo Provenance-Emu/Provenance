@@ -47,9 +47,54 @@ set -uo pipefail
 
 # Files the build reads from a submodule before any core build script runs, so a
 # missing one fails xcodebuild's package resolution rather than a later step.
-REQUIRED_FILES=(
-    "Cores/4DO/Package.swift"
+REQUIRED_FILES=("Cores/4DO/Package.swift")
+
+# Fetch wrapper sources for package checks without cloning their engine trees.
+PACKAGE_SOURCES=(
+    "Cores/Azahar"
+    "Cores/Dolphin"
+    "Cores/PPSSPP"
+    "Cores/Mednafen"
+    "Cores/emuThree"
+    "Cores/ep128emu"
+    "Cores/Atari800"
+    "Cores/FCEU"
+    "Cores/Gambatte"
+    "Cores/Genesis-Plus-GX"
+    "Cores/Mupen64Plus"
+    "Cores/PicoDrive"
+    "Cores/Stella"
+    "Cores/VisualBoyAdvance-M"
+    "Cores/mGBA"
+    "Cores/snes9x"
+    "Cores/ProSystem"
+    "Cores/TGBDual"
+    "PVUI"
+    "PVLibrary"
+    "PVCoreBridgeRetro"
+    "MoltenVK"
+    "Cores/4DO"
+    "Cores/Bliss"
+    "Cores/CrabEMU"
 )
+
+init_package_sources() {
+    local -a options=(--init --depth 1 --jobs 4)
+    # A reused Actions checkout may already point at the pinned commit even
+    # though switching branches removed the wrapper files. Restore tracked
+    # sources there while leaving developer worktrees alone.
+    if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
+        options+=(--force)
+    fi
+    git submodule update "${options[@]}" "${PACKAGE_SOURCES[@]}" "$@" || return 1
+    local package
+    for package in "${PACKAGE_SOURCES[@]}"; do
+        if [[ ! -f "$package/Package.swift" ]]; then
+            echo "::error::Missing $package/Package.swift"
+            return 1
+        fi
+    done
+}
 
 # Prints "<path> (<reason>)" for every submodule that is not fully checked out,
 # and for every required file that is missing. Prints nothing when the tree is
@@ -182,5 +227,11 @@ main() {
 
 # Sourcing (Scripts/tests/test-ci-init-submodules.sh) loads the functions only.
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then
-    main "$@"
+    bash "$(dirname "${BASH_SOURCE[0]}")/prepare-wrapper-paths.sh" || exit 1
+    if [[ "${1:-}" == --packages ]]; then
+        shift
+        init_package_sources "$@"
+    else
+        main "$@"
+    fi
 fi
