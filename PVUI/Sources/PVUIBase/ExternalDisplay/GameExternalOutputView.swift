@@ -78,6 +78,7 @@ final class GameExternalOutputView: UIView {
         if let scene = bezelScene, bezelProcessor.isReady {
             supported.insert(.reflections)
             if scene.values["bz_ref_str"] != 0 { active.insert(.reflections) }
+            if (scene.values[TVBezelShader.glassCurvatureName] ?? 0) > 0 { active.insert(.screenEffects) }
         }
         let backend: BezelProcessingStatus.Renderer
         if supported.contains(.reflections) { backend = .metal }
@@ -283,9 +284,9 @@ final class GameExternalOutputView: UIView {
         bezelLoadInFlight = true
         bezelLoad = Task { @MainActor [weak self] in
             let scene = await Task.detached(priority: .userInitiated) {
-                TVBezelScene.make(bezel: bezel, lightsRoom: lit, flatGlass: flatGlass,
-                                  scenePixelWidth: sceneRect.width, key: baseKey, canvas: canvas, shape: shape)?
-                    .applying(disabledEffects: reflections ? [] : [.reflections])
+                let rendered = TVBezelScene.make(bezel: bezel, lightsRoom: lit, flatGlass: flatGlass,
+                                  scenePixelWidth: sceneRect.width, key: baseKey, canvas: canvas, shape: shape)
+                return rendered?.applying(disabledEffects: reflections ? [] : [.reflections])
             }.value
             guard !Task.isCancelled, let self, self.bezelKey == key else { return }
             self.bezelLoadInFlight = false
