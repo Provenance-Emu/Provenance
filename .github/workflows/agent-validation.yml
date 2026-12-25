@@ -198,7 +198,8 @@ jobs:
           outputs = {}
           for key, module in simulator_modules.items():
               outputs[key] = paths is None or module in roots or (workflow_changed and key in ("corebridge", "corebridgeretro"))
-          outputs["loader"] = paths is None or "PVCoreLoader" in roots or bool({"Cores/TGBDual", "Cores/Atari800", "Cores/PicoDrive", "Cores/Stella", "Cores/VisualBoyAdvance-M"}.intersection(paths or []))
+          loader_wrappers = {"Cores/TGBDual", "Cores/Atari800", "Cores/PicoDrive", "Cores/Stella", "Cores/VisualBoyAdvance-M"}
+          outputs["loader"] = paths is None or "PVCoreLoader" in roots or bool(loader_wrappers.intersection(paths or []))
           outputs["pvui"] |= outputs["pvlibrary"]
           outputs["corebridgeretro"] |= "MoltenVK" in roots
           sdk_inputs = {"Scripts/audits/check_core_sdk.py", "PVRcheevos/rcheevos", "Cores/PPSSPP/Package.swift"}
@@ -303,7 +304,8 @@ jobs:
             -skipPackagePluginValidation \
             -skipMacroValidation \
             CODE_SIGNING_ALLOWED=NO \
-            2>&1 | tee /tmp/pvui-test.log | grep -E "(: (fatal )?error:|Test Suite .* (passed|failed)|Test Case .* failed|Executed|✘|Suite .* (passed|failed) after|Test run with|TEST (SUCCEEDED|FAILED))" | tail -200
+            2>&1 | tee /tmp/pvui-test.log | \
+            grep -E "(: (fatal )?error:|Test Suite .* (passed|failed)|Test Case .* failed|Executed|✘|Suite .* (passed|failed) after|Test run with|TEST (SUCCEEDED|FAILED))" | tail -200
 
       # The summary grep above drops everything else, including why package
       # resolution failed ("Could not resolve package dependencies:" + detail lines).
@@ -668,7 +670,9 @@ jobs:
       - name: Select Coreless DerivedData
         id: coreless-cache
         env:
-          PACKAGE_GRAPH: ${{ hashFiles('**/*.xcodeproj/project.pbxproj', '**/Package.swift', '**/Package.resolved', 'Workspace.swift', 'Tuist.swift', 'Dev/Project.swift', 'Tuist/ProjectDescriptionHelpers/**/*.swift') }}
+          PACKAGE_GRAPH: >-
+            ${{ hashFiles('**/*.xcodeproj/project.pbxproj', '**/Package.swift', '**/Package.resolved', 'Workspace.swift', 'Tuist.swift',
+              'Dev/Project.swift', 'Tuist/ProjectDescriptionHelpers/**/*.swift') }}
         run: |
           set -euo pipefail
           xcode_build=$(xcodebuild -version | awk '/^Build version / { print $3 }')
@@ -846,7 +850,7 @@ jobs:
             if [ "${EXISTING:-0}" -eq 0 ]; then
               gh pr comment "$PR_NUMBER" --repo "$REPO" \
                 --body "<!-- dep-blocked -->
-          ⚠️ **Merge dependency not yet satisfied** — this PR has a \`Depends on: #N\` link to an open PR. Merge order matters to avoid conflicts. The dependency check is advisory only — merging is still allowed." \
+          ⚠️ **Merge dependency not yet satisfied** — this PR has a \`Depends on: #N\` link to an open PR. Merge order matters. This check is advisory." \
                 2>/dev/null || true
             fi
             gh pr edit "$PR_NUMBER" --repo "$REPO" --add-label "blocked" 2>/dev/null || true

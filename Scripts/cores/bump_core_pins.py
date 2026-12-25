@@ -145,6 +145,11 @@ def module_updates(dry_run: bool) -> list[str]:
 
     changes = []
     for path, repo in MODULES.items():
+        # Moving a PVCore-* wrapper also adopts its nested Core-* engine.
+        engine = repo.removeprefix("PV")
+        if engine in HELD:
+            print(f"{path}: {engine} held: {HELD[engine]}", file=sys.stderr)
+            continue
         old = git("rev-parse", f"HEAD:{path}")
         head = api(repo, "commits/main")["sha"]
         if old == head:

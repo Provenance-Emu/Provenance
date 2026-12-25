@@ -1,4 +1,5 @@
 """bump_core_pins.py: moving prebuilt cores onto their newest Core-* release."""
+from io import StringIO
 from pathlib import Path
 import sys
 import unittest
@@ -114,6 +115,17 @@ class HeldPackageTests(unittest.TestCase):
 
 
 class WrapperUpdates(unittest.TestCase):
+    def test_held_gambatte_wrapper_is_never_staged(self):
+        with unittest.mock.patch.object(bump_core_pins, "MODULES", {"Cores/Gambatte": "PVCore-Gambatte"}), \
+                unittest.mock.patch.object(bump_core_pins, "git", return_value=OLD) as git, \
+                unittest.mock.patch.object(bump_core_pins.subprocess, "check_output") as api, \
+                unittest.mock.patch("sys.stderr", new_callable=StringIO) as stderr:
+            api.side_effect = [f'{{"sha": "{NEW}"}}', '{"status":"ahead"}', '{"workflow_runs":[{"conclusion":"success"}]}']
+            self.assertEqual(bump_core_pins.module_updates(dry_run=False), [])
+            git.assert_not_called()
+            api.assert_not_called()
+            self.assertIn(bump_core_pins.HELD["Core-Gambatte"], stderr.getvalue())
+
     def test_only_green_forward_pins_are_staged(self):
         old, new = "a" * 40, "b" * 40
         for comparison, result, dry in [
