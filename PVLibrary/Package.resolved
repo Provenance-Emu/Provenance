@@ -38,6 +38,14 @@
       }
     },
     {
+      "identity" : "pvarchivekit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVArchiveKit.git",
+      "state" : {
+        "revision" : "5a288c6228f7e46ba1e9ab6621db1b589670d7a0"
+      }
+    },
+    {
       "identity" : "pvarchivingformats",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVArchivingFormats.git",
@@ -53,6 +61,14 @@
       "state" : {
         "revision" : "ee929fdb7407c649c0714266959ccde1e7c48787",
         "version" : "1.2.0"
+      }
+    },
+    {
+      "identity" : "pvcorediscovery",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVCoreDiscovery.git",
+      "state" : {
+        "revision" : "1b721fcb8e93f504f6387d4913c9d8afab8c174a"
       }
     },
     {
@@ -223,6 +239,14 @@
       "state" : {
         "revision" : "a5687b390d9bc48c63b248ef79a68613f63903e9",
         "version" : "0.17.7"
+      }
+    },
+    {
+      "identity" : "swcompression",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/JoeMatt/SWCompression.git",
+      "state" : {
+        "revision" : "af136a89bca456d1ea488ee877a99346e2f0b1be"
       }
     },
     {

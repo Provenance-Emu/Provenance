@@ -226,6 +226,14 @@
       }
     },
     {
+      "identity" : "hexcolors",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/JoeMatt/HexColors.git",
+      "state" : {
+        "revision" : "aeb67ac2a893606f5ec4f4a4a7dd1a9f1697c220"
+      }
+    },
+    {
       "identity" : "highlightr",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/raspu/Highlightr.git",
@@ -305,6 +313,14 @@
       }
     },
     {
+      "identity" : "pvarchivekit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVArchiveKit.git",
+      "state" : {
+        "revision" : "5a288c6228f7e46ba1e9ab6621db1b589670d7a0"
+      }
+    },
+    {
       "identity" : "pvarchivingformats",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVArchivingFormats.git",
@@ -338,6 +354,14 @@
       "state" : {
         "revision" : "469e04f60e5c9ab2ee8b2760cf705ec250efec75",
         "version" : "1.0.0"
+      }
+    },
+    {
+      "identity" : "pvcorediscovery",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVCoreDiscovery.git",
+      "state" : {
+        "revision" : "1b721fcb8e93f504f6387d4913c9d8afab8c174a"
       }
     },
     {
@@ -474,6 +498,14 @@
       }
     },
     {
+      "identity" : "pvpresentation",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVPresentation.git",
+      "state" : {
+        "revision" : "e29a2ffac59c45d8fac03aed57ca2a20efd0887d"
+      }
+    },
+    {
       "identity" : "pvrcheevoscore",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVRcheevosCore.git",
@@ -516,6 +548,14 @@
       "state" : {
         "revision" : "e3b941208e044ecd5dfb01d70c4ec5f36205733e",
         "version" : "1.0.5"
+      }
+    },
+    {
+      "identity" : "pvthemes",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVThemes.git",
+      "state" : {
+        "revision" : "7014983d5191168a8a5ce7d81eba8bc120b2eae1"
       }
     },
     {
@@ -631,6 +671,14 @@
       "location" : "https://github.com/Provenance-Emu/SteamController.git",
       "state" : {
         "revision" : "55d2fe0484f4cc5ed3535033af6b0218621e37b2"
+      }
+    },
+    {
+      "identity" : "swcompression",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/JoeMatt/SWCompression.git",
+      "state" : {
+        "revision" : "af136a89bca456d1ea488ee877a99346e2f0b1be"
       }
     },
     {

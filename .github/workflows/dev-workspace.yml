@@ -96,8 +96,6 @@ jobs:
             Cores/4DO \
             Cores/Bliss \
             Cores/CrabEMU \
-            Dependencies/HexColors \
-            Dependencies/SWCompression \
             Cores/Mednafen/ThirdParty/libchdr \
             PVRcheevos/rcheevos \
             Cores/mGBA/Sources/libmGBA-embed/mgba \

@@ -10,17 +10,23 @@ set -euo pipefail
 
 # Leaf modules that support standalone SPM build. Mostly tier 0-2; the operative
 # criterion is `swift build && swift test` on macOS without the Xcode workspace.
-LEAF_MODULES=(
-    # Pulls third-party compression backends and ../Dependencies/{SWCompression,LzhArchive},
-    # so CI initialises the SWCompression submodule before this script. Its tests could not
-    # link until the stray `-Wl,-segalign,4000` was dropped from the lhasa target (swiftc has no `-Wl,`
-    # passthrough) — see the note in Dependencies/LzhArchive/Package.swift.
-    "PVArchiving"
-)
+LEAF_MODULES=("PVArchiveKit")
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 TARGET_MODULE="${1:-}"
+
+# Preserve the old command while testing the exact archive package used by PVLibrary.
+if [[ "$TARGET_MODULE" == PVArchiving ]]; then TARGET_MODULE=PVArchiveKit; fi
+if [[ -z "$TARGET_MODULE" || "$TARGET_MODULE" == PVArchiveKit ]]; then
+    revision="$(jq -er '.pins[] | select(.identity == "pvarchivekit") | .state.revision' "$ROOT_DIR/PVLibrary/Package.resolved")"
+    [[ "$revision" =~ ^[0-9a-f]{40}$ ]] || exit 1
+    ROOT_DIR="$(mktemp -d)"
+    trap 'rm -rf "$ROOT_DIR"' EXIT
+    git init -q "$ROOT_DIR/PVArchiveKit"
+    git -C "$ROOT_DIR/PVArchiveKit" fetch --depth 1 https://github.com/Provenance-Emu/PVArchiveKit.git "$revision"
+    git -C "$ROOT_DIR/PVArchiveKit" checkout --quiet --detach "$revision"
+fi
 
 # NOTE: increment with `VAR=$((VAR + 1))`, never `((VAR++))`.
 # Under `set -e` (line 2), `((VAR++))` is fatal the FIRST time it runs: post-increment

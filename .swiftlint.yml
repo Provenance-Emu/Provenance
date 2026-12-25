@@ -64,7 +64,6 @@ included:
   - PVSettings
   - PVShaders
   - PVSupport
-  - PVThemes
   - PVUI
   # Companion app
   - ProvenanceCompanion
