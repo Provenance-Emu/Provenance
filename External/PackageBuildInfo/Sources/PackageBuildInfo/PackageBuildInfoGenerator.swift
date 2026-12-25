@@ -34,9 +34,10 @@ private func git(_ arguments: [String], repoRoot: URL) throws -> String {
     process.standardOutput = pipe
     process.standardError = FileHandle.nullDevice
     try process.run()
+    // Drain stdout while Git runs. A large status can fill the pipe and block Git before exit.
+    let data = pipe.fileHandleForReading.readDataToEndOfFile()
     process.waitUntilExit()
     guard process.terminationStatus == 0 else { return "" }
-    let data = pipe.fileHandleForReading.readDataToEndOfFile()
     return String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
 }
 

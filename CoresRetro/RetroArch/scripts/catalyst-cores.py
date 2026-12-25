@@ -180,6 +180,19 @@ def embed_dependencies(cache, frameworks, resources):
     shutil.copytree(root / "licenses", resources / "CatalystLicenses", dirs_exist_ok=True)
 
 
+def set_core_install_name(bundle, binary):
+    preferred = f"@rpath/{bundle.name}/Versions/A/{binary.name}"
+    try:
+        subprocess.run(["install_name_tool", "-id", preferred, binary], check=True, stderr=subprocess.PIPE, text=True)
+    except subprocess.CalledProcessError as error:
+        if "larger updated load commands do not fit" not in (error.stderr or ""):
+            raise RuntimeError(f"{binary}: {error.stderr}") from error
+        # Buildbot's WonderSwan dylib lacks space for the versioned path. These
+        # plugins load by bundle URL and have no other binaries linking to their ID.
+        print(f"{binary.name}: using a shorter install ID for limited header padding", flush=True)
+        run("install_name_tool", "-id", f"@loader_path/{binary.name}", binary)
+
+
 def embed(name, entry, frameworks, cache):
     filename = f"{name}_libretro.dylib"
     payload = engine_payload(name, cache) if name in ENGINES else buildbot_payload(name, cache)
@@ -197,7 +210,7 @@ def embed(name, entry, frameworks, cache):
     if not {"_retro_init", "_retro_run", "_retro_load_game", "_retro_set_environment"} <= exports:
         raise ValueError(f"{name} has incomplete libretro exports")
     relocate(binary, frameworks, DEPENDENCIES.get(name, ()), molten=name in {"citra", "rpcs3"})
-    run("install_name_tool", "-id", f"@rpath/{bundle.name}/Versions/A/{binary.name}", binary)
+    set_core_install_name(bundle, binary)
     # Apple checks the Mach-O's own plist as well as the framework's Info.plist
     # (ITMS-90334). MAME, for example, embeds org.mamedev.mame.
     embedded = run("xcrun", "otool", "-arch", "arm64", "-X", "-v", "-s", "__TEXT", "__info_plist", binary).strip()
