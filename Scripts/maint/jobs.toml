@@ -330,6 +330,14 @@ title = "Localization coverage"
 category = "Audits"
 run = ["Scripts/audits/audit_localization.sh"]
 
+[jobs.core-sdk]
+title = "Core SDK pins and PPSSPP headers"
+category = "Audits"
+description = "Compare SwiftPM, Xcode and Tuist revisions against the SDK checkout and verify the engine's rcheevos include tree."
+run = ["python3", "Scripts/audits/check_core_sdk.py"]
+args_hint = "<PVCoreSDK checkout> [--rcheevos <rcheevos checkout>]"
+cli_only = true
+
 [jobs.spm-validate]
 title = "Build and test standalone SPM modules"
 category = "Audits"
