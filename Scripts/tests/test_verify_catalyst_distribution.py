@@ -3,6 +3,7 @@ import importlib.util
 import plistlib
 import shutil
 import runpy
+import subprocess
 from pathlib import Path
 import tempfile
 import unittest
@@ -12,6 +13,25 @@ SCRIPT = Path(__file__).resolve().parents[1] / "release" / "verify-catalyst-dist
 SPEC = importlib.util.spec_from_file_location("catalyst_distribution", SCRIPT)
 audit = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(audit)
+
+
+class CoreInstallNameTests(unittest.TestCase):
+    def test_only_header_space_errors_retry_with_short_id(self):
+        script = SCRIPT.parents[2] / "CoresRetro/RetroArch/scripts/catalyst-cores.py"
+        update = runpy.run_path(str(script))["set_core_install_name"]
+        bundle = Path("mednafen.wswan.libretro.framework")
+        binary = bundle / "Versions/A" / bundle.stem
+        with patch("subprocess.run") as tool, patch("subprocess.check_output") as retry:
+            update(bundle, binary)
+            self.assertEqual(tool.call_args.args[0][2], f"@rpath/{bundle.name}/Versions/A/{bundle.stem}")
+            retry.assert_not_called()
+            tool.side_effect = subprocess.CalledProcessError(1, "install_name_tool", stderr="invalid binary")
+            with self.assertRaisesRegex(RuntimeError, "invalid binary"):
+                update(bundle, binary)
+            retry.assert_not_called()
+            tool.side_effect = subprocess.CalledProcessError(1, "install_name_tool", stderr="larger updated load commands do not fit")
+            update(bundle, binary)
+            retry.assert_called_once_with(("install_name_tool", "-id", f"@loader_path/{bundle.stem}", binary), text=True)
 
 
 class CatalystDistributionTests(unittest.TestCase):
