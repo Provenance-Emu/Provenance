@@ -7,6 +7,7 @@
 
 import SwiftUI
 import PVThemes
+import SkinKitWidgets
 
 // MARK: - Retrowave Background Modifier
 
@@ -47,6 +48,17 @@ public struct RetrowaveBackgroundModifier: ViewModifier {
 
     public func body(content: Content) -> some View {
         ZStack {
+            if let deck = themeManager.settingsConsoleStyle {
+                ConsoleHousing(deck).ignoresSafeArea().allowsHitTesting(false)
+            } else {
+                classicBackground
+            }
+            content
+        }
+    }
+
+    private var classicBackground: some View {
+        ZStack {
             // Base background - theme-aware
             backgroundColor.ignoresSafeArea()
 
@@ -78,9 +90,6 @@ public struct RetrowaveBackgroundModifier: ViewModifier {
             }
             .offset(y: scanlineOffset)
             .ignoresSafeArea()
-
-            // Content
-            content
         }
         .onAppear {
             // Scanline animation
