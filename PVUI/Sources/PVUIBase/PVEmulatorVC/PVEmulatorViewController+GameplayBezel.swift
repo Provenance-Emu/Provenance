@@ -91,6 +91,10 @@ extension PVEmulatorViewController {
     }
 
     /// Brings the device and an external display in line with the TV choice.
+    var disabledBezelEffects: Set<BezelEffect> {
+        bezelPreview?.disabledEffects ?? DefaultsBezelSettings.shared.disabledBezelEffects
+    }
+
     func refreshBezels() {
         updateGameplayBezel()
         #if os(iOS)
@@ -108,7 +112,9 @@ extension PVEmulatorViewController {
         let store = ShaderLibraryStore.shared
         let selected = store.resolvedShader(gameMD5: shaderGameMD5, systemID: shaderSystemID, screenType: core.screenType)
         var tubeFilter: ResolvedShader?
-        if let bezel, bezel.presetID == nil {
+        let disabled = disabledBezelEffects
+        let bypass = disabled.contains(.screenEffects) && bezel?.presetID == nil
+        if let bezel, bezel.presetID == nil, !bypass {
             if let selected, !TVBezelShader.isBezelFilter(selected.entry) {
                 if bezel.image == nil {
                     let values = selected.values.merging(TVBezelShader.curvatureOffValues(for: selected.entry)) { _, off in off }
@@ -121,8 +127,9 @@ extension PVEmulatorViewController {
                 tubeFilter = ResolvedShader(entry: entry, values: values, revision: bezel.id.hashValue)
             }
         }
-        renderer.updateLocalBezel(bezel, filter: tubeFilter, lightsRoom: bezelLightsRoom,
-                                  flatGlass: tubeFilter.map { TVBezelShader.bendsPictureItself($0.entry) } ?? false)
+        renderer.updateLocalBezel(bezel, filter: tubeFilter?.applyingBezelSwitches(disabled), lightsRoom: bezelLightsRoom,
+                                  flatGlass: bypass || (tubeFilter.map { TVBezelShader.bendsPictureItself($0.entry) } ?? false),
+                                  reflections: !disabled.contains(.reflections))
         setGameplayBezelShowing(bezel != nil)
 
         // Artwork made for this game: looked for once per session and style, never while previewing.

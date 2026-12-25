@@ -61,9 +61,35 @@ final class GameExternalOutputView: UIView {
     /// A TV or an image bezel is on screen.
     var hasBezel: Bool { bezelScene != nil || hasImageBezel }
     /// A TV is being loaded or is waiting for its shader, whether or not another still shows.
+    var pictureShader: ResolvedShader?
+    var processingStatus: BezelProcessingStatus {
+        var supported: Set<BezelEffect> = []
+        var active: Set<BezelEffect> = []
+        if let request = bezelRequest, request.bezel.presetID == nil {
+            supported.insert(.screenEffects)
+            if let pictureShader, filter.isReady {
+                active.insert(.screenEffects)
+                for (name, effect) in pictureShader.bezelEffectParameters {
+                    supported.insert(effect)
+                    if pictureShader.values[name] != 0 { active.insert(effect) }
+                }
+            }
+        }
+        if let scene = bezelScene, bezelProcessor.isReady {
+            supported.insert(.reflections)
+            if scene.values["bz_ref_str"] != 0 { active.insert(.reflections) }
+        }
+        let backend: BezelProcessingStatus.Renderer
+        if supported.contains(.reflections) { backend = .metal }
+        else if active.isEmpty { backend = .none }
+        else { backend = pictureShader?.entry.id.kind == .native ? .builtIn : .metal }
+        return .init(renderer: backend,
+                     supported: supported, active: active, preset: bezelRequest?.bezel.name)
+    }
+
     var isBezelLoading: Bool { bezelLoadInFlight || pendingBezelScene != nil }
     /// What `showBezel` was last asked for, to ask again when the display changes size.
-    private var bezelRequest: (bezel: TVBezel, lightsRoom: Bool, flatGlass: Bool, didChange: () -> Void)?
+    private var bezelRequest: (bezel: TVBezel, lightsRoom: Bool, flatGlass: Bool, reflections: Bool, didChange: () -> Void)?
     /// The shape of the game picture the TV is drawn for: a built-in TV has a 16:9 tube for
     /// a wide picture.
     private(set) var pictureShape: TVBezelPictureShape = .standard
@@ -129,7 +155,7 @@ final class GameExternalOutputView: UIView {
             metalLayer.drawableSize = size
             // The TV's artwork is drawn for one pixel size.
             if let request = bezelRequest {
-                showBezel(request.bezel, lightsRoom: request.lightsRoom, flatGlass: request.flatGlass,
+                showBezel(request.bezel, lightsRoom: request.lightsRoom, flatGlass: request.flatGlass, reflections: request.reflections,
                           didChange: request.didChange)
             }
         }
@@ -197,7 +223,7 @@ final class GameExternalOutputView: UIView {
     ///   - flatGlass: keep the glass flat, because the filter inside bends the picture itself.
     ///   - didChange: called once what is on screen has changed, so a paused game can be redrawn.
     func showBezel(_ bezel: TVBezel?, lightsRoom: Bool, flatGlass: Bool, pictureAspect: CGSize? = nil,
-                   didChange: @escaping () -> Void) {
+                   reflections: Bool = true, didChange: @escaping () -> Void) {
         if let pictureAspect { pictureShape = TVBezelPictureShape(aspect: pictureAspect) }
         guard let bezel, !bezelDroppedForSession else {
             bezelRequest = nil
@@ -210,7 +236,7 @@ final class GameExternalOutputView: UIView {
             didChange()
             return
         }
-        bezelRequest = (bezel, lightsRoom, flatGlass, didChange)
+        bezelRequest = (bezel, lightsRoom, flatGlass, reflections, didChange)
         let drawableSize = metalLayer?.drawableSize ?? .zero
         let seat = Defaults[.externalDisplayBezelSeat]
         // A built-in TV is laid out for this display's shape; one that draws its own scene keeps 16:9.
@@ -238,8 +264,9 @@ final class GameExternalOutputView: UIView {
         // No size yet: `layoutSubviews` asks again once the drawable has one.
         guard sceneRect.width > 0, sceneRect.height > 0 else { return }
         let lit = lightsRoom && bezel.lightsRoom
-        let key = TVBezelScene.key(bezel: bezel, lightsRoom: lit, flatGlass: flatGlass, scenePixelWidth: sceneRect.width,
+        let baseKey = TVBezelScene.key(bezel: bezel, lightsRoom: lit, flatGlass: flatGlass, scenePixelWidth: sceneRect.width,
                                    canvas: canvas, shape: shape)
+        let key = reflections ? baseKey : baseKey + "|noReflections"
         let fullSizeRoomLight = lit && Defaults[.externalDisplayBezelFullSizeRoomLight]
         guard key != bezelKey || fullSizeRoomLight != bezelFullSizeRoomLight else { return }
         bezelFullSizeRoomLight = fullSizeRoomLight
@@ -257,7 +284,8 @@ final class GameExternalOutputView: UIView {
         bezelLoad = Task { @MainActor [weak self] in
             let scene = await Task.detached(priority: .userInitiated) {
                 TVBezelScene.make(bezel: bezel, lightsRoom: lit, flatGlass: flatGlass,
-                                  scenePixelWidth: sceneRect.width, key: key, canvas: canvas, shape: shape)
+                                  scenePixelWidth: sceneRect.width, key: baseKey, canvas: canvas, shape: shape)?
+                    .applying(disabledEffects: reflections ? [] : [.reflections])
             }.value
             guard !Task.isCancelled, let self, self.bezelKey == key else { return }
             self.bezelLoadInFlight = false
@@ -535,7 +563,7 @@ extension GameExternalOutputView {
         guard shape != pictureShape else { return }
         pictureShape = shape
         guard let request = bezelRequest else { return }
-        showBezel(request.bezel, lightsRoom: request.lightsRoom, flatGlass: request.flatGlass, pictureAspect: aspect,
+        showBezel(request.bezel, lightsRoom: request.lightsRoom, flatGlass: request.flatGlass, pictureAspect: aspect, reflections: request.reflections,
                   didChange: request.didChange)
     }
 }

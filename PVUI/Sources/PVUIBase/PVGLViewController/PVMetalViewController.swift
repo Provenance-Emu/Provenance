@@ -265,7 +265,13 @@ final class PVMetalViewController: PVGPUViewController, PVRenderDelegate, MTKVie
         return coreAspect.width > 0 && coreAspect.height > 0 ? coreAspect : emulatorCore.screenRect.size
     }
 
-    func updateLocalBezel(_ bezel: TVBezel?, filter: ResolvedShader?, lightsRoom: Bool, flatGlass: Bool) {
+    var localBezelProcessing: BezelProcessingStatus {
+        guard let output = localBezelOutput else { return .init(renderer: .none, supported: [], active: []) }
+        return output.processingStatus
+    }
+
+    func updateLocalBezel(_ bezel: TVBezel?, filter: ResolvedShader?, lightsRoom: Bool, flatGlass: Bool,
+                          reflections: Bool = true) {
         guard let bezel, let mtlView, let device else {
             let hadOutput = localBezelOutput != nil
             localBezelOutput?.removeFromSuperview()
@@ -289,8 +295,9 @@ final class PVMetalViewController: PVGPUViewController, PVRenderDelegate, MTKVie
             localBezelOutput = output
             relayoutForLocalBezel()
         }
+        output.pictureShader = filter
         output.filter.update(filter, smoothing: renderSettings.smoothingMode.usesLinearFiltering)
-        output.showBezel(bezel, lightsRoom: lightsRoom, flatGlass: flatGlass, pictureAspect: bezelPictureAspect) { [weak self] in
+        output.showBezel(bezel, lightsRoom: lightsRoom, flatGlass: flatGlass, pictureAspect: bezelPictureAspect, reflections: reflections) { [weak self] in
             self?.redrawPausedFrame()
             #if os(iOS)
             // The tube's place is known now: the touch mouse covers the picture inside it.
@@ -1708,7 +1715,13 @@ final class PVMetalViewController: PVGPUViewController, PVRenderDelegate, MTKVie
         #else
         let needsExternalFrame = false
         #endif
-        guard isPaused || needsExternalFrame, let mtlView, inputTexture != nil else { return }
+        #if os(iOS) || os(tvOS)
+        let localPreview = (parent as? PVEmulatorViewController)?.bezelPreview != nil
+            && emulatorCore?.skipEmulationLoop == true && UIApplication.shared.applicationState == .active
+        #else
+        let localPreview = false
+        #endif
+        guard isPaused || needsExternalFrame || localPreview, let mtlView, inputTexture != nil else { return }
         directRender(in: mtlView)
     }
 

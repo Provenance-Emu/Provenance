@@ -255,9 +255,12 @@ extension PVEmulatorViewController {
                 resolved = nil
             }
         }
-        output.filter.update(resolved, smoothing: smoothing)
-        let flatGlass = resolved.map { TVBezelShader.bendsPictureItself($0.entry) } ?? false
-        output.showBezel(bezel, lightsRoom: bezelLightsRoom, flatGlass: flatGlass, pictureAspect: metalVC.bezelPictureAspect) { [weak metalVC] in
+        let disabled = disabledBezelEffects
+        let bypass = bezel != nil && bezel?.presetID == nil && disabled.contains(.screenEffects)
+        output.filter.update(bypass ? nil : resolved?.applyingBezelSwitches(bezel == nil ? [] : disabled), smoothing: smoothing)
+        let flatGlass = bypass || (resolved.map { TVBezelShader.bendsPictureItself($0.entry) } ?? false)
+        output.showBezel(bezel, lightsRoom: bezelLightsRoom, flatGlass: flatGlass, pictureAspect: metalVC.bezelPictureAspect,
+                         reflections: !disabled.contains(.reflections)) { [weak metalVC] in
             metalVC?.redrawPausedFrame()
         }
         metalVC.redrawPausedFrame()
