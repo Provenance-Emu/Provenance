@@ -38,7 +38,7 @@
 		B3C7621520783162009950E4 /* PVTGBDual.h in Headers */ = {isa = PBXBuildFile; fileRef = B3C7621320783162009950E4 /* PVTGBDual.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		B3C7621D20783243009950E4 /* OpenGLES.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B3C7621C20783243009950E4 /* OpenGLES.framework */; platformFilters = (ios, tvos, watchos, ); };
 		B3C7621F2078325C009950E4 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B3C7621E2078325C009950E4 /* Foundation.framework */; };
-		B3C7622220783297009950E4 /* PVSupport.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B3C7622120783297009950E4 /* PVSupport.framework */; };
+		B3C7622220783297009950E4 /* PVSupport in Frameworks */ = {isa = PBXBuildFile; productRef = 703F9D5D83FC403DB2293467 /* PVSupport */; };
 		B3D275B626E9D5E000543CFE /* apu.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 149019A821C8466700C35ECE /* apu.cpp */; };
 		B3D275B726E9D5E000543CFE /* mbc.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 149019A021C8466700C35ECE /* mbc.cpp */; };
 		B3D275B826E9D5E000543CFE /* cheat.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 149019AA21C8466700C35ECE /* cheat.cpp */; };
@@ -128,17 +128,13 @@
 		B35E6BF3207CD2730040709A /* CoreAudioKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreAudioKit.framework; path = System/Library/Frameworks/CoreAudioKit.framework; sourceTree = SDKROOT; };
 		B35E6BF4207CD2740040709A /* CoreAudio.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreAudio.framework; path = System/Library/Frameworks/CoreAudio.framework; sourceTree = SDKROOT; };
 		B35E6BF8207D00D00040709A /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
-		B3A3976327E6B9C800D8F433 /* PVSupport.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = PVSupport.framework; sourceTree = BUILT_PRODUCTS_DIR; };
-		B3B104B8218F281B00210C39 /* PVSupport.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = PVSupport.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		B3C7621020783162009950E4 /* PVTGBDual.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = PVTGBDual.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		B3C7621320783162009950E4 /* PVTGBDual.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PVTGBDual.h; sourceTree = "<group>"; };
 		B3C7621420783162009950E4 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B3C7621C20783243009950E4 /* OpenGLES.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = OpenGLES.framework; path = System/Library/Frameworks/OpenGLES.framework; sourceTree = SDKROOT; };
 		B3C7621E2078325C009950E4 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
-		B3C7622120783297009950E4 /* PVSupport.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = PVSupport.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		B3C7622720783510009950E4 /* Core.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Core.plist; sourceTree = "<group>"; };
 		B3D275A126E9D5C100543CFE /* libtgbdual.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libtgbdual.a; sourceTree = BUILT_PRODUCTS_DIR; };
-		B3D275DB26E9D8A000543CFE /* PVSupport.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = PVSupport.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -154,7 +150,7 @@
 				B3D275C026E9D70900543CFE /* libtgbdual.a in Frameworks */,
 				B339468B20783F48008DBAB4 /* libz.tbd in Frameworks */,
 				B339468920783F41008DBAB4 /* libpthread.tbd in Frameworks */,
-				B3C7622220783297009950E4 /* PVSupport.framework in Frameworks */,
+				B3C7622220783297009950E4 /* PVSupport in Frameworks */,
 				B3C7621F2078325C009950E4 /* Foundation.framework in Frameworks */,
 				B3C7621D20783243009950E4 /* OpenGLES.framework in Frameworks */,
 			);
@@ -315,10 +311,8 @@
 		B3C7621B20783242009950E4 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
-				B3A3976327E6B9C800D8F433 /* PVSupport.framework */,
 				B3271BE0276B8C730031AECC /* OpenGL.framework */,
 				B3411B47276B2F9C00D85327 /* PVLibrary.framework */,
-				B3D275DB26E9D8A000543CFE /* PVSupport.framework */,
 				B35E6BF1207CD2670040709A /* AudioToolbox.framework */,
 				B35E6BEF207CD2610040709A /* AudioUnit.framework */,
 				B324C31B2191964F009F4EDC /* AVFoundation.framework */,
@@ -329,8 +323,6 @@
 				B339468820783F41008DBAB4 /* libpthread.tbd */,
 				B339468A20783F48008DBAB4 /* libz.tbd */,
 				B3C7621C20783243009950E4 /* OpenGLES.framework */,
-				B3B104B8218F281B00210C39 /* PVSupport.framework */,
-				B3C7622120783297009950E4 /* PVSupport.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -396,6 +388,7 @@
 			);
 			name = PVTGBDual;
 			packageProductDependencies = (
+				703F9D5D83FC403DB2293467 /* PVSupport */,
 				B3AFCF2C29779B8400A01010 /* PVLogging */,
 			);
 			productName = PVTGBDual;
@@ -448,6 +441,7 @@
 			);
 			mainGroup = B3C7620620783162009950E4;
 			packageReferences = (
+				419CDE48AA414F87B1D8A424 /* XCRemoteSwiftPackageReference "PVCoreSDK" */,
 				09E9322136F60A7CD287BBDF /* XCRemoteSwiftPackageReference "PVLogging" */,
 			);
 			productRefGroup = B3C7621120783162009950E4 /* Products */;
@@ -983,6 +977,14 @@
 				minimumVersion = 1.0.1;
 			};
 		};
+		419CDE48AA414F87B1D8A424 /* XCRemoteSwiftPackageReference "PVCoreSDK" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Provenance-Emu/PVCoreSDK.git";
+			requirement = {
+				kind = revision;
+				revision = "7eca88cccf338d531293e2c6fa8662e9ac95f3c0";
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -990,6 +992,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 09E9322136F60A7CD287BBDF /* XCRemoteSwiftPackageReference "PVLogging" */;
 			productName = PVLogging;
+		};
+		703F9D5D83FC403DB2293467 /* PVSupport */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 419CDE48AA414F87B1D8A424 /* XCRemoteSwiftPackageReference "PVCoreSDK" */;
+			productName = PVSupport;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
