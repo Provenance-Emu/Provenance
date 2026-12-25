@@ -193,12 +193,14 @@ jobs:
               except (subprocess.CalledProcessError, ValueError, KeyError, TypeError) as error:
                   print(f"::warning::Cannot verify PR file list ({error}); running all modules")
 
-          roots = {path.split("/", 1)[0] for path in paths if "/" in path} if paths is not None else set()
+          roots = {path.split("/", 1)[0] for path in paths} if paths is not None else set()
           workflow_changed = paths is not None and ".github/workflows/agent-validation.yml" in paths
           outputs = {}
           for key, module in simulator_modules.items():
               outputs[key] = paths is None or module in roots or (workflow_changed and key in ("corebridge", "corebridgeretro"))
-          outputs["loader"] = paths is None or "PVCoreLoader" in roots
+          outputs["loader"] = paths is None or "PVCoreLoader" in roots or bool({"Cores/TGBDual", "Cores/ProSystem"}.intersection(paths or []))
+          outputs["pvui"] |= outputs["pvlibrary"]
+          outputs["corebridgeretro"] |= "MoltenVK" in roots
           sdk_inputs = {"Scripts/audits/check_core_sdk.py", "PVRcheevos/rcheevos", "Cores/PPSSPP/Package.swift"}
           outputs["corebridge"] |= outputs["loader"] or bool(sdk_inputs.intersection(paths or []))
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
@@ -243,7 +245,7 @@ jobs:
       # Same sources as smoke-build's list, minus the workspace-only Cores.
       - name: Init required submodules (shallow)
         run: |
-          git submodule update --init --depth 1 \
+          git submodule update --init --depth 1 PVLibrary PVUI PVCoreBridgeRetro MoltenVK Cores/ProSystem Cores/TGBDual \
             Cores/Mednafen/ThirdParty/libchdr \
             PVRcheevos/rcheevos
           if ! git submodule update --init --depth 1 Dependencies/ZipArchive 2>/dev/null; then
@@ -347,7 +349,7 @@ jobs:
         run: sudo xcode-select -s /Applications/Xcode_27.2.app
 
       - name: Init package source dependencies
-        run: git submodule update --init --depth 1 PVRcheevos/rcheevos
+        run: git submodule update --init --depth 1 PVRcheevos/rcheevos PVCoreBridgeRetro MoltenVK
 
       - name: Cache DerivedData
         uses: actions/cache@v4
@@ -458,7 +460,7 @@ jobs:
           cmp CoresRetro/RetroArch/Core.plist PVCoreDiscovery/Sources/PVCoreLoader/Resources/RetroArchCore.plist
       - name: Verify SDK revisions and PPSSPP header parity
         run: |
-          git submodule update --init --jobs 4 --depth 1 PVRcheevos/rcheevos Cores/4DO Cores/Bliss Cores/CrabEMU
+          git submodule update --init --jobs 4 --depth 1 PVRcheevos/rcheevos Cores/4DO Cores/Bliss Cores/CrabEMU PVLibrary PVUI PVCoreBridgeRetro MoltenVK Cores/ProSystem Cores/TGBDual
           python3 Scripts/audits/check_core_sdk.py PVCoreSDK
 
   # Job 2e: PVCoreBridge package tests (controller remapping, core options, input
@@ -627,7 +629,7 @@ jobs:
       # resolution with "invalid custom path ... for target".
       - name: Init required Core submodules (shallow)
         run: |
-          git submodule update --init --depth 1 \
+          git submodule update --init --depth 1 PVLibrary PVUI PVCoreBridgeRetro MoltenVK Cores/ProSystem Cores/TGBDual \
             Cores/4DO \
             Cores/Bliss \
             Cores/CrabEMU \

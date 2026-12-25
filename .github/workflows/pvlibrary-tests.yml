@@ -14,6 +14,7 @@ on:
   push:
     branches: [develop]
     paths:
+      - 'PVLibrary'
       - 'PVLibrary/**'
       - '.github/workflows/pvlibrary-tests.yml'
   workflow_call:
@@ -48,7 +49,7 @@ jobs:
       # deps (the same set pvui-test needs, since PVUI depends on PVLibrary).
       - name: Init required submodules (shallow)
         run: |
-          git submodule update --init --depth 1 \
+          git submodule update --init --depth 1 PVLibrary PVUI PVCoreBridgeRetro MoltenVK Cores/ProSystem Cores/TGBDual \
             Cores/Mednafen/ThirdParty/libchdr \
             PVRcheevos/rcheevos
           if ! git submodule update --init --depth 1 Dependencies/ZipArchive 2>/dev/null; then

@@ -236,6 +236,7 @@ def main():
     cache = Path(env["DERIVED_FILE_DIR"]) / "CatalystCores"
     cache.mkdir(parents=True, exist_ok=True)
     resources.mkdir(parents=True, exist_ok=True)
+    run("python3", ROOT / "MoltenVK/fetch.py", "MoltenVK")
     molten = ROOT / "MoltenVK/MoltenVK/dynamic/MoltenVK.xcframework/macos-arm64_x86_64/MoltenVK.framework"
     dest = frameworks / molten.name
     run("ditto", "--arch", "arm64", molten, dest)
