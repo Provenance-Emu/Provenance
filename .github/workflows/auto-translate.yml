@@ -5,6 +5,7 @@ on:
     branches:
       - develop
     paths:
+      - PVUI
       - '**/en.lproj/Localizable.strings'
       - '**/en.lproj/Strings.strings'
   workflow_dispatch:
@@ -47,7 +48,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: ${{ github.event_name == 'workflow_dispatch' && '0' || '2' }}
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Python
@@ -58,43 +59,34 @@ jobs:
       - name: Install dependencies
         run: pip install anthropic
 
-      - name: Determine changed strings files
+      - name: Translate new/changed app keys
         id: changed_files
-        run: |
-          FILES=$(git diff --name-only HEAD~1 HEAD -- '**/en.lproj/*.strings' 2>/dev/null || echo "")
-          echo "changed_files=$FILES" >> "$GITHUB_OUTPUT"
-          echo "Changed strings files: $FILES"
-
-      - name: Translate new/changed keys
-        id: translate
-        if: steps.changed_files.outputs.changed_files != ''
         env:
+          BASE: ${{ inputs.base_ref || github.event.before || 'HEAD~1' }}
+          HEAD_REF: ${{ inputs.head_ref || 'HEAD' }}
+          LANGUAGES: ${{ inputs.languages }}
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
-          set -e
-          BASE_REF="${{ inputs.base_ref || 'HEAD~1' }}"
-          HEAD_REF="${{ inputs.head_ref || 'HEAD' }}"
-          DRY_RUN="${{ inputs.dry_run || 'false' }}"
-          LANG_FLAG=""
-          if [ -n "${{ inputs.languages }}" ]; then
-            LANGS=$(echo "${{ inputs.languages }}" | tr ',' ' ')
-            LANG_FLAG="--languages $LANGS"
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == push ]] && ! git cat-file -e "$BASE^{commit}"; then
+            git fetch --no-tags --depth=1 origin "$BASE"
           fi
-          DRY_FLAG=""
-          if [ "$DRY_RUN" = "true" ]; then
-            DRY_FLAG="--dry-run"
+          base=$(git rev-parse --verify --end-of-options "$BASE^{commit}")
+          head=$(git rev-parse --verify --end-of-options "$HEAD_REF^{commit}")
+          git diff --name-only -z --diff-filter=AM "$base" "$head" -- '**/en.lproj/*.strings' ':(exclude)PVUI/**' > "$RUNNER_TEMP/app-files"
+          if [[ ! -s "$RUNNER_TEMP/app-files" ]]; then exit 0; fi
+          echo "changed_files=true" >> "$GITHUB_OUTPUT"
+          flags=()
+          if [[ -n "$LANGUAGES" ]]; then
+            IFS=, read -ra langs <<< "$LANGUAGES"
+            flags+=(--languages "${langs[@]}")
           fi
-          CHANGED="${{ steps.changed_files.outputs.changed_files }}"
-          for FILE in $CHANGED; do
-            echo "--- Processing: $FILE ---"
-            OUTPUT_DIR=$(dirname $(dirname "$FILE"))
-            python3 Scripts/generators/auto_translate.py \
-              --base-ref "$BASE_REF" \
-              --head-ref "$HEAD_REF" \
-              --strings-file "$FILE" \
-              --output-dir "$OUTPUT_DIR" \
-              $LANG_FLAG $DRY_FLAG
-          done
+          if [[ "$DRY_RUN" == true ]]; then flags+=(--dry-run); fi
+          while IFS= read -r -d '' file; do
+            python3 Scripts/generators/auto_translate.py --base-ref "$base" --head-ref "$head" \
+              --strings-file "$file" --output-dir "$(dirname "$(dirname "$file")")" "${flags[@]}"
+          done < "$RUNNER_TEMP/app-files"
 
       - name: Check for translation changes
         id: check_changes
@@ -160,3 +152,108 @@ jobs:
       - name: Skip — no strings files changed
         if: steps.changed_files.outputs.changed_files == ''
         run: echo "No en.lproj/*.strings files changed in this push."
+
+  translate-ui:
+    name: Translate adopted PVUI strings
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: ${{ github.event_name == 'workflow_dispatch' && '0' || '2' }}
+          persist-credentials: false
+
+      - name: Resolve the two UI revisions from the app history
+        id: pins
+        env:
+          BASE: ${{ inputs.base_ref || github.event.before || 'HEAD~1' }}
+          HEAD_REF: ${{ inputs.head_ref || 'HEAD' }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == push ]] && ! git cat-file -e "$BASE^{commit}"; then
+            git fetch --no-tags --depth=1 origin "$BASE"
+          fi
+          head=$(git rev-parse --verify --end-of-options "$HEAD_REF^{commit}")
+          old=$(git rev-parse --verify --end-of-options "$BASE:PVUI")
+          new=$(git rev-parse --verify --end-of-options "$head:PVUI")
+          if [[ "$old" != "$new" && "$(git ls-tree "$head" -- PVUI)" == "160000 "* ]]; then
+            echo "old=$old" >> "$GITHUB_OUTPUT"
+            echo "new=$new" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.pins.outputs.new != ''
+        with:
+          repository: Provenance-Emu/PVUI
+          ref: ${{ steps.pins.outputs.new }}
+          path: ui-translation
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Translate only the changed English keys in the UI checkout
+        if: steps.pins.outputs.new != ''
+        id: ui
+        env:
+          OLD: ${{ steps.pins.outputs.old }}
+          NEW: ${{ steps.pins.outputs.new }}
+          LANGUAGES: ${{ inputs.languages }}
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          set -euo pipefail
+          # On the extraction commit OLD is a tree in the app repository.
+          GIT_ALTERNATE_OBJECT_DIRECTORIES=$(git rev-parse --path-format=absolute --git-path objects)
+          export GIT_ALTERNATE_OBJECT_DIRECTORIES
+          cd ui-translation
+          git diff --name-only -z --no-renames --diff-filter=AM "$OLD" "$NEW" -- \
+            '**/en.lproj/Localizable.strings' '**/en.lproj/Strings.strings' > "$RUNNER_TEMP/ui-files"
+          if [[ ! -s "$RUNNER_TEMP/ui-files" ]]; then exit 0; fi
+          python3 -m pip install anthropic
+          flags=()
+          if [[ -n "$LANGUAGES" ]]; then
+            IFS=, read -ra langs <<< "$LANGUAGES"
+            flags+=(--languages "${langs[@]}")
+          fi
+          if [[ "$DRY_RUN" == true ]]; then flags+=(--dry-run); fi
+          while IFS= read -r -d '' file; do
+            python3 ../Scripts/generators/auto_translate.py --base-ref "$OLD" --head-ref "$NEW" \
+              --strings-file "$file" --output-dir "$(dirname "$(dirname "$file")")" "${flags[@]}"
+          done < "$RUNNER_TEMP/ui-files"
+          git add -- 'Sources/**/*.lproj/*.strings'
+          if ! git diff --cached --quiet; then
+            git diff --cached --binary > "$RUNNER_TEMP/pvui-translations.patch"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: steps.ui.outputs.changed == 'true'
+        with:
+          name: pvui-translations
+          path: ${{ runner.temp }}/pvui-translations.patch
+          if-no-files-found: error
+
+      - name: Check whether cross-repository PRs are configured
+        if: steps.ui.outputs.changed == 'true'
+        id: pr
+        env:
+          TOKEN: ${{ secrets.SHARED_PACKAGES_TOKEN }}
+        run: |
+          if [[ -n "$TOKEN" ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Set SHARED_PACKAGES_TOKEN to open PVUI PRs automatically. The translated patch is attached to this run."
+          fi
+
+      - name: Propose translations in PVUI
+        if: steps.pr.outputs.enabled == 'true'
+        uses: peter-evans/create-pull-request@v6
+        with:
+          path: ui-translation
+          token: ${{ secrets.SHARED_PACKAGES_TOKEN }}
+          base: main
+          branch: auto-translation/${{ steps.pins.outputs.new }}
+          commit-message: '[Auto-translation] Translate changes in adopted UI strings'
+          title: '[Auto-translation] Translate changes in adopted UI strings'
+          draft: true
+          add-paths: Sources/**/*.lproj/*.strings

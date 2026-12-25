@@ -99,13 +99,29 @@ jobs:
 
       - name: Detect generated UI resources
         id: ui
+        env:
+          TOKEN: ${{ secrets.SHARED_PACKAGES_TOKEN }}
         run: |
           if [[ -n "$(git -C PVUI status --porcelain -- Sources/PVUIBase/Resources)" ]]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
+            git -C PVUI add -A -- Sources/PVUIBase/Resources
+            git -C PVUI diff --cached --binary -- Sources/PVUIBase/Resources > "$RUNNER_TEMP/pvui-resources.patch"
+            if [[ -n "$TOKEN" ]]; then
+              echo "open_pr=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "::warning::Set SHARED_PACKAGES_TOKEN to open PVUI PRs automatically. Resource changes are attached to this run."
+            fi
           fi
 
-      - name: Open a resource PR in the owning UI repository
+      - uses: actions/upload-artifact@v4
         if: steps.ui.outputs.changed == 'true'
+        with:
+          name: pvui-resources
+          path: ${{ runner.temp }}/pvui-resources.patch
+          if-no-files-found: error
+
+      - name: Open a resource PR in the owning UI repository
+        if: steps.ui.outputs.open_pr == 'true'
         uses: peter-evans/create-pull-request@v6
         with:
           path: PVUI
@@ -118,7 +134,11 @@ jobs:
 
       - name: Restore the reviewed app pin before staging app outputs
         if: steps.ui.outputs.changed == 'true'
-        run: git submodule update --init PVUI
+        run: |
+          if [[ "${{ steps.ui.outputs.open_pr }}" != true ]]; then
+            git -C PVUI restore --staged --worktree -- Sources/PVUIBase/Resources
+          fi
+          git submodule update --init PVUI
 
       - name: Open or update the pull request
         uses: peter-evans/create-pull-request@v6
