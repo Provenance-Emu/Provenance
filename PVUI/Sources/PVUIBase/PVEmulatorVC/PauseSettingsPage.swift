@@ -72,7 +72,7 @@ extension PauseTileMenuViewModel {
         PauseMenuTile(
             id: styleTileID,
             icon: "paintpalette",
-            label: String(localized: "Pause Style"),
+            label: String(localized: "Interface Style"),
             badge: style.title,
             description: String(localized: "Tap to cycle styles or hold to choose. Classic uses your app theme."),
             colorKey: .teal,

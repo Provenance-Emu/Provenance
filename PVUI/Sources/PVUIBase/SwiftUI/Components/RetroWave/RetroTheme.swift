@@ -1,4 +1,5 @@
 import SwiftUI
+import SkinKitWidgets
 import PVUIBase
 import PVThemes
 
@@ -46,6 +47,15 @@ public struct RetroTheme {
         public init() {}
 
         public var body: some View {
+            if let palette = themeManager.currentPalette as? ConsoleInterfacePalette,
+               let deck = ConsoleStyle(preference: palette.preference) {
+                ConsoleHousing(deck).ignoresSafeArea().allowsHitTesting(false)
+            } else {
+                classicBackground
+            }
+        }
+
+        private var classicBackground: some View {
             GeometryReader { geometry in
                 ZStack {
                     Color.retroBlack
