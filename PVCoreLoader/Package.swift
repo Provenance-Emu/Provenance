@@ -16,7 +16,7 @@ let package = Package(
     // Only the integration tests need the native core sources.
     products: [.library(name: "PVCoreEnumerator", targets: ["PVCoreEnumerator"])],
     dependencies: [
-        .package(url: "https://github.com/Provenance-Emu/PVCoreDiscovery.git", revision: "44c54d064d73851c9f0509142b36e6dc60653428"),
+        .package(url: "https://github.com/Provenance-Emu/PVCoreDiscovery.git", revision: "08638aa5bc4fd60ce5d75281fd5ea80879d2143f"),
         .package(url: "https://github.com/Provenance-Emu/PVCoreSDK.git", revision: "9248e05e2560f88a521ad55a3f672a73ca655459"),
         .package(url: "https://github.com/Provenance-Emu/PVPlists.git", exact: "1.0.0"),
         .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.1")),

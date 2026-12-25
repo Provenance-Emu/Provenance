@@ -79,7 +79,14 @@ PACKAGE_SOURCES=(
 )
 
 init_package_sources() {
-    git submodule update --init --depth 1 --jobs 4 "${PACKAGE_SOURCES[@]}" "$@" || return 1
+    local -a options=(--init --depth 1 --jobs 4)
+    # A reused Actions checkout may already point at the pinned commit even
+    # though switching branches removed the wrapper files. Restore tracked
+    # sources there while leaving developer worktrees alone.
+    if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
+        options+=(--force)
+    fi
+    git submodule update "${options[@]}" "${PACKAGE_SOURCES[@]}" "$@" || return 1
     local package
     for package in "${PACKAGE_SOURCES[@]}"; do
         if [[ ! -f "$package/Package.swift" ]]; then
