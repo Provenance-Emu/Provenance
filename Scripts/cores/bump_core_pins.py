@@ -18,6 +18,7 @@ for a vendored engine without one, the Core repo commit the release was cut from
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import re
@@ -138,6 +139,41 @@ MODULES = {
 }
 
 
+def sync_engine_locks(manifest: str, api) -> None:
+    """Pin the Core-* release commit, distinct from the emulator source revision."""
+    versions = dict(re.findall(
+        r'\.package\(url:\s*"https://github\.com/Provenance-Emu/(Core-[\w-]+)\.git",\s*exact:\s*"(\d+\.\d+\.\d+)"', manifest))
+    release = RELEASE.search(manifest)
+    if release:
+        versions[release["package"]] = ".".join(release.group(key) for key in ("major", "minor", "patch"))
+    elif "let engineRelease =" in manifest:
+        raise ValueError("Unrecognized engine release in wrapper manifest")
+    if not versions:
+        return
+
+    # Restrict edits to tracked consumer locks. Wrapper checkouts are absent in CI.
+    locks = git("ls-files", "--", "*Package.resolved").splitlines()
+    for package, version in versions.items():
+        if not re.fullmatch(r"Core-[\w-]+", package) or package in HELD:
+            raise ValueError(f"Unexpected engine dependency: {package}")
+        revision = api(package, f"commits/v{version}")["sha"]
+        if not re.fullmatch("[0-9a-f]{40}", revision):
+            raise ValueError(f"Invalid release revision for {package}")
+        for name in locks:
+            path = ROOT / name
+            data = json.loads(path.read_text())
+            for pin in data.get("pins", []):
+                if pin["identity"] != package.lower():
+                    continue
+                if pin["location"].removesuffix(".git").lower() != f"{ORG}/{package}".lower():
+                    raise ValueError(f"Unexpected origin for {package} in {name}")
+                state = {"revision": revision, "version": version}
+                if pin["state"] != state:
+                    pin["state"] = state
+                    path.write_text(json.dumps(data, indent=2, separators=(",", " : "), ensure_ascii=False) + "\n")
+                    git("add", "--", name)
+
+
 def module_updates(dry_run: bool) -> list[str]:
     def api(repo, endpoint):
         return json.loads(subprocess.check_output(
@@ -164,6 +200,9 @@ def module_updates(dry_run: bool) -> list[str]:
             print(f"Waiting for {repo} package checks at {head}")
             continue
         if not dry_run:
+            if path.startswith("Cores/"):
+                source = api(repo, f"contents/Package.swift?ref={head}")
+                sync_engine_locks(base64.b64decode(source["content"]).decode(), api)
             git("update-index", "--cacheinfo", f"160000,{head},{path}")
         changes.append(f"{repo}: {old[:8]} -> {head[:8]}")
     return changes
