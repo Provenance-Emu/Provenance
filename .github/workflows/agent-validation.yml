@@ -204,7 +204,8 @@ jobs:
           for key, module in simulator_modules.items():
               outputs[key] = paths is None or module in roots or (workflow_changed and key in ("corebridge", "corebridgeretro"))
           outputs["loader"] = paths is None or "PVCoreLoader" in roots
-          outputs["corebridge"] |= outputs["loader"]
+          sdk_inputs = {"Scripts/audits/check_core_sdk.py", "PVRcheevos/rcheevos", "Cores/PPSSPP/Package.swift"}
+          outputs["corebridge"] |= outputs["loader"] or bool(sdk_inputs.intersection(paths or []))
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
               for key, value in outputs.items():
                   print(f"{key}={json.dumps(value)}", file=output)
@@ -506,6 +507,10 @@ jobs:
           ref: ${{ steps.sdk.outputs.revision }}
           path: PVCoreSDK
           persist-credentials: false
+      - name: Verify SDK revisions and PPSSPP header parity
+        run: |
+          git submodule update --init --depth 1 PVRcheevos/rcheevos
+          python3 Scripts/audits/check_core_sdk.py PVCoreSDK
       - name: Test PVCoreBridge
         working-directory: PVCoreSDK
         run: |
