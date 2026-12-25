@@ -19,6 +19,13 @@ git rm --cached -q Cores/PPSSPP/libretro_ppsspp
 git config -f .gitmodules --remove-section submodule.Cores/PPSSPP/libretro_ppsspp
 git config -f .gitmodules submodule.wrappers/Cores/PPSSPP.path Cores/PPSSPP
 git config -f .gitmodules submodule.wrappers/Cores/PPSSPP.url "$sandbox/wrapper"
+for path in PVUI PVLibrary PVCoreBridgeRetro MoltenVK; do
+    git config -f .gitmodules "submodule.$path.path" "$path"
+    git config -f .gitmodules "submodule.$path.url" "$sandbox/wrapper"
+    git update-index --add --cacheinfo "160000,$(git -C ../wrapper rev-parse HEAD),$path"
+    mkdir -p "$path/.build"
+    echo "$path" > "$path/.build/cache"
+done
 git add .gitmodules
 git update-index --add --cacheinfo "160000,$(git -C ../wrapper rev-parse HEAD),Cores/PPSSPP"
 # Exercise both paths against the old nested checkout, including local edits.
@@ -46,3 +53,8 @@ test "$(git -C Cores/PPSSPP rev-parse HEAD)" = "$(git -C ../wrapper rev-parse HE
 touch Cores/PPSSPP/local
 make -f "$repo_root/Makefile" submodules
 test -f Cores/PPSSPP/local
+
+for path in PVUI PVLibrary PVCoreBridgeRetro MoltenVK; do
+    test "$(cat .git/wrapper-checkout.*/"$path/.build/cache")" = "$path"
+    test "$(git -C "$path" rev-parse HEAD)" = "$(git -C ../wrapper rev-parse HEAD)"
+done
