@@ -3,20 +3,16 @@ import PVCoreBridge
 import PVCoreLoader
 import PVPlists
 
-#if canImport(PVAtari800)
-@_exported import PVAtari800
-#endif
-#if canImport(PVPicoDrive)
-@_exported import PVPicoDrive
-#endif
-#if canImport(PVStella)
-@_exported import PVStella
-#endif
-#if canImport(PVTGBDual)
-@_exported import PVTGBDual
-#endif
+@testable import PVCoreEnumerator
 
 final class PVCoreLoaderTests: XCTestCase {
+
+    func testNativeWrapperTypes() {
+        let types = CoreEnumerator.allCases.map { String(describing: $0.coreType) }
+        XCTAssertEqual(Set(types), [
+            "PVAtari800", "PVPicoDrive", "PVStellaGameCore", "PVTGBDualCore", "PVVisualBoyAdvanceCore"
+        ])
+    }
 
     func testGetCorePlists() async {
         let corePlists: [EmulatorCoreInfoPlist] = CoreLoader.getCorePlists()

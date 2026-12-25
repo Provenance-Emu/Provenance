@@ -81,7 +81,11 @@ let package = Package(
                 .product(name: "PVEmulatorCore", package: "PVCoreSDK"),
 
                 "PVCoreEnumerator"
-            ])
+            ],
+            swiftSettings: [
+                .interoperabilityMode(.Cxx)
+            ]
+        )
     ],
     swiftLanguageModes: [.v5]
 )
