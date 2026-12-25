@@ -525,13 +525,18 @@ jobs:
             git -C "$discovery" fetch --depth 1 https://github.com/Provenance-Emu/PVCoreDiscovery.git "$loader"
             git -C "$discovery" checkout --quiet --detach "$loader"
             cd "$discovery"
-            xcodebuild test -scheme PVCoreDiscovery-Package -only-testing:PVCoreLoaderTests \
+            xcodebuild test -scheme PVCoreDiscovery -only-testing:PVCoreLoaderTests \
               -destination "id=$udid" -derivedDataPath "$RUNNER_TEMP/pvdiscovery-deriveddata" \
               EXCLUDED_ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a /tmp/pvcb-test.log
             cd "$GITHUB_WORKSPACE/PVCoreLoader"
             git -C "$GITHUB_WORKSPACE" submodule update --init --recursive --depth 1 --jobs 4 \
               Cores/Atari800 Cores/PicoDrive Cores/Stella Cores/VisualBoyAdvance-M Cores/TGBDual
-            xcodebuild test -scheme PVCoreLoader-Package -only-testing:PVCoreLoaderTests \
+            # Xcode uses the bare package name for a single library product.
+            loader_scheme=$(xcodebuild -list -json | jq -er '
+              .workspace.schemes as $schemes |
+              ["PVCoreLoader-Package", "PVCoreLoader"] |
+              map(select(. as $name | $schemes | index($name) != null)) | first')
+            xcodebuild test -scheme "$loader_scheme" -only-testing:PVCoreLoaderTests \
               -destination "id=$udid" -derivedDataPath "$RUNNER_TEMP/pvloader-deriveddata" \
               -skipPackagePluginValidation -skipMacroValidation \
               EXCLUDED_ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a /tmp/pvcb-test.log
