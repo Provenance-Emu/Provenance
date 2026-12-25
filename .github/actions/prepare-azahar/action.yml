@@ -39,7 +39,10 @@ runs:
       shell: bash
       env:
         AZAHAR_SLICE: ${{ inputs.slice }}
-      run: echo "content=$(python3 Scripts/cores/build_slice.py azahar "$AZAHAR_SLICE" --print-key)" >> "$GITHUB_OUTPUT"
+      run: |
+        key=$(python3 Scripts/cores/build_slice.py azahar "$AZAHAR_SLICE" --print-key)
+        [[ "$key" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::Invalid Azahar native content key"; exit 1; }
+        echo "content=$key" >> "$GITHUB_OUTPUT"
 
     - name: Restore native cache
       uses: actions/cache/restore@v4

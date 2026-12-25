@@ -308,7 +308,8 @@ def cheap_inputs(spec: CoreSpec, slice_name: str, runner: Runner, env: Mapping[s
     if spec.moltenvk is not None:
         fetch = spec.moltenvk.parents[2] / "fetch.py"
         if fetch.is_file():
-            subprocess.run([sys.executable, str(fetch), "MoltenVK-Static"], check=True)
+            # --print-key reserves stdout for the single GitHub Actions cache key.
+            subprocess.run([sys.executable, str(fetch), "MoltenVK-Static"], check=True, stdout=subprocess.DEVNULL)
         inputs["moltenvk"] = file_hash(spec.moltenvk / sl["mvk"] / "libMoltenVK.a")
     return inputs
 
