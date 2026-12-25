@@ -186,6 +186,8 @@ struct TVMediaMainView: View {
         .onReceive(NotificationCenter.default.publisher(for: .pvShowSettings)) { _ in
             // This view runs on iOS too (controller-style UI, see Task 9), so it must
             // honor PVShowSettings even though tvOS itself has no menu bar.
+            // Reopening the restored Settings destination skips onChange(of: router.destination).
+            focusCoordinator.closeSidebar()
             router.navigate(to: .settings)
         }
 #endif
