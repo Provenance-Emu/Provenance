@@ -1,5 +1,5 @@
 {
-  "originHash" : "c12f71e029f9e6463da91578b9f36b0b955ca242ae32dbff6b2595a2e5be3cc5",
+  "originHash" : "878bf2699623d5782d87b4c7bdc88c9fd5d75b82ac7fe245663e00e06727b9df",
   "pins" : [
     {
       "identity" : "animatedgradient",
@@ -163,6 +163,14 @@
       }
     },
     {
+      "identity" : "pvappextensions",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVAppExtensions.git",
+      "state" : {
+        "revision" : "1f482e34eb3b6795602268bad207f6b8eeaf0f88"
+      }
+    },
+    {
       "identity" : "pvarchivingformats",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVArchivingFormats.git",
@@ -187,6 +195,14 @@
       "state" : {
         "revision" : "ee929fdb7407c649c0714266959ccde1e7c48787",
         "version" : "1.2.0"
+      }
+    },
+    {
+      "identity" : "pvcoresdk",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVCoreSDK.git",
+      "state" : {
+        "revision" : "9248e05e2560f88a521ad55a3f672a73ca655459"
       }
     },
     {
@@ -232,6 +248,14 @@
       "state" : {
         "revision" : "2a25c7d97043d0c7cb4058857b71d468a5d9e454",
         "version" : "1.2.1"
+      }
+    },
+    {
+      "identity" : "pvlibraryservices",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVLibraryServices.git",
+      "state" : {
+        "revision" : "5e96a9890ab3cf75a7aee957e6312b8c147e742e"
       }
     },
     {

@@ -25,7 +25,7 @@ import PVLibrary
 
 /// The canonical sources are:
 ///   - PVLibrary: `PVLibrary/Sources/PVFileSystem/Paths.swift` → `public let PVAppGroupId`
-///   - PVAppIntents: `PVAppIntents/Sources/PVAppIntents/AppGroupID.swift` → `internal let pvAppGroupID`
+///   - PVAppIntents: `PVAppExtensions/Sources/PVAppIntents/AppGroupID.swift` → `internal let pvAppGroupID`
 /// All three must remain in sync with the `APP_GROUP_IDENTIFIER` build setting.
 public enum WidgetSharedDefaults {
     static var appGroupID: String {
@@ -37,7 +37,7 @@ public enum WidgetSharedDefaults {
     }
 
     /// **These keys are a local mirror.** The canonical declarations live in
-    /// `PVAppIntents/Sources/PVLibrarySnapshotLegacy/LibrarySnapshotKeys.swift`, which
+    /// `PVAppExtensions/Sources/PVLibrarySnapshotLegacy/LibrarySnapshotKeys.swift`, which
     /// also carries the schema version, the `recentlyAddedGames` list, and a
     /// non-trapping reader (`LibrarySnapshotReader`).
     ///

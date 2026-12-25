@@ -115,7 +115,7 @@ public extension PVEmulatorViewController {
 // MARK: - App Group ID (PVUI-local)
 
 /// Resolves the App Group identifier from the build setting embedded in Info.plist.
-/// Must stay in sync with `PVAppIntents/AppGroupID.swift`.
+/// Must stay in sync with `PVAppExtensions/Sources/PVAppIntents/AppGroupID.swift`.
 private var pvUIAppGroupID: String {
     let raw = Bundle.main.infoDictionary?["APP_GROUP_IDENTIFIER"] as? String
     guard let raw, !raw.isEmpty, !raw.contains("$(") else {

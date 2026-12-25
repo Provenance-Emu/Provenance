@@ -133,7 +133,7 @@ public struct FocusedApp {
             let platforms: Set<PlatformFilter> = isCatalyst ? [.catalyst] : core.platforms
             return core.links.compactMap { link -> TargetDependency? in
                 switch link {
-                case let .package(_, product):
+                case let .package(_, product), let .remote(product):
                     // MoltenVK is already embedded through its dependents; embedding it again
                     // fails with "Unexpected duplicate tasks".
                     return .package(product: product, type: product == "MoltenVK" ? .runtime : .runtimeEmbedded, condition: .when(platforms))

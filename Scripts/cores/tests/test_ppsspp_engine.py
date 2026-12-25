@@ -65,7 +65,7 @@ class PPSSPPEngineTests(unittest.TestCase):
         self.assertNotIn("PVPPSSPPCore", targets)
         bridge_dependencies = targets["PVPPSSPPBridge"]["dependencies"]
         self.assertIn("PPSSPPEngine", [dep["byName"][0] for dep in bridge_dependencies if "byName" in dep])
-        self.assertIn(["CRcheevos", "PVRcheevos"], [dep["product"][:2] for dep in bridge_dependencies if "product" in dep])
+        self.assertIn(["CRcheevos", "PVCoreSDK"], [dep["product"][:2] for dep in bridge_dependencies if "product" in dep])
 
     def test_default_links_core_ppsspp_or_falls_back_to_source(self):
         prebuilt = dump_package(False, PV_SOURCE_CORES="none")

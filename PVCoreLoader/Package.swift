@@ -20,12 +20,9 @@ let package = Package(
             targets: ["PVCoreLoader"])
     ],
     dependencies: [
-        .package(path: "../PVCoreBridge/"),
+        .package(url: "https://github.com/Provenance-Emu/PVCoreSDK.git", revision: "9248e05e2560f88a521ad55a3f672a73ca655459"),
         .package(url: "https://github.com/Provenance-Emu/PVPlists.git", exact: "1.0.0"),
-        .package(path: "../PVEmulatorCore/"),
         .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.1")),
-        .package(path: "../PVSupport/"),
-        .package(path: "../PVPrimitives/"),
         .package(url: "https://github.com/Provenance-Emu/PVFeatureFlags.git", exact: "1.0.0"),
 
         // MARK: Cores
@@ -66,12 +63,12 @@ let package = Package(
         .target(
             name: "PVCoreLoader",
             dependencies: [
-                "PVCoreBridge",
-                .product(name: "PVPrimitives", package: "PVPrimitives"),
+                .product(name: "PVCoreBridge", package: "PVCoreSDK"),
+                .product(name: "PVPrimitives", package: "PVCoreSDK"),
                 .product(name: "PVFeatureFlags", package: "PVFeatureFlags"),
-                "PVEmulatorCore",
+                .product(name: "PVEmulatorCore", package: "PVCoreSDK"),
                 "PVLogging",
-                "PVSupport"
+                .product(name: "PVSupport", package: "PVCoreSDK")
 
 //                .product(name: "PVAtari800-Dynamic", package: "Atari800"),
 //                .product(name: "PVPicoDrive-Dynamic", package: "PicoDrive"),
@@ -105,8 +102,8 @@ let package = Package(
             dependencies: [
                 "PVCoreLoader",
                 "PVLogging",
-                "PVCoreBridge",
-                "PVEmulatorCore",
+                .product(name: "PVCoreBridge", package: "PVCoreSDK"),
+                .product(name: "PVEmulatorCore", package: "PVCoreSDK"),
 
                 "PVCoreEnumerator"
             ])

@@ -110,14 +110,14 @@ let coreDependencies: [Target.Dependency] = [
     "PVAzaharSupport",
     .product(name: "Defaults", package: "Defaults"),
     "PVAzaharBridge",
-    .product(name: "PVCoreBridge", package: "PVCoreBridge"),
-    .product(name: "PVCoreObjCBridge", package: "PVCoreObjCBridge"),
-    .product(name: "PVEmulatorCore", package: "PVEmulatorCore"),
+    .product(name: "PVCoreBridge", package: "PVCoreSDK"),
+    .product(name: "PVCoreObjCBridge", package: "PVCoreSDK"),
+    .product(name: "PVEmulatorCore", package: "PVCoreSDK"),
     .product(name: "PVLogging", package: "PVLogging"),
     .product(name: "PVPlists", package: "PVPlists"),
-    .product(name: "PVPrimitives", package: "PVPrimitives"),
-    .product(name: "PVSettings", package: "PVSettings"),
-    .product(name: "PVSupport", package: "PVSupport"),
+    .product(name: "PVPrimitives", package: "PVCoreSDK"),
+    .product(name: "PVSettings", package: "PVCoreSDK"),
+    .product(name: "PVSupport", package: "PVCoreSDK"),
 ]
 let coreExcludes: [String] = sharedExcludes + bridgeSources + bridgeHeaders + ["SwiftPM", "Sources", "PVAzaharCore/PVAzaharDataMigrator.swift"]
 
@@ -137,14 +137,14 @@ let coreTarget: Target = .target(
 )
 
 var bridgeDependencies: [Target.Dependency] = [
-    .product(name: "PVAudio", package: "PVAudio"),
-    .product(name: "PVCoreBridge", package: "PVCoreBridge"),
-    .product(name: "PVCoreObjCBridge", package: "PVCoreObjCBridge"),
-    .product(name: "PVEmulatorCore", package: "PVEmulatorCore"),
+    .product(name: "PVAudio", package: "PVCoreSDK"),
+    .product(name: "PVCoreBridge", package: "PVCoreSDK"),
+    .product(name: "PVCoreObjCBridge", package: "PVCoreSDK"),
+    .product(name: "PVEmulatorCore", package: "PVCoreSDK"),
     .product(name: "PVJIT", package: "PVJIT"),
     .product(name: "PVLogging", package: "PVLogging"),
-    .product(name: "PVObjCUtils", package: "PVObjCUtils"),
-    .product(name: "PVSupport", package: "PVSupport"),
+    .product(name: "PVObjCUtils", package: "PVCoreSDK"),
+    .product(name: "PVSupport", package: "PVCoreSDK"),
 ]
 bridgeDependencies.append("PVlibAzahar")
 
@@ -182,17 +182,10 @@ let allTargets: [Target] = [
 
 let packageDependencies: [Package.Dependency] = [
     .package(url: "https://github.com/sindresorhus/Defaults.git", from: "9.0.2"),
-    .package(path: "../../PVAudio"),
-    .package(path: "../../PVCoreBridge"),
-    .package(path: "../../PVCoreObjCBridge"),
-    .package(path: "../../PVEmulatorCore"),
+    .package(url: "https://github.com/Provenance-Emu/PVCoreSDK.git", revision: "9248e05e2560f88a521ad55a3f672a73ca655459"),
     .package(url: "https://github.com/Provenance-Emu/PVJIT.git", exact: "1.2.1"),
     .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.1")),
-    .package(path: "../../PVObjCUtils"),
     .package(url: "https://github.com/Provenance-Emu/PVPlists.git", exact: "1.0.0"),
-    .package(path: "../../PVPrimitives"),
-    .package(path: "../../PVSettings"),
-    .package(path: "../../PVSupport"),
 ]
 
 let package = Package(

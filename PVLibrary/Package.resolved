@@ -1,5 +1,5 @@
 {
-  "originHash" : "217da0dd182d4a16f847f034d67df2c71242adfc272ec5546b69de293b2affab",
+  "originHash" : "870b6580be623b2d58e9b9991a7ff493c6e84b127a60188f6cf3f22f80ec1b66",
   "pins" : [
     {
       "identity" : "bitbytedata",
@@ -53,6 +53,14 @@
       "state" : {
         "revision" : "ee929fdb7407c649c0714266959ccde1e7c48787",
         "version" : "1.2.0"
+      }
+    },
+    {
+      "identity" : "pvcoresdk",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVCoreSDK.git",
+      "state" : {
+        "revision" : "9248e05e2560f88a521ad55a3f672a73ca655459"
       }
     },
     {
@@ -146,6 +154,15 @@
       }
     },
     {
+      "identity" : "pvslangruntime",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVSlangRuntime.git",
+      "state" : {
+        "revision" : "6887b108e27c55476e2966e0c5b1403075e004c9",
+        "version" : "1.1.0"
+      }
+    },
+    {
       "identity" : "pvsyncrules",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVSyncRules.git",
@@ -197,6 +214,15 @@
       "state" : {
         "revision" : "132aea4f236ccadc51590b38af0357a331d51fa2",
         "version" : "6.10.2"
+      }
+    },
+    {
+      "identity" : "skinkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/SkinKit",
+      "state" : {
+        "revision" : "6df4b0c57768e958e9b823ae418af41a97669e05",
+        "version" : "0.17.6"
       }
     },
     {

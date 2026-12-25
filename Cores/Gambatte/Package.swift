@@ -125,38 +125,30 @@ let package = Package(
             targets: ["PVGambatte"]),
     ],
     dependencies: [
-        .package(path: "../../PVCoreBridge"),
-        .package(path: "../../PVCoreObjCBridge"),
-        .package(path: "../../PVEmulatorCore"),
-        .package(path: "../../PVSupport"),
-        .package(path: "../../PVAudio"),
+        .package(url: "https://github.com/Provenance-Emu/PVCoreSDK.git", revision: "9248e05e2560f88a521ad55a3f672a73ca655459"),
         .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.1")),
         .package(url: "https://github.com/Provenance-Emu/PVPlists.git", exact: "1.0.0"),
-        .package(path: "../../PVObjCUtils"),
-        .package(name: "PVPrimitives", path: "../../PVPrimitives/"),
         .package(url: "https://github.com/Provenance-Emu/PVNetplay.git", exact: "1.0.0"),
 
         .package(url: "https://github.com/Provenance-Emu/SwiftGenPlugin.git", from: "1.1.3"),
-        .package(path: "../../PVRcheevos"),
-        .package(name: "PVRcheevosBridge", path: "../../PVRcheevosBridge"),
     ],
     targets: [
         // MARK: ------- CORE --------
         .target(
             name: "PVGambatte",
             dependencies: [
-                "PVEmulatorCore",
-                "PVCoreBridge",
-                "PVCoreObjCBridge",
-                "PVSupport",
-                "PVObjCUtils",
+                .product(name: "PVEmulatorCore", package: "PVCoreSDK"),
+                .product(name: "PVCoreBridge", package: "PVCoreSDK"),
+                .product(name: "PVCoreObjCBridge", package: "PVCoreSDK"),
+                .product(name: "PVSupport", package: "PVCoreSDK"),
+                .product(name: "PVObjCUtils", package: "PVCoreSDK"),
                 "PVPlists",
                 "PVGambatteBridge",
-                "PVPrimitives",
+                .product(name: "PVPrimitives", package: "PVCoreSDK"),
                 "PVGambatteOptions",
                 "PVNetplay",
-                .product(name: "PVRcheevos", package: "PVRcheevos"),
-                .product(name: "PVRcheevosBridge", package: "PVRcheevosBridge"),
+                .product(name: "PVRcheevos", package: "PVCoreSDK"),
+                .product(name: "PVRcheevosBridge", package: "PVCoreSDK"),
             ] + gambatteEngine,
             resources: [
                 .process("Resources/Core.plist")
@@ -176,15 +168,15 @@ let package = Package(
         .target(
             name: "PVGambatteBridge",
             dependencies: [
-                "PVEmulatorCore",
-                "PVCoreBridge",
-                "PVCoreObjCBridge",
+                .product(name: "PVEmulatorCore", package: "PVCoreSDK"),
+                .product(name: "PVCoreBridge", package: "PVCoreSDK"),
+                .product(name: "PVCoreObjCBridge", package: "PVCoreSDK"),
                 "PVLogging",
-                "PVAudio",
-                "PVSupport",
+                .product(name: "PVAudio", package: "PVCoreSDK"),
+                .product(name: "PVSupport", package: "PVCoreSDK"),
                 "PVGambatteOptions",
                 // CRcheevos provides the rc_client C API from the shared PVRcheevos package.
-                .product(name: "CRcheevos", package: "PVRcheevos"),
+                .product(name: "CRcheevos", package: "PVCoreSDK"),
             ] + gambatteEngine,
             cSettings: [
                 .define("INT_LEAST_32"),
@@ -207,12 +199,12 @@ let package = Package(
         .target(
             name: "PVGambatteOptions",
             dependencies: [
-                "PVEmulatorCore",
-                "PVCoreBridge",
-                "PVCoreObjCBridge",
+                .product(name: "PVEmulatorCore", package: "PVCoreSDK"),
+                .product(name: "PVCoreBridge", package: "PVCoreSDK"),
+                .product(name: "PVCoreObjCBridge", package: "PVCoreSDK"),
                 "PVLogging",
-                "PVAudio",
-                "PVSupport",
+                .product(name: "PVAudio", package: "PVCoreSDK"),
+                .product(name: "PVSupport", package: "PVCoreSDK"),
             ] + gambatteEngine,
             cSettings: [
                 .unsafeFlags([
@@ -233,8 +225,8 @@ let package = Package(
                 "PVGambatte",
                 "PVGambatteBridge",
                 "PVGambatteOptions",
-                "PVCoreBridge",
-                "PVEmulatorCore",
+                .product(name: "PVCoreBridge", package: "PVCoreSDK"),
+                .product(name: "PVEmulatorCore", package: "PVCoreSDK"),
             ] + gambatteEngine,
             resources: [
                 // Test ROMs and save states from the previous Gambatte engine,

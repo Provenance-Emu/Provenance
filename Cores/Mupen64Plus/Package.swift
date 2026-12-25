@@ -208,21 +208,12 @@ let packageProducts: [Product] = [
 ]
 
 let packageDependencies: [Package.Dependency] = [
-    .package(path: "../../PVCoreBridge"),
+    .package(url: "https://github.com/Provenance-Emu/PVCoreSDK.git", revision: "9248e05e2560f88a521ad55a3f672a73ca655459"),
     .package(url: "https://github.com/Provenance-Emu/PVJIT.git", exact: "1.2.1"),
-    .package(path: "../../PVCoreObjCBridge"),
     .package(url: "https://github.com/Provenance-Emu/PVPlists.git", exact: "1.0.0"),
-    .package(path: "../../PVEmulatorCore"),
-    .package(path: "../../PVSupport"),
-    .package(path: "../../PVAudio"),
     .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.1")),
-    .package(path: "../../PVObjCUtils"),
-    .package(name: "PVPrimitives", path: "../../PVPrimitives/"),
-    .package(path: "../../PVSettings"),
     .package(url: "https://github.com/sindresorhus/Defaults.git", from: "9.0.2"),   // same spec as PVSettings
     .package(url: "https://github.com/Provenance-Emu/PVNetplay.git", exact: "1.0.0"),
-    .package(path: "../../PVRcheevos"),
-    .package(name: "PVRcheevosBridge", path: "../../PVRcheevosBridge"),
 
     .package(url: "https://github.com/Provenance-Emu/SwiftGenPlugin.git", from: "1.1.3"),
 ]
@@ -232,21 +223,21 @@ let packageDependencies: [Package.Dependency] = [
 
 let pvMupenDeps: [Target.Dependency] = catalystCore + [
     .product(name: "JITManager", package: "PVJIT", condition: .when(platforms: [.macCatalyst])),
-    "PVAudio",
-    "PVCoreBridge",
-    "PVCoreObjCBridge",
-    "PVEmulatorCore",
+    .product(name: "PVAudio", package: "PVCoreSDK"),
+    .product(name: "PVCoreBridge", package: "PVCoreSDK"),
+    .product(name: "PVCoreObjCBridge", package: "PVCoreSDK"),
+    .product(name: "PVEmulatorCore", package: "PVCoreSDK"),
     "PVLogging",
     "PVPlists",
-    "PVPrimitives",   // SystemIdentifier; a dynamic product links only what its target declares
-    "PVSettings",     // imported by MupenGameCore
+    .product(name: "PVPrimitives", package: "PVCoreSDK"),   // SystemIdentifier; a dynamic product links only what its target declares
+    .product(name: "PVSettings", package: "PVCoreSDK"),     // imported by MupenGameCore
     .product(name: "Defaults", package: "Defaults"),   // imported directly; its generic subscript is not re-exported by PVSettings' link
-    "PVSupport",
+    .product(name: "PVSupport", package: "PVCoreSDK"),
     "PVMupenBridge",
     mupenCore,
-    .product(name: "CRcheevos", package: "PVRcheevos"),
-    .product(name: "PVRcheevos", package: "PVRcheevos"),
-    .product(name: "PVRcheevosBridge", package: "PVRcheevosBridge"),
+    .product(name: "CRcheevos", package: "PVCoreSDK"),
+    .product(name: "PVRcheevos", package: "PVCoreSDK"),
+    .product(name: "PVRcheevosBridge", package: "PVCoreSDK"),
     .product(name: "PVNetplay", package: "PVNetplay",
              condition: .when(platforms: [.iOS, .tvOS, .macOS, .macCatalyst, .visionOS])),
 ]
@@ -287,14 +278,14 @@ let pvMupenTarget: Target = .target(
 // MARK: ------- Bridge -------- //
 
 let pvMupenBridgeDeps: [Target.Dependency] = catalystCore + [
-    "PVAudio",
-    "PVCoreBridge",
-    "PVCoreObjCBridge",
-    "PVEmulatorCore",
+    .product(name: "PVAudio", package: "PVCoreSDK"),
+    .product(name: "PVCoreBridge", package: "PVCoreSDK"),
+    .product(name: "PVCoreObjCBridge", package: "PVCoreSDK"),
+    .product(name: "PVEmulatorCore", package: "PVCoreSDK"),
     "PVLogging",
-    "PVObjCUtils",
+    .product(name: "PVObjCUtils", package: "PVCoreSDK"),
     "PVPlists",
-    "PVSupport",
+    .product(name: "PVSupport", package: "PVCoreSDK"),
     mupenCore,
 //                "PVMupen64PlusRspHLE",
 //                "PVMupen64PlusVideoGlideN64",

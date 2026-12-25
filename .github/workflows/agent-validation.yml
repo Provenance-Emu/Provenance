@@ -136,10 +136,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      modules: ${{ steps.detect.outputs.modules }}
       pvui: ${{ steps.detect.outputs.pvui }}
       pvlibrary: ${{ steps.detect.outputs.pvlibrary }}
       corebridgeretro: ${{ steps.detect.outputs.corebridgeretro }}
+      loader: ${{ steps.detect.outputs.loader }}
       corebridge: ${{ steps.detect.outputs.corebridge }}
     steps:
       - name: Detect
@@ -155,16 +155,13 @@ jobs:
           import os
           import subprocess
 
-          # These packages build and test standalone. PVLibrary uses its Xcode scheme
-          # because its realm-core dependency has failed under standalone SwiftPM.
-          modules = "PVSettings PVObjCUtils PVCheevos PVWebServerHost".split()
           # PVUI and PVCoreBridge need UIKit. PVLibrary uses its simulator scheme,
           # and PVCoreBridgeRetro's workspace signs the embedded dynamic dependencies.
           simulator_modules = {
               "pvui": "PVUI",
               "pvlibrary": "PVLibrary",
               "corebridgeretro": "PVCoreBridgeRetro",
-              "corebridge": "PVCoreBridge",
+              "corebridge": "Provenance.xcworkspace",
           }
           pr = os.environ["PR_NUMBER"]
           endpoint = f"repos/{os.environ['REPO']}/pulls/{pr}"
@@ -197,65 +194,17 @@ jobs:
                   print(f"::warning::Cannot verify PR file list ({error}); running all modules")
 
           roots = {path.split("/", 1)[0] for path in paths if "/" in path} if paths is not None else set()
-          selected = [module for module in modules if paths is None or module in roots]
           workflow_changed = paths is not None and ".github/workflows/agent-validation.yml" in paths
-          outputs = {"modules": selected}
+          outputs = {}
           for key, module in simulator_modules.items():
               outputs[key] = paths is None or module in roots or (workflow_changed and key in ("corebridge", "corebridgeretro"))
+          outputs["loader"] = paths is None or "PVCoreLoader" in roots
+          sdk_inputs = {"Scripts/audits/check_core_sdk.py", "PVRcheevos/rcheevos", "Cores/PPSSPP/Package.swift"}
+          outputs["corebridge"] |= outputs["loader"] or bool(sdk_inputs.intersection(paths or []))
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
               for key, value in outputs.items():
                   print(f"{key}={json.dumps(value)}", file=output)
           print(f"Module checks: {outputs}")
-
-  # Job 2b: SPM Build/Test — only for modules that actually changed.
-  spm-test:
-    name: SPM Test (${{ matrix.module }})
-    needs: spm-changed
-    if: needs.spm-changed.outputs.modules != '[]'
-    runs-on: xcode-27
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        module: ${{ fromJSON(needs.spm-changed.outputs.modules) }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          submodules: false
-          fetch-depth: 1
-
-      - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_27.2.app
-
-      # `set -o pipefail` is required: the default shell here is `bash -e`
-      # (no pipefail), so piping into `tail` masked the real exit status and
-      # these steps reported success even when the build or tests failed.
-      - name: Build module
-        run: |
-          set -o pipefail
-          cd ${{ matrix.module }}
-          swift build 2>&1 | tail -20
-
-      - name: Test module
-        run: |
-          set -o pipefail
-          cd ${{ matrix.module }}
-          # Some matrix entries are build-only: PVObjCUtils ships ObjC sources and
-          # declares no test target, so `swift test` exits non-zero there with
-          # "error: no tests found; create a target in the 'Tests' directory". That
-          # is not a failure of the module, but it had been failing this job on every
-          # PR touching PVObjCUtils. Keep the build validation, skip the test run.
-          # (PVObjCUtils/Tests does contain an orphaned 2018 file with no test cases
-          # and no Package.swift reference, which is why the directory looks wired up.)
-          if ! grep -q "testTarget" Package.swift; then
-            echo "::notice::${{ matrix.module }} declares no test target - build-only, skipping swift test."
-            exit 0
-          fi
-          # --no-parallel: PVSettings (and other Defaults-backed suites) share
-          # process-global UserDefaults; Swift Testing's default concurrent suite
-          # execution made them flake. See Scripts/audits/spm-validate.sh for detail.
-          swift test --no-parallel 2>&1 | tail -40
 
   # Job 2c: PVUI unit tests (#3647). PVUI can't `swift build` standalone: it imports
   # UIKit (no macOS build) and depends on PVLibrary, whose realm-core doesn't build
@@ -472,11 +421,40 @@ jobs:
             /tmp/pvcbr-test.log
           retention-days: 3
 
+  # Check the complete graph on Linux even when no simulator job is selected.
+  sdk-pins:
+    name: Core SDK dependency consistency
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      revision: ${{ steps.sdk.outputs.revision }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read SDK revision from the app lock
+        id: sdk
+        run: |
+          revision=$(jq -er '.pins[] | select(.identity == "pvcoresdk") | .state.revision' Provenance.xcworkspace/xcshareddata/swiftpm/Package.resolved)
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+      - name: Check out shared interfaces at the consumer revision
+        uses: actions/checkout@v4
+        with:
+          repository: Provenance-Emu/PVCoreSDK
+          ref: ${{ steps.sdk.outputs.revision }}
+          path: PVCoreSDK
+          persist-credentials: false
+      - name: Verify SDK revisions and PPSSPP header parity
+        run: |
+          git submodule update --init --jobs 4 --depth 1 PVRcheevos/rcheevos Cores/4DO Cores/Bliss Cores/CrabEMU
+          python3 Scripts/audits/check_core_sdk.py PVCoreSDK
+
   # Job 2e: PVCoreBridge package tests (controller remapping, core options, input
   # registries). Its graph is local packages plus remote SwiftPM ones: no submodules.
   pvcorebridge-test:
     name: PVCoreBridge Tests (iOS Simulator)
-    needs: spm-changed
+    needs: [spm-changed, sdk-pins]
     if: needs.spm-changed.outputs.corebridge == 'true'
     runs-on: xcode-27
     timeout-minutes: 60
@@ -497,8 +475,15 @@ jobs:
           # A source-built Swift module can shadow its replacement XCFramework. Only reuse an exact dependency graph.
           key: ${{ runner.os }}-pvcb-package-deriveddata-v2-${{ runner.arch }}-xcode27.2-${{ hashFiles('**/Package.swift', '**/Package.resolved') }}
 
+      - name: Check out shared interfaces at the consumer revision
+        uses: actions/checkout@v4
+        with:
+          repository: Provenance-Emu/PVCoreSDK
+          ref: ${{ needs.sdk-pins.outputs.revision }}
+          path: PVCoreSDK
+          persist-credentials: false
       - name: Test PVCoreBridge
-        working-directory: PVCoreBridge
+        working-directory: PVCoreSDK
         run: |
           set -eo pipefail
           udid=$(xcrun simctl list devices available -j \
@@ -509,7 +494,7 @@ jobs:
             exit 1
           fi
           xcodebuild test \
-            -scheme PVCoreBridge-Package \
+            -scheme PVCoreSDK-Package -only-testing:PVCoreBridgeTests -only-testing:PVSettingsTests -only-testing:PVCheevosTests \
             -destination "id=$udid" \
             -derivedDataPath "$RUNNER_TEMP/pvcb-package-deriveddata" \
             -skipPackagePluginValidation \
@@ -517,6 +502,16 @@ jobs:
             -collect-test-diagnostics never \
             EXCLUDED_ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO \
             2>&1 | tee /tmp/pvcb-test.log | grep -E "(: (fatal )?error:|^Undefined symbols|Test Case .* failed|Executed [0-9]+ tests|TEST (SUCCEEDED|FAILED))" | tail -200
+
+          if [[ "$TEST_LOADER" == true ]]; then
+            cd "$GITHUB_WORKSPACE/PVCoreLoader"
+            xcodebuild test -scheme PVCoreLoader-Package -only-testing:PVCoreLoaderTests \
+              -destination "id=$udid" -derivedDataPath "$RUNNER_TEMP/pvloader-deriveddata" \
+              -skipPackagePluginValidation -skipMacroValidation \
+              EXCLUDED_ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a /tmp/pvcb-test.log
+          fi
+        env:
+          TEST_LOADER: ${{ needs.spm-changed.outputs.loader }}
 
       - name: Upload PVCoreBridge test log
         if: failure()

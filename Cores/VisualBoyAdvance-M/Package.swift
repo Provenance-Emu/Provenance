@@ -203,16 +203,9 @@ let package = Package(
             targets: ["PVVisualBoyAdvance"]),
     ],
     dependencies: [
-        .package(path: "../../PVCoreBridge"),
-        .package(path: "../../PVCoreObjCBridge"),
+        .package(url: "https://github.com/Provenance-Emu/PVCoreSDK.git", revision: "9248e05e2560f88a521ad55a3f672a73ca655459"),
         .package(url: "https://github.com/Provenance-Emu/PVPlists.git", exact: "1.0.0"),
-        .package(path: "../../PVEmulatorCore"),
-        .package(path: "../../PVAudio"),
         .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.1")),
-        .package(path: "../../PVObjCUtils"),
-        .package(path: "../../PVPrimitives"),
-        .package(path: "../../PVRcheevos"),
-        .package(name: "PVRcheevosBridge", path: "../../PVRcheevosBridge"),
 
         .package(url: "https://github.com/Provenance-Emu/SwiftGenPlugin.git", from: "1.1.3"),
     ],
@@ -221,16 +214,16 @@ let package = Package(
         .target(
             name: "PVVisualBoyAdvance",
             dependencies: [
-                "PVEmulatorCore",
-                "PVCoreBridge",
+                .product(name: "PVEmulatorCore", package: "PVCoreSDK"),
+                .product(name: "PVCoreBridge", package: "PVCoreSDK"),
                 "PVLogging",
-                "PVAudio",
-                "PVPrimitives",
+                .product(name: "PVAudio", package: "PVCoreSDK"),
+                .product(name: "PVPrimitives", package: "PVCoreSDK"),
                 "PVVisualBoyAdvanceBridge",
                 "PVVisualBoyAdvanceOptions",
                 libvisualboyadvance,
-                .product(name: "PVRcheevos", package: "PVRcheevos"),
-                .product(name: "PVRcheevosBridge", package: "PVRcheevosBridge"),
+                .product(name: "PVRcheevos", package: "PVCoreSDK"),
+                .product(name: "PVRcheevosBridge", package: "PVCoreSDK"),
             ],
             resources: [
                 .process("Resources/Core.plist"),
@@ -246,14 +239,14 @@ let package = Package(
         .target(
             name: "PVVisualBoyAdvanceBridge",
             dependencies: [
-                "PVEmulatorCore",
-                "PVCoreBridge",
-                "PVCoreObjCBridge",
+                .product(name: "PVEmulatorCore", package: "PVCoreSDK"),
+                .product(name: "PVCoreBridge", package: "PVCoreSDK"),
+                .product(name: "PVCoreObjCBridge", package: "PVCoreSDK"),
                 "PVPlists",
-                "PVObjCUtils",
+                .product(name: "PVObjCUtils", package: "PVCoreSDK"),
                 "PVVisualBoyAdvanceOptions",
                 libvisualboyadvance,
-                .product(name: "CRcheevos", package: "PVRcheevos"),
+                .product(name: "CRcheevos", package: "PVCoreSDK"),
             ],
             resources: [
                 .copy("Resources/vba-over.ini")
@@ -277,11 +270,11 @@ let package = Package(
         .target(
             name: "PVVisualBoyAdvanceOptions",
             dependencies: [
-                "PVEmulatorCore",
-                "PVCoreBridge",
-                "PVCoreObjCBridge",
+                .product(name: "PVEmulatorCore", package: "PVCoreSDK"),
+                .product(name: "PVCoreBridge", package: "PVCoreSDK"),
+                .product(name: "PVCoreObjCBridge", package: "PVCoreSDK"),
                 "PVPlists",
-                "PVObjCUtils",
+                .product(name: "PVObjCUtils", package: "PVCoreSDK"),
             ]
         ),
         // MARK: --------- Tests -----------

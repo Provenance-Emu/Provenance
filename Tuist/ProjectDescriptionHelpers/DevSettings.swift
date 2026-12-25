@@ -62,11 +62,14 @@ public enum DevSettings {
 
     /// Local packages whose products the app links directly (Provenance-Lite (AppStore) minus cores).
     static let appLocalPackages: [String] = [
-        "PVEmulatorCore", "PVCoreAudio", "PVWebServerHost", "PVLibrary", "PVThemes",
-        "PVSettings", "PVUI",
+        "PVLibrary", "PVThemes",
+        "PVUI",
     ]
 
     static let remotePackages: [Package] = [
+        .remote(url: "https://github.com/Provenance-Emu/PVLibraryServices.git", requirement: .revision("5e96a9890ab3cf75a7aee957e6312b8c147e742e")),
+        .remote(url: "https://github.com/Provenance-Emu/PVAppExtensions.git", requirement: .revision("1f482e34eb3b6795602268bad207f6b8eeaf0f88")),
+        .remote(url: "https://github.com/Provenance-Emu/PVCoreSDK.git", requirement: .revision("9248e05e2560f88a521ad55a3f672a73ca655459")),
         .remote(url: "https://github.com/Provenance-Emu/PVPlists.git", requirement: .exact("1.0.0")),
         .remote(url: "https://github.com/Provenance-Emu/PVFeatureFlags.git", requirement: .exact("1.0.0")),
         .remote(url: "https://github.com/Provenance-Emu/PVJIT.git", requirement: .exact("1.2.1")),

@@ -167,33 +167,22 @@ settings:
       MTL_ENABLE_DEBUG_INFO: NO
 
 # ─── External Swift Packages ──────────────────────────────────────────────────
-# Local PV* packages referenced by PVMupen and PVMupen64PlusBridge — mirrors
+# Shared PV* packages referenced by PVMupen and PVMupen64PlusBridge — mirrors
 # the `dependencies:` entries in Package.swift.
 
 packages:
-  PVAudio:
-    path: ../../PVAudio
-  PVCoreBridge:
-    path: ../../PVCoreBridge
-  PVCoreObjCBridge:
-    path: ../../PVCoreObjCBridge
-  PVEmulatorCore:
-    path: ../../PVEmulatorCore
+  PVCoreSDK:
+    url: https://github.com/Provenance-Emu/PVCoreSDK.git
+    revision: 9248e05e2560f88a521ad55a3f672a73ca655459
   PVLogging:
     url: https://github.com/Provenance-Emu/PVLogging.git
     minorVersion: 1.0.1
   PVNetplay:
     url: https://github.com/Provenance-Emu/PVNetplay.git
     exactVersion: 1.0.0
-  PVObjCUtils:
-    path: ../../PVObjCUtils
   PVPlists:
     url: https://github.com/Provenance-Emu/PVPlists.git
     exactVersion: 1.0.0
-  PVSettings:
-    path: ../../PVSettings
-  PVSupport:
-    path: ../../PVSupport
 
 # ─── Targets ─────────────────────────────────────────────────────────────────
 
@@ -213,23 +202,23 @@ targets:
       - target: PVMupen64PlusBridge
       - target: PVMupen64PlusCore
       - target: PVRSPCXD4
-      - package: PVAudio
+      - package: PVCoreSDK
         product: PVAudio
-      - package: PVCoreBridge
+      - package: PVCoreSDK
         product: PVCoreBridge
-      - package: PVCoreObjCBridge
+      - package: PVCoreSDK
         product: PVCoreObjCBridge
-      - package: PVEmulatorCore
+      - package: PVCoreSDK
         product: PVEmulatorCore
       - package: PVLogging
         product: PVLogging
       - package: PVPlists
         product: PVPlists
-      - package: PVSettings
+      - package: PVCoreSDK
         product: PVSettings
       - package: PVNetplay
         product: PVNetplay
-      - package: PVSupport
+      - package: PVCoreSDK
         product: PVSupport
     settings:
       base:
@@ -265,25 +254,25 @@ targets:
     dependencies:
       - target: PVMupen64PlusCore
       - target: SDL
-      - package: PVAudio
+      - package: PVCoreSDK
         product: PVAudio
-      - package: PVCoreBridge
+      - package: PVCoreSDK
         product: PVCoreBridge
-      - package: PVCoreObjCBridge
+      - package: PVCoreSDK
         product: PVCoreObjCBridge
-      - package: PVEmulatorCore
+      - package: PVCoreSDK
         product: PVEmulatorCore
       - package: PVLogging
         product: PVLogging
       - package: PVLogging
         product: PVLoggingObjC
-      - package: PVObjCUtils
+      - package: PVCoreSDK
         product: PVObjCUtils
       - package: PVPlists
         product: PVPlists
-      - package: PVSettings
+      - package: PVCoreSDK
         product: PVSettings
-      - package: PVSupport
+      - package: PVCoreSDK
         product: PVSupport
     settings:
       base:

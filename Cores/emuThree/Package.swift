@@ -661,30 +661,23 @@ let defines = [
 ]
 let binaryNames = ["libavcodec", "libavformat", "libavutil", "libswresample", "libswscale", "SDL2"]
 let dependencies: [Package.Dependency] = [
-    .package(path: "../../PVAudio"),
-    .package(path: "../../PVCoreBridge"),
-    .package(path: "../../PVCoreObjCBridge"),
-    .package(path: "../../PVEmulatorCore"),
+    .package(url: "https://github.com/Provenance-Emu/PVCoreSDK.git", revision: "9248e05e2560f88a521ad55a3f672a73ca655459"),
     .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.1")),
-    .package(path: "../../PVObjCUtils"),
     .package(url: "https://github.com/Provenance-Emu/PVPlists.git", exact: "1.0.0"),
-    .package(path: "../../PVPrimitives"),
-    .package(path: "../../PVSettings"),
-    .package(path: "../../PVSupport"),
     .package(path: "../../MoltenVK"),
     .package(url: "https://github.com/krzyzanowskim/OpenSSL", from: "3.3.2000"),
 ]
 let shared: [Target.Dependency] = [
-    .product(name: "PVAudio", package: "PVAudio"),
-    .product(name: "PVCoreBridge", package: "PVCoreBridge"),
-    .product(name: "PVCoreObjCBridge", package: "PVCoreObjCBridge"),
-    .product(name: "PVEmulatorCore", package: "PVEmulatorCore"),
+    .product(name: "PVAudio", package: "PVCoreSDK"),
+    .product(name: "PVCoreBridge", package: "PVCoreSDK"),
+    .product(name: "PVCoreObjCBridge", package: "PVCoreSDK"),
+    .product(name: "PVEmulatorCore", package: "PVCoreSDK"),
     .product(name: "PVLogging", package: "PVLogging"),
-    .product(name: "PVObjCUtils", package: "PVObjCUtils"),
+    .product(name: "PVObjCUtils", package: "PVCoreSDK"),
     .product(name: "PVPlists", package: "PVPlists"),
-    .product(name: "PVPrimitives", package: "PVPrimitives"),
-    .product(name: "PVSettings", package: "PVSettings"),
-    .product(name: "PVSupport", package: "PVSupport"),
+    .product(name: "PVPrimitives", package: "PVCoreSDK"),
+    .product(name: "PVSettings", package: "PVCoreSDK"),
+    .product(name: "PVSupport", package: "PVCoreSDK"),
 ]
 let engineDependencies: [Target.Dependency] = [
     "PVEmuThreeCrypto",

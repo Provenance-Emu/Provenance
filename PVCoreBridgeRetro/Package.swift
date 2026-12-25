@@ -64,19 +64,11 @@ let package = Package(
         .library(name: "PVLibRetro", targets: ["PVCoreBridgeRetro"])
     ],
     dependencies: [
-        .package(path: "../PVAudio"),
-        .package(path: "../PVCoreBridge"),
-        .package(path: "../PVCoreObjCBridge"),
-        .package(path: "../PVEmulatorCore"),
+        .package(url: "https://github.com/Provenance-Emu/PVCoreSDK.git", revision: "9248e05e2560f88a521ad55a3f672a73ca655459"),
         .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.1")),
         .package(url: "https://github.com/Provenance-Emu/PVNetplay.git", exact: "1.0.0"),
-        .package(path: "../PVObjCUtils"),
         .package(url: "https://github.com/Provenance-Emu/PVPlists.git", exact: "1.0.0"),
-        .package(path: "../PVPrimitives"),
-        .package(path: "../PVSettings"),
-        .package(path: "../PVSupport"),
         .package(path: "../PVArchiving"),
-        .package(path: "../PVRcheevos"),
         .package(url: "https://github.com/Provenance-Emu/PVJIT.git", exact: "1.2.1"),
         .package(path: "../MoltenVK"),
         .package(url: "https://github.com/Provenance-Emu/PVSystems.git", from: "1.0.5"),
@@ -86,8 +78,11 @@ let package = Package(
         .target(
             name: "PVCoreBridgeRetro",
             dependencies: [
-                "PVLibRetroBridge", "PVLibRetroSupport", "PVCoreBridge", "PVCoreObjCBridge",
-                "PVEmulatorCore", "PVLogging", "PVSettings", "PVSupport", "PVArchiving", "PVNetplay", "PVPrimitives",
+                "PVLibRetroBridge", "PVLibRetroSupport", .product(name: "PVCoreBridge", package: "PVCoreSDK"), .product(name: "PVCoreObjCBridge", package: "PVCoreSDK"),
+                .product(name: "PVEmulatorCore", package: "PVCoreSDK"), "PVLogging",
+                .product(name: "PVSettings", package: "PVCoreSDK"),
+                .product(name: "PVSupport", package: "PVCoreSDK"), "PVArchiving", "PVNetplay",
+                .product(name: "PVPrimitives", package: "PVCoreSDK"),
                 .product(name: "Defaults", package: "Defaults"),
                 .product(name: "PVSystems", package: "PVSystems")
             ],
@@ -139,7 +134,7 @@ let package = Package(
         .target(
             name: "PVLibRetroSupport",
             dependencies: [
-                "PVCoreBridge", "PVLogging", "PVArchiving",
+                .product(name: "PVCoreBridge", package: "PVCoreSDK"), "PVLogging", "PVArchiving",
                 .product(name: "JITManager", package: "PVJIT", condition: .when(platforms: [.iOS, .macOS, .macCatalyst])),
                 .product(name: "PVSystems", package: "PVSystems")
             ],
@@ -189,9 +184,12 @@ let package = Package(
         .target(
             name: "PVLibRetroBridge",
             dependencies: [
-                "PVLibRetroSupport", "libretro", "PVAudio", "PVCoreBridge", "PVCoreObjCBridge",
-                "PVLogging", "PVSettings", "PVSupport", "PVObjCUtils",
-                .product(name: "CRcheevos", package: "PVRcheevos"),
+                "PVLibRetroSupport", "libretro",
+                .product(name: "PVAudio", package: "PVCoreSDK"),
+                .product(name: "PVCoreBridge", package: "PVCoreSDK"),
+                .product(name: "PVCoreObjCBridge", package: "PVCoreSDK"),
+                "PVLogging", .product(name: "PVSettings", package: "PVCoreSDK"), .product(name: "PVSupport", package: "PVCoreSDK"), .product(name: "PVObjCUtils", package: "PVCoreSDK"),
+                .product(name: "CRcheevos", package: "PVCoreSDK"),
                 .product(name: "MoltenVK", package: "MoltenVK", condition: .when(platforms: [.iOS, .tvOS, .macOS, .visionOS]))
             ],
             path: "Sources/PVLibRetro",
@@ -255,7 +253,7 @@ let package = Package(
         // Only symbols used by PVLibRetroCoreBridge: threading, dylib loading, keyboard maps and the dummy core.
         .target(
             name: "libretro",
-            dependencies: ["PVObjCUtils"],
+            dependencies: [.product(name: "PVObjCUtils", package: "PVCoreSDK")],
             path: "Sources/retro",
             sources: [
                 "libretro-common/rthreads/rthreads.c",

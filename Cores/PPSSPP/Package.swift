@@ -2292,13 +2292,14 @@ let modules = [
     "PVRcheevos",
     "PVRcheevosBridge"
 ]
-let dependencies: [Package.Dependency] = modules.map { .package(path: "../../" + $0) } + [
+let dependencies: [Package.Dependency] = [
+    .package(url: "https://github.com/Provenance-Emu/PVCoreSDK.git", revision: "9248e05e2560f88a521ad55a3f672a73ca655459"),
     .package(url: "https://github.com/Provenance-Emu/PVPlists.git", exact: "1.0.0"),
     .package(url: "https://github.com/Provenance-Emu/PVNetplay.git", exact: "1.0.0"),
     .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.1")),
     .package(url: "https://github.com/sindresorhus/Defaults.git", from: "9.0.2")
 ]
-let shared: [Target.Dependency] = modules.map { .product(name: $0, package: $0) } + [
+let shared: [Target.Dependency] = modules.map { .product(name: $0, package: "PVCoreSDK") } + [
     .product(name: "PVPlists", package: "PVPlists"),
     .product(name: "PVNetplay", package: "PVNetplay"),
     .product(name: "PVLogging", package: "PVLogging")
@@ -2376,7 +2377,7 @@ let engineDependencies: [Target.Dependency] = useEngineBinary
 // The engine calls rc_client directly, including when it comes from the static XCFramework.
 let bridgeDependencies: [Target.Dependency] = shared + engineDependencies + [
     "PPSSPPFFmpeg",
-    .product(name: "CRcheevos", package: "PVRcheevos")
+    .product(name: "CRcheevos", package: "PVCoreSDK")
 ]
 let bridge = Target.target(name: "PVPPSSPPBridge", dependencies: bridgeDependencies, path: ".",
                            exclude: exclusions(for: bridgeSources, resources: ["cmake/assets"]), sources: bridgeSources,
