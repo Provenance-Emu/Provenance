@@ -15,6 +15,18 @@ import SkinKitBezels
 @Suite("GameExternalOutputView")
 @MainActor
 struct GameExternalOutputViewTests {
+    @Test("Screen controls track the requested TV even before the first drawable")
+    func processingCapabilities() throws {
+        let device = try #require(MTLCreateSystemDefaultDevice())
+        let view = GameExternalOutputView(device: device) {}
+        #expect(view.processingStatus.renderer == .none)
+        #expect(view.processingStatus.supported.isEmpty)
+        let tv = try #require(TVBezelCatalog.bezel(id: "studio-monitor"))
+        view.showBezel(tv, lightsRoom: false, flatGlass: true, reflections: false) {}
+        #expect(view.processingStatus.supported.contains(.screenEffects))
+        view.showBezel(nil, lightsRoom: false, flatGlass: true) {}
+        #expect(view.processingStatus.supported.isEmpty)
+    }
 
     @Test("A new picture shape is kept with no TV showing, so the renderer stops reporting it")
     func keepsShapeWithoutATV() throws {

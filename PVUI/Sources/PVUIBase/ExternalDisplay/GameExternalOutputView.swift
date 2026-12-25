@@ -65,7 +65,7 @@ final class GameExternalOutputView: UIView {
     var processingStatus: BezelProcessingStatus {
         var supported: Set<BezelEffect> = []
         var active: Set<BezelEffect> = []
-        if let request = bezelRequest, request.bezel.presetID == nil {
+        if let request = bezelRequest, request.bezel.presetID == nil, request.bezel.image == nil {
             supported.insert(.screenEffects)
             if let pictureShader, filter.isReady {
                 active.insert(.screenEffects)

@@ -318,6 +318,11 @@ extension Publisher where Output == PauseMenuNavigationCommand, Failure == Never
 /// The running game as the shared TV switcher sees it.
 @MainActor
 final class EmulatorBezelSession: BezelSwitcherSession, BezelProcessingProvider {
+    var disabledBezelEffects: Set<BezelEffect> {
+        get { DefaultsBezelSettings.shared.disabledBezelEffects }
+        set { DefaultsBezelSettings.shared.disabledBezelEffects = newValue }
+    }
+
     var bezelProcessingStatus: BezelProcessingStatus {
         guard let renderer = emulatorVC.gpuViewController as? PVMetalViewController else {
             return .init(renderer: .none, supported: [], active: [])
