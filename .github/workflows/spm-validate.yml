@@ -5,14 +5,12 @@ on:
     branches: [develop, master]
     paths:
       - 'PVArchiving/**'
-      - 'PVLibrarySharing/**'
       - 'Dependencies/LzhArchive/**'
       - 'Scripts/audits/spm-validate.sh'
   pull_request:
     branches: [develop, master]
     paths:
       - 'PVArchiving/**'
-      - 'PVLibrarySharing/**'
       - 'Dependencies/LzhArchive/**'
       - 'Scripts/audits/spm-validate.sh'
   workflow_dispatch:
