@@ -1,1 +1,0 @@
-../../../stella/src/os/libretro/libretro.h
