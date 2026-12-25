@@ -220,6 +220,7 @@ main() {
 
 # Sourcing (Scripts/tests/test-ci-init-submodules.sh) loads the functions only.
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+    bash "$(dirname "${BASH_SOURCE[0]}")/prepare-wrapper-paths.sh" || exit 1
     if [[ "${1:-}" == --packages ]]; then
         shift
         init_package_sources "$@"

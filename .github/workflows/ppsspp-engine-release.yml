@@ -46,7 +46,9 @@ jobs:
             done
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@v4
-      - run: git submodule update --init --depth 1 Cores/PPSSPP
+      - run: |
+          bash Scripts/ci/prepare-wrapper-paths.sh
+          git submodule update --init --depth 1 Cores/PPSSPP
       - name: Verify the release tag matches the package archive
         if: startsWith(github.ref, 'refs/tags/ppsspp-engine-')
         run: |

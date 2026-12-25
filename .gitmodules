@@ -32,57 +32,57 @@
 [submodule "MoltenVK"]
 	path = MoltenVK
 	url = https://github.com/Provenance-Emu/PVMoltenVK.git
-[submodule "Cores/ProSystem"]
+[submodule "wrappers/Cores/ProSystem"]
 	path = Cores/ProSystem
 	url = https://github.com/Provenance-Emu/PVCore-ProSystem.git
-[submodule "Cores/TGBDual"]
+[submodule "wrappers/Cores/TGBDual"]
 	path = Cores/TGBDual
 	url = https://github.com/Provenance-Emu/PVCore-TGBDual.git
-[submodule "Cores/Atari800"]
+[submodule "wrappers/Cores/Atari800"]
 	path = Cores/Atari800
 	url = https://github.com/Provenance-Emu/PVCore-Atari800.git
-[submodule "Cores/FCEU"]
+[submodule "wrappers/Cores/FCEU"]
 	path = Cores/FCEU
 	url = https://github.com/Provenance-Emu/PVCore-FCEU.git
-[submodule "Cores/Gambatte"]
+[submodule "wrappers/Cores/Gambatte"]
 	path = Cores/Gambatte
 	url = https://github.com/Provenance-Emu/PVCore-Gambatte.git
-[submodule "Cores/Genesis-Plus-GX"]
+[submodule "wrappers/Cores/Genesis-Plus-GX"]
 	path = Cores/Genesis-Plus-GX
 	url = https://github.com/Provenance-Emu/PVCore-Genesis-Plus-GX.git
-[submodule "Cores/Mupen64Plus"]
+[submodule "wrappers/Cores/Mupen64Plus"]
 	path = Cores/Mupen64Plus
 	url = https://github.com/Provenance-Emu/PVCore-Mupen64Plus.git
-[submodule "Cores/PicoDrive"]
+[submodule "wrappers/Cores/PicoDrive"]
 	path = Cores/PicoDrive
 	url = https://github.com/Provenance-Emu/PVCore-PicoDrive.git
-[submodule "Cores/Stella"]
+[submodule "wrappers/Cores/Stella"]
 	path = Cores/Stella
 	url = https://github.com/Provenance-Emu/PVCore-Stella.git
-[submodule "Cores/VisualBoyAdvance-M"]
+[submodule "wrappers/Cores/VisualBoyAdvance-M"]
 	path = Cores/VisualBoyAdvance-M
 	url = https://github.com/Provenance-Emu/PVCore-VisualBoyAdvance-M.git
-[submodule "Cores/mGBA"]
+[submodule "wrappers/Cores/mGBA"]
 	path = Cores/mGBA
 	url = https://github.com/Provenance-Emu/PVCore-mGBA.git
-[submodule "Cores/snes9x"]
+[submodule "wrappers/Cores/snes9x"]
 	path = Cores/snes9x
 	url = https://github.com/Provenance-Emu/PVCore-snes9x.git
-[submodule "Cores/Azahar"]
+[submodule "wrappers/Cores/Azahar"]
 	path = Cores/Azahar
 	url = https://github.com/Provenance-Emu/PVCore-Azahar.git
-[submodule "Cores/Dolphin"]
+[submodule "wrappers/Cores/Dolphin"]
 	path = Cores/Dolphin
 	url = https://github.com/Provenance-Emu/PVCore-Dolphin.git
-[submodule "Cores/PPSSPP"]
+[submodule "wrappers/Cores/PPSSPP"]
 	path = Cores/PPSSPP
 	url = https://github.com/Provenance-Emu/PVCore-PPSSPP.git
-[submodule "Cores/Mednafen"]
+[submodule "wrappers/Cores/Mednafen"]
 	path = Cores/Mednafen
 	url = https://github.com/Provenance-Emu/PVCore-Mednafen.git
-[submodule "Cores/emuThree"]
+[submodule "wrappers/Cores/emuThree"]
 	path = Cores/emuThree
 	url = https://github.com/Provenance-Emu/PVCore-emuThree.git
-[submodule "Cores/ep128emu"]
+[submodule "wrappers/Cores/ep128emu"]
 	path = Cores/ep128emu
 	url = https://github.com/Provenance-Emu/PVCore-ep128emu.git
