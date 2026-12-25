@@ -244,8 +244,6 @@ jobs:
       - name: Init required submodules (shallow)
         run: |
           git submodule update --init --depth 1 \
-            Dependencies/HexColors \
-            Dependencies/SWCompression \
             Cores/Mednafen/ThirdParty/libchdr \
             PVRcheevos/rcheevos
           if ! git submodule update --init --depth 1 Dependencies/ZipArchive 2>/dev/null; then
@@ -349,7 +347,7 @@ jobs:
         run: sudo xcode-select -s /Applications/Xcode_27.2.app
 
       - name: Init package source dependencies
-        run: git submodule update --init --depth 1 Dependencies/SWCompression PVRcheevos/rcheevos
+        run: git submodule update --init --depth 1 PVRcheevos/rcheevos
 
       - name: Cache DerivedData
         uses: actions/cache@v4
@@ -580,14 +578,7 @@ jobs:
       # "the package manifest at '<path>/Package.swift' cannot be accessed":
       #   1. XCLocalSwiftPackageReference entries in Provenance.xcodeproj that are
       #      submodules — Cores/4DO, Bliss, CrabEMU.
-      #   2. TRANSITIVE `.package(path:)` deps of the local packages. These are easy
-      #      to miss because nothing in the workspace names them: PVLibrary and
-      #      PVArchiving pull in Dependencies/SWCompression, PVThemes pulls in
-      #      Dependencies/HexColors, CoresRetro pulls in Dependencies/ZipArchive.
-      #
-      # xcodebuild reports only the FIRST missing manifest, so a partial list looks
-      # like a single missing entry when it is several — this list was short by both
-      # SWCompression and HexColors while only SWCompression appeared in the log.
+      #   2. Transitive local packages, including Dependencies/ZipArchive for CoresRetro.
       # Recompute group 2 from a fully-checked-out tree with:
       #
       #   git config -f .gitmodules --get-regexp '\.path$' | awk '{print $2}' | sort -u > /tmp/s
@@ -613,8 +604,6 @@ jobs:
             Cores/4DO \
             Cores/Bliss \
             Cores/CrabEMU \
-            Dependencies/HexColors \
-            Dependencies/SWCompression \
             Cores/Mednafen/ThirdParty/libchdr \
             PVRcheevos/rcheevos \
             Cores/mGBA/Sources/libmGBA-embed/mgba \

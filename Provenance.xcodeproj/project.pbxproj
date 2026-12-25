@@ -4484,7 +4484,7 @@
 				B33B4F3E2C198F32007371C5 /* XCRemoteSwiftPackageReference "MBProgressHUD" */,
 				B3B6C1BA2C492F9D002F464D /* XCLocalSwiftPackageReference "Cores/Atari800" */,
 				B3B6C1C12C4935BD002F464D /* XCLocalSwiftPackageReference "Cores/CrabEMU" */,
-				B34969562C4E64AD00D37F79 /* XCLocalSwiftPackageReference "PVThemes" */,
+				B34969562C4E64AD00D37F79 /* XCRemoteSwiftPackageReference "PVThemes" */,
 				B3D61CD52C54C53400877AC7 /* XCLocalSwiftPackageReference "Cores/TGBDual" */,
 				B3D61CDB2C54C90C00877AC7 /* XCLocalSwiftPackageReference "Cores/PicoDrive" */,
 				B3D61CDE2C54C92300877AC7 /* XCLocalSwiftPackageReference "Cores/Stella" */,
@@ -4508,7 +4508,7 @@
 				3F9D6D721C96424F9D931C3B /* XCRemoteSwiftPackageReference "PVAppExtensions" */,
 				B3A450DC2F7782F000B6449F /* XCRemoteSwiftPackageReference "PVRcheevosCore" */,
 				B3A450FC2F77832100B6449F /* XCRemoteSwiftPackageReference "PVNetplay" */,
-				B3B521E32F78DABC008244D1 /* XCLocalSwiftPackageReference "PVArchiving" */,
+				B3B521E32F78DABC008244D1 /* XCRemoteSwiftPackageReference "PVArchiveKit" */,
 				C0C0DE0300000001 /* XCRemoteSwiftPackageReference "PVControllerDSU" */,
 				C0C0DE0400000001 /* XCRemoteSwiftPackageReference "PVUSBManager" */,
 			);
@@ -11136,10 +11136,6 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Cores/Gambatte;
 		};
-		B34969562C4E64AD00D37F79 /* XCLocalSwiftPackageReference "PVThemes" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = PVThemes;
-		};
 		B35EEF6D2C6C6D1A00EBD1A8 /* XCLocalSwiftPackageReference "PVLibrary" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = PVLibrary;
@@ -11155,10 +11151,6 @@
 		B3952F542C697A02000B0308 /* XCLocalSwiftPackageReference "PVUI" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = PVUI;
-		};
-		B3B521E32F78DABC008244D1 /* XCLocalSwiftPackageReference "PVArchiving" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = PVArchiving;
 		};
 		B3B6C1BA2C492F9D002F464D /* XCLocalSwiftPackageReference "Cores/Atari800" */ = {
 			isa = XCLocalSwiftPackageReference;
@@ -11547,6 +11539,22 @@
 				revision = "5e96a9890ab3cf75a7aee957e6312b8c147e742e";
 			};
 		};
+		B34969562C4E64AD00D37F79 /* XCRemoteSwiftPackageReference "PVThemes" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Provenance-Emu/PVThemes.git";
+			requirement = {
+				kind = revision;
+				revision = "7014983d5191168a8a5ce7d81eba8bc120b2eae1";
+			};
+		};
+		B3B521E32F78DABC008244D1 /* XCRemoteSwiftPackageReference "PVArchiveKit" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Provenance-Emu/PVArchiveKit.git";
+			requirement = {
+				kind = revision;
+				revision = "5a288c6228f7e46ba1e9ab6621db1b589670d7a0";
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -11601,6 +11609,7 @@
 		};
 		68BFA96F7C00F9335C5E5782 /* PVThemes */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B34969562C4E64AD00D37F79 /* XCRemoteSwiftPackageReference "PVThemes" */;
 			productName = PVThemes;
 		};
 		7902E5076F0952ED82025C5E /* PVUI */ = {
@@ -11941,6 +11950,7 @@
 		};
 		B34969572C4E64AD00D37F79 /* PVThemes */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B34969562C4E64AD00D37F79 /* XCRemoteSwiftPackageReference "PVThemes" */;
 			productName = PVThemes;
 		};
 		B34A20142C62F96100E34059 /* PVPlists */ = {
@@ -12114,6 +12124,7 @@
 		};
 		B35EEF732C6C6D1A00EBD1A8 /* PVThemes */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B34969562C4E64AD00D37F79 /* XCRemoteSwiftPackageReference "PVThemes" */;
 			productName = PVThemes;
 		};
 		B35EEF752C6C6D1A00EBD1A8 /* PVPlists */ = {
@@ -12177,7 +12188,7 @@
 		};
 		B36A8D4B2CCD54CE002357DD /* PVThemes */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B34969562C4E64AD00D37F79 /* XCLocalSwiftPackageReference "PVThemes" */;
+			package = B34969562C4E64AD00D37F79 /* XCRemoteSwiftPackageReference "PVThemes" */;
 			productName = PVThemes;
 		};
 		B36A8D4D2CCD54E0002357DD /* PVWebServerHost */ = {
@@ -12413,6 +12424,7 @@
 		};
 		B3B521E42F78DABC008244D1 /* PVArchiving */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B3B521E32F78DABC008244D1 /* XCRemoteSwiftPackageReference "PVArchiveKit" */;
 			productName = PVArchiving;
 		};
 		B3B521E62F78DABC008244D1 /* PVArchivingFormats */ = {
@@ -12654,7 +12666,7 @@
 		};
 		C0C0CAFE0000000000000200 /* PVThemes */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B34969562C4E64AD00D37F79 /* XCLocalSwiftPackageReference "PVThemes" */;
+			package = B34969562C4E64AD00D37F79 /* XCRemoteSwiftPackageReference "PVThemes" */;
 			productName = PVThemes;
 		};
 		C0C0CAFE0000000000005002 /* PVLibrarySnapshotConfig */ = {

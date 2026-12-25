@@ -68,7 +68,7 @@ let package = Package(
         .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.1")),
         .package(url: "https://github.com/Provenance-Emu/PVNetplay.git", exact: "1.0.0"),
         .package(url: "https://github.com/Provenance-Emu/PVPlists.git", exact: "1.0.0"),
-        .package(path: "../PVArchiving"),
+        .package(url: "https://github.com/Provenance-Emu/PVArchiveKit.git", revision: "5a288c6228f7e46ba1e9ab6621db1b589670d7a0"),
         .package(url: "https://github.com/Provenance-Emu/PVJIT.git", exact: "1.2.1"),
         .package(path: "../MoltenVK"),
         .package(url: "https://github.com/Provenance-Emu/PVSystems.git", from: "1.0.5"),
@@ -81,7 +81,7 @@ let package = Package(
                 "PVLibRetroBridge", "PVLibRetroSupport", .product(name: "PVCoreBridge", package: "PVCoreSDK"), .product(name: "PVCoreObjCBridge", package: "PVCoreSDK"),
                 .product(name: "PVEmulatorCore", package: "PVCoreSDK"), "PVLogging",
                 .product(name: "PVSettings", package: "PVCoreSDK"),
-                .product(name: "PVSupport", package: "PVCoreSDK"), "PVArchiving", "PVNetplay",
+                .product(name: "PVSupport", package: "PVCoreSDK"), .product(name: "PVArchiving", package: "PVArchiveKit"), "PVNetplay",
                 .product(name: "PVPrimitives", package: "PVCoreSDK"),
                 .product(name: "Defaults", package: "Defaults"),
                 .product(name: "PVSystems", package: "PVSystems")
@@ -134,7 +134,7 @@ let package = Package(
         .target(
             name: "PVLibRetroSupport",
             dependencies: [
-                .product(name: "PVCoreBridge", package: "PVCoreSDK"), "PVLogging", "PVArchiving",
+                .product(name: "PVCoreBridge", package: "PVCoreSDK"), "PVLogging", .product(name: "PVArchiving", package: "PVArchiveKit"),
                 .product(name: "JITManager", package: "PVJIT", condition: .when(platforms: [.iOS, .macOS, .macCatalyst])),
                 .product(name: "PVSystems", package: "PVSystems")
             ],
@@ -272,7 +272,7 @@ let package = Package(
         ),
         .testTarget(
             name: "PVLibRetroTests",
-            dependencies: ["PVCoreBridgeRetro", "PVLibRetroSupport", "PVArchiving"],
+            dependencies: ["PVCoreBridgeRetro", "PVLibRetroSupport", .product(name: "PVArchiving", package: "PVArchiveKit")],
             path: "Tests/PVLibRetroTests"
         )
     ],

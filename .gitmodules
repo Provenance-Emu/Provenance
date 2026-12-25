@@ -63,18 +63,12 @@
 	path = Dependencies/ZipArchive
 	url = https://github.com/Provenance-Emu/ZipArchive.git
 	branch = provenance-patches
-[submodule "Dependencies/HexColors"]
-	path = Dependencies/HexColors
-	url = https://github.com/JoeMatt/HexColors.git
 [submodule "Cores/Mednafen/ThirdParty/libchdr"]
 	path = Cores/Mednafen/ThirdParty/libchdr
 	url = https://github.com/rtissera/libchdr
 [submodule "PVRcheevos/rcheevos"]
 	path = PVRcheevos/rcheevos
 	url = https://github.com/Provenance-Emu/rcheevos.git
-[submodule "Dependencies/SWCompression"]
-	path = Dependencies/SWCompression
-	url = https://github.com/JoeMatt/SWCompression.git
 [submodule "Cores/snes9x/snes9x-src"]
 	path = Cores/snes9x/snes9x-src
 	url = https://github.com/Provenance-Emu/snes9x.git

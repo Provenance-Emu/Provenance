@@ -1,19 +1,15 @@
 import Foundation
 import PVFeatureFlags
+import PVInterfaceStyles
 import PVThemes
 import SwiftUI
 import SkinKitWidgets
 
 /// Shared by the app and pause menu. Classic restores the saved app palette.
-enum PauseInterfaceStyle: String, CaseIterable, Sendable {
-    case classic, afterglow, workbench, bubble2000, walnut76, studioRGB, atomicViolet, aquaGT
-    case woodgrain, win31, win98, starship, aqua, nextstep, platinum
+typealias PauseInterfaceStyle = PVInterfaceStyles.InterfaceStyle
 
+extension PauseInterfaceStyle {
     static let defaultsKey = "PauseTileMenu.interfaceStyle"
-
-    init(storedValue: String?) {
-        self = storedValue.flatMap(Self.init(rawValue:)) ?? .classic
-    }
 
     func columns(width: CGFloat, available: Int, television: Bool) -> Int {
         if self == .studioRGB { return 1 }
@@ -36,45 +32,8 @@ enum PauseInterfaceStyle: String, CaseIterable, Sendable {
     }
     #endif
 
-    var title: String {
-        switch self {
-        case .classic: String(localized: "Classic")
-        case .afterglow: "Afterglow"
-        case .workbench: "Workbench"
-        case .bubble2000: "Bubble 2000"
-        case .walnut76: "Walnut 76"
-        case .studioRGB: "Studio RGB"
-        case .atomicViolet: "Atomic Violet"
-        case .aquaGT: "Aqua GT"
-        case .woodgrain: "Woodgrain"
-        case .win31: "Program Manager 3.1"
-        case .win98: "Desktop 95/98"
-        case .starship: "Enterprise Console"
-        case .aqua: "Aqua Desktop"
-        case .nextstep: "NeXT Desktop"
-        case .platinum: "Platinum 8/9"
-        }
-    }
-
-    var theme: WidgetTheme? {
-        switch self {
-        case .classic: nil
-        case .afterglow: .afterglow
-        case .workbench: .workbench
-        case .bubble2000: .bubble2000
-        case .walnut76: .walnut76
-        case .studioRGB: .studioRGB
-        case .atomicViolet: .atomicViolet
-        case .aquaGT: .aquaGT
-        case .woodgrain: .woodgrain
-        case .win31: .win31
-        case .win98: .win98
-        case .starship: .starship
-        case .aqua: .aqua
-        case .nextstep: .nextstep
-        case .platinum: .platinum
-        }
-    }
+    var title: String { title(classic: String(localized: "Classic")) }
+    var theme: WidgetTheme? { consoleID.flatMap { SkinKitWidgets.ConsoleStyle(rawValue: $0)?.theme } }
 
     var next: Self {
         Self.allCases.drop(while: { $0 != self }).dropFirst().first ?? .classic

@@ -101,6 +101,14 @@
       }
     },
     {
+      "identity" : "hexcolors",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/JoeMatt/HexColors.git",
+      "state" : {
+        "revision" : "aeb67ac2a893606f5ec4f4a4a7dd1a9f1697c220"
+      }
+    },
+    {
       "identity" : "highlightr",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/raspu/Highlightr.git",
@@ -151,6 +159,14 @@
       "location" : "https://github.com/Provenance-Emu/PVAppExtensions.git",
       "state" : {
         "revision" : "1f482e34eb3b6795602268bad207f6b8eeaf0f88"
+      }
+    },
+    {
+      "identity" : "pvarchivekit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVArchiveKit.git",
+      "state" : {
+        "revision" : "5a288c6228f7e46ba1e9ab6621db1b589670d7a0"
       }
     },
     {
@@ -314,6 +330,14 @@
       }
     },
     {
+      "identity" : "pvpresentation",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVPresentation.git",
+      "state" : {
+        "revision" : "e29a2ffac59c45d8fac03aed57ca2a20efd0887d"
+      }
+    },
+    {
       "identity" : "pvrcheevoscore",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVRcheevosCore.git",
@@ -356,6 +380,14 @@
       "state" : {
         "revision" : "e3b941208e044ecd5dfb01d70c4ec5f36205733e",
         "version" : "1.0.5"
+      }
+    },
+    {
+      "identity" : "pvthemes",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVThemes.git",
+      "state" : {
+        "revision" : "7014983d5191168a8a5ce7d81eba8bc120b2eae1"
       }
     },
     {
@@ -445,6 +477,14 @@
       "location" : "https://github.com/Provenance-Emu/SkinKit",
       "state" : {
         "revision" : "35ad815ebefee733da5d26415532290af861887c"
+      }
+    },
+    {
+      "identity" : "swcompression",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/JoeMatt/SWCompression.git",
+      "state" : {
+        "revision" : "af136a89bca456d1ea488ee877a99346e2f0b1be"
       }
     },
     {

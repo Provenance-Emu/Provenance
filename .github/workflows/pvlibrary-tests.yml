@@ -49,8 +49,6 @@ jobs:
       - name: Init required submodules (shallow)
         run: |
           git submodule update --init --depth 1 \
-            Dependencies/HexColors \
-            Dependencies/SWCompression \
             Cores/Mednafen/ThirdParty/libchdr \
             PVRcheevos/rcheevos
           if ! git submodule update --init --depth 1 Dependencies/ZipArchive 2>/dev/null; then
@@ -74,7 +72,7 @@ jobs:
           # Use the actual checked-out revisions, including the ZipArchive fallback.
           graph=$(
             printf '%s\n' "$PACKAGE_GRAPH"
-            for path in Dependencies/HexColors Dependencies/SWCompression Dependencies/ZipArchive \
+            for path in Dependencies/ZipArchive \
               Cores/Mednafen/ThirdParty/libchdr PVRcheevos/rcheevos; do
               revision=$(git -C "$path" rev-parse --verify HEAD) || exit 1
               printf '%s %s\n' "$path" "$revision"

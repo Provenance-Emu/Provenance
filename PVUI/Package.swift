@@ -23,6 +23,7 @@ let package = Package(
             targets: ["PVUIKit", "PVSwiftUI"]),
     ],
     dependencies: [
+        .package(url: "https://github.com/Provenance-Emu/PVPresentation.git", revision: "e29a2ffac59c45d8fac03aed57ca2a20efd0887d"),
         .package(url: "https://github.com/Provenance-Emu/PVAppExtensions.git", revision: "1f482e34eb3b6795602268bad207f6b8eeaf0f88"),
         .package(url: "https://github.com/Provenance-Emu/PVCoreSDK.git", revision: "9248e05e2560f88a521ad55a3f672a73ca655459"),
         .package(url: "https://github.com/Provenance-Emu/PVFeatureFlags.git", exact: "1.0.0"),
@@ -32,7 +33,7 @@ let package = Package(
         .package(url: "https://github.com/Provenance-Emu/emulator-content-server.git", exact: "0.1.13"),
         .package(url: "https://github.com/Provenance-Emu/PVHelp.git", from: "1.0.3"),
         .package(path: "../PVCoreLoader"),
-        .package(path: "../PVArchiving"),
+        .package(url: "https://github.com/Provenance-Emu/PVArchiveKit.git", revision: "5a288c6228f7e46ba1e9ab6621db1b589670d7a0"),
         .package(path: "../PVLibrary"),
         /// Direct dependency so `PVUIBase` can `import PVSystems` (`SystemIdentifier` cheat lookup helpers).
         .package(url: "https://github.com/Provenance-Emu/PVSystems.git", from: "1.0.5"),
@@ -46,7 +47,7 @@ let package = Package(
         .package(url: "https://github.com/Provenance-Emu/PVButtonAudio.git", exact: "1.0.0"),
         .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.1")),
         .package(path: "../PVPatreon"),
-        .package(path: "../PVThemes"),
+        .package(url: "https://github.com/Provenance-Emu/PVThemes.git", revision: "7014983d5191168a8a5ce7d81eba8bc120b2eae1"),
         .package(url: "https://github.com/Provenance-Emu/PVOpticalDiscReader.git", exact: "1.0.0"),
         .package(url: "https://github.com/Provenance-Emu/PVJIT.git", exact: "1.2.1"),
         // Close-to-menu-bar, Dock icon, first-close prompt and Open Recent for the Mac, shared
@@ -129,6 +130,7 @@ let package = Package(
                 .product(name: "GamepadKit", package: "GamepadKit"),
                 .product(name: "PVLookup", package: "PVLookup"),
                 .product(name: "SkinKit2Render", package: "SkinKit"),
+                .product(name: "PVInterfaceStyles", package: "PVPresentation"),
                 .product(name: "SkinKitWidgets", package: "SkinKit"),
                 .product(name: "SkinKitCore", package: "SkinKit"),
                 // LogFileRouter and RetroLogViewModel zip log files; the same prebuilt copy SkinKit links.
@@ -150,7 +152,7 @@ let package = Package(
                 .product(name: "PVEmulatorCore", package: "PVCoreSDK"),
                 "PVFeatureFlags",
                 .product(name: "PVHelp", package: "PVHelp"),
-                "PVArchiving",
+                .product(name: "PVArchiving", package: "PVArchiveKit"),
                 "PVLibrary",
                 .product(name: "PVMediaCache", package: "PVLibrary"),
                 .product(name: "PVPrimitives", package: "PVCoreSDK"),
