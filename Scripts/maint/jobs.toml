@@ -152,7 +152,8 @@ category = "Generated files"
 description = "LICENSES.md and licenses.json from every Core.plist (also runs on push in generate-licenses.yml)."
 run = ["python3", "Scripts/generators/generate_licenses.py"]
 mode = "auto"
-inputs = ["Cores/*/**/Core.plist", "CoresRetro/**/Core.plist"]
+# Match wrapper pins as well as manifests still tracked directly.
+inputs = ["Cores/*", "Cores/*/**/Core.plist", "CoresRetro/**/Core.plist"]
 outputs = ["LICENSES.md", "Scripts/generators/licenses.json"]
 
 [jobs.license-gaps]

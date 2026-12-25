@@ -4,6 +4,8 @@ on:
   push:
     branches: [develop, master]
     paths:
+      # A wrapper update appears in the parent commit as just the gitlink.
+      - 'Cores/*'
       - 'Cores/**/Core.plist'
       - 'CoresRetro/**/Core.plist'
       - 'CoresRetro/RetroArch/scripts/catalyst-cores.py'

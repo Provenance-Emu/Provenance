@@ -103,6 +103,21 @@ class StalenessTests(RepoTestCase):
         self.write("out.txt", "ONE")
         self.commit()
 
+    def test_license_inputs_follow_wrapper_gitlinks(self):
+        registry = maint.load_registry(self.saved["REGISTRY_PATH"])
+        inputs = registry.jobs["licenses"].inputs
+        self.assertTrue(maint.matches_any("Cores/Stella", inputs))
+        self.assertTrue(maint.matches_any("Cores/Stella/Sources/Core.plist", inputs))
+        self.assertTrue(maint.matches_any("CoresRetro/RetroArch/Core.plist", inputs))
+        self.assertFalse(maint.matches_any("Cores/Stella/Sources/Core.swift", inputs))
+        self.git("init", "-q", "Cores/Stella")
+        self.write("Cores/Stella/Core.plist", "first version")
+        self.git("-C", "Cores/Stella", "add", ".")
+        self.git("-C", "Cores/Stella", "-c", "user.name=Test", "-c", "user.email=test@example.com",
+                 "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", "commit", "-qm", "seed")
+        self.commit("adopt wrapper")
+        self.assertEqual(maint.last_commit(inputs)[0], self.git("rev-parse", "HEAD").strip())
+
     def test_resource_freshness_follows_the_adopted_pvui_pin(self):
         path = "PVUI/Sources/Resources/DefaultSkins/skin.json"
         registry = self.registry(self.TOML.replace("out.txt", "PVUI/Sources/Resources/DefaultSkins/**"))
