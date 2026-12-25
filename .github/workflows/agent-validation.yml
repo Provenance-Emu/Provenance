@@ -421,11 +421,40 @@ jobs:
             /tmp/pvcbr-test.log
           retention-days: 3
 
+  # Check the complete graph on Linux even when no simulator job is selected.
+  sdk-pins:
+    name: Core SDK dependency consistency
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      revision: ${{ steps.sdk.outputs.revision }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read SDK revision from the app lock
+        id: sdk
+        run: |
+          revision=$(jq -er '.pins[] | select(.identity == "pvcoresdk") | .state.revision' Provenance.xcworkspace/xcshareddata/swiftpm/Package.resolved)
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+      - name: Check out shared interfaces at the consumer revision
+        uses: actions/checkout@v4
+        with:
+          repository: Provenance-Emu/PVCoreSDK
+          ref: ${{ steps.sdk.outputs.revision }}
+          path: PVCoreSDK
+          persist-credentials: false
+      - name: Verify SDK revisions and PPSSPP header parity
+        run: |
+          git submodule update --init --jobs 4 --depth 1 PVRcheevos/rcheevos Cores/4DO Cores/Bliss Cores/CrabEMU
+          python3 Scripts/audits/check_core_sdk.py PVCoreSDK
+
   # Job 2e: PVCoreBridge package tests (controller remapping, core options, input
   # registries). Its graph is local packages plus remote SwiftPM ones: no submodules.
   pvcorebridge-test:
     name: PVCoreBridge Tests (iOS Simulator)
-    needs: spm-changed
+    needs: [spm-changed, sdk-pins]
     if: needs.spm-changed.outputs.corebridge == 'true'
     runs-on: xcode-27
     timeout-minutes: 60
@@ -446,23 +475,13 @@ jobs:
           # A source-built Swift module can shadow its replacement XCFramework. Only reuse an exact dependency graph.
           key: ${{ runner.os }}-pvcb-package-deriveddata-v2-${{ runner.arch }}-xcode27.2-${{ hashFiles('**/Package.swift', '**/Package.resolved') }}
 
-      - name: Read SDK revision from the app lock
-        id: sdk
-        run: |
-          revision=$(jq -er '.pins[] | select(.identity == "pvcoresdk") | .state.revision' Provenance.xcworkspace/xcshareddata/swiftpm/Package.resolved)
-          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
-          echo "revision=$revision" >> "$GITHUB_OUTPUT"
       - name: Check out shared interfaces at the consumer revision
         uses: actions/checkout@v4
         with:
           repository: Provenance-Emu/PVCoreSDK
-          ref: ${{ steps.sdk.outputs.revision }}
+          ref: ${{ needs.sdk-pins.outputs.revision }}
           path: PVCoreSDK
           persist-credentials: false
-      - name: Verify SDK revisions and PPSSPP header parity
-        run: |
-          git submodule update --init --depth 1 PVRcheevos/rcheevos
-          python3 Scripts/audits/check_core_sdk.py PVCoreSDK
       - name: Test PVCoreBridge
         working-directory: PVCoreSDK
         run: |
