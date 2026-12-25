@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/Core-PicoDrive.git",
       "state" : {
-        "revision" : "654d4cd46fe707c1aa0b291843ca5bdb11ba2fac",
-        "version" : "0.1.2"
+        "revision" : "863884d607a1e79fa5272a721fd0a30860de17f8",
+        "version" : "0.1.3"
       }
     },
     {
