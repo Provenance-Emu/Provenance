@@ -57,6 +57,7 @@ public extension Defaults.Keys {
 
     /// The picture lights the room around the TV. Off keeps the reflections and costs less GPU time.
     /// `nil` (never set) goes by the device: see `ExternalDisplayBezelRules.lightsRoom`.
+    static let disabledTVEffects = Key<[String]>("disabledTVEffects", default: [])
     static let externalDisplayBezelLightsRoom = Key<Bool?>("externalDisplayBezelLightsRoom", default: nil)
     /// Runs the room-light preset's ambient passes at the tube's full size, as the preset ships,
     /// instead of the smaller sizes of SkinKit's `TVBezelRoomLightPasses`. For comparing the look
@@ -80,7 +81,7 @@ public extension Defaults.Keys {
 extension BezelProjectStyle: @retroactive Defaults.Serializable, @retroactive UserDefaultsRepresentable {}
 
 /// The shared package's settings, kept in Provenance's own `Defaults` keys.
-final class DefaultsBezelSettings: BezelSettingsStore, @unchecked Sendable {
+final class DefaultsBezelSettings: BezelEffectSettings, @unchecked Sendable {
     static let shared = DefaultsBezelSettings()
 
     private var observation: Task<Void, Never>?
@@ -90,7 +91,7 @@ final class DefaultsBezelSettings: BezelSettingsStore, @unchecked Sendable {
         observation = Task { [weak self] in
             for await _ in Defaults.updates([.externalDisplayBezel, .externalDisplayBezelMatchesSystem,
                                              .externalDisplayBezelLightsRoom, .externalDisplayBezelSeat,
-                                             .externalDisplayGameBezels,
+                                             .externalDisplayGameBezels, .disabledTVEffects,
                                              .externalDisplayBezelProjectStyle, .externalDisplayBezelByGame],
                                             initial: false) {
                 self?.notifyChanged()
@@ -106,6 +107,11 @@ final class DefaultsBezelSettings: BezelSettingsStore, @unchecked Sendable {
     var matchesSystem: Bool {
         get { Defaults[.externalDisplayBezelMatchesSystem] }
         set { Defaults[.externalDisplayBezelMatchesSystem] = newValue }
+    }
+
+    var disabledBezelEffects: Set<BezelEffect> {
+        get { Set(Defaults[.disabledTVEffects].compactMap(BezelEffect.init(rawValue:))) }
+        set { Defaults[.disabledTVEffects] = newValue.map(\.rawValue).sorted() }
     }
 
     var lightsRoom: Bool? {
@@ -222,6 +228,27 @@ extension TVBezelScene {
     }
 }
 
+extension ResolvedShader {
+    var bezelEffectParameters: [String: BezelEffect] {
+        var result: [String: BezelEffect] = [:]
+        for parameter in entry.parameters where !parameter.isHeading && parameter.minimum <= 0 && parameter.maximum >= 0 {
+            result[parameter.name] = BezelEffect(zeroStrengthParameter: parameter.name)
+        }
+        return result
+    }
+
+    func applyingBezelSwitches(_ disabled: Set<BezelEffect>) -> ResolvedShader {
+        let overrides = bezelEffectParameters.filter { disabled.contains($0.value) }
+        guard !overrides.isEmpty else { return self }
+        var adjusted = values
+        for name in overrides.keys { adjusted[name] = 0 }
+        var hasher = Hasher()
+        hasher.combine(revision)
+        hasher.combine(disabled)
+        return ResolvedShader(entry: entry, values: adjusted, revision: hasher.finalize())
+    }
+}
+
 extension TVBezelShader {
     /// Parameter names filters use to switch their own screen curvature on. Lower-cased.
     static let curvatureSwitchNames: Set<String> = [
@@ -290,7 +317,19 @@ extension Publisher where Output == PauseMenuNavigationCommand, Failure == Never
 
 /// The running game as the shared TV switcher sees it.
 @MainActor
-final class EmulatorBezelSession: BezelSwitcherSession {
+final class EmulatorBezelSession: BezelSwitcherSession, BezelProcessingProvider {
+    var disabledBezelEffects: Set<BezelEffect> {
+        get { DefaultsBezelSettings.shared.disabledBezelEffects }
+        set { DefaultsBezelSettings.shared.disabledBezelEffects = newValue }
+    }
+
+    var bezelProcessingStatus: BezelProcessingStatus {
+        guard let renderer = emulatorVC.gpuViewController as? PVMetalViewController else {
+            return .init(renderer: .none, supported: [], active: [])
+        }
+        return renderer.localBezelProcessing
+    }
+
     private let emulatorVC: PVEmulatorViewController
 
     init(_ emulatorVC: PVEmulatorViewController) {

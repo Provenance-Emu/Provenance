@@ -265,7 +265,13 @@ final class PVMetalViewController: PVGPUViewController, PVRenderDelegate, MTKVie
         return coreAspect.width > 0 && coreAspect.height > 0 ? coreAspect : emulatorCore.screenRect.size
     }
 
-    func updateLocalBezel(_ bezel: TVBezel?, filter: ResolvedShader?, lightsRoom: Bool, flatGlass: Bool) {
+    var localBezelProcessing: BezelProcessingStatus {
+        guard let output = localBezelOutput else { return .init(renderer: .none, supported: [], active: []) }
+        return output.processingStatus
+    }
+
+    func updateLocalBezel(_ bezel: TVBezel?, filter: ResolvedShader?, lightsRoom: Bool, flatGlass: Bool,
+                          reflections: Bool = true) {
         guard let bezel, let mtlView, let device else {
             let hadOutput = localBezelOutput != nil
             localBezelOutput?.removeFromSuperview()
@@ -289,8 +295,9 @@ final class PVMetalViewController: PVGPUViewController, PVRenderDelegate, MTKVie
             localBezelOutput = output
             relayoutForLocalBezel()
         }
+        output.pictureShader = filter
         output.filter.update(filter, smoothing: renderSettings.smoothingMode.usesLinearFiltering)
-        output.showBezel(bezel, lightsRoom: lightsRoom, flatGlass: flatGlass, pictureAspect: bezelPictureAspect) { [weak self] in
+        output.showBezel(bezel, lightsRoom: lightsRoom, flatGlass: flatGlass, pictureAspect: bezelPictureAspect, reflections: reflections) { [weak self] in
             self?.redrawPausedFrame()
             #if os(iOS)
             // The tube's place is known now: the touch mouse covers the picture inside it.
@@ -1699,16 +1706,15 @@ final class PVMetalViewController: PVGPUViewController, PVRenderDelegate, MTKVie
     /// Redraws the last frame while emulation is paused, so filter previews and
     /// parameter edits show up without unpausing.
     public func redrawPausedFrame() {
-        #if os(iOS)
-        // Prompts such as the gameplay-clips opt-in pause the core directly.
-        // The display link skips those frames even when the renderer is unpaused.
-        let needsExternalFrame = externalOutput != nil
-            && emulatorCore?.skipEmulationLoop == true
+        #if os(iOS) || os(tvOS)
+        // The pause menu can park the core without pausing the renderer. A
+        // restored TV can finish loading after the preview has been cleared.
+        let coreParked = emulatorCore?.skipEmulationLoop == true
             && UIApplication.shared.applicationState == .active
         #else
-        let needsExternalFrame = false
+        let coreParked = false
         #endif
-        guard isPaused || needsExternalFrame, let mtlView, inputTexture != nil else { return }
+        guard isPaused || coreParked, let mtlView, inputTexture != nil else { return }
         directRender(in: mtlView)
     }
 
