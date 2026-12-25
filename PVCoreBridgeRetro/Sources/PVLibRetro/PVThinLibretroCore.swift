@@ -525,8 +525,9 @@ class PVThinLibretroCore: PVEmulatorCore, @unchecked Sendable {
         provisionThinSystemFilesIfNeeded()
         downloadLegacyBuildBotSystemFilesIfNeeded()
 
-        // Mupen64Plus-Next: use angrylion RDP and default pak1 to "rumble". In the
-        // RetroArch buildbot dylib the thin wrapper dlopens at runtime, pak type
+        // Mupen64Plus-Next: GLideN64 + HLE use the hardware-accelerated rendering path
+        // validated on iOS and tvOS. Default pak1 to "rumble". In the
+        // libretro dylib the thin wrapper dlopens at runtime, pak type
         // "rumble" (PLUGIN_RAW) is the raw-intercept mode: the core tells the game the pak
         // is "raw" and marshals BOTH message types, so Controller-Pak saves AND
         // rumble work together. (The retired Mupen64Plus-NX native core's source had this raw
@@ -534,7 +535,8 @@ class PVThinLibretroCore: PVEmulatorCore, @unchecked Sendable {
         // dylib the thin wrapper runs.) Users can
         // still override per game via pause-menu Core Options. Transfer Pak after.
         if coreId.contains("mupen") {
-            setDefaultOption("mupen64plus-rdp-plugin", value: "angrylion")
+            setDefaultOption("mupen64plus-rdp-plugin", value: "gliden64")
+            setDefaultOption("mupen64plus-rsp-plugin", value: "hle")
             setDefaultOption("mupen64plus-pak1", value: "rumble")
             // Re-apply Transfer Pak slots populated by TransferPakStore before this call.
             // reapplyTransferPakSlots() sets pak types for all configured ports and writes
