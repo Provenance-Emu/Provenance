@@ -9,7 +9,9 @@ runs:
   steps:
     - name: Initialize Azahar native sources
       shell: bash
-      run: git submodule update --init --recursive --depth 1 Cores/Azahar/azahar
+      run: |
+        bash Scripts/ci/prepare-wrapper-paths.sh
+        git submodule update --init --recursive --depth 1 Cores/Azahar MoltenVK
 
     - name: Set up native builder Python
       if: runner.environment == 'github-hosted'

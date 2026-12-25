@@ -51,6 +51,12 @@ REQUIRED_FILES=("Cores/4DO/Package.swift")
 
 # Fetch wrapper sources for package checks without cloning their engine trees.
 PACKAGE_SOURCES=(
+    "Cores/Azahar"
+    "Cores/Dolphin"
+    "Cores/PPSSPP"
+    "Cores/Mednafen"
+    "Cores/emuThree"
+    "Cores/ep128emu"
     "Cores/Atari800"
     "Cores/FCEU"
     "Cores/Gambatte"
@@ -214,6 +220,7 @@ main() {
 
 # Sourcing (Scripts/tests/test-ci-init-submodules.sh) loads the functions only.
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+    bash "$(dirname "${BASH_SOURCE[0]}")/prepare-wrapper-paths.sh" || exit 1
     if [[ "${1:-}" == --packages ]]; then
         shift
         init_package_sources "$@"
