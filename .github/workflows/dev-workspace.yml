@@ -92,7 +92,7 @@ jobs:
       # (Mupen64Plus + plugins) embed as SwiftPM packages.
       - name: Init required submodules (shallow)
         run: |
-          git submodule update --init --depth 1 \
+          git submodule update --init --depth 1 PVLibrary PVUI PVCoreBridgeRetro MoltenVK Cores/ProSystem Cores/TGBDual \
             Cores/4DO \
             Cores/Bliss \
             Cores/CrabEMU \

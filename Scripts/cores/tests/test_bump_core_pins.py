@@ -113,5 +113,32 @@ class HeldPackageTests(unittest.TestCase):
             self.assertEqual(bump_core_pins.main(), 0)
 
 
+class WrapperUpdates(unittest.TestCase):
+    def test_only_green_forward_pins_are_staged(self):
+        old, new = "a" * 40, "b" * 40
+        for comparison, result, dry in [
+            ("diverged", "success", False),
+            ("ahead", "failure", False),
+            ("ahead", None, False),
+            ("ahead", "success", True),
+            ("ahead", "success", False),
+        ]:
+            with self.subTest(comparison=comparison, result=result, dry_run=dry), \
+                    unittest.mock.patch.object(bump_core_pins, "MODULES", {"PVUI": "PVUI"}), \
+                    unittest.mock.patch.object(bump_core_pins, "git", return_value=old) as git, \
+                    unittest.mock.patch.object(bump_core_pins.subprocess, "check_output") as api:
+                import json
+                api.side_effect = [json.dumps(value) for value in [
+                    {"sha": new}, {"status": comparison}, {"workflow_runs": [{"conclusion": result}]},
+                ]]
+                changes = bump_core_pins.module_updates(dry)
+                valid = comparison == "ahead" and result == "success"
+                self.assertEqual(bool(changes), valid)
+                if valid and not dry:
+                    git.assert_called_with("update-index", "--cacheinfo", f"160000,{new},PVUI")
+                else:
+                    git.assert_called_once_with("rev-parse", "HEAD:PVUI")
+
+
 if __name__ == "__main__":
     unittest.main()

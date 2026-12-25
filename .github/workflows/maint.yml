@@ -45,6 +45,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - run: git submodule update --init --depth 1 PVLibrary PVUI PVCoreBridgeRetro MoltenVK Cores/ProSystem Cores/TGBDual
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -78,6 +79,7 @@ jobs:
           fetch-depth: 0   # staleness is read from git history
           submodules: false
 
+      - run: git submodule update --init --depth 1 PVLibrary PVUI PVCoreBridgeRetro MoltenVK Cores/ProSystem Cores/TGBDual
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -94,6 +96,29 @@ jobs:
         run: |
           python3 Scripts/maint/maint.py run --stale --auto-only --keep-going \
             --report "$RUNNER_TEMP/pr-body.md" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Detect generated UI resources
+        id: ui
+        run: |
+          if [[ -n "$(git -C PVUI status --porcelain -- Sources/PVUIBase/Resources)" ]]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open a resource PR in the owning UI repository
+        if: steps.ui.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v6
+        with:
+          path: PVUI
+          token: ${{ secrets.SHARED_PACKAGES_TOKEN }}
+          base: main
+          branch: deps/generated-ui-resources
+          commit-message: 'chore: refresh generated UI resources'
+          title: '[Auto] Refresh generated UI resources'
+          add-paths: Sources/PVUIBase/Resources
+
+      - name: Restore the reviewed app pin before staging app outputs
+        if: steps.ui.outputs.changed == 'true'
+        run: git submodule update --init PVUI
 
       - name: Open or update the pull request
         uses: peter-evans/create-pull-request@v6

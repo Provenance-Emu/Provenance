@@ -98,3 +98,21 @@
 	path = Cores/Gambatte/Sources/libgambatte/gambatte
 	url = https://github.com/Provenance-Emu/gambatte-core.git
 	branch = Provenance-master
+[submodule "PVLibrary"]
+	path = PVLibrary
+	url = https://github.com/Provenance-Emu/PVLibraryKit.git
+[submodule "PVUI"]
+	path = PVUI
+	url = https://github.com/Provenance-Emu/PVUI.git
+[submodule "PVCoreBridgeRetro"]
+	path = PVCoreBridgeRetro
+	url = https://github.com/Provenance-Emu/PVCoreBridgeRetro.git
+[submodule "MoltenVK"]
+	path = MoltenVK
+	url = https://github.com/Provenance-Emu/PVMoltenVK.git
+[submodule "Cores/ProSystem"]
+	path = Cores/ProSystem
+	url = https://github.com/Provenance-Emu/PVCore-ProSystem.git
+[submodule "Cores/TGBDual"]
+	path = Cores/TGBDual
+	url = https://github.com/Provenance-Emu/PVCore-TGBDual.git

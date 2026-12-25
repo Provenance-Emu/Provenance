@@ -1,1 +1,0 @@
-../tgbdual-emulator/gb_core/gb.h

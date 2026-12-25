@@ -109,14 +109,54 @@ def rewrite_manifest(text: str, version: tuple[int, int, int], revision: str) ->
     return text[:block.start()] + new_block + text[block.end():]
 
 
+# These wrappers own engine updates. The app follows their validated main branches
+# instead of rewriting manifests inside submodules. MoltenVK stays on its explicit tag.
+MODULES = {
+    "Cores/ProSystem": "PVCore-ProSystem",
+    "Cores/TGBDual": "PVCore-TGBDual",
+    "PVCoreBridgeRetro": "PVCoreBridgeRetro",
+    "PVLibrary": "PVLibraryKit",
+    "PVUI": "PVUI",
+}
+
+
+def module_updates(dry_run: bool) -> list[str]:
+    def api(repo, endpoint):
+        return json.loads(subprocess.check_output(
+            ["gh", "api", f"repos/Provenance-Emu/{repo}/{endpoint}"], text=True))
+
+    changes = []
+    for path, repo in MODULES.items():
+        old = git("rev-parse", f"HEAD:{path}")
+        head = api(repo, "commits/main")["sha"]
+        if old == head:
+            continue
+        if not re.fullmatch("[0-9a-f]{40}", head):
+            raise ValueError(f"Invalid {repo} revision")
+        if api(repo, f"compare/{old}...{head}")["status"] != "ahead":
+            print(f"::warning::Keeping divergent {repo} pin {old}")
+            continue
+        checks = api(repo, f"actions/workflows/package.yml/runs?event=push&branch=main&head_sha={head}")
+        if not checks["workflow_runs"] or checks["workflow_runs"][0]["conclusion"] != "success":
+            print(f"Waiting for {repo} package checks at {head}")
+            continue
+        if not dry_run:
+            git("update-index", "--cacheinfo", f"160000,{head},{path}")
+        changes.append(f"{repo}: {old[:8]} -> {head[:8]}")
+    return changes
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--github-output", action="store_true")
+    parser.add_argument("--modules", action="store_true", help="Follow validated wrapper and shared module revisions")
     args = parser.parse_args()
 
-    bumped: list[str] = []
+    bumped = module_updates(args.dry_run) if args.modules else []
     for manifest in sorted(ROOT.glob("Cores/*/Package.swift")):
+        if f"Cores/{manifest.parent.name}" in MODULES:
+            continue
         engine = parse_manifest(manifest)
         if not engine:
             continue

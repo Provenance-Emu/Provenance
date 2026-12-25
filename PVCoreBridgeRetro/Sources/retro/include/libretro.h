@@ -1,1 +1,0 @@
-../libretro-common/include/libretro.h

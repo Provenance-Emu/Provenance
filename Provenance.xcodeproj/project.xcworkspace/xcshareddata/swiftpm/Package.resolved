@@ -453,6 +453,15 @@
       }
     },
     {
+      "identity" : "pvmoltenvk",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVMoltenVK.git",
+      "state" : {
+        "revision" : "edb5825165990d2ef46f6071eae1d9468bfa23c6",
+        "version" : "1.4.2"
+      }
+    },
+    {
       "identity" : "pvnetplay",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVNetplay.git",
@@ -502,7 +511,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVPresentation.git",
       "state" : {
-        "revision" : "e29a2ffac59c45d8fac03aed57ca2a20efd0887d"
+        "revision" : "4ad5abb7331e975b7bd3816e0fe0178662eb0865",
+        "version" : "1.0.0"
       }
     },
     {
