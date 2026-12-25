@@ -24,10 +24,13 @@ enum SettingsWidthClass: Equatable {
 enum SettingsPlatform: Equatable {
     case iOS
     case tvOS
+    case catalyst(media: Bool)
 
     static var current: SettingsPlatform {
         #if os(tvOS)
         return .tvOS
+        #elseif targetEnvironment(macCatalyst)
+        return .catalyst(media: false)
         #else
         return .iOS
         #endif
@@ -47,6 +50,11 @@ enum SettingsArrangement: Equatable {
 enum SettingsLayoutRules {
     /// Width of the sidebar column.
     static let sidebarWidth: CGFloat = 220
+    /// Compress the rail in a narrow Mac window without changing navigation.
+    static func sidebarWidth(for width: CGFloat) -> CGFloat {
+        min(sidebarWidth, max(0, width) * 0.36)
+    }
+
     /// The content column is capped at this reading width and centred when the sidebar is shown.
     static let contentMaxWidth: CGFloat = 700
     /// A regular-width container narrower than this still gets the tab strip: below it the content beside
@@ -66,7 +74,11 @@ enum SettingsLayoutRules {
         widthClass: SettingsWidthClass,
         containerWidth: CGFloat
     ) -> SettingsArrangement {
-        guard platform == .iOS else { return .tvOSSections }
+        switch platform {
+        case .tvOS, .catalyst(media: true): return .tvOSSections
+        case .catalyst(media: false): return .sidebar
+        case .iOS: break
+        }
         switch widthClass {
         case .regular:
             return containerWidth >= regularSidebarMinimumWidth ? .sidebar : .tabStrip

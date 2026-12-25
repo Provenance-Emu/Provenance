@@ -28,6 +28,11 @@ public final class SettingsNavigator: ObservableObject {
 
     @Published public var destination: SettingsDestination = .none
 
+    #if targetEnvironment(macCatalyst)
+    /// UIKit settings hosts created over gameplay do not inherit the library environment.
+    @MainActor public var usesMediaLayout = false
+    #endif
+
     private init() {}
 
     public func navigate(to destination: SettingsDestination) {

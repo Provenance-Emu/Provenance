@@ -431,13 +431,14 @@ public final class PVApplicationServices: NSObject, ObservableObject {
             ///
             /// Matches the environment supplied by the library's settings sheet.
             return AnyView(
-                NavigationStack {
-                    PVSettingsView(
-                        conflictsController: conflictsController,
-                        menuDelegate: self.pauseMenuSettingsDelegate,
-                        dismissAction: { dismissAction?() }
-                    )
-                }
+                PVSettingsView(
+                    conflictsController: conflictsController,
+                    menuDelegate: self.pauseMenuSettingsDelegate,
+                    dismissAction: { dismissAction?() }
+                )
+                #if targetEnvironment(macCatalyst)
+                .environment(\.settingsPlatform, .catalyst(media: SettingsNavigator.shared.usesMediaLayout))
+                #endif
                 .environmentObject(conflictsController)
 #if canImport(FreemiumKit)
                 .environmentObject(FreemiumKit.shared)
@@ -506,8 +507,9 @@ public final class PVApplicationServices: NSObject, ObservableObject {
                 ILOG("Theme changed to: \(newPalette.name)")
                 if newPalette.name != self?.oldPalette?.name {
                     self?.oldPalette = newPalette
+                    // setCurrentPalette already applied this change. Reloading
+                    // the saved theme here would undo a temporary console style.
                     Task { @MainActor in
-                        self?._initUITheme()
                         if self?.isAppStore == true {
 #if !os(tvOS)
                             self?.appRatingSignifigantEvent()

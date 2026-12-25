@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import PVSwiftUI
 
@@ -85,6 +86,18 @@ struct SettingsLayoutTests {
         }
     }
 
+    @Test("Mac uses the sidebar or the media sections regardless of size class")
+    func catalystSettings() {
+        #expect(SettingsLayoutRules.sidebarWidth(for: 1342) == 220)
+        #expect(SettingsLayoutRules.sidebarWidth(for: 470) < 170)
+        for widthClass in [SettingsWidthClass.compact, .regular, .unknown] {
+            for width: CGFloat in [470, 850, 1342] {
+                #expect(SettingsLayoutRules.arrangement(platform: .catalyst(media: false), widthClass: widthClass, containerWidth: width) == .sidebar)
+                #expect(SettingsLayoutRules.arrangement(platform: .catalyst(media: true), widthClass: widthClass, containerWidth: width) == .tvOSSections)
+            }
+        }
+    }
+
     @Test("Regular width gets the sidebar unless the container is too narrow for it")
     func regularWidth() {
         // iPad full screen, iPad page sheet, iPad form sheet.
@@ -122,14 +135,11 @@ struct SettingsLayoutTests {
 @Suite("SettingsPresentationStyle")
 struct SettingsPresentationStyleTests {
 
-    @Test("iPad covers the screen, iPhone keeps the sheet")
-    func styleByDevice() {
-        #expect(SettingsPresentationStyle.style(isPad: true) == .fullScreen)
-        #expect(SettingsPresentationStyle.style(isPad: false) == .sheet)
-    }
-
     @Test("Only Settings changes presentation")
     func onlySettingsIsAdaptive() {
+        #if targetEnvironment(macCatalyst)
+        #expect(PVLibraryNavigation.Sheet.settings.presentationStyle == .fullScreen)
+        #endif
         for sheet in [PVLibraryNavigation.Sheet.imports, .freeROMs, .saves, .corePicker] {
             #expect(sheet.presentationStyle == .sheet)
         }

@@ -289,7 +289,15 @@ struct TVMediaMainView: View {
                     focusCoordinator.closeSidebar()
                     // A library is not restored: it may be off, and opening it can ask its owner.
                     let last = TVMediaDestination(rawValue: lastDestinationRaw) ?? .home
+                    #if targetEnvironment(macCatalyst)
+                    if PendingLibraryRequest.takeSettingsRequest() {
+                        router.destination = .settings
+                    } else {
+                        router.destination = last == .nearbyLibrary ? .home : last
+                    }
+                    #else
                     router.destination = last == .nearbyLibrary ? .home : last
+                    #endif
                     nearbyLibraries.start()
                     router.selectedSystemID = lastSystemIdentifier
                     libraryModel.startObservingLibraryChanges()

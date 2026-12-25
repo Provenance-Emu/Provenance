@@ -18,6 +18,16 @@ struct RetroThemeColorsTests {
         }
     }
 
+    @Test("A same-scheme host replacement reinstalls the style, Classic restores the native palette")
+    func interfacePaletteTransitions() throws {
+        let saved = ProvenanceThemes.dark.palette
+        let deck = try #require(ConsoleInterfacePalette(style: .woodgrain, dark: saved.dark))
+        #expect(InterfacePaletteUpdate(style: .woodgrain, current: saved) == .install(deck))
+        #expect(InterfacePaletteUpdate(style: .woodgrain, current: deck) == .unchanged)
+        #expect(InterfacePaletteUpdate(style: .classic, current: deck) == .restoreSaved)
+        #expect(InterfacePaletteUpdate(style: .classic, current: saved) == .unchanged)
+    }
+
     @Test("Every built-in appearance keeps distinct accent roles", arguments: [ProvenanceThemes.dark, .light, .retrowave])
     func distinctRoles(theme: ProvenanceThemes) {
         let traits = UITraitCollection(userInterfaceStyle: theme == .light ? .light : .dark)

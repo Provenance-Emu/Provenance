@@ -12,6 +12,11 @@
 import SwiftUI
 import PVThemes
 import PVUIBase
+import SkinKitWidgets
+
+extension EnvironmentValues {
+    @Entry var settingsPlatform: SettingsPlatform = .current
+}
 
 struct SettingsSidebarContainer<PaneContent: View>: View {
     @Binding private var selectedPane: SettingsPane
@@ -25,6 +30,8 @@ struct SettingsSidebarContainer<PaneContent: View>: View {
     private let onSelectSearchResult: (SettingsSearchEntry) -> Void
     private let paneContent: (SettingsPane) -> PaneContent
 
+    @Environment(\.settingsPlatform) private var platform
+    @Environment(\.consoleSettingsStyle) private var console
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @ObservedObject private var themeManager = ThemeManager.shared
 
@@ -76,19 +83,25 @@ struct SettingsSidebarContainer<PaneContent: View>: View {
             // A concrete container width on every pass decides the arrangement and sizes the column.
             GeometryReader { geometry in
                 let arrangement = SettingsLayoutRules.arrangement(
-                    platform: .current,
+                    platform: platform,
                     widthClass: widthClass,
                     containerWidth: geometry.size.width
                 )
-                if arrangement == .sidebar {
+                switch arrangement {
+                case .sidebar:
                     HStack(spacing: 0) {
                         sidebar
+                            .frame(width: SettingsLayoutRules.sidebarWidth(for: geometry.size.width))
+                            .accessibilityIdentifier("settings.sidebar")
                         Rectangle()
                             .fill(Color.retroPurple.opacity(0.4))
                             .frame(width: 1)
                         contentPane(capsColumn: true)
                     }
-                } else {
+                case .tvOSSections:
+                    contentPane(capsColumn: true, media: true)
+                        .accessibilityIdentifier("settings.mediaSections")
+                case .tabStrip:
                     VStack(spacing: 0) {
                         tabStrip
                         contentPane(capsColumn: false)
@@ -157,7 +170,6 @@ struct SettingsSidebarContainer<PaneContent: View>: View {
             }
             .padding(8)
         }
-        .frame(width: SettingsLayoutRules.sidebarWidth)
         .background(surfaceColor.opacity(0.5))
     }
 
@@ -168,17 +180,17 @@ struct SettingsSidebarContainer<PaneContent: View>: View {
                 .font(.system(size: 17))
                 .frame(width: 22)
             Text(pane.title)
-                .font(.system(.callout, design: .monospaced).weight(isSelected ? .semibold : .regular))
+                .font(.system(.callout, design: console?.type ?? .monospaced).weight(isSelected ? .semibold : .regular))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .foregroundColor(isSelected ? .retroPink : textColor)
+        .foregroundColor(isSelected ? (console?.accent ?? .retroPink) : textColor)
         .background(
             RoundedRectangle(cornerRadius: 8)
-                .fill(isSelected ? Color.retroPink.opacity(0.2) : Color.clear)
+                .fill(isSelected ? (console?.accent ?? Color.retroPink).opacity(0.2) : Color.clear)
         )
         .contentShape(Rectangle())
     }
@@ -241,12 +253,33 @@ struct SettingsSidebarContainer<PaneContent: View>: View {
 
     // MARK: Content
 
-    private func contentPane(capsColumn: Bool) -> some View {
-        VStack(spacing: 0) {
-            SettingsSearchField(text: $searchQuery, isFocused: searchFocused)
-                .padding(.horizontal, LibraryLayout.chromeHorizontalInset)
-                .padding(.top, 8)
-                .padding(.bottom, 4)
+    private func contentPane(capsColumn: Bool, media: Bool = false) -> some View {
+        let limit: CGFloat = media ? 1000 : SettingsLayoutRules.contentMaxWidth
+        return VStack(spacing: 0) {
+            #if targetEnvironment(macCatalyst)
+            if media && onDone == nil {
+                TVOSSettingsHeader()
+                    .padding(.horizontal, LibraryLayout.chromeHorizontalInset)
+                    .padding(.top, 16)
+                    .frame(maxWidth: limit)
+            }
+            #endif
+            Group {
+                if let console {
+                    ConsoleSearchField(console, text: $searchQuery) {
+                        TextField("Search settings", text: $searchQuery, prompt: Text("Search settings").foregroundColor(textColor.opacity(0.7)))
+                            .focused(searchFocused)
+                            .autocorrectionDisabled()
+                            .submitLabel(.search)
+                    }
+                } else {
+                    SettingsSearchField(text: $searchQuery, isFocused: searchFocused)
+                }
+            }
+            .padding(.horizontal, LibraryLayout.chromeHorizontalInset)
+            .padding(.top, 8)
+            .padding(.bottom, 4)
+            .frame(maxWidth: capsColumn ? limit : .infinity)
 
             if isSearching {
                 SettingsSearchResultsView(query: searchQuery, onSelect: onSelectSearchResult)
@@ -254,7 +287,7 @@ struct SettingsSidebarContainer<PaneContent: View>: View {
                 GeometryReader { geometry in
                     ScrollViewReader { proxy in
                         ScrollView {
-                            column(containerWidth: geometry.size.width, capsColumn: capsColumn)
+                            column(containerWidth: geometry.size.width, capsColumn: capsColumn, media: media, limit: limit)
                         }
                         .scrollDismissesKeyboard(.immediately)
                         // Runs when the pane's scroll view appears (new pane, or the results list just closed
@@ -262,6 +295,7 @@ struct SettingsSidebarContainer<PaneContent: View>: View {
                         .task(id: pendingScrollSection) {
                             guard let section = pendingScrollSection else { return }
                             await Task.yield()
+                            guard !Task.isCancelled, pendingScrollSection == section else { return }
                             withAnimation {
                                 proxy.scrollTo(section, anchor: .top)
                             }
@@ -270,25 +304,29 @@ struct SettingsSidebarContainer<PaneContent: View>: View {
                     }
                 }
                 // Each pane starts at the top instead of inheriting the previous pane's offset.
-                .id(selectedPane)
+                .id(media ? nil : selectedPane)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // Near-opaque so the retro grid does not sit behind body text; it stays visible around the content.
-        .background(Color(themeManager.currentPalette.gameLibraryBackground).opacity(0.92))
+        .background(Color(themeManager.currentPalette.gameLibraryBackground).opacity(console == nil ? 0.92 : 0.55))
     }
 
     @ViewBuilder
-    private func column(containerWidth: CGFloat, capsColumn: Bool) -> some View {
+    private func column(containerWidth: CGFloat, capsColumn: Bool, media: Bool, limit: CGFloat) -> some View {
         let column = VStack(alignment: .leading, spacing: 24) {
-            paneContent(selectedPane)
+            if media {
+                ForEach(SettingsPane.allCases) { pane in paneContent(pane) }
+            } else {
+                paneContent(selectedPane)
+            }
         }
         .padding(.horizontal, LibraryLayout.chromeHorizontalInset)
         .padding(.vertical)
 
         if capsColumn {
             column
-                .frame(maxWidth: SettingsLayoutRules.contentMaxWidth, alignment: .leading)
+                .frame(maxWidth: limit, alignment: .leading)
                 .frame(width: max(0, containerWidth), alignment: .center)
         } else {
             column.frame(width: max(0, containerWidth), alignment: .leading)
@@ -332,6 +370,8 @@ struct SettingsPaneSection<Content: View>: View {
         self.content = content()
     }
 
+    @Environment(\.consoleSettingsStyle) private var console
+
     private var cardColor: Color {
         Color(themeManager.currentPalette.settingsCellBackground ?? themeManager.currentPalette.gameLibraryBackground)
     }
@@ -343,20 +383,19 @@ struct SettingsPaneSection<Content: View>: View {
                 .foregroundColor(.retroPink)
                 .accessibilityAddTraits(.isHeader)
 
-            VStack(alignment: .leading, spacing: 4) {
+            let rows = VStack(alignment: .leading, spacing: 4) {
                 content
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: LibraryLayout.dockCornerRadius)
-                    .fill(cardColor.opacity(0.35))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: LibraryLayout.dockCornerRadius)
-                    .strokeBorder(SettingsChrome.hairline)
-            )
+            if let console {
+                rows.consoleSettingsGroup(console)
+            } else {
+                rows
+                    .background(RoundedRectangle(cornerRadius: LibraryLayout.dockCornerRadius).fill(cardColor.opacity(0.35)))
+                    .overlay(RoundedRectangle(cornerRadius: LibraryLayout.dockCornerRadius).strokeBorder(SettingsChrome.hairline))
+            }
         }
         .id(title)
     }

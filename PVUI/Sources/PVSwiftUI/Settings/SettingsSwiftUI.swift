@@ -18,6 +18,7 @@ import AudioToolbox
 import PVCheevos
 import SkinKitManager
 import SkinKitUI
+import SkinKitWidgets
 import PVFeatureFlags
 
 #if canImport(GameController)
@@ -302,6 +303,9 @@ struct TVOSSettingsScanlines: View {
     }
 }
 
+#endif
+
+#if os(tvOS) || targetEnvironment(macCatalyst)
 /// Premium header for tvOS settings
 struct TVOSSettingsHeader: View {
     @ObservedObject private var themeManager = ThemeManager.shared
@@ -577,6 +581,7 @@ public struct PVSettingsView: View {
     /// False where Help is reachable elsewhere (the tvOS-style layout has it in its side menu).
     public let showsHelpButton: Bool
     #if !os(tvOS)
+    @Environment(\.settingsPlatform) private var platform
     @State private var selectedPane: SettingsPane = .general
     @State private var searchQuery = ""
     @FocusState private var searchFocused: Bool
@@ -630,14 +635,14 @@ public struct PVSettingsView: View {
                 #if !os(tvOS)
                 navigationLinks
                 #endif
-                // Background using theme palette
-                Color(themeManager.currentPalette.gameLibraryBackground)
-                    .edgesIgnoringSafeArea(.all)
-
-                // Grid background
-                RetroGridForSettings()
-                    .edgesIgnoringSafeArea(.all)
-                    .opacity(themeManager.currentPalette.dark ? 0.5 : 0.2)
+                if let style = themeManager.settingsConsoleStyle {
+                    ConsoleHousing(style).ignoresSafeArea().allowsHitTesting(false)
+                } else {
+                    Color(themeManager.currentPalette.gameLibraryBackground).ignoresSafeArea()
+                    RetroGridForSettings()
+                        .ignoresSafeArea()
+                        .opacity(themeManager.currentPalette.dark ? 0.5 : 0.2)
+                }
 
                 #if !os(tvOS)
                 // Sidebar (wide) or tab strip (narrow) of panes, after iFly's settings layout.
@@ -758,6 +763,9 @@ public struct PVSettingsView: View {
         }
         .navigationViewStyle(StackNavigationViewStyle())
         .controllerFocusableButtons()
+        .consoleSettings(themeManager.settingsConsoleStyle)
+        .fontDesign(themeManager.settingsConsoleStyle?.type)
+        .tint(Color(themeManager.currentPalette.defaultTintColor))
         .environment(\.colorScheme, themeManager.currentPalette.dark ? .dark : .light)
         #if os(tvOS)
         .environment(\.settingsSubpageDepth, $settingsSubpageDepth)
@@ -795,6 +803,11 @@ public struct PVSettingsView: View {
     private func selectSearchResult(_ entry: SettingsSearchEntry) {
         searchQuery = ""
         searchFocused = false
+        #if targetEnvironment(macCatalyst)
+        if platform == .catalyst(media: true) {
+            UserDefaults.standard.set(true, forKey: TVOSSettingsSectionState.storageKey(for: entry.section))
+        }
+        #endif
         pendingScrollSection = entry.scrollTarget
         if let pane = SettingsPane(section: entry.section) {
             selectedPane = pane
@@ -821,6 +834,13 @@ public struct PVSettingsView: View {
             settingsNavigator.navigate(to: .none)
         case .tab(let tab):
             selectedPane = SettingsPane(tab: tab)
+            #if targetEnvironment(macCatalyst)
+            if platform == .catalyst(media: true), let section = selectedPane.sections.first {
+                searchQuery = ""
+                UserDefaults.standard.set(true, forKey: TVOSSettingsSectionState.storageKey(for: section))
+                pendingScrollSection = section
+            }
+            #endif
             settingsNavigator.navigate(to: .none)
         case .none:
             break
@@ -850,11 +870,11 @@ public struct PVSettingsView: View {
     private func sectionContent(_ section: String) -> AnyView? {
         switch section {
         case SettingsSectionTitle.app:
-            return paneSection(section) { AppSection(viewModel: viewModel).environmentObject(viewModel) }
+            return paneSection(section) { AppSection(viewModel: self.viewModel).environmentObject(self.viewModel) }
         case SettingsSectionTitle.library:
-            return paneSection(section) { LibrarySection(viewModel: viewModel).environmentObject(viewModel) }
+            return paneSection(section) { LibrarySection(viewModel: self.viewModel).environmentObject(self.viewModel) }
         case SettingsSectionTitle.libraryManagement:
-            return paneSection(section) { LibrarySection2(viewModel: viewModel).environmentObject(viewModel) }
+            return paneSection(section) { LibrarySection2(viewModel: self.viewModel).environmentObject(self.viewModel) }
         case SettingsSectionTitle.coreOptions:
             return paneSection(section) { CoreOptionsSection() }
         case SettingsSectionTitle.saves:
@@ -872,7 +892,7 @@ public struct PVSettingsView: View {
             return nil
             #endif
         case SettingsSectionTitle.retroAchievements:
-            return paneSection(section) { RetroAchievementsSection(viewModel: viewModel).environmentObject(viewModel) }
+            return paneSection(section) { RetroAchievementsSection(viewModel: self.viewModel).environmentObject(self.viewModel) }
         case SettingsSectionTitle.controller:
             return paneSection(section) { ControllerRowsSection() }
         case SettingsSectionTitle.hapticsRumble:
@@ -902,7 +922,7 @@ public struct PVSettingsView: View {
                 .padding(.top, 4)
             }
         case SettingsSectionTitle.build:
-            return paneSection(section) { BuildSection(viewModel: viewModel).environmentObject(viewModel) }
+            return paneSection(section) { BuildSection(viewModel: self.viewModel).environmentObject(self.viewModel) }
         case SettingsSectionTitle.extraInfo:
             return paneSection(section) { ExtraInfoSection() }
         case SettingsSectionTitle.advanced:
@@ -912,8 +932,13 @@ public struct PVSettingsView: View {
         }
     }
 
-    private func paneSection<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> AnyView {
-        AnyView(SettingsPaneSection(title: title, content: content))
+    private func paneSection<Content: View>(_ title: String, @ViewBuilder content: @escaping () -> Content) -> AnyView {
+        #if targetEnvironment(macCatalyst)
+        if platform == .catalyst(media: true), let pane = SettingsPane(section: title) {
+            return AnyView(TVOSSettingsSection(title: title, icon: pane.icon, defaultExpanded: title == SettingsSectionTitle.app, content: content))
+        }
+        #endif
+        return AnyView(SettingsPaneSection(title: title, content: content))
     }
     #endif
 

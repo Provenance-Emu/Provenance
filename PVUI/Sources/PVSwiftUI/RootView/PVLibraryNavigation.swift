@@ -22,7 +22,7 @@ final class PVLibraryNavigation: ObservableObject, PVMenuDelegate, PVRootDelegat
         case settings, imports, freeROMs, saves, corePicker
         var id: String { rawValue }
 
-        /// Settings covers the screen on iPad; every other sheet keeps the standard presentation.
+        /// Settings fills the iPad or Catalyst window; every other sheet keeps the standard presentation.
         var presentationStyle: SettingsPresentationStyle {
             self == .settings ? .current : .sheet
         }

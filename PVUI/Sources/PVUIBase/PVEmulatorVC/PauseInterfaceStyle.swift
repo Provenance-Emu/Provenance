@@ -103,7 +103,7 @@ struct ConsoleInterfacePalette: UXThemePalette {
     private var theme: WidgetTheme { (style.theme ?? .afterglow).resolved(for: dark ? .dark : .light) }
     var name: String { style.title }
     var defaultTintColor: UIColor { UIColor(theme.color(.accent)) }
-    var gameLibraryBackground: UIColor { UIColor(theme.color(.selection)) }
+    var gameLibraryBackground: UIColor { UIColor(theme.color(.surface)) }
     var gameLibraryText: UIColor { UIColor(theme.color(.text)) }
     var gameLibraryHeaderBackground: UIColor { UIColor(theme.color(.surface)) }
     var gameLibraryHeaderText: UIColor { gameLibraryText }
@@ -128,15 +128,27 @@ struct ConsoleInterfacePalette: UXThemePalette {
     var keyboardAppearance: UIKeyboardAppearance { dark ? .dark : .light }
 }
 
+public extension ThemeManager {
+    /// The active SkinKit style, or nil for a native app palette.
+    var settingsConsoleStyle: ConsoleStyle? {
+        guard let palette = currentPalette as? ConsoleInterfacePalette else { return nil }
+        return ConsoleStyle(preference: palette.preference)
+    }
+}
+
+/// The shared library and pause style picker, shown when pause styles are enabled.
 public struct AppInterfaceStylePicker: View {
     @AppStorage(PauseInterfaceStyle.defaultsKey) private var stored = PauseInterfaceStyle.classic.rawValue
     @ObservedObject private var stylesEnabled = PVFeatureFlagsManager.shared.flag(.pauseMenuStyles)
+    /// Bind to the stored interface style.
     public init() {}
 
+    /// Write Classic to the stored pause style key when choosing a native theme.
     public static func restoreClassic() {
         UserDefaults.standard.set(PauseInterfaceStyle.classic.rawValue, forKey: PauseInterfaceStyle.defaultsKey)
     }
 
+    /// Lists the available styles when enabled.
     public var body: some View {
         if stylesEnabled.value {
             Picker("Interface Style", selection: $stored) {
@@ -150,6 +162,23 @@ public struct AppInterfaceStylePicker: View {
     }
 }
 
+/// React to either a changed preference or a host replacing the active palette,
+/// even if both palettes have the same light/dark appearance.
+enum InterfacePaletteUpdate: Equatable {
+    case unchanged
+    case install(ConsoleInterfacePalette)
+    case restoreSaved
+
+    init(style: PauseInterfaceStyle, current: any UXThemePalette) {
+        let active = current as? ConsoleInterfacePalette
+        if let desired = ConsoleInterfacePalette(style: style, dark: current.dark) {
+            self = desired.preference == active?.preference ? .unchanged : .install(desired)
+        } else {
+            self = active == nil ? .unchanged : .restoreSaved
+        }
+    }
+}
+
 private struct AppInterfaceStyle: ViewModifier {
     @AppStorage(PauseInterfaceStyle.defaultsKey) private var stored = PauseInterfaceStyle.classic.rawValue
     @ObservedObject private var stylesEnabled = PVFeatureFlagsManager.shared.flag(.pauseMenuStyles)
@@ -158,22 +187,23 @@ private struct AppInterfaceStyle: ViewModifier {
 
     func body(content: Content) -> some View {
         let style = stylesEnabled.value ? PauseInterfaceStyle(storedValue: stored) : .classic
-        let palette = ConsoleInterfacePalette(style: style, dark: manager.currentPalette.dark)
+        let update = InterfacePaletteUpdate(style: style, current: manager.currentPalette)
         let deck = ConsoleStyle(style.theme)
         return content
             .environment(\.skinKitWidgetTheme, style.theme?.resolved(for: manager.currentPalette.dark ? .dark : .light) ?? inherited)
             .fontDesign(deck?.type)
             .tint(Color(manager.currentPalette.defaultTintColor))
-            .onChange(of: palette, initial: true) { _, next in
-                if let next {
-                    if manager.currentPalette as? ConsoleInterfacePalette != next { manager.setCurrentPalette(next) }
-                } else if manager.currentPalette is ConsoleInterfacePalette {
-                    ThemeManager.applySavedTheme()
+            .onChange(of: update, initial: true) { _, action in
+                switch action {
+                case .unchanged: break
+                case .install(let palette): manager.setCurrentPalette(palette)
+                case .restoreSaved: ThemeManager.applySavedTheme()
                 }
             }
     }
 }
 
 public extension View {
+    /// Apply the chosen interface style and reconcile UIKit palette changes.
     func appInterfaceStyle() -> some View { modifier(AppInterfaceStyle()) }
 }

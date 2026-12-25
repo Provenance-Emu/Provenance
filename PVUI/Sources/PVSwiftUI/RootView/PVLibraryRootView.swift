@@ -99,7 +99,7 @@ public struct PVLibraryRootView: View {
                 presentedSheet(sheet)
             }
             #if os(iOS)
-            // Settings covers the screen on iPad; a sheet there is a small centered card.
+            // Settings fills the iPad or Catalyst window; a sheet there is a small centered card.
             .fullScreenCover(item: presentedBinding(.fullScreen), onDismiss: navigation.didDismissSheet) { sheet in
                 presentedSheet(sheet)
             }
@@ -587,8 +587,13 @@ extension PVLibraryRootView {
     }
 
     private func presentedSheet(_ sheet: PVLibraryNavigation.Sheet) -> some View {
-        NavigationStack {
-            sheetContent(sheet)
+        Group {
+            if case .settings = sheet {
+                // PVSettingsView owns the stack for its search and detail links.
+                sheetContent(sheet)
+            } else {
+                NavigationStack { sheetContent(sheet) }
+            }
         }
         .environmentObject(navigation.updatesController)
         .environmentObject(SettingsNavigator.shared)
