@@ -392,15 +392,14 @@ if [ -z "${CUSTOM_URLS}" ]; then
 	remove_stale_other_platform_dylibs "${CORES_DIR}" "${CURRENT_PLATFORM}"
 fi
 
-# Custom lists: skip when the timestamp is fresh and every listed dylib is already in modules/.
-# (The count-based fast path below would count all ~100 shared dylibs.)
-custom_list_present() {
+# Check each URL because local cores and other variants share modules/.
+listed_dylibs_present() {
 	local url base stem missing=0 total=0
 	while IFS= read -r url || [ -n "$url" ]; do
 		case "$url" in \#*|"") continue ;; esac
 		total=$((total + 1))
-		base=$(basename "$url"); base="${base#simulator-}"; base="${base%.zip}"; stem="${base%.dylib}"
-		if [ ! -f "${CORES_DIR}/${base}" ] && [ ! -f "${CORES_DIR}/${stem}_ios.dylib" ] && [ ! -f "${CORES_DIR}/${stem}_tvos.dylib" ]; then
+		base=${url##*/}; base="${base#simulator-}"; base="${base%.zip}"; stem="${base%.dylib}"
+		if [ ! -f "${CORES_DIR}/${base}" ] && [ ! -f "${CORES_DIR}/${stem}_${CURRENT_PLATFORM}.dylib" ]; then
 			missing=$((missing + 1))
 		fi
 	done < "${EFFECTIVE_MODULE_LIST}"
@@ -408,7 +407,7 @@ custom_list_present() {
 }
 if [ -n "${CUSTOM_URLS}" ] && (( TIMESTAMP <= LAST_TIMESTAMP )) && [ "${PLATFORM_CHANGED}" = "0" ] \
 	&& [ "${PIN_CHANGED}" = "0" ] && [ "${MANIFEST_CHANGED}" = "0" ]; then
-	if PRESENT=$(custom_list_present) && [ -n "${PRESENT}" ]; then
+	if PRESENT=$(listed_dylibs_present) && [ -n "${PRESENT}" ]; then
 		echo "GetModule: custom list — all ${PRESENT} listed dylib(s) present, timestamp fresh — skipping"
 		exit 0
 	fi
@@ -435,7 +434,8 @@ if [ -z "${CUSTOM_URLS}" ] && (( TIMESTAMP <= LAST_TIMESTAMP )) && [ -n "${STORE
 	if [ "${EXPECTED_COUNT}" -gt 0 ]; then
 		FAST_THRESHOLD=$(( EXPECTED_COUNT * 80 / 100 ))
 		[ "${FAST_THRESHOLD}" -lt 1 ] && FAST_THRESHOLD=1
-		if [ "${EXISTING_DYLIB_COUNT}" -ge "${FAST_THRESHOLD}" ]; then
+		# Archives must match the selected list. Extra local cores can mask a partial cache.
+		if [ "${EXISTING_DYLIB_COUNT}" -ge "${FAST_THRESHOLD}" ] && { [ "${ACTION:-}" != install ] || listed_dylibs_present >/dev/null; }; then
 			echo "GetModule: platform '${CURRENT_PLATFORM}' unchanged, timestamp fresh, ${EXISTING_DYLIB_COUNT}/${EXPECTED_COUNT} dylibs present — skipping extraction"
 			exit 0
 		fi
@@ -568,7 +568,6 @@ done
 
 # Validate downloaded zips before extracting — purge any that are HTML error pages
 # or otherwise not valid zip archives.
-VALID_ZIPS=0
 INVALID_ZIPS=0
 for zipfile in "${CORES_ARCHIVE_DIR}/"*.zip; do
 	[ -f "$zipfile" ] || continue
@@ -579,8 +578,6 @@ for zipfile in "${CORES_ARCHIVE_DIR}/"*.zip; do
 		echo "GetModule: INVALID zip (not a zip file): ${BASENAME} — removing" >&2
 		rm -f "$zipfile"
 		INVALID_ZIPS=$((INVALID_ZIPS + 1))
-	else
-		VALID_ZIPS=$((VALID_ZIPS + 1))
 	fi
 done
 
@@ -630,6 +627,37 @@ for asset in "${LOCKED_ASSETS[@]}"; do
 		exit 1
 	fi
 done
+
+# A partial cache or nightly rotation can leave a few buildbot cores absent
+# even after extraction. Retry only those holes, never the locked release assets.
+if [ "${ACTION:-}" = install ] && [ -z "${CUSTOM_URLS}" ]; then
+	while IFS= read -r url || [ -n "$url" ]; do
+		case "$url" in https://buildbot.libretro.com/*.dylib.zip) ;; *) continue ;; esac
+		archive="${url##*/}"
+		base="${archive%.zip}"
+		platform_base="${base%.dylib}_${CURRENT_PLATFORM}.dylib"
+		[ -f "$CORES_DIR/$base" ] && continue
+		[ -f "$CORES_DIR/$platform_base" ] && continue
+		is_local_dylib "$base" && continue
+		is_local_dylib "$platform_base" && continue
+		echo "GetModule: retrying missing archive core $base"
+		target="$CORES_ARCHIVE_DIR/$archive"
+		if curl --fail -LsS --retry 3 --retry-delay 10 --retry-all-errors -o "$target.part" "$url" &&
+			unzip -tq "$target.part"; then
+			member="$base"
+			if ! unzip -Z1 "$target.part" | grep -Fxq "$base"; then
+				member="$platform_base"
+			fi
+			if unzip -n "$target.part" "$member" -d "$CORES_DIR/" && [ -s "$CORES_DIR/$member" ]; then
+				mv "$target.part" "$target"
+				continue
+			fi
+		fi
+		rm -f "$target.part"
+		echo "GetModule: ERROR — retry did not restore $base" >&2
+		exit 1
+	done < "$EFFECTIVE_MODULE_LIST"
+fi
 
 # Sanity-check extracted dylibs: each must be non-trivial in size and a real
 # Mach-O object (mirrors the framework validation in make_frameworks_retroarch.sh,
@@ -683,6 +711,7 @@ elif [ "${EXPECTED_COUNT}" -gt 0 ] && [ "${DYLIB_COUNT}" -lt $(( EXPECTED_COUNT 
 	echo "GetModule: WARNING — only ${DYLIB_COUNT}/${EXPECTED_COUNT} dylibs present (below 80% threshold). Some cores may be missing." >&2
 fi
 
+VALID_ZIPS=$(find "$CORES_ARCHIVE_DIR" -maxdepth 1 -name "*.zip" -type f | wc -l | tr -d " ")
 echo "GetModule: Completed — ${VALID_ZIPS} valid zips, ${DYLIB_COUNT} dylibs (expected ~${EXPECTED_COUNT})"
 
 # Record the active platform so the fast-path check above can skip extraction

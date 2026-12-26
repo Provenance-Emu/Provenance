@@ -551,6 +551,27 @@ if [ "${FW_TOTAL}" -eq 0 ] && [ "${DYLIB_COUNT}" -gt 0 ]; then
     exit 1
 fi
 
+# Xcode archives use ACTION=install. Check the selected manifest against
+# surviving executables, since a count of downloaded dylibs cannot detect omissions.
+if [ "${ACTION:-}" = install ] && [ -n "$FILTER_LIST" ]; then
+    if [ -z "$FILTER_NAMES" ]; then
+        echo "error: Missing or empty RetroArch archive list: $FILTER_LIST" >&2
+        exit 1
+    fi
+    missing=0
+    while IFS= read -r base; do
+        [ -n "$base" ] || continue
+        stem="${base%.dylib}"
+        stem="${stem%"$SUFFIX"}"
+        name="${stem//_/.}"
+        if [ ! -s "$OUTDIR/$name.framework/$name" ]; then
+            echo "error: Missing RetroArch archive core $name in $FILTER_LIST" >&2
+            missing=1
+        fi
+    done <<< "$FILTER_NAMES"
+    [ "$missing" -eq 0 ] || exit 1
+fi
+
 # Warn if significantly fewer frameworks than dylibs (> 20% loss)
 if [ "${DYLIB_COUNT}" -gt 0 ]; then
     THRESHOLD=$((DYLIB_COUNT * 80 / 100))

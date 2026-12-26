@@ -337,6 +337,42 @@ _write_integration_url_manifest_fp() {
     printf '%s\n' "${sha}" > "${fp_path}"
 }
 
+test_archive_repairs_partial_tvos_cache() {
+    local root dir cache list
+    root=$(_setup_integration_srcroot "tvos_partial")
+    dir="$root/CoresRetro/RetroArch"
+    cache="$dir/modules_compressed/tvOS"
+    list="$dir/scripts/urls-tv.txt"
+    mkdir -p "$cache"
+    printf 'https://buildbot.libretro.com/%s_libretro_tvos.dylib.zip\n' a b c d mame2000 > "$list"
+    echo '#https://buildbot.libretro.com/minivmac_libretro_tvos.dylib.zip' >> "$list"
+    echo tvos > "$dir/modules/active_platform.txt"
+    date +%s > "$cache/timestamp.txt"
+    _write_integration_url_manifest_fp "$list" "$cache/url_manifest.sha256"
+    for core in a b c d; do
+        printf stub > "$dir/modules/${core}_libretro_tvos.dylib"
+    done
+    printf stub > "$root/mame2000_libretro_tvos.dylib"
+    zip -jq "$root/source.zip" "$root/mame2000_libretro_tvos.dylib"
+    cat > "$MOCK_BIN/curl" <<'MOCK'
+#!/bin/bash
+echo "${!#}" >> "$SRCROOT/requested"
+while [ "$1" != -o ]; do shift; done
+cp "$SRCROOT/source.zip" "$2"
+MOCK
+    chmod +x "$MOCK_BIN/curl"
+    local code=0
+    ACTION=install SRCROOT="$root" PLATFORM_NAME=appletvos GETMODULES_MIN_DYLIB_SIZE=0 \
+        bash "$SCRIPTS_DIR/get-modules.sh" > "$root/log" 2>&1 || code=$?
+    assert_exit "archive cache repair" 0 "$code"
+    assert_file_exists "missing dylib restored" "$dir/modules/mame2000_libretro_tvos.dylib"
+    if [ "$(cat "$root/requested")" = "https://buildbot.libretro.com/mame2000_libretro_tvos.dylib.zip" ]; then
+        pass "only the absent listed core was requested"
+    else
+        fail "unexpected archive repair requests"
+    fi
+}
+
 test_integration_success() {
     # All downloads succeed → dylibs created → exit 0
     local workdir
@@ -798,6 +834,7 @@ run_test "Pinned date 404 falls back to latest" test_pinned_date_404_falls_back_
 run_test "Pinned date 200 keeps pin" test_pinned_date_200_keeps_pin
 run_test "Corrupt zip detected and removed" test_corrupt_zip_detected
 
+run_test "Archive: partial tvOS cache" test_archive_repairs_partial_tvos_cache
 run_test "Integration: all downloads succeed → exit 0 + dylibs created" test_integration_success
 run_test "Integration: all downloads fail → exit 1" test_integration_all_downloads_fail
 
