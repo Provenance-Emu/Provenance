@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased] — 3.4.0 (in development)
 
 ### Added
+- **Wii Remote tilt** — A sensitivity slider and an invert switch for tilting the Wii Remote with the device or a motion controller, in Mouse Input settings and per game (#4164)
 - **Controller navigation** — Use a controller to activate tap-only rows, adjust drawn sliders and expand disclosure groups (#4123)
 - **Library keyboard shortcuts** — On Mac and on iPad with a keyboard, ⌘F opens the library filter and Escape leaves it. Page Up and Page Down move a page and Home and End jump to the first and last game (on iPad these need Controller-Style Navigation on, like the arrow keys) (#4052)
 - **PicoDrive Ogg Vorbis CD audio** — Source builds include upstream's Ogg Vorbis decoder (bundled Tremor) for Sega CD audio tracks (#4002)
