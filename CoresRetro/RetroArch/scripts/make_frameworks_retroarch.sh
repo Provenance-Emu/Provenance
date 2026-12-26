@@ -88,6 +88,12 @@ case "${PLATFORM_NAME:-}" in
 		;;
 esac
 
+# Match a complete literal line in Bash. With pipefail, grep -q can close
+# the pipe before echo finishes and turn a successful match into a miss.
+filter_contains() {
+    [[ $'\n'"$1"$'\n' == *$'\n'"$2"$'\n'* ]]
+}
+
 # When modules/ contains only one platform suffix, align MF with that tree — Xcode sometimes
 # leaves PLATFORM_FAMILY_NAME=iOS while building tvOS (or omits env), which skips every *_tvos.dylib.
 # When PLATFORM_NAME clearly targets one OS but modules/ only has the other suffix, fail with a direct message.
@@ -108,11 +114,11 @@ align_or_resolve_platform() {
 	n_ios=0
 	n_tvos=0
 	for _dyl in $(find "$MODULES_DIR" -maxdepth 1 -type f -name '*_ios.dylib' 2>/dev/null); do
-		[ -n "$early_filter" ] && ! echo "$early_filter" | grep -qx "$(basename "$_dyl")" && continue
+		[ -n "$early_filter" ] && ! filter_contains "$early_filter" "${_dyl##*/}" && continue
 		_is_early_local_dylib "$(basename "$_dyl")" || n_ios=$((n_ios + 1))
 	done
 	for _dyl in $(find "$MODULES_DIR" -maxdepth 1 -type f -name '*_tvos.dylib' 2>/dev/null); do
-		[ -n "$early_filter" ] && ! echo "$early_filter" | grep -qx "$(basename "$_dyl")" && continue
+		[ -n "$early_filter" ] && ! filter_contains "$early_filter" "${_dyl##*/}" && continue
 		_is_early_local_dylib "$(basename "$_dyl")" || n_tvos=$((n_tvos + 1))
 	done
 	if [ "${n_ios}" -gt 0 ] && [ "${n_tvos}" -gt 0 ]; then
@@ -284,17 +290,17 @@ cached_hash() {
 dylib_matches_filter_list() {
     local b="$1"
     [ -z "$FILTER_NAMES" ] && return 0
-    echo "$FILTER_NAMES" | grep -qx "$b" && return 0
+    filter_contains "$FILTER_NAMES" "$b" && return 0
     case "$b" in
         *_ios.dylib)
             local stem="${b%.dylib}"
             stem="${stem%_ios}"
-            echo "$FILTER_NAMES" | grep -qx "${stem}.dylib" && return 0
+            filter_contains "$FILTER_NAMES" "${stem}.dylib" && return 0
             ;;
         *_tvos.dylib)
             local stem="${b%.dylib}"
             stem="${stem%_tvos}"
-            echo "$FILTER_NAMES" | grep -qx "${stem}.dylib" && return 0
+            filter_contains "$FILTER_NAMES" "${stem}.dylib" && return 0
             ;;
     esac
     return 1
@@ -481,7 +487,7 @@ while IFS= read -r fwdir; do
     [ -n "$fwdir" ] || continue
     [ -d "$fwdir" ] || continue
     fwbase=$(basename "$fwdir" .framework)
-    if ! grep -qx "$fwbase" "$EXPECTED_FW_TMP"; then
+    if ! grep -Fqx -- "$fwbase" "$EXPECTED_FW_TMP"; then
         echo "MakeFrameworks: removing orphan framework (no dylib for current filter/manifest): ${fwbase}.framework"
         rm -rf "$fwdir"
     fi

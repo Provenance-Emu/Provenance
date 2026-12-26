@@ -324,6 +324,34 @@ test_integration_make_frameworks_tvos_dylibs_unset_platform_name_wrong_family() 
     assert_count_ge "integration tvos infer: frameworks created" "${fw_count}" 2
 }
 
+# Force the first match to occur well before the end of a pipe buffer.
+test_large_filter() {
+    setup_test_root
+    make_mock_file_macho
+    make_mock_lipo
+    make_mock_codesign
+    make_mock_vtool
+    local root="$TEST_ROOT/large-filter" code=0 core
+    mkdir -p "$root/modules"
+    _write_fw_tmpl "$root"
+    for core in desmume hatari opera; do
+        make_fake_dylib "$root/modules/${core}_libretro_tvos.dylib"
+        echo "https://example.com/${core}_libretro_tvos.dylib.zip" >> "$root/list"
+    done
+    awk 'BEGIN { for (i=0; i<6000; i++) print "https://example.com/z" i "_libretro_tvos.dylib.zip" }' >> "$root/list"
+    # A build (not install) permits a subset of the manifest on disk.
+    ACTION=build PLATFORM_NAME=appletvos TVOS_DEPLOYMENT_TARGET=17.0 \
+        bash "$SCRIPTS_DIR/make_frameworks_retroarch.sh" "$root" "$root/list" > "$root/log" 2>&1 || code=$?
+    assert_exit "large filter builds successfully" 0 "$code"
+    for core in desmume hatari opera; do
+        if [ -s "$root/Frameworks/$core.libretro.framework/$core.libretro" ]; then
+            pass "large filter retained $core"
+        else
+            fail "large filter dropped $core"
+        fi
+    done
+}
+
 test_archive_manifest() {
     setup_test_root
     make_mock_file_macho
@@ -388,6 +416,7 @@ run_test "Multiple dylibs: all frameworks created" test_multiple_dylibs_all_fram
 
 run_test "Integration: valid dylibs → frameworks created, exit 0" test_integration_make_frameworks_success
 run_test "Integration: tvOS dylibs + unset PLATFORM_NAME + FAMILY=iOS → tvOS inferred" test_integration_make_frameworks_tvos_dylibs_unset_platform_name_wrong_family
+run_test "Large manifest keeps early matches" test_large_filter
 run_test "Archive: enforce selected cores" test_archive_manifest
 run_test "Integration: empty modules dir → exit 1" test_integration_make_frameworks_empty_dir_fails
 
