@@ -46,6 +46,33 @@ class FrameworkVersionTests(unittest.TestCase):
             subprocess.run(["sh", script], env=env, check=True, capture_output=True)
             self.assertEqual(plistlib.loads(wrapper.read_bytes())["CFBundleIdentifier"], "already.unique")
 
+    @unittest.skipUnless(sys.platform == "darwin", "Uses Apple's plutil and PlistBuddy")
+    def test_catalyst_validation_phase_repairs_versioned_wrapper(self):
+        repo = Path(__file__).resolve().parents[3]
+        project = repo / "Provenance.xcodeproj/project.pbxproj"
+        objects = plistlib.loads(subprocess.check_output(["plutil", "-convert", "xml1", "-o", "-", project]))["objects"]
+        app_target = next(obj for obj in objects.values() if obj.get("isa") == "PBXNativeTarget" and obj.get("name") == "Provenance (AppStore)")
+        phase = next(objects[key] for key in app_target["buildPhases"] if objects[key].get("name") == "Script: Validate Frameworks")
+        with tempfile.TemporaryDirectory() as directory:
+            app = Path(directory) / "Provenance.app"
+            folder = "Provenance.app/Contents/Frameworks"
+            original = plistlib.dumps(dict(CFBundleIdentifier="pvplists.PVPlists", CFBundleVersion="1", CFBundleShortVersionString="1.0"))
+            for name in ("PVPlists", "PVPlists_-35ACA87E70D986D3_PackageProduct"):
+                framework = Path(directory) / folder / (name + ".framework")
+                resources = framework / "Versions/A/Resources"
+                resources.mkdir(parents=True)
+                (framework / "Versions/Current").symlink_to("A")
+                (framework / "Resources").symlink_to("Versions/Current/Resources")
+                (resources / "Info.plist").write_bytes(original)
+            with self.assertRaisesRegex(SystemExit, "Duplicate CFBundleIdentifier"):
+                check_versions(app)
+            env = dict(os.environ, SRCROOT=str(repo), TARGET_BUILD_DIR=directory, BUILT_PRODUCTS_DIR=directory + "/other",
+                       FRAMEWORKS_FOLDER_PATH=folder, EFFECTIVE_PLATFORM_NAME="-maccatalyst", CODE_SIGNING_ALLOWED="NO")
+            for _ in range(2):
+                subprocess.run(["sh", "-c", phase["shellScript"]], env=env, check=True, capture_output=True)
+                check_versions(app)
+                self.assertEqual((Path(directory) / folder / "PVPlists.framework/Resources/Info.plist").read_bytes(), original)
+
     def test_checks_each_shipping_bundle(self):
         with tempfile.TemporaryDirectory() as directory:
             app = Path(directory) / "Emulator.app"
