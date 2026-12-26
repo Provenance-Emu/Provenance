@@ -392,6 +392,19 @@ if [ -z "${CUSTOM_URLS}" ]; then
 	remove_stale_other_platform_dylibs "${CORES_DIR}" "${CURRENT_PLATFORM}"
 fi
 
+# The same validation applies to cache hits, extracted files and retry candidates.
+MIN_DYLIB_SIZE="${GETMODULES_MIN_DYLIB_SIZE:-4096}"
+valid_dylib() {
+	[ -f "$1" ] || return 1
+	DSIZE=$(wc -c < "$1" | tr -d ' ')
+	FTYPE=$(file -b "$1" 2>/dev/null)
+	[ "${DSIZE:-0}" -ge "$MIN_DYLIB_SIZE" ] || return 1
+	case "$FTYPE" in
+		*Mach-O*|*"universal binary"*) return 0 ;;
+		*) return 1 ;;
+	esac
+}
+
 # Check each URL because local cores and other variants share modules/.
 listed_dylibs_present() {
 	local url base stem missing=0 total=0
@@ -399,7 +412,9 @@ listed_dylibs_present() {
 		case "$url" in \#*|"") continue ;; esac
 		total=$((total + 1))
 		base=${url##*/}; base="${base#simulator-}"; base="${base%.zip}"; stem="${base%.dylib}"
-		if [ ! -f "${CORES_DIR}/${base}" ] && [ ! -f "${CORES_DIR}/${stem}_${CURRENT_PLATFORM}.dylib" ]; then
+		if [ "${ACTION:-}" = install ]; then
+			valid_dylib "$CORES_DIR/$base" || valid_dylib "$CORES_DIR/${stem}_${CURRENT_PLATFORM}.dylib" || return 1
+		elif [ ! -f "${CORES_DIR}/${base}" ] && [ ! -f "${CORES_DIR}/${stem}_${CURRENT_PLATFORM}.dylib" ]; then
 			missing=$((missing + 1))
 		fi
 	done < "${EFFECTIVE_MODULE_LIST}"
@@ -628,58 +643,19 @@ for asset in "${LOCKED_ASSETS[@]}"; do
 	fi
 done
 
-# A partial cache or nightly rotation can leave a few buildbot cores absent
-# even after extraction. Retry only those holes, never the locked release assets.
-if [ "${ACTION:-}" = install ] && [ -z "${CUSTOM_URLS}" ]; then
-	while IFS= read -r url || [ -n "$url" ]; do
-		case "$url" in https://buildbot.libretro.com/*.dylib.zip) ;; *) continue ;; esac
-		archive="${url##*/}"
-		base="${archive%.zip}"
-		platform_base="${base%.dylib}_${CURRENT_PLATFORM}.dylib"
-		[ -f "$CORES_DIR/$base" ] && continue
-		[ -f "$CORES_DIR/$platform_base" ] && continue
-		is_local_dylib "$base" && continue
-		is_local_dylib "$platform_base" && continue
-		echo "GetModule: retrying missing archive core $base"
-		target="$CORES_ARCHIVE_DIR/$archive"
-		if curl --fail -LsS --retry 3 --retry-delay 10 --retry-all-errors -o "$target.part" "$url" &&
-			unzip -tq "$target.part"; then
-			member="$base"
-			if ! unzip -Z1 "$target.part" | grep -Fxq "$base"; then
-				member="$platform_base"
-			fi
-			if unzip -n "$target.part" "$member" -d "$CORES_DIR/" && [ -s "$CORES_DIR/$member" ]; then
-				mv "$target.part" "$target"
-				continue
-			fi
-		fi
-		rm -f "$target.part"
-		echo "GetModule: ERROR — retry did not restore $base" >&2
-		exit 1
-	done < "$EFFECTIVE_MODULE_LIST"
-fi
-
 # Sanity-check extracted dylibs: each must be non-trivial in size and a real
 # Mach-O object (mirrors the framework validation in make_frameworks_retroarch.sh,
 # see 58693478b2). Catches truncated downloads and corrupt extractions that still
 # had a valid zip header. Downloaded offenders are removed (and the timestamp
 # cleared so the next build re-downloads); locally-built dylibs are never deleted.
-# Size floor is overridable for tests (fixtures are tiny stub files).
-MIN_DYLIB_SIZE="${GETMODULES_MIN_DYLIB_SIZE:-4096}"
 DYLIB_VALIDATION_FAIL=0
 DYLIB_VALIDATION_OK=0
 for dylib in "${CORES_DIR}/"*.dylib; do
 	[ -f "$dylib" ] || continue
 	base=$(basename "$dylib")
-	DSIZE=$(wc -c < "$dylib" | tr -d ' ')
-	FTYPE=$(file -b "$dylib" 2>/dev/null)
-	if [ "${DSIZE:-0}" -ge "${MIN_DYLIB_SIZE}" ]; then
-		case "$FTYPE" in
-			*Mach-O*|*"universal binary"*)
-				DYLIB_VALIDATION_OK=$((DYLIB_VALIDATION_OK + 1))
-				continue
-				;;
-		esac
+	if valid_dylib "$dylib"; then
+		DYLIB_VALIDATION_OK=$((DYLIB_VALIDATION_OK + 1))
+		continue
 	fi
 	if is_local_dylib "$base"; then
 		echo "GetModule: WARNING — locally-built ${base} failed validation (size=${DSIZE}, type=${FTYPE:-unknown}) — keeping (never delete local builds)" >&2
@@ -693,8 +669,60 @@ unset base
 
 if [ "${DYLIB_VALIDATION_FAIL}" -gt 0 ]; then
 	echo "GetModule: WARNING — removed ${DYLIB_VALIDATION_FAIL} invalid dylib(s) after extraction (${DYLIB_VALIDATION_OK} passed Mach-O validation)" >&2
-	# Force re-download next build so the removed cores come back.
-	rm -f "${CORES_ARCHIVE_DIR}/timestamp.txt"
+	# Standard archives repair individual entries below. Other builds retry next time.
+	if [ "${ACTION:-}" != install ] || [ -n "${CUSTOM_URLS}" ]; then
+		rm -f "${CORES_ARCHIVE_DIR}/timestamp.txt"
+	fi
+fi
+
+# Extract only the expected member and validate it before installing it.
+# An incremental unzip -n may have preserved a damaged file over a healthy ZIP.
+restore_archive_member() {
+	local zip="$1" member="$2" tmp
+	[ -f "$zip" ] || return 1
+	if ! unzip -Z1 "$zip" | grep -Fxq "$member"; then
+		member="$3"
+	fi
+	tmp=$(mktemp "$CORES_DIR/.repair.XXXXXX") || return 1
+	if unzip -p "$zip" "$member" > "$tmp" && valid_dylib "$tmp" && mv "$tmp" "$CORES_DIR/$member"; then
+		return 0
+	fi
+	rm -f "$tmp"
+	return 1
+}
+
+# A partial cache or nightly rotation can leave a few buildbot cores absent
+# even after extraction. Retry only those holes, never the locked release assets.
+if [ "${ACTION:-}" = install ] && [ -z "${CUSTOM_URLS}" ]; then
+	while IFS= read -r url || [ -n "$url" ]; do
+		case "$url" in https://buildbot.libretro.com/*.dylib.zip) ;; *) continue ;; esac
+		archive="${url##*/}"
+		base="${archive%.zip}"
+		platform_base="${base%.dylib}_${CURRENT_PLATFORM}.dylib"
+		if is_local_dylib "$base" || is_local_dylib "$platform_base"; then
+			valid_dylib "$CORES_DIR/$base" || valid_dylib "$CORES_DIR/$platform_base" || {
+				echo "GetModule: ERROR — listed local override missing or invalid: $base" >&2
+				exit 1
+			}
+			continue
+		fi
+		[ -f "$CORES_DIR/$base" ] && continue
+		[ -f "$CORES_DIR/$platform_base" ] && continue
+		target="$CORES_ARCHIVE_DIR/$archive"
+		if restore_archive_member "$target" "$base" "$platform_base"; then
+			continue
+		fi
+		echo "GetModule: retrying missing archive core $base"
+		if curl --fail -LsS --retry 3 --retry-delay 10 --retry-all-errors -o "$target.part" "$url" &&
+			restore_archive_member "$target.part" "$base" "$platform_base"; then
+			mv "$target.part" "$target"
+			continue
+		fi
+		rm -f "$target.part"
+		rm -f "$CORES_ARCHIVE_DIR/timestamp.txt"
+		echo "GetModule: ERROR — retry did not restore $base" >&2
+		exit 1
+	done < "$EFFECTIVE_MODULE_LIST"
 fi
 
 # Final validation: count dylibs and warn if suspiciously low

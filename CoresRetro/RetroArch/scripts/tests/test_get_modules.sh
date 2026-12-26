@@ -371,6 +371,45 @@ MOCK
     else
         fail "unexpected archive repair requests"
     fi
+    # A fresh cache can have every expected filename and still be damaged.
+    local member=mame2000_libretro_tvos.dylib
+    printf x > "$dir/modules/$member"
+    : > "$root/requested"
+    code=0
+    ACTION=install SRCROOT="$root" PLATFORM_NAME=appletvos GETMODULES_MIN_DYLIB_SIZE=4 \
+        bash "$SCRIPTS_DIR/get-modules.sh" > "$root/log" 2>&1 || code=$?
+    assert_exit "repair from cached ZIP" 0 "$code"
+    if cmp -s "$dir/modules/$member" "$root/$member" && [ ! -s "$root/requested" ]; then
+        pass "cached ZIP replaces truncated dylib without downloading"
+    else
+        fail "cached ZIP did not restore the truncated dylib offline"
+    fi
+
+    cat > "$MOCK_BIN/file" <<'MOCK'
+#!/bin/bash
+if grep -q '^html' "${!#}"; then echo HTML; else echo Mach-O; fi
+MOCK
+    printf html > "$dir/modules/$member"
+    printf html > "$root/$member"
+    zip -jq "$cache/$member.zip" "$root/$member"
+    code=0
+    ACTION=install SRCROOT="$root" PLATFORM_NAME=appletvos GETMODULES_MIN_DYLIB_SIZE=4 \
+        bash "$SCRIPTS_DIR/get-modules.sh" > "$root/log" 2>&1 || code=$?
+    assert_exit "retry after corrupt cached member" 0 "$code"
+    assert_contains "fresh member installed" "$(cat "$dir/modules/$member")" "stub"
+    assert_file_exists "successful repair preserves cache freshness" "$cache/timestamp.txt"
+
+    printf html > "$dir/modules/$member"
+    zip -jq "$cache/$member.zip" "$root/$member"
+    cp "$cache/$member.zip" "$root/source.zip"
+    code=0
+    ACTION=install SRCROOT="$root" PLATFORM_NAME=appletvos GETMODULES_MIN_DYLIB_SIZE=4 \
+        bash "$SCRIPTS_DIR/get-modules.sh" > "$root/log" 2>&1 || code=$?
+    assert_exit "archive rejects non-Mach-O cached and downloaded members" 1 "$code"
+    assert_file_not_exists "invalid retry never installed" "$dir/modules/$member"
+    assert_file_exists "other cores survive failed retry" "$dir/modules/a_libretro_tvos.dylib"
+    make_mock_file_macho
+
 }
 
 test_integration_success() {
