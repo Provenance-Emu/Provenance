@@ -6,8 +6,8 @@ SHELL := /bin/bash
 -include .env
 export
 .PHONY: tvos-sim prepare-azahar prepare-dolphin core-git-fsmonitor dev dev-generate dev-ui dev-azahar dev-thin dev-n64 dev-dolphin dev-ppsspp dev-coreless dev-harness help ios update tvos lite ci maint maint-status maint-run-stale maint-hooks \
-	generate-all generate-cheatdb generate-contributors generate-core-lists \
-	generate-default-skins generate-licenses generate-uti generate-changelog \
+	generate-all regenerate-all update-all generate-cheatdb generate-contributors generate-core-lists \
+	generate-default-skins generate-licenses generate-uti generate-changelog generate-systems-docs \
 	lookup-databases update-cheatdb update-skin-catalog update-core-versions update-core-licenses \
 	test-all test-spm test-cheatdb test-scripts \
 	lint audit-localization bump-build bump-minor bump-major spm-validate \
@@ -117,7 +117,7 @@ help:
 		} \
 	} \
 	{ lastLine = $$0 }' \
-	$(MAKEFILE_LIST)
+	$(MAKEFILE_LIST) | LC_ALL=C sort
 
 ## Install dependencies.
 setup: \
@@ -431,8 +431,16 @@ maint-hooks:
 
 ## -- Code Generation --
 
-## Run all code generators
-generate-all: generate-contributors generate-core-lists generate-default-skins generate-licenses generate-uti generate-changelog update-core-versions
+## Run all code generators (regenerates committed source: docs, core lists, skins, licenses, UTIs, changelog, systems docs)
+generate-all: generate-contributors generate-core-lists generate-default-skins generate-licenses generate-uti generate-changelog generate-systems-docs
+
+## Run all upstream data updaters that refresh committed source (core versions + licenses, skin catalog)
+update-all: update-core-versions update-core-licenses update-skin-catalog
+
+# Updates run first because generators read what updaters write (generate-licenses reads Core.plist).
+# Excludes update-cheatdb (builds a PVLookup release asset) and lookup-databases (gitignored, fetched at build time).
+## Run every committed-source updater then every generator in one go
+regenerate-all: update-all generate-all
 
 ## Generate CONTRIBUTORS.md from git history
 generate-contributors:
