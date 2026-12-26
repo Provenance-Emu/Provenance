@@ -2,9 +2,11 @@
 """Unit tests for generate_cheatdb DAT parsing (MD5 map keys vs libretro No-Intro layout)."""
 
 import importlib.util
+import io
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr
 from pathlib import Path
 
 _SCRIPT = Path(__file__).resolve().parents[1] / "generators" / "generate_cheatdb.py"
@@ -23,6 +25,20 @@ class SystemShortNamesTests(unittest.TestCase):
     def test_atari_jaguar_maps_for_libretro_cht(self):
         self.assertEqual(SYSTEM_SHORT_NAMES.get("Atari - Jaguar"), "Jaguar")
         self.assertEqual(SYSTEM_SHORT_NAMES.get("Atari - Jaguar CD"), "JaguarCD")
+
+    def test_msx_maps_for_libretro_cht(self):
+        self.assertEqual(SYSTEM_SHORT_NAMES.get("Microsoft - MSX"), "MSX")
+        self.assertEqual(SYSTEM_SHORT_NAMES.get("Microsoft - MSX2"), "MSX2")
+
+    def test_msx_directories_do_not_warn(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("Microsoft - MSX", "Microsoft - MSX2"):
+                (root / name).mkdir()
+            stderr = io.StringIO()
+            with redirect_stderr(stderr):
+                _mod.audit_cht_directories(root)
+        self.assertEqual(stderr.getvalue(), "")
 
 
 class ParseDatFileTests(unittest.TestCase):

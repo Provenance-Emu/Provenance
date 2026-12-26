@@ -91,8 +91,9 @@ SYSTEM_SHORT_NAMES = {
     "GCE - Vectrex": "Vectrex",
     "Magnavox - Odyssey2": "Odyssey2",
     "Mattel - Intellivision": "Intellivision",
-    # MSX and MSX2 are consolidated into one directory in the libretro cheat DB.
-    # Both systems share the same cheats folder; MSX2 games are a superset of MSX.
+    "Microsoft - MSX": "MSX",
+    "Microsoft - MSX2": "MSX2",
+    # Retain aliases for older combined MSX cheat directories.
     "Microsoft - MSX - MSX2 - MSX2P - MSX Turbo R": "MSX",
     "Microsoft - MSX - MSX2 - MSX2P - MSX Turbo R (fMSX core)": "MSX",
     "NEC - PC Engine - TurboGrafx 16": "PCE",
