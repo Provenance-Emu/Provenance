@@ -194,8 +194,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/emulator-content-server.git",
       "state" : {
-        "revision" : "e3cf867f5594908f6cb7b60fcda10b91622eda32",
-        "version" : "0.1.13"
+        "revision" : "be805b1ad1819be90221217eea69ed392e14c3a7",
+        "version" : "0.1.14"
       }
     },
     {
@@ -361,7 +361,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVCoreDiscovery.git",
       "state" : {
-        "revision" : "08638aa5bc4fd60ce5d75281fd5ea80879d2143f"
+        "revision" : "107ef6cde752b8308f02b389896eb794aab351b5"
       }
     },
     {
@@ -369,7 +369,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVCoreSDK.git",
       "state" : {
-        "revision" : "9248e05e2560f88a521ad55a3f672a73ca655459"
+        "revision" : "f72064c26dbf21e9dd8ecec3ec6360b3aa7174d0"
       }
     },
     {
@@ -565,7 +565,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVThemes.git",
       "state" : {
-        "revision" : "2277bb2449df8a649e209b7e4b9f99a84a617ae7"
+        "revision" : "e2ccd3f6ec0d89f45e784c84a19e5dbc890f0cf7"
       }
     },
     {

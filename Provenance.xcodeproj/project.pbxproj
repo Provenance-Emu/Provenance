@@ -11518,7 +11518,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVCoreSDK.git";
 			requirement = {
 				kind = revision;
-				revision = "9248e05e2560f88a521ad55a3f672a73ca655459";
+				revision = "f72064c26dbf21e9dd8ecec3ec6360b3aa7174d0";
 			};
 		};
 		3F9D6D721C96424F9D931C3B /* XCRemoteSwiftPackageReference "PVAppExtensions" */ = {
@@ -11542,7 +11542,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVThemes.git";
 			requirement = {
 				kind = revision;
-				revision = "2277bb2449df8a649e209b7e4b9f99a84a617ae7";
+				revision = "e2ccd3f6ec0d89f45e784c84a19e5dbc890f0cf7";
 			};
 		};
 		B3B521E32F78DABC008244D1 /* XCRemoteSwiftPackageReference "PVArchiveKit" */ = {
