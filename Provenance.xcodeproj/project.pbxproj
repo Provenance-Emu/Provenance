@@ -11534,7 +11534,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVLibraryServices.git";
 			requirement = {
 				kind = revision;
-				revision = "5e96a9890ab3cf75a7aee957e6312b8c147e742e";
+				revision = "58ecf0b7baa2c45db4ad7410bd2d66ee4578f8eb";
 			};
 		};
 		B34969562C4E64AD00D37F79 /* XCRemoteSwiftPackageReference "PVThemes" */ = {
