@@ -270,6 +270,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Skins** — wire std.consoleSwitches on Atari 2600, 7800 and 5200
 
 ### Fixed
+- **Hardware keyboard** — Press a key to remap it, use either number row for console keypads and hide touch controls when the keyboard is assigned to player one with auto-hide enabled (#4160)
+- **Bezel previews** — Refresh the paused game when trying or saving a bezel without restarting the game (#4160)
 - **Audio Effects** — Dragging and controller adjustments now reach fractional values on short sliders, including attack time (#4123)
 - **Nintendo 3DS** — Use the software shader interpreter on devices that cannot run JIT code (#4090)
 - **Artwork repair** — Protect library updates during artwork repair so iOS can suspend the app safely (#4089)
