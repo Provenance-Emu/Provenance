@@ -848,6 +848,202 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **CI optimization** — Concurrency groups, alpha releases, agent PR smoke builds (#7ca84d3, #95801f8)
 - **SPM validation script** — Agent validation CI for standalone module builds (#dcedb27)
 
+### Added
+- add, remove and reorder AUv3 effects live, including Dolphin (#4135)
+- edit built-in audio effects and presets live, including Dolphin (#4120)
+- fix DSP resampling and add live AUv3 effects, mixer output and spatial audio (#4110)
+- **Input** — Wii Remote tilt from the phone, automatic for tilt games
+- use original artwork and selectable icon styles in the Mac menu bar (#4092)
+- **Tvos** — Browse RetroAchievements with PVCheevos and the Siri Remote (#4085)
+- Catalyst ARMSX2, Cemu, RPCS3 and native Mupen64Plus JIT (#4069)
+- offer opt-in SkinKit styles in the pause tile menu
+- Catalyst libretro cores, runtime JIT, window resizing and keyboard controls (#4061)
+- **Mac** — menu-bar item, ask on first close, Open Recent (#4050)
+- **Privacy** — add Share Diagnostics opt-out for Sentry reports
+- move library sharing to ContinuityKit 2.0
+- add a Full-Size Room Light setting that applies at once
+- run Room Light's ambient passes at the size the light needs
+- **Skins** — wire std.consoleSwitches on Atari 2600, 7800 and 5200
+
+### Fixed
+- recover missing RetroArch cores and reject partial archives (#4162)
+- handle limited Mach-O header space in Catalyst core bundles
+- drain git status output before waiting in PackageBuildInfo
+- distinguish the SwiftPM PVPlists wrapper from its shipping framework
+- **N64** — default to GLideN64 and HLE on iOS and tvOS (#4153)
+- bind migrated Xcode products and align mGBA with the patching deployment floor
+- resolve shared packages in the three standalone cores and preserve PVUI timeout evidence
+- prevent cached source modules shadowing binary packages in bridge tests
+- handle resilient netplay and distribution enums in binary consumers (#4139)
+- use picker copies for LiveContainer library imports (#4137)
+- keep iFly in the shared sideload feeds (#4125)
+- **Input** — open the pause menu from all four shoulders on a pad with only a Menu button (#4119)
+- **Pvshaders** — cache shader look classifications on catalog entries (#4117)
+- use lookup and remote library binaries rebuilt for PVSystems 1.0.5 (#4113)
+- import CoreAudio for Catalyst DSP buffer access (#4114)
+- use the MacDesktopKit menu bar width cap (#4106)
+- keep thin core serialization out of game startup (#4103)
+- defer Realm sync when a background grant times out (#4102)
+- give thin libretro boot threads a 2 MiB stack (#4088)
+- include Catalyst-only cores in generated license manifests (#4084)
+- restore iCube nightlies in the combined sideload source (#4091)
+- use the Azahar shader interpreter when JIT is unavailable
+- use neutral Nintendo button colors for the Wii U overlay
+- isolate Wii U skin selection from PlayStation layouts
+- route Wii U pause buttons and normalize skin aliases
+- preserve destructive tint for Quit in pause search results
+- recover controller focus when the pause style control disappears
+- verify downloaded core archives before installing their dylibs
+- handle the Wii U identifier introduced by PVSystems 1.0.5
+- render missing Top Shelf covers and match the provider runtime name (#4076)
+- reduce import logging and identify native crash binaries (#4074)
+- gate pause style selection and rendering with PVFeatureFlags
+- **Privacy** — cancel uploads already running when Share Diagnostics is turned off
+- **Privacy** — refuse Sentry uploads once Share Diagnostics is off
+- **Mednafen** — include mednafen headers before Foundation in Netplay bridge
+- **Mednafen** — include mednafen.h before mednafen-driver.h in stubs.mm
+- **Cores** — import libmednafen in binary mode; require an uploaded XCFramework
+- **Gambatte** — import libresample only when it exists as its own module
+- point dead core license links at files that exist (#3989)
+- fall back to plain disk capacity for nearby copies
+- copy from a browsed device as the app it was browsed in
+- preserve sharing preference when browsing nearby libraries
+- grant library access per app on a trusted device
+- address review findings on the Continuity v2 library host
+- serialize library sharing startup and listener recovery
+- type the Nearby peer source as any LibrarySource
+- keep URL.appendingRoute for the content server source
+- reuse pending bezel artwork when room light quality changes
+- take an unknown pass scale from SkinKit's binary framework
+- **Skins** — redraw console switches after a core action
+- **Skins** — draw the 7800 difficulty switches where the core has them
+- synchronize shader registry access across concurrent previews
+- propagate shader encode failures to callers and validators
+- guard iOS-only APIs in the standalone UITesting target
+
+### Changed
+- **Changelog** — absorb 1 pending fragment(s) (#4165)
+- **Changelog** — absorb 1 pending fragment(s) (#4161)
+- consume external PVUI, PVLibrary, Retro, MoltenVK and core wrappers (#4156)
+- move core discovery, archives, themes and pause styles to shared packages (#4155)
+- adopt PVCoreSDK, PVAppExtensions and PVLibraryServices across cores and apps (#4147)
+- share button feedback via PVButtonAudio 1.0.0 (#4140)
+- share archive formats and achievement utilities and fix manual package validation
+- consume five shared utility XCFrameworks across Provenance and core packages
+- consume tagged PVJIT, PVControllerDSU and PVNetplay frameworks (#4138)
+- **Changelog** — absorb 1 pending fragment(s) (#4129)
+- **Changelog** — absorb 1 fragment(s)
+- **Changelog** — absorb 1 fragment(s)
+- add Azahar shader interpreter changelog entry
+- auto-update license manifest (#4083)
+- specify SkinKit widget styles and pause menu adoption (#4065)
+- **Changelog** — absorb 1 pending fragment(s) (#4057)
+- **Changelog** — absorb 1 pending fragment(s) (#4053)
+- **Changelog** — absorb 1 pending fragment(s) (#4047)
+- **Changelog** — absorb 1 pending fragment(s) (#4046)
+- give the 4031 changelog entry its number and correct the plan's store path (#4042)
+- **Changelog** — absorb 1 pending fragment(s) (#4040)
+- **Changelog** — absorb 1 pending fragment(s) (#4039)
+- use 2013 as the project start date in the README (#4030)
+- **Changelog** — absorb 2 pending fragment(s) (#4026)
+- auto-update license manifest (#4020)
+- **Changelog** — absorb 1 pending fragment(s) (#4015)
+- **Changelog** — absorb 1 pending fragment(s) (#4014)
+- **Changelog** — absorb 1 pending fragment(s) (#4009)
+- **Skins** — name the semantic inputs once and rewrap long comments
+- retire in-tree PVHashing after public release
+- retire in-tree PVLogging after public release
+- use shared handoff staging and inbox discovery
+- use the shared Metal renderer in Provenance and shader tools
+- use the shared GamepadKit keyboard layouts
+
+### CI / Infrastructure
+- adopt verified Dolphin core 214704ea48 (#4146)
+- **Deps** — align getsentry/sentry-cocoa to 9.38.0 (#4132)
+- adopt ContinuityKit 2.0.3 for bounded transfer hashing (#4126)
+- **Dolphin** — advance iCube to develop at b225728f02 (#4121)
+- **Dolphin** — advance iCube to develop at 449d71cea2
+- **Deps** — align mtgto/unrar.swift to 0.6.0 (#4101)
+- prefer the Studio GUI runner for push archives (#4093)
+- **Deps** — emulator-content-server 0.1.13
+- follow the merged iCube WiiSPACE and ClassiCube core pin
+- **Deps** — ContinuityKit 2.0.1, SkinKit 0.17.4
+- pin SkinKit 0.17.4 for pause themes and achievement refresh
+- align Provenance with the merged iCube 917ebcbbe0 release pin
+- anchor the Dolphin pin to the merged iCube revision
+- adopt Dolphin 8687720e10 for BBA receive bounds and shutdown (#4078)
+- restore Azahar simulator slices before resolving Provenance TV (#4077)
+- **Deps** — bump Azahar to 2127.1.1 and pin verified device slices (#4075)
+- align SkinKit 0.17.3 and GamepadKit 0.4.1 (#4068)
+- keep PVCoreBridge on the compatible PVSystems 1.0.4 release
+- align pause menu consumers on SkinKit 0.17.3
+- adopt Dolphin e3e67a4469 for Wii WAD import validation (#4063)
+- pin Dolphin 49d6cfdc1f with the Metal and Auto resolution fixes
+- open a PR when a Core-* engine has a newer release
+- **Build** — stop archive jobs wiping each other's module cache
+- **Mupen64Plus** — pin Core-Mupen64Plus 0.1.2 (rom.h quotes md5.h)
+- **Mupen64Plus** — pin Core-Mupen64Plus 0.1.1, which installs md5.h
+- **Deps** — pin the nine Core-* engine packages in Package.resolved
+- **Gambatte,Vba** — pin 0.1.1 prebuilts with state-load hardening
+- **Mednafen** — pin Core-Mednafen 0.1.1
+- choose prebuilt or source core engines in agent validation and dev workspace
+- **Gambatte** — pin the engine revision to the v0.1.0 release commit
+- **Ppsspp** — link the prebuilt Core-PPSSPP engine, with a source fallback
+- **Vba** — link the prebuilt Core-VisualBoyAdvance engine, with a source fallback
+- **Gambatte** — link the prebuilt Core-Gambatte engine, with a source fallback
+- **Mupen64Plus** — link the prebuilt Core-Mupen64Plus engine, with a source fallback
+- **Snes9X** — link the prebuilt Core-SNES9x engine, with a source fallback
+- **Picodrive** — link the prebuilt Core-PicoDrive engine, with a source fallback
+- **Fceu** — link the prebuilt Core-FCEUX engine, with a source fallback
+- **Prosystem** — link the prebuilt Core-ProSystem engine, with a source fallback
+- **Mednafen** — link the prebuilt engine, fall back to source
+- **Stella** — fall back to source when the prebuilt engine is stale (#3999)
+- make the embedded-framework check follow dyld load order (#3997)
+- fail the archive when an extension links a framework the app doesn't ship (#3996)
+- **Dolphin** — pin core ee512239ff with shader mode rebuild and PGO
+- **Deps** — emulator-content-server 0.1.10
+- **Deps** — emulator-content-server 0.1.9
+- **Deps** — move Core-Stella and Core-Atari800 to 0.1.3 (#3987)
+- **Deps** — update OpenSSL and align Markdown resolutions (#3983)
+- align the RxSwift floor with RxRealm 6.1.1
+- **Deps** — bump RxRealm to 6.1.1
+- resolve SkinKit 0.17.0 and PVSlangRuntime 1.1.0
+- resolve PVSlangRuntime 1.1.0 in PVShaders
+- isolate Coreless build products by package graph
+- register the device framework archive check
+- adopt the core wrappers verified with PVLogging 1.0.1
+- refresh the standalone core package graphs for PVLogging 1.0.1
+- resolve PVLogging 1.0.1 in the consumer lockfiles
+- require PVLogging with App Store version metadata
+- validate embedded framework versions before export
+- allow patch-compatible PVLogging releases in library consumers
+- align the browser test project with the shared app packages
+- use the corrected PVLookup 1.2.1 binary release
+- refresh the app and test project package graphs
+- verify frozen workspace and library package resolution
+- resolve core Xcode packages against the shared binaries
+- adopt the verified CrabEMU package graph
+- refresh the RetroArch bridge package resolution
+- refresh seventeen Apple package graphs for prebuilt hashing
+- resolve lower-tier packages against binary PVHashing
+- update 4DO and Bliss to their public logging integrations
+- adopt published PVHashing 1.0.0 binaries in app locks
+- refresh frozen theme and support package resolutions
+- include swift-log in remaining PVLogging consumer locks
+- resolve swift-log for the PVPatreon package
+- pin verified public PVLogging 1.0.0 in consumer lockfiles
+- pin the verified handoff transport release
+- bind Xcode logging products to their public package
+- update generated dependency lists for the public libraries
+- consume the shared hashing package from PVPrimitives
+- resolve the shared logging package in Provenance and its cores
+- isolate Coreless build products from obsolete source modules
+- retain the existing shader toolchain dependency versions
+- pin the published Metal runtime across Provenance consumers
+- compile the shader validation process driver only on macOS
+- **Deps** — GamepadKit 0.4.0, PVLibrarySnapshot 1.1.0
+- refresh the standalone UITesting lockfile
+
 ## [3.0.6] - 2025-03-16
 
 Special thanks to all contributors and testers who helped make this release possible.
