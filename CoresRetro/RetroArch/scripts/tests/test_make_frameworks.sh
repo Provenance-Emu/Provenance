@@ -324,6 +324,30 @@ test_integration_make_frameworks_tvos_dylibs_unset_platform_name_wrong_family() 
     assert_count_ge "integration tvos infer: frameworks created" "${fw_count}" 2
 }
 
+test_archive_manifest() {
+    setup_test_root
+    make_mock_file_macho
+    make_mock_lipo
+    make_mock_codesign
+    make_mock_vtool
+    local root="$TEST_ROOT/archive" code=0
+    mkdir -p "$root/modules"
+    _write_fw_tmpl "$root"
+    make_fake_dylib "$root/modules/fbalpha2012_neogeo_libretro_tvos.dylib"
+    make_fake_dylib "$root/modules/opera_libretro_tvos.dylib"
+    printf '%s\n' https://example.com/fbalpha2012_neogeo_libretro_tvos.dylib.zip \
+        https://example.com/opera_libretro.dylib.zip '#https://example.com/minivmac_libretro_tvos.dylib.zip' > "$root/list"
+    ACTION=install PLATFORM_NAME=appletvos TVOS_DEPLOYMENT_TARGET=17.0 \
+        bash "$SCRIPTS_DIR/make_frameworks_retroarch.sh" "$root" "$root/list" > "$root/log" 2>&1 || code=$?
+    assert_exit "archive allows commented exclusions and neutral zip names" 0 "$code"
+    echo https://example.com/mame2000_libretro_tvos.dylib.zip >> "$root/list"
+    code=0
+    ACTION=install PLATFORM_NAME=appletvos TVOS_DEPLOYMENT_TARGET=17.0 \
+        bash "$SCRIPTS_DIR/make_frameworks_retroarch.sh" "$root" "$root/list" > "$root/log" 2>&1 || code=$?
+    assert_exit "incomplete archive rejected" 1 "$code"
+    assert_contains "reports missing framework" "$(cat "$root/log")" "Missing RetroArch archive core mame2000.libretro"
+}
+
 test_integration_make_frameworks_empty_dir_fails() {
     # Empty modules dir → exit 1
     setup_test_root
@@ -364,6 +388,7 @@ run_test "Multiple dylibs: all frameworks created" test_multiple_dylibs_all_fram
 
 run_test "Integration: valid dylibs → frameworks created, exit 0" test_integration_make_frameworks_success
 run_test "Integration: tvOS dylibs + unset PLATFORM_NAME + FAMILY=iOS → tvOS inferred" test_integration_make_frameworks_tvos_dylibs_unset_platform_name_wrong_family
+run_test "Archive: enforce selected cores" test_archive_manifest
 run_test "Integration: empty modules dir → exit 1" test_integration_make_frameworks_empty_dir_fails
 
 teardown_test_root
