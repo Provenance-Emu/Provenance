@@ -177,6 +177,11 @@ After a player asked for the tilting platforms in New Super Mario Bros. Wii.
   Sports) plays as before. The emulated Remote now reads 1 g at rest in every Wii game; it
   read 0 g before.
 - [ ] Mario Kart Wii with the sideways layout steers by tilt.
+- [ ] Settings > Mouse Input: "Wii Remote Tilt Sensitivity" (0.5x to 2x) changes how far the
+  lift tilts for the same turn of the phone, and "Invert Wii Remote Tilt" flips it, both while
+  a game is running. The same two values in a Wii game's pointer settings override the global
+  ones. (Added 2026-12-25 with PVCoreSDK f72064c and PVUI 7f6daa5; unit tests pass, the app
+  was not built locally.)
 - What changed: the core's Wii Remote accelerometer inputs were bound but never written, so
   tilt had nothing to act on. The app now writes a gravity reading each frame. Wii Tilt has an
   Automatic setting, the default, which turns tilt on for known tilt games (NSMBW, Mario Kart
