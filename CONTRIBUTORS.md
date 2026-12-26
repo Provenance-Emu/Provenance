@@ -5,9 +5,9 @@
 ## Summary
 
 - **Total Contributors**: 101
-- **Total Commits**: 11559
-- **Total Lines Added**: 17314055
-- **Total Lines Removed**: 12732661
+- **Total Commits**: 11819
+- **Total Lines Added**: 17385981
+- **Total Lines Removed**: 15955359
 
 ## Contributor Details
 
@@ -18,9 +18,9 @@
 ![Joseph Mattiello](https://www.gravatar.com/avatar/79585fbd531fa1438a73a53fb2c9eacd?s=100&d=identicon)
 
 - **Emails Used**: git@joemattiello.com, jmattiello@MacBook-Pro-M2.local, jmattiello@hearst.com, joe.mattiello@salido.com, mail@joemattiello.com
-- **Commits**: `9147`
-- **Lines Added**: `14392432`
-- **Lines Removed**: `11796371`
+- **Commits**: `9319`
+- **Lines Added**: `14430363`
+- **Lines Removed**: `14959632`
 - **Most Active File**: `Provenance.xcodeproj/project.pbxproj`
 - **Activity**: `▰▰▰▰▰▰▰▰▰▰`
 
@@ -44,9 +44,9 @@
 ![github-actions[bot]](https://www.gravatar.com/avatar/af2ab225b7c0eec44a8d0eba6b5c869a?s=100&d=identicon)
 
 - **Emails Used**: 41898282+github-actions[bot]@users.noreply.github.com, github-actions[bot]@users.noreply.github.com
-- **Commits**: `507`
-- **Lines Added**: `691359`
-- **Lines Removed**: `134248`
+- **Commits**: `537`
+- **Lines Added**: `691943`
+- **Lines Removed**: `134811`
 - **Most Active File**: `CHANGELOG.md`
 - **Activity**: `▰▰▰▰▰▰▰▰▰▰`
 
@@ -87,6 +87,19 @@
 - **Lines Added**: `147782`
 - **Lines Removed**: `1383`
 - **Most Active File**: `Provenance/Emulator/PVGLViewController.m`
+- **Activity**: `▰▰▰▰▰▰▰▰▰▰`
+
+---
+
+### Claude
+
+![Claude](https://www.gravatar.com/avatar/d8a94b5cc0c9cb55961335f7f82da717?s=100&d=identicon)
+
+- **Emails Used**: noreply@anthropic.com
+- **Commits**: `56`
+- **Lines Added**: `34903`
+- **Lines Removed**: `65810`
+- **Most Active File**: `Cores/Gambatte/Package.swift`
 - **Activity**: `▰▰▰▰▰▰▰▰▰▰`
 
 ---
@@ -179,19 +192,6 @@
 - **Lines Removed**: `3939`
 - **Most Active File**: `PVLibrary/Sources/PVLibrary/Importer/iCloud/iCloudSync.swift`
 - **Activity**: `▰▰▰▰▰▰▰▰▰▰`
-
----
-
-### Claude
-
-![Claude](https://www.gravatar.com/avatar/d8a94b5cc0c9cb55961335f7f82da717?s=100&d=identicon)
-
-- **Emails Used**: noreply@anthropic.com
-- **Commits**: `8`
-- **Lines Added**: `1814`
-- **Lines Removed**: `6944`
-- **Most Active File**: `PVUI/Sources/PVUIBase/SwiftUI/DeltaSkins/Models/DeltaSkinInputHandler.swift`
-- **Activity**: `▰▰▰▰▰▰▰▰▱▱`
 
 ---
 
@@ -351,6 +351,19 @@
 
 ---
 
+### sentry[bot]
+
+![sentry[bot]](https://www.gravatar.com/avatar/4daacc1121dacdf8f6abc1422249f7d1?s=100&d=identicon)
+
+- **Emails Used**: 39604003+sentry[bot]@users.noreply.github.com
+- **Commits**: `17`
+- **Lines Added**: `783`
+- **Lines Removed**: `30`
+- **Most Active File**: `PVUI/Tests/PVSwiftUITests/SentryEventFilterTests.swift`
+- **Activity**: `▰▰▰▰▰▰▰▰▰▰`
+
+---
+
 ### Raf
 
 ![Raf](https://www.gravatar.com/avatar/765ff8a1a3a66c75bd00554fbcffa450?s=100&d=identicon)
@@ -361,19 +374,6 @@
 - **Lines Removed**: `357`
 - **Most Active File**: `PVSupport/PVSupport/PVEmulatorCore.m`
 - **Activity**: `▰▰▰▰▰▰▰▰▰▰`
-
----
-
-### sentry[bot]
-
-![sentry[bot]](https://www.gravatar.com/avatar/4daacc1121dacdf8f6abc1422249f7d1?s=100&d=identicon)
-
-- **Emails Used**: 39604003+sentry[bot]@users.noreply.github.com
-- **Commits**: `7`
-- **Lines Added**: `461`
-- **Lines Removed**: `22`
-- **Most Active File**: `PVUI/Tests/PVSwiftUITests/SentryEventFilterTests.swift`
-- **Activity**: `▰▰▰▰▰▰▰▱▱▱`
 
 ---
 
