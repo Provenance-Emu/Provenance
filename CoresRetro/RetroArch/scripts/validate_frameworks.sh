@@ -7,7 +7,12 @@
 
 set -euo pipefail
 
-APP_FRAMEWORKS="${BUILT_PRODUCTS_DIR}/${FRAMEWORKS_FOLDER_PATH}"
+if [ "${EFFECTIVE_PLATFORM_NAME:-}" = "-maccatalyst" ]; then
+    # Match the installed app path used by catalyst-cores.py during Archive.
+    APP_FRAMEWORKS="${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}"
+else
+    APP_FRAMEWORKS="${BUILT_PRODUCTS_DIR}/${FRAMEWORKS_FOLDER_PATH}"
+fi
 
 if [ ! -d "$APP_FRAMEWORKS" ]; then
     echo "ValidateFrameworks: ERROR — Frameworks directory does not exist: $APP_FRAMEWORKS" >&2
@@ -17,23 +22,33 @@ fi
 # Xcode can embed a generated SwiftPM product alongside the released binary
 # with the same identifier. Keep both link paths and leave the vendor binary
 # unchanged. This phase runs after Embed Frameworks and before app signing.
-framework_id() {
-    /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$1/Info.plist"
+framework_plist() {
+    if [ -f "$1/Info.plist" ]; then
+        printf '%s\n' "$1/Info.plist"
+    else
+        printf '%s\n' "$1/Resources/Info.plist"
+    fi
 }
 
-pvplists="$APP_FRAMEWORKS/PVPlists.framework"
-if [ -f "$pvplists/Info.plist" ] && [ "$(framework_id "$pvplists")" = pvplists.PVPlists ]; then
+pvplists=$(framework_plist "$APP_FRAMEWORKS/PVPlists.framework")
+if [ -f "$pvplists" ] && [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$pvplists")" = pvplists.PVPlists ]; then
     for product in "$APP_FRAMEWORKS"/PVPlists_*_PackageProduct.framework; do
-        [ -f "$product/Info.plist" ] || continue
-        [ "$(framework_id "$product")" = pvplists.PVPlists ] || continue
+        plist=$(framework_plist "$product")
+        [ -f "$plist" ] || continue
+        [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" = pvplists.PVPlists ] || continue
         identifier=pvplists.PVPlists.PackageProduct
-        /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $identifier" "$product/Info.plist"
+        /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $identifier" "$plist"
         if [ "${CODE_SIGNING_ALLOWED:-YES}" != NO ]; then
             /usr/bin/codesign --force --sign "${EXPANDED_CODE_SIGN_IDENTITY:?Expected Xcode signing identity}" \
                 --identifier "$identifier" --preserve-metadata=entitlements,flags --generate-entitlement-der "$product"
         fi
         echo "ValidateFrameworks: assigned $identifier to ${product##*/}"
     done
+fi
+
+# The Catalyst core set is validated separately by verify-catalyst-distribution.py.
+if [ "${EFFECTIVE_PLATFORM_NAME:-}" = "-maccatalyst" ]; then
+    exit 0
 fi
 
 # Count libretro core frameworks in the app bundle

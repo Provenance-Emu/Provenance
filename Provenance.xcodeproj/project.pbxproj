@@ -5518,7 +5518,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "if [ \"${EFFECTIVE_PLATFORM_NAME:-}\" = \"-maccatalyst\" ]; then exit 0; fi\nsh \"${SRCROOT}\"/CoresRetro/RetroArch/scripts/validate_frameworks.sh\n";
+			shellScript = "sh \"${SRCROOT}\"/CoresRetro/RetroArch/scripts/validate_frameworks.sh\n";
 		};
 		C0C0CAFE0001000000000003 /* Script: Validate Frameworks */ = {
 			isa = PBXShellScriptBuildPhase;
