@@ -91,6 +91,8 @@ jobs:
           key: ${{ runner.os }}-pvlibrary-ci-products-${{ steps.pvlibrary-cache.outputs.key }}
 
       - name: Test PVLibrary
+        # Leave time to upload the last compiler or simulator output before the job limit.
+        timeout-minutes: 50
         working-directory: PVLibrary
         env:
           DERIVED_DATA_PATH: ${{ steps.pvlibrary-cache.outputs.path }}
@@ -119,6 +121,7 @@ jobs:
           # Suites are XCTest ("Executed N tests") plus Swift Testing ("Test run with").
           # Retry only transient binary downloads during package resolution.
           for attempt in 1 2 3; do
+            echo "Resolving PVLibrary dependencies (attempt $attempt)"
             if xcodebuild -resolvePackageDependencies -workspace "$ws" -scheme PVLibrary-UnitTests \
               -derivedDataPath "$DERIVED_DATA_PATH" -skipPackagePluginValidation -skipMacroValidation \
               > /tmp/pvlibrary-test.log 2>&1; then
@@ -130,7 +133,11 @@ jobs:
             fi
             sleep $((attempt * 10))
           done
+          echo "Building and testing PVLibrary on $udid"
           xcodebuild test \
+            -jobs 6 \
+            -test-timeouts-enabled YES \
+            -default-test-execution-time-allowance 180 \
             -workspace "$ws" \
             -scheme PVLibrary-UnitTests \
             -derivedDataPath "$DERIVED_DATA_PATH" \
@@ -139,7 +146,11 @@ jobs:
             -skipPackagePluginValidation \
             -skipMacroValidation \
             CODE_SIGNING_ALLOWED=NO \
-            2>&1 | tee /tmp/pvlibrary-test.log | grep -E "(: (fatal )?error:|Test Case .* failed|Executed [0-9]+ tests|Restarting after|✘|Test run with|TEST (SUCCEEDED|FAILED))" | tail -200
+            2>&1 | tee /tmp/pvlibrary-test.log | awk '
+              /: (fatal )?error:|Test Case .* failed|Test Suite .* started|Executed [0-9]+ tests|Restarting after|✘|Test run with|TEST (SUCCEEDED|FAILED)/ {
+                print; fflush()
+              }
+            '
 
       - name: Show PVLibrary test log tail
         if: failure()
