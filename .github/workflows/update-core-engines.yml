@@ -63,6 +63,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "$BOT_EMAIL"
           git checkout -B "$BRANCH"
+          python3 Scripts/audits/check_shipping_vs_dev.py --sync-pins
+          git add Provenance.xcodeproj/project.pbxproj Provenance{.xcworkspace,.xcodeproj/project.xcworkspace}/xcshareddata/swiftpm/Package.resolved
           git commit --quiet -m "build(cores): $SUMMARY" -m "$DETAILS"
           if [[ -n "$previous" ]] && git diff --quiet "$previous" HEAD 2>/dev/null; then
             echo "The open branch already has this update."

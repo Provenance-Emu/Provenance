@@ -68,7 +68,7 @@ public enum DevSettings {
 
     static let remotePackages: [Package] = [
         .remote(url: "https://github.com/Provenance-Emu/PVMoltenVK.git", requirement: .exact("1.4.2")),
-        .remote(url: "https://github.com/Provenance-Emu/PVThemes.git", requirement: .revision("47fc6ef1003ef74ce334dc44e1d09d7f9f65812d")),
+        .remote(url: "https://github.com/Provenance-Emu/PVThemes.git", requirement: .revision("daa6a155b77cc0f2e10129d616953258e837c464")),
         .remote(url: "https://github.com/Provenance-Emu/PVLibraryServices.git", requirement: .revision("c475f2432be8f57259425d728ee6b270f456685d")),
         .remote(url: "https://github.com/Provenance-Emu/PVAppExtensions.git", requirement: .revision("1f482e34eb3b6795602268bad207f6b8eeaf0f88")),
         .remote(url: "https://github.com/Provenance-Emu/PVCoreSDK.git", requirement: .revision("f72064c26dbf21e9dd8ecec3ec6360b3aa7174d0")),
@@ -77,7 +77,6 @@ public enum DevSettings {
         .remote(url: "https://github.com/Provenance-Emu/PVJIT.git", requirement: .exact("1.2.1")),
         .remote(url: "https://github.com/Provenance-Emu/PVLogging.git", requirement: .exact("1.0.1")),
         .remote(url: "https://github.com/Provenance-Emu/SteamController.git", requirement: .revision("55d2fe0484f4cc5ed3535033af6b0218621e37b2")),
-        .remote(url: "https://github.com/ashleymills/Reachability.swift", requirement: .branch("master")),
         .remote(url: "https://github.com/RxSwiftCommunity/RxDataSources.git", requirement: .upToNextMajor(from: "5.0.2")),
         .remote(url: "https://github.com/ZipArchive/ZipArchive.git", requirement: .exact("2.4.3")),
         .remote(url: "https://github.com/realm/realm-swift.git", requirement: .upToNextMajor(from: "20.0.3")),
@@ -112,7 +111,6 @@ public enum DevSettings {
     /// Package products every focused app links (Provenance-Lite (AppStore) minus its cores).
     public static let appDependencies: [TargetDependency] = [
         .package(product: "SteamController"),
-        .package(product: "Reachability"),
         .package(product: "RxDataSources"),
         .package(product: "ZipArchive"),
         .package(product: "PVEmulatorCore"),
