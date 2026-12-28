@@ -11119,7 +11119,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVUI.git";
 			requirement = {
 				kind = revision;
-				revision = "7b9158940c99d162be78ba0a9d976e90d613aa4e";
+				revision = "8282a44005dc16506df04a92a9222101c3f78863";
 			};
 		};
 		B323B0072BF46D2800CEA3CF /* XCRemoteSwiftPackageReference "PVLibraryKit" */ = {
@@ -11143,7 +11143,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVCore-Gambatte.git";
 			requirement = {
 				kind = revision;
-				revision = 85ea8cb639332cd77ee51de3b660e209cd2a3614;
+				revision = 54e5bd87f015cb239044a40229bf570f93286f8d;
 			};
 		};
 		B386DD662C8939C60021A7BA /* XCRemoteSwiftPackageReference "Core-4DO" */ = {
@@ -11151,7 +11151,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/Core-4DO.git";
 			requirement = {
 				kind = revision;
-				revision = cc72e329037ce17f1d433cac3635706907313b98;
+				revision = 7cf8d08d2af2ac0fa285aa93dc8b352fff5a91e5;
 			};
 		};
 		B38A68BA2CCEFB73001C57D0 /* XCRemoteSwiftPackageReference "PVCore-VisualBoyAdvance-M" */ = {
@@ -11175,7 +11175,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/Core-CrabEmu.git";
 			requirement = {
 				kind = revision;
-				revision = 1699d9cc7832082e014f6e6d392bc9e2f9838294;
+				revision = 92b801e2a7a33d0cdf7b4a8ac40bf9e27e53af43;
 			};
 		};
 		B3B9BE542C802023005C405B /* XCRemoteSwiftPackageReference "PVCore-Mednafen" */ = {
@@ -11223,7 +11223,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/Core-Bliss.git";
 			requirement = {
 				kind = revision;
-				revision = 444962c2e6a3a828d7007dfe785de994b64cf89f;
+				revision = 09e59239634ed626259443c3ce5ec12bcc9d9a0d;
 			};
 		};
 		C0C0CAFE6A07CF65DE60F9E4 /* XCRemoteSwiftPackageReference "PVCore-snes9x" */ = {
@@ -11239,7 +11239,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVCore-Mupen64Plus.git";
 			requirement = {
 				kind = revision;
-				revision = b85f45fcb9c77144784f7071a3620abd702ba609;
+				revision = da5d61e43b59af4eecf7c07c2d1b9727d1bd14d7;
 			};
 		};
 		C0C0CAFE98456590E6A713AF /* XCRemoteSwiftPackageReference "PVCore-Genesis-Plus-GX" */ = {
