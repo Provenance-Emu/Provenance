@@ -1,0 +1,158 @@
+import AppKit
+import CoreImage
+import GameController
+import MetalKit
+import PVCoreAudio
+import PVCoreBridge
+import PVEmulatorCore
+import PVGambatte
+
+/// Single-session host for Gambatte's 160 × 144 BGRA software framebuffer.
+@MainActor
+final class EmulatorViewController: NSViewController, MTKViewDelegate {
+    private let screen: MTKView
+    private let queue: MTLCommandQueue
+    private let context: CIContext
+    private let colorSpace = CGColorSpaceCreateDeviceRGB()
+    private let audio = AVAudioEngineGameAudioEngine()
+    private var game: PVGBEmulatorCore?
+    private var held = Set<UInt16>()
+    private(set) var paused = false
+    private(set) var stopping = false
+    private(set) var framesPresented = 0
+    var playing: Bool { game != nil }
+
+    private static let keys: [UInt16: PVGBButton] = [
+        123: .left, 124: .right, 125: .down, 126: .up,
+        6: .b, 7: .a, 36: .start, 48: .select
+    ]
+
+    init?(device: MTLDevice? = MTLCreateSystemDefaultDevice()) {
+        guard let device, let queue = device.makeCommandQueue() else { return nil }
+        self.queue = queue
+        context = CIContext(mtlDevice: device, options: [.cacheIntermediates: false])
+        screen = MTKView(frame: NSRect(x: 0, y: 0, width: 640, height: 576), device: device)
+        super.init(nibName: nil, bundle: nil)
+        screen.framebufferOnly = false
+        screen.isPaused = true
+        screen.delegate = self
+        for name in [Notification.Name.GCControllerDidConnect, .GCControllerDidDisconnect] {
+            NotificationCenter.default.addObserver(self, selector: #selector(controllerChanged), name: name, object: nil)
+        }
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
+    override func loadView() { view = screen }
+    override var acceptsFirstResponder: Bool { true }
+
+    func start(_ url: URL) throws {
+        guard !playing, !stopping else { return }
+        let directory = URL.applicationSupportDirectory.appending(path: "Provenance-Mac/Battery Saves")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let core = PVGBEmulatorCore()
+        core.batterySavesPath = directory.path
+        core.systemIdentifier = url.pathExtension.lowercased() == "gbc" ? "com.provenance.gbc" : "com.provenance.gb"
+        core.coreIdentifier = "com.provenance.core.gambatte"
+        guard let bridge = core.bridge else { throw CocoaError(.featureUnsupported) }
+        try bridge.loadFile(atPath: url.path)
+        do {
+            try audio.setupAudioGraph(for: core)
+            try audio.startAudio()
+        } catch {
+            audio.stopAudio()
+            core.stopEmulation()
+            throw error
+        }
+        game = core
+        controllerChanged()
+        core.startEmulation()
+        framesPresented = 0
+        paused = false
+        screen.isPaused = false
+        screen.window?.makeFirstResponder(self)
+    }
+
+    func stop() async {
+        guard let game, !stopping else { return }
+        stopping = true
+        screen.isPaused = true
+        releaseKeys()
+        audio.stopAudio()
+        await game.stopEmulationAfterLoopExits()
+        self.game = nil
+        stopping = false
+    }
+
+    func setPaused(_ value: Bool) {
+        guard let game, !stopping, paused != value else { return }
+        releaseKeys()
+        game.setPauseEmulation(value)
+        paused = value
+        screen.isPaused = value
+    }
+
+    @objc private func controllerChanged() {
+        guard let game, !stopping else { return }
+        releaseKeys()
+        game.controller1 = GCController.controllers().first { $0.extendedGamepad != nil }
+        if game.controller1 == nil {
+            for button in Self.keys.values { game.didRelease(button, forPlayer: 0) }
+        }
+    }
+
+    override func keyDown(with event: NSEvent) {
+        guard !paused, !stopping, let game, let button = Self.keys[event.keyCode], !event.modifierFlags.contains(.command) else {
+            super.keyDown(with: event)
+            return
+        }
+        if held.insert(event.keyCode).inserted { game.didPush(button, forPlayer: 0) }
+    }
+
+    override func keyUp(with event: NSEvent) {
+        if held.remove(event.keyCode) != nil, let button = Self.keys[event.keyCode] {
+            game?.didRelease(button, forPlayer: 0)
+        } else {
+            super.keyUp(with: event)
+        }
+    }
+
+    func releaseKeys() {
+        for key in held {
+            if let button = Self.keys[key] { game?.didRelease(button, forPlayer: 0) }
+        }
+        held.removeAll()
+    }
+
+    func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
+
+    func draw(in view: MTKView) {
+        guard let game, !stopping, !paused, let drawable = view.currentDrawable,
+              let command = queue.makeCommandBuffer(), let frame = snapshot(game) else { return }
+        let bounds = CGRect(x: 0, y: 0, width: drawable.texture.width, height: drawable.texture.height)
+        let scale = min(bounds.width / frame.extent.width, bounds.height / frame.extent.height)
+        let scaled = frame.samplingNearest().transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+        let centered = scaled.transformed(by: CGAffineTransform(translationX: bounds.midX - scaled.extent.midX, y: bounds.midY - scaled.extent.midY))
+        let output = centered.composited(over: CIImage(color: .black))
+        context.render(output, to: drawable.texture, commandBuffer: command, bounds: bounds, colorSpace: colorSpace)
+        command.present(drawable)
+        command.addCompletedHandler { [weak self] buffer in
+            guard buffer.status == .completed else { return }
+            Task { @MainActor in self?.framesPresented += 1 }
+        }
+        command.commit()
+    }
+
+    private func snapshot(_ game: PVGBEmulatorCore) -> CIImage? {
+        guard let bridge = game.bridge, game.bufferSize == CGSize(width: 160, height: 144) else { return nil }
+        // Gambatte writes its single buffer inside the bridge's synchronized executeFrame.
+        let monitor = bridge as AnyObject
+        objc_sync_enter(monitor)
+        defer { objc_sync_exit(monitor) }
+        guard let pixels = game.videoBuffer else { return nil }
+        let bytes = Data(bytes: pixels, count: 160 * 144 * 4)
+        let image = CIImage(bitmapData: bytes, bytesPerRow: 640, size: game.bufferSize, format: .BGRA8, colorSpace: colorSpace)
+        return image.settingAlphaOne(in: image.extent)
+    }
+}
