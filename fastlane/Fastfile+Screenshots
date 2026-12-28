@@ -74,7 +74,7 @@ def capture_screenshots(device:, platform_dir:, derived_data_path:, ios_version:
   UI.header("Screenshots: #{device}")
   begin
     snapshot(
-      workspace: "Provenance.xcworkspace",
+      project: "UITesting/UITesting.xcodeproj",
       scheme: SCREENSHOT_SCHEME,
       devices: [device],
       languages: [SCREENSHOT_LANGUAGE],

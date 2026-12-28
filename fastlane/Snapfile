@@ -17,7 +17,7 @@ output_directory "./fastlane/screenshots"
 clear_previous_screenshots true
 
 # Choose which project/workspace to use
-workspace "./Provenance.xcworkspace"
+project "./UITesting/UITesting.xcodeproj"
 
 # Test runner configuration. ScreenshotUITests sets its own launch arguments
 # (-SCREENSHOT_MODE, -useMockLibrary, -deepLink <url>) on every launch.

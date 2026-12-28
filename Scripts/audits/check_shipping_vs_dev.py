@@ -32,6 +32,7 @@ from __future__ import annotations
 import argparse
 import configparser
 import json
+import os
 import subprocess
 import re
 import sys
@@ -152,6 +153,12 @@ def check(core_product_text: str, pbxproj_text: str) -> list[str]:
         path_match = FILE_PATH.search(ref[1])
         if path_match and WRAPPER_TYPE.search(ref[1]):
             local.add(str(Path(path_match[1])))
+        # Embedded helper projects contribute their own packages to the workspace graph.
+        if path_match and "wrapper.pb-project" in ref[1]:
+            child = Path(path_match[1])
+            project = REPO_ROOT / child / "project.pbxproj"
+            if project.is_file():
+                local.update(os.path.normpath(child.parent / m[2]) for m in LOCAL_REF.finditer(project.read_text()))
     for path in sorted(remotes & local):
         problems.append(f"{path} overrides a remote shipping package with a local reference")
 
