@@ -17,7 +17,7 @@
                BlueprintIdentifier = "B36DFC0E2CF196D700BAE9BE"
                BuildableName = "UITesting.app"
                BlueprintName = "UITesting"
-               ReferencedContainer = "container:UITesting/UITesting.xcodeproj">
+               ReferencedContainer = "container:UITesting.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
          <BuildActionEntry
@@ -31,7 +31,7 @@
                BlueprintIdentifier = "B36DFC282CF196D800BAE9BE"
                BuildableName = "UITestingUITests.xctest"
                BlueprintName = "UITestingUITests"
-               ReferencedContainer = "container:UITesting/UITesting.xcodeproj">
+               ReferencedContainer = "container:UITesting.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -48,7 +48,7 @@
             BlueprintIdentifier = "B36DFC0E2CF196D700BAE9BE"
             BuildableName = "UITesting.app"
             BlueprintName = "UITesting"
-            ReferencedContainer = "container:UITesting/UITesting.xcodeproj">
+            ReferencedContainer = "container:UITesting.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
       <CommandLineArguments>
@@ -69,7 +69,7 @@
                BlueprintIdentifier = "B36DFC282CF196D800BAE9BE"
                BuildableName = "UITestingUITests.xctest"
                BlueprintName = "UITestingUITests"
-               ReferencedContainer = "container:UITesting/UITesting.xcodeproj">
+               ReferencedContainer = "container:UITesting.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -91,7 +91,7 @@
             BlueprintIdentifier = "B36DFC0E2CF196D700BAE9BE"
             BuildableName = "UITesting.app"
             BlueprintName = "UITesting"
-            ReferencedContainer = "container:UITesting/UITesting.xcodeproj">
+            ReferencedContainer = "container:UITesting.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
       <CommandLineArguments>
@@ -118,7 +118,7 @@
             BlueprintIdentifier = "B36DFC0E2CF196D700BAE9BE"
             BuildableName = "UITesting.app"
             BlueprintName = "UITesting"
-            ReferencedContainer = "container:UITesting/UITesting.xcodeproj">
+            ReferencedContainer = "container:UITesting.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

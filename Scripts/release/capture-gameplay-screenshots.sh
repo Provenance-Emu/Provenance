@@ -91,18 +91,12 @@ sys.exit(1)
 fi
 
 # ── Build app for screenshots ─────────────────────────────────────────────────
-# Workspace package resolution requires Azahar even for the UITesting scheme.
-core_slice=ios
-[ -z "$SIMULATOR_UDID" ] || core_slice=ios-sim
-for core in azahar dolphin; do
-    python3 Scripts/cores/build_slice.py "$core" "$core_slice" --xcframework
-done
 log "Building UITesting scheme..."
 BUILD_DIR="$(mktemp -d)/build"
 
 set +e
 xcodebuild build-for-testing \
-  -workspace Provenance.xcworkspace \
+  -project UITesting/UITesting.xcodeproj \
   -scheme UITesting \
   -destination "$DESTINATION" \
   -derivedDataPath "$BUILD_DIR" \
@@ -123,7 +117,7 @@ RESULTS_DIR="$OUTPUT_DIR/results_$TIMESTAMP.xcresult"
 
 set +e
 xcodebuild test-without-building \
-  -workspace Provenance.xcworkspace \
+  -project UITesting/UITesting.xcodeproj \
   -scheme UITesting \
   -destination "$DESTINATION" \
   -derivedDataPath "$BUILD_DIR" \
