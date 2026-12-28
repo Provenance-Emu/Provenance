@@ -271,6 +271,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Skins** — wire std.consoleSwitches on Atari 2600, 7800 and 5200
 
 ### Fixed
+- distinguish the PVPlists product in Catalyst archives before signing (#4175)
+- keep selected RetroArch cores during archive filtering (#4172)
+- restore PVUI’s exact content client pin for frozen archives (#4167)
 - **RetroArch cores** — Recover missing core downloads during archiving and stop incomplete iOS and tvOS archives before distribution. (#4162)
 - **Hardware keyboard** — Press a key to remap it, use either number row for console keypads and hide touch controls when the keyboard is assigned to player one with auto-hide enabled (#4160)
 - **Bezel previews** — Refresh the paused game when trying or saving a bezel without restarting the game (#4160)
@@ -578,6 +581,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - guard iOS-only APIs in the standalone UITesting target
 
 ### Changed
+- correct patch engine updates after package extraction (#4169)
 - **Slider readouts** — Show enough precision to distinguish fractional audio settings (#4123)
 - **Content server libraries** — On iPhone, iPad and Mac, a content server library now opens like the local library, with one page per system, and loads all its games up front. (#4051)
 - **Plus wording follows App Store availability** — New `iFlyAvailable` and `iCubeAvailable` feature flags (off by default, set in the remote features.json) decide whether the Settings Plus banner and the upgrade prompt name iFly or iCube; the paywall, README and App Store text say the purchase also unlocks Plus in those apps when they launch (#4045)
@@ -693,6 +697,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - use the shared GamepadKit keyboard layouts
 
 ### CI / Infrastructure
+- align the PVUI client, frozen workspace pins and FCEUX metadata (#4174)
+- pin SkinKit to the TV reflection rim fix (#4168)
 - **Import pipeline tests** — new unit tests for queue duplicates, item state, disc index parsing with broken input, file typing, and the checks made before a game is moved or written to the database (#4037)
 - **Deps** — refresh compatible Swift package resolutions (#3982)
 - **Deps** — update the SWCompression fork to 1.1.0 (#3981)
