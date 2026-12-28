@@ -262,7 +262,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVLibraryServices.git",
       "state" : {
-        "revision" : "58ecf0b7baa2c45db4ad7410bd2d66ee4578f8eb"
+        "revision" : "c475f2432be8f57259425d728ee6b270f456685d"
       }
     },
     {
