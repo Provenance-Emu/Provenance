@@ -68,10 +68,10 @@ public enum DevSettings {
 
     static let remotePackages: [Package] = [
         .remote(url: "https://github.com/Provenance-Emu/PVMoltenVK.git", requirement: .exact("1.4.2")),
-        .remote(url: "https://github.com/Provenance-Emu/PVThemes.git", requirement: .revision("a27c68eb6e779d3ba87887442ac4451c793298d0")),
+        .remote(url: "https://github.com/Provenance-Emu/PVThemes.git", requirement: .revision("2697269413c0410645ecbc810b8d71921e3f8b8e")),
         .remote(url: "https://github.com/Provenance-Emu/PVLibraryServices.git", requirement: .revision("c475f2432be8f57259425d728ee6b270f456685d")),
         .remote(url: "https://github.com/Provenance-Emu/PVAppExtensions.git", requirement: .revision("1f482e34eb3b6795602268bad207f6b8eeaf0f88")),
-        .remote(url: "https://github.com/Provenance-Emu/PVCoreSDK.git", requirement: .revision("f72064c26dbf21e9dd8ecec3ec6360b3aa7174d0")),
+        .remote(url: "https://github.com/Provenance-Emu/PVCoreSDK.git", requirement: .revision("d5d70abd130d17c94cae0d6bb0a95831d31c5f1e")),
         .remote(url: "https://github.com/Provenance-Emu/PVPlists.git", requirement: .exact("1.0.0")),
         .remote(url: "https://github.com/Provenance-Emu/PVFeatureFlags.git", requirement: .exact("1.0.0")),
         .remote(url: "https://github.com/Provenance-Emu/PVJIT.git", requirement: .exact("1.2.1")),
