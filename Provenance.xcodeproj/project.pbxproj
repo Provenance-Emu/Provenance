@@ -108,7 +108,6 @@
 		930499C02A93073800BF257F /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1A3D409917B2DCE4004DFFFC /* Foundation.framework */; };
 		930499C12A93073800BF257F /* OpenGL.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B3271BDA276B8B2E0031AECC /* OpenGL.framework */; platformFilters = (maccatalyst, macos, ); };
 		930499C22A93073800BF257F /* CoreGraphics.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1A3D409B17B2DCE4004DFFFC /* CoreGraphics.framework */; };
-		930499C32A93073800BF257F /* Reachability in Frameworks */ = {isa = PBXBuildFile; productRef = 930498CB2A93073800BF257F /* Reachability */; };
 		930499C42A93073800BF257F /* AltKit in Frameworks */ = {isa = PBXBuildFile; platformFilter = ios; productRef = 930498C52A93073800BF257F /* AltKit */; };
 		930499C92A93073800BF257F /* modules in Resources */ = {isa = PBXBuildFile; fileRef = 934BE9B3296F178400FB9933 /* modules */; };
 		930499CA2A93073800BF257F /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 1A3D40A017B2DCE4004DFFFC /* InfoPlist.strings */; };
@@ -306,7 +305,6 @@
 		B35EEFD12C6C6D1A00EBD1A8 /* PVSettings in Frameworks */ = {isa = PBXBuildFile; productRef = B35EEF762C6C6D1A00EBD1A8 /* PVSettings */; };
 		B35EEFD32C6C6D1A00EBD1A8 /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B381A27B292639E200305322 /* UIKit.framework */; };
 		B35EEFD42C6C6D1A00EBD1A8 /* PVThemes in Frameworks */ = {isa = PBXBuildFile; productRef = B35EEF732C6C6D1A00EBD1A8 /* PVThemes */; };
-		B35EEFD52C6C6D1A00EBD1A8 /* Reachability in Frameworks */ = {isa = PBXBuildFile; productRef = B35EEF632C6C6D1A00EBD1A8 /* Reachability */; };
 		B35EEFD62C6C6D1A00EBD1A8 /* SteamController in Frameworks */ = {isa = PBXBuildFile; platformFilters = (ios, tvos, ); productRef = B35EEF5F2C6C6D1A00EBD1A8 /* SteamController */; settings = {ATTRIBUTES = (Weak, ); }; };
 		B35EEFD72C6C6D1A00EBD1A8 /* Metal.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B33625FB26EDF88200DC41EA /* Metal.framework */; };
 		B35EEFD82C6C6D1A00EBD1A8 /* OpenGLES.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1A3D431D17B2F01F004DFFFC /* OpenGLES.framework */; platformFilters = (ios, tvos, ); };
@@ -374,7 +372,6 @@
 		B394CD952BDEE53A006B63E8 /* CoreData.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1A4869D517C8D5450019F6D2 /* CoreData.framework */; };
 		B394CD9A2BDEE53A006B63E8 /* AudioToolbox.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1A47C94217BC1BC400C27644 /* AudioToolbox.framework */; };
 		B394CD9F2BDEE53A006B63E8 /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B381A27B292639E200305322 /* UIKit.framework */; };
-		B394CDA12BDEE53A006B63E8 /* Reachability in Frameworks */ = {isa = PBXBuildFile; productRef = B394CC632BDEE53A006B63E8 /* Reachability */; };
 		B394CDA72BDEE53A006B63E8 /* SteamController in Frameworks */ = {isa = PBXBuildFile; platformFilters = (ios, tvos, ); productRef = B394CC5F2BDEE53A006B63E8 /* SteamController */; settings = {ATTRIBUTES = (Weak, ); }; };
 		B394CDA92BDEE53A006B63E8 /* OpenGLES.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1A3D431D17B2F01F004DFFFC /* OpenGLES.framework */; platformFilters = (ios, tvos, ); };
 		B394CDAC2BDEE53A006B63E8 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1A3D409917B2DCE4004DFFFC /* Foundation.framework */; };
@@ -435,7 +432,6 @@
 		B3A455672F77941000B6449F /* PVThemes in Frameworks */ = {isa = PBXBuildFile; productRef = C0C0CAFE0000000000000200 /* PVThemes */; };
 		B3A457282F77950300B6449F /* WhatsNewKit in Frameworks */ = {isa = PBXBuildFile; platformFilters = (ios, maccatalyst, ); productRef = B3A457272F77950300B6449F /* WhatsNewKit */; };
 		B3A47B182F5677C9004A995B /* SteamController in Frameworks */ = {isa = PBXBuildFile; productRef = 27F19053F2C985B535A0CF20 /* SteamController */; };
-		B3A47B1A2F5677C9004A995B /* Reachability in Frameworks */ = {isa = PBXBuildFile; productRef = C025805F5728378EEA610AA8 /* Reachability */; };
 		B3A47B1B2F5677C9004A995B /* RxDataSources in Frameworks */ = {isa = PBXBuildFile; productRef = A1F72DCB6CB0023526C35A4F /* RxDataSources */; };
 		B3A47B1C2F5677C9004A995B /* ZipArchive in Frameworks */ = {isa = PBXBuildFile; productRef = FCEB17E3F96B3B796927378C /* ZipArchive */; };
 		B3A47B1D2F5677C9004A995B /* PVEmulatorCore in Frameworks */ = {isa = PBXBuildFile; productRef = 855FAFEACE11956CEF62A156 /* PVEmulatorCore */; };
@@ -564,9 +560,6 @@
 		B3E77F8E2D1F5820004A3AD2 /* PVFeatureFlags in Frameworks */ = {isa = PBXBuildFile; productRef = B3E77F8D2D1F5820004A3AD2 /* PVFeatureFlags */; };
 		B3E881962D90C4BA00A80D83 /* PVEmuThree.framework in Frameworks */ = {isa = PBXBuildFile; productRef = E8AFDB92A6F368DD81B6D430 /* PVEmuThree-Dynamic */; };
 		B3E881972D90C4BA00A80D83 /* PVEmuThree.framework in Embed Frameworks */ = {isa = PBXBuildFile; productRef = E8AFDB92A6F368DD81B6D430 /* PVEmuThree-Dynamic */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		B3E88CB82977AB4400C90E86 /* Reachability in Frameworks */ = {isa = PBXBuildFile; productRef = B3E88CB72977AB4400C90E86 /* Reachability */; };
-		B3E88CBA2977AB5900C90E86 /* Reachability in Frameworks */ = {isa = PBXBuildFile; productRef = B3E88CB92977AB5900C90E86 /* Reachability */; };
-		B3E88CBC2977AB6C00C90E86 /* Reachability in Frameworks */ = {isa = PBXBuildFile; productRef = B3E88CBB2977AB6C00C90E86 /* Reachability */; };
 		B3EE55DE2C66EBC0004D06E4 /* PVSettings in Frameworks */ = {isa = PBXBuildFile; productRef = B3EE55DD2C66EBC0004D06E4 /* PVSettings */; };
 		B3EE55E12C66EC09004D06E4 /* Defaults in Frameworks */ = {isa = PBXBuildFile; productRef = B3EE55E02C66EC09004D06E4 /* Defaults */; };
 		B3EE55E32C66EC14004D06E4 /* Defaults in Frameworks */ = {isa = PBXBuildFile; productRef = B3EE55E22C66EC14004D06E4 /* Defaults */; };
@@ -2149,7 +2142,6 @@
 				B32C08E82D05382F0024A3E2 /* MoltenVK-Catalyst in Frameworks */,
 				B35AB41A2CB6DC52003273D4 /* PVCoreMednafen in Frameworks */,
 				B381A27C292639E400305322 /* UIKit.framework in Frameworks */,
-				B3E88CB82977AB4400C90E86 /* Reachability in Frameworks */,
 				B35AB4172CB6DC46003273D4 /* PVStella-Dynamic in Frameworks */,
 				B3AAFB562949F9B800CC8234 /* PVDolphin-Dynamic in Frameworks */,
 				B35AB43F2CB6E795003273D4 /* PVLogging in Frameworks */,
@@ -2216,7 +2208,6 @@
 				930499C12A93073800BF257F /* OpenGL.framework in Frameworks */,
 				930499C22A93073800BF257F /* CoreGraphics.framework in Frameworks */,
 				B32D45CD2CB7311C006B76C2 /* PVGambatte in Frameworks */,
-				930499C32A93073800BF257F /* Reachability in Frameworks */,
 				930499C42A93073800BF257F /* AltKit in Frameworks */,
 				B3BDD4212D349220005F5AF9 /* (null) in Frameworks */,
 			);
@@ -2358,7 +2349,6 @@
 				B36C8E7B2C7ECE6100BD4377 /* PVStella-Dynamic in Frameworks */,
 				B35EEFD32C6C6D1A00EBD1A8 /* UIKit.framework in Frameworks */,
 				B35EEFD42C6C6D1A00EBD1A8 /* PVThemes in Frameworks */,
-				B35EEFD52C6C6D1A00EBD1A8 /* Reachability in Frameworks */,
 				B35EEFD62C6C6D1A00EBD1A8 /* SteamController in Frameworks */,
 				B31553622CC2FD5500C472CA /* PVPPSSPP.framework in Frameworks */,
 				B35EEFD72C6C6D1A00EBD1A8 /* Metal.framework in Frameworks */,
@@ -2454,7 +2444,6 @@
 				B364D1CE2E2DE6A90038EB2A /* PVEmuThree.framework in Frameworks */,
 				C0C0CAFE0A2A000000000007 /* PVAzahar.framework in Frameworks */,
 				B34969582C4E64AD00D37F79 /* PVThemes in Frameworks */,
-				B394CDA12BDEE53A006B63E8 /* Reachability in Frameworks */,
 				B394CDA72BDEE53A006B63E8 /* SteamController in Frameworks */,
 				B394CDA92BDEE53A006B63E8 /* OpenGLES.framework in Frameworks */,
 				B33BD1BC2C6A6204001E933A /* PVCrabEmu-Dynamic in Frameworks */,
@@ -2567,7 +2556,6 @@
 				B3F7E3B8297736BE00362B92 /* OpenGL.framework in Frameworks */,
 				B3F7E3BB297736BE00362B92 /* CoreGraphics.framework in Frameworks */,
 				B323B0092BF46D2800CEA3CF /* PVLibrary in Frameworks */,
-				B3E88CBA2977AB5900C90E86 /* Reachability in Frameworks */,
 				B3AD74492D2474F3001E5EC3 /* PVCoreBridgeRetro.framework in Frameworks */,
 				B395958F2BF47033004C5AA9 /* RxDataSources in Frameworks */,
 				B3BDD41F2D349220005F5AF9 /* (null) in Frameworks */,
@@ -2633,7 +2621,6 @@
 				B3F7E548297736C200362B92 /* CoreGraphics.framework in Frameworks */,
 				B3A610032CB885BD001D99C2 /* PVCoremGBA-Dynamic in Frameworks */,
 				B3A6100F2CB885FD001D99C2 /* PVCoreMednafen in Frameworks */,
-				B3E88CBC2977AB6C00C90E86 /* Reachability in Frameworks */,
 				B3FC97462CB8C24600C6DB31 /* PVCoreBridgeRetro.framework in Frameworks */,
 				9348D7512A32093900CC7998 /* PVPPSSPP.framework in Frameworks */,
 				B3BDD4022D349220005F5AF9 /* (null) in Frameworks */,
@@ -2663,7 +2650,6 @@
 				B3A47B1D2F5677C9004A995B /* PVEmulatorCore in Frameworks */,
 				B3A47B1C2F5677C9004A995B /* ZipArchive in Frameworks */,
 				B3A47B1B2F5677C9004A995B /* RxDataSources in Frameworks */,
-				B3A47B1A2F5677C9004A995B /* Reachability in Frameworks */,
 				B3A47B182F5677C9004A995B /* SteamController in Frameworks */,
 				8A2789E6074FF30425FF7736 /* libbz2.tbd in Frameworks */,
 				BF7274B82A9B8A4C7CC1BD86 /* libc.tbd in Frameworks */,
@@ -3432,7 +3418,6 @@
 				C0C0CAFE1C1F011CAF63267B /* PVFCEU-Dynamic */,
 				C0C0CAFE9D641725B321572A /* PVSNES9x-Dynamic */,
 				B3FB9678276DD7F600F7EDEE /* SteamController */,
-				B3E88CB72977AB4400C90E86 /* Reachability */,
 				B35AB3FD2CB6CF4A003273D4 /* PVUI */,
 				B35AB3FF2CB6D0DF003273D4 /* PVJIT */,
 				B35AB4042CB6DA6A003273D4 /* PVCrabEmu-Dynamic */,
@@ -3502,7 +3487,6 @@
 			name = "Provenance-CI";
 			packageProductDependencies = (
 				27F19053F2C985B535A0CF20 /* SteamController */,
-				C025805F5728378EEA610AA8 /* Reachability */,
 				A1F72DCB6CB0023526C35A4F /* RxDataSources */,
 				FCEB17E3F96B3B796927378C /* ZipArchive */,
 				855FAFEACE11956CEF62A156 /* PVEmulatorCore */,
@@ -3560,7 +3544,6 @@
 				C0C0CAFEC8840231C978C689 /* PVCoreBridgeRetro */,
 				930498C52A93073800BF257F /* AltKit */,
 				930498C72A93073800BF257F /* SteamController */,
-				930498CB2A93073800BF257F /* Reachability */,
 				B32D45CC2CB7311C006B76C2 /* PVGambatte */,
 				B3FC97322CB8B6BF00C6DB31 /* PVVisualBoyAdvance-Dynamic */,
 				B3F65B572CC093FE00DB762D /* PVSupport */,
@@ -3768,7 +3751,6 @@
 				C0C0CAFEA655F0D3C236B4CE /* PVFCEU-Dynamic */,
 				C0C0CAFED4B27E786811BA7A /* PVSNES9x-Dynamic */,
 				B35EEF5F2C6C6D1A00EBD1A8 /* SteamController */,
-				B35EEF632C6C6D1A00EBD1A8 /* Reachability */,
 				B35EEF652C6C6D1A00EBD1A8 /* RxDataSources */,
 				B35EEF672C6C6D1A00EBD1A8 /* ZipArchive */,
 				B35EEF692C6C6D1A00EBD1A8 /* PVEmulatorCore */,
@@ -3860,7 +3842,6 @@
 				C0C0CAFE9E9E3A0277CABC73 /* PVFCEU-Dynamic */,
 				C0C0CAFE3C0AB23D659F9608 /* PVSNES9x-Dynamic */,
 				B394CC5F2BDEE53A006B63E8 /* SteamController */,
-				B394CC632BDEE53A006B63E8 /* Reachability */,
 				B3E0CF9E2C054DEB00F45074 /* RxDataSources */,
 				B3E0CFA12C054F9F00F45074 /* ZipArchive */,
 				B3E0CFA42C054FC200F45074 /* PVEmulatorCore */,
@@ -4064,7 +4045,6 @@
 				C0C0CAFE88E53E75572E9FCE /* PVAzahar-Dynamic */,
 				C0C0CAFE1F55DEDF43524F34 /* PVCoreBridgeRetro */,
 				B3F7E2A1297736BE00362B92 /* SteamController */,
-				B3E88CB92977AB5900C90E86 /* Reachability */,
 				B323B0082BF46D2800CEA3CF /* PVLibrary */,
 				B323B00D2BF46DB900CEA3CF /* PVSupport */,
 				B395958E2BF47033004C5AA9 /* RxDataSources */,
@@ -4130,7 +4110,6 @@
 				C0C0CAFE3FA7C12D918D0D30 /* PVFCEU-Dynamic */,
 				C0C0CAFED157B386E076CD23 /* PVSNES9x-Dynamic */,
 				B3F7E42E297736C200362B92 /* SteamController */,
-				B3E88CBB2977AB6C00C90E86 /* Reachability */,
 				B3A60FFE2CB880BE001D99C2 /* PVUI */,
 				B3A610002CB88492001D99C2 /* PVJIT */,
 				B3A610022CB885BD001D99C2 /* PVCoremGBA-Dynamic */,
@@ -4453,7 +4432,6 @@
 				C0C0CAFE6A07CF65DE60F9E4 /* XCRemoteSwiftPackageReference "PVCore-snes9x" */,
 				B3D30FBD26F0B4CD0064603F /* XCRemoteSwiftPackageReference "SteamController" */,
 				B357A43627092253002C7C0F /* XCRemoteSwiftPackageReference "appcenter-sdk-apple" */,
-				B3E88CB62977AB4300C90E86 /* XCRemoteSwiftPackageReference "Reachability" */,
 				C0C0CAFE5700000000000001 /* XCRemoteSwiftPackageReference "PVWidgets" */,
 				B323B0072BF46D2800CEA3CF /* XCRemoteSwiftPackageReference "PVLibraryKit" */,
 				B323B00C2BF46DB900CEA3CF /* XCRemoteSwiftPackageReference "PVCoreSDK" */,
@@ -11296,14 +11274,6 @@
 				revision = 55d2fe0484f4cc5ed3535033af6b0218621e37b2;
 			};
 		};
-		930498CC2A93073800BF257F /* XCRemoteSwiftPackageReference "Reachability" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/ashleymills/Reachability.swift";
-			requirement = {
-				branch = master;
-				kind = branch;
-			};
-		};
 		B357A43627092253002C7C0F /* XCRemoteSwiftPackageReference "appcenter-sdk-apple" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/microsoft/appcenter-sdk-apple.git";
@@ -11318,14 +11288,6 @@
 			requirement = {
 				kind = revision;
 				revision = 55d2fe0484f4cc5ed3535033af6b0218621e37b2;
-			};
-		};
-		B35EEF642C6C6D1A00EBD1A8 /* XCRemoteSwiftPackageReference "Reachability" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/ashleymills/Reachability.swift";
-			requirement = {
-				branch = master;
-				kind = branch;
 			};
 		};
 		B35EEF662C6C6D1A00EBD1A8 /* XCRemoteSwiftPackageReference "RxDataSources" */ = {
@@ -11392,14 +11354,6 @@
 				revision = 55d2fe0484f4cc5ed3535033af6b0218621e37b2;
 			};
 		};
-		B394CC642BDEE53A006B63E8 /* XCRemoteSwiftPackageReference "Reachability" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/ashleymills/Reachability.swift";
-			requirement = {
-				branch = master;
-				kind = branch;
-			};
-		};
 		B395958D2BF47033004C5AA9 /* XCRemoteSwiftPackageReference "RxDataSources" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/RxSwiftCommunity/RxDataSources.git";
@@ -11438,14 +11392,6 @@
 			requirement = {
 				kind = upToNextMajorVersion;
 				minimumVersion = 3.3.2000;
-			};
-		};
-		B3E88CB62977AB4300C90E86 /* XCRemoteSwiftPackageReference "Reachability" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/ashleymills/Reachability.swift";
-			requirement = {
-				branch = master;
-				kind = branch;
 			};
 		};
 		B3EE55DF2C66EC09004D06E4 /* XCRemoteSwiftPackageReference "Defaults" */ = {
@@ -11659,6 +11605,7 @@
 		};
 		7902E5076F0952ED82025C5E /* PVUI */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B3952F542C697A02000B0308 /* XCRemoteSwiftPackageReference "PVUI" */;
 			productName = PVUI;
 		};
 		7D3C80A17BC5A8B6EB08E8D8 /* WhatsNewKit */ = {
@@ -11680,11 +11627,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 930498C82A93073800BF257F /* XCRemoteSwiftPackageReference "SteamController" */;
 			productName = SteamController;
-		};
-		930498CB2A93073800BF257F /* Reachability */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 930498CC2A93073800BF257F /* XCRemoteSwiftPackageReference "Reachability" */;
-			productName = Reachability;
 		};
 		9C4E9B7E289A972E85DD3226 /* PVFeatureFlags */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -11812,6 +11754,7 @@
 		};
 		B323B0082BF46D2800CEA3CF /* PVLibrary */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B323B0072BF46D2800CEA3CF /* XCRemoteSwiftPackageReference "PVLibraryKit" */;
 			productName = PVLibrary;
 		};
 		B323B00D2BF46DB900CEA3CF /* PVSupport */ = {
@@ -11856,6 +11799,7 @@
 		};
 		B32D45BC2CB730AE006B76C2 /* PVGambatte */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B32D45BB2CB730AE006B76C2 /* XCRemoteSwiftPackageReference "PVCore-Gambatte" */;
 			productName = PVGambatte;
 		};
 		B32D45C62CB7310C006B76C2 /* PVGambatte */ = {
@@ -12113,11 +12057,6 @@
 			package = B35EEF602C6C6D1A00EBD1A8 /* XCRemoteSwiftPackageReference "SteamController" */;
 			productName = SteamController;
 		};
-		B35EEF632C6C6D1A00EBD1A8 /* Reachability */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = B35EEF642C6C6D1A00EBD1A8 /* XCRemoteSwiftPackageReference "Reachability" */;
-			productName = Reachability;
-		};
 		B35EEF652C6C6D1A00EBD1A8 /* RxDataSources */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = B35EEF662C6C6D1A00EBD1A8 /* XCRemoteSwiftPackageReference "RxDataSources" */;
@@ -12174,6 +12113,7 @@
 		};
 		B35EEF772C6C6D1A00EBD1A8 /* PVUI */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B3952F542C697A02000B0308 /* XCRemoteSwiftPackageReference "PVUI" */;
 			productName = PVUI;
 		};
 		B35EEF782C6C6D1A00EBD1A8 /* Defaults */ = {
@@ -12273,14 +12213,17 @@
 		};
 		B386DD672C8939C60021A7BA /* PVFreeDO-Dynamic */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B386DD662C8939C60021A7BA /* XCRemoteSwiftPackageReference "Core-4DO" */;
 			productName = "PVFreeDO-Dynamic";
 		};
 		B38A68BF2CCF031C001C57D0 /* PVVisualBoyAdvance-Dynamic */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B38A68BA2CCEFB73001C57D0 /* XCRemoteSwiftPackageReference "PVCore-VisualBoyAdvance-M" */;
 			productName = "PVVisualBoyAdvance-Dynamic";
 		};
 		B392B3E12CCC5BB700B1C760 /* PVVisualBoyAdvance-Dynamic */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B38A68BA2CCEFB73001C57D0 /* XCRemoteSwiftPackageReference "PVCore-VisualBoyAdvance-M" */;
 			productName = "PVVisualBoyAdvance-Dynamic";
 		};
 		B39342132CC57837008AA673 /* MoltenVK */ = {
@@ -12293,13 +12236,9 @@
 			package = B394CC602BDEE53A006B63E8 /* XCRemoteSwiftPackageReference "SteamController" */;
 			productName = SteamController;
 		};
-		B394CC632BDEE53A006B63E8 /* Reachability */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = B394CC642BDEE53A006B63E8 /* XCRemoteSwiftPackageReference "Reachability" */;
-			productName = Reachability;
-		};
 		B3952F552C697A02000B0308 /* PVUI */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B3952F542C697A02000B0308 /* XCRemoteSwiftPackageReference "PVUI" */;
 			productName = PVUI;
 		};
 		B3952F572C698F54000B0308 /* Defaults */ = {
@@ -12527,10 +12466,12 @@
 		};
 		B3E1BC4A2C96DD0500EB4238 /* PVProSystem-Dynamic */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B3E1BC492C96DD0500EB4238 /* XCRemoteSwiftPackageReference "PVCore-ProSystem" */;
 			productName = "PVProSystem-Dynamic";
 		};
 		B3E1BF932C96F21400EB4238 /* PVBliss-Dynamic */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B3E1BF922C96F21400EB4238 /* XCRemoteSwiftPackageReference "Core-Bliss" */;
 			productName = "PVBliss-Dynamic";
 		};
 		B3E77F832D1F57E6004A3AD2 /* PVFeatureFlags */ = {
@@ -12562,21 +12503,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = B3E77F822D1F57E6004A3AD2 /* XCRemoteSwiftPackageReference "PVFeatureFlags" */;
 			productName = PVFeatureFlags;
-		};
-		B3E88CB72977AB4400C90E86 /* Reachability */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = B3E88CB62977AB4300C90E86 /* XCRemoteSwiftPackageReference "Reachability" */;
-			productName = Reachability;
-		};
-		B3E88CB92977AB5900C90E86 /* Reachability */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = B3E88CB62977AB4300C90E86 /* XCRemoteSwiftPackageReference "Reachability" */;
-			productName = Reachability;
-		};
-		B3E88CBB2977AB6C00C90E86 /* Reachability */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = B3E88CB62977AB4300C90E86 /* XCRemoteSwiftPackageReference "Reachability" */;
-			productName = Reachability;
 		};
 		B3EE55DD2C66EBC0004D06E4 /* PVSettings */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -12625,18 +12551,22 @@
 		};
 		B3FC97232CB8B68400C6DB31 /* PVVisualBoyAdvance-Dynamic */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B38A68BA2CCEFB73001C57D0 /* XCRemoteSwiftPackageReference "PVCore-VisualBoyAdvance-M" */;
 			productName = "PVVisualBoyAdvance-Dynamic";
 		};
 		B3FC97262CB8B69100C6DB31 /* PVVisualBoyAdvance-Dynamic */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B38A68BA2CCEFB73001C57D0 /* XCRemoteSwiftPackageReference "PVCore-VisualBoyAdvance-M" */;
 			productName = "PVVisualBoyAdvance-Dynamic";
 		};
 		B3FC972F2CB8B6BA00C6DB31 /* PVVisualBoyAdvance-Dynamic */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B38A68BA2CCEFB73001C57D0 /* XCRemoteSwiftPackageReference "PVCore-VisualBoyAdvance-M" */;
 			productName = "PVVisualBoyAdvance-Dynamic";
 		};
 		B3FC97322CB8B6BF00C6DB31 /* PVVisualBoyAdvance-Dynamic */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = B38A68BA2CCEFB73001C57D0 /* XCRemoteSwiftPackageReference "PVCore-VisualBoyAdvance-M" */;
 			productName = "PVVisualBoyAdvance-Dynamic";
 		};
 		B3FC973E2CB8BDB900C6DB31 /* Defaults */ = {
@@ -12648,11 +12578,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = B37228C82CCDC7A700E6F627 /* XCRemoteSwiftPackageReference "FreemiumKit" */;
 			productName = FreemiumKit;
-		};
-		C025805F5728378EEA610AA8 /* Reachability */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = B35EEF642C6C6D1A00EBD1A8 /* XCRemoteSwiftPackageReference "Reachability" */;
-			productName = Reachability;
 		};
 		C0C0CA0100000002 /* Sentry */ = {
 			isa = XCSwiftPackageProductDependency;

@@ -19,7 +19,11 @@ the shipping app still links it. This check fails when:
 2. a shipping `Cores/<X>` package reference has no dev row, unless the core is a
    documented deprecated/legacy core the dev workspace deliberately omits.
 
-Usage: check_shipping_vs_dev.py [--repo ROOT] [--core-product FILE] [--pbxproj FILE]
+For manual gitlink bumps, use Scripts/cores/bump_core_pins.py --modules to refresh
+the engine releases too. After a manual override, re-resolve in Xcode and review
+transitive pins before committing. --sync-pins only aligns the direct references.
+
+Usage: check_shipping_vs_dev.py [--sync-pins] [--core-product FILE] [--pbxproj FILE]
 Exit 1 on drift. Runs on Linux (plain text parsing, no Xcode).
 """
 
@@ -112,6 +116,8 @@ def sync_pins(write: bool) -> list[str]:
         if lock != json.loads(path.read_text()):
             changes[path] = json.dumps(lock, indent=2, separators=(",", " : "), ensure_ascii=False) + "\n"
     if write:
+        print("Direct pins only. Refresh transitive engine pins with bump_core_pins.py --modules "
+              "or re-resolve manually changed dependencies in Xcode.", file=sys.stderr)
         for path, content in changes.items():
             path.write_text(content)
         return []
