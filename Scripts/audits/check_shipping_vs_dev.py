@@ -32,6 +32,7 @@ from __future__ import annotations
 import argparse
 import configparser
 import json
+import os
 import subprocess
 import re
 import sys
@@ -62,6 +63,9 @@ def dev_rows(text: str) -> set[tuple[str, str]]:
 
 
 REMOTE_REF = re.compile(r'isa = XCRemoteSwiftPackageReference;\s*repositoryURL = "?([^";]+)"?;[^}]*\}', re.S)
+FILE_REF = re.compile(r'isa = PBXFileReference;([^{}]*)\}')
+WRAPPER_TYPE = re.compile(r'\b(?:lastKnownFileType|explicitFileType) = "?wrapper"?;')
+FILE_PATH = re.compile(r'\bpath = "?([^";]+)"?;')
 LOCKFILES = (
     "Provenance.xcworkspace/xcshareddata/swiftpm/Package.resolved",
     "Provenance.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved",
@@ -125,36 +129,45 @@ def sync_pins(write: bool) -> list[str]:
             for path in changes]
 
 
-def shipping_refs(text: str) -> tuple[set[str], set[str], set[str]]:
-    """Local paths, remote wrappers' gitlink paths and product names."""
-    local = {m.group(2).rstrip("/") for m in LOCAL_REF.finditer(text)}
+def shipping_refs(text: str) -> tuple[set[str], set[str]]:
+    """(package paths, product names) declared in a pbxproj."""
+    paths = {m.group(2).rstrip("/") for m in LOCAL_REF.finditer(text)}
     modules = module_paths(REPO_ROOT)
-    remote = {modules[m[1]] for m in REMOTE_REF.finditer(text) if m[1] in modules}
+    paths.update(modules[m[1]] for m in REMOTE_REF.finditer(text) if m[1] in modules)
     products = {m.group(2) for m in PRODUCT_DEP.finditer(text)}
-    return local, remote, products
+    return paths, products
 
 
-def navigator_wrappers(text: str) -> set[str]:
-    # A package dragged into the navigator overrides a remote even when it has
-    # no XCLocalSwiftPackageReference. Keep each field search inside one object.
-    paths = set()
-    for entry in re.findall(r'isa = PBXFileReference;([^{}]*)}', text):
-        if re.search(r'\b(?:lastKnownFileType|explicitFileType) = wrapper;', entry):
-            match = re.search(r'\bpath = "?([^";]+)"?;', entry)
-            if match:
-                paths.add(match[1].rstrip("/"))
+def local_package_paths(text: str, base: Path) -> set[str]:
+    """Include navigator wrappers, which Xcode treats as local package overrides."""
+    paths = {os.path.normpath(base / m[2]) for m in LOCAL_REF.finditer(text)}
+    for ref in FILE_REF.finditer(text):
+        path = FILE_PATH.search(ref[1])
+        if path and WRAPPER_TYPE.search(ref[1]):
+            paths.add(os.path.normpath(base / path[1]))
     return paths
 
 
 def check(core_product_text: str, pbxproj_text: str) -> list[str]:
     """Drift lines, empty when the two files agree."""
     rows = dev_rows(core_product_text)
-    local, remote, products = shipping_refs(pbxproj_text)
-    paths = local | remote
+    paths, products = shipping_refs(pbxproj_text)
     problems: list[str] = []
 
-    for path in sorted(remote & (local | navigator_wrappers(pbxproj_text))):
-        problems.append(f"{path} overrides a pinned remote package in the shipping project")
+    # Xcode treats navigator package wrappers as local overrides even without
+    # an XCLocalSwiftPackageReference. This can shadow the pinned remote URL.
+    modules = module_paths(REPO_ROOT)
+    remotes = {modules[m[1]] for m in REMOTE_REF.finditer(pbxproj_text) if m[1] in modules}
+    local = local_package_paths(pbxproj_text, Path("."))
+    for ref in FILE_REF.finditer(pbxproj_text):
+        path_match = FILE_PATH.search(ref[1])
+        if path_match and "wrapper.pb-project" in ref[1]:
+            child = Path(path_match[1])
+            project = REPO_ROOT / child / "project.pbxproj"
+            if project.is_file() and project.resolve().is_relative_to(REPO_ROOT.resolve()):
+                local.update(local_package_paths(project.read_text(), child.parent))
+    for path in sorted(remotes & local):
+        problems.append(f"{path} overrides a remote shipping package with a local reference")
 
     for path, product in sorted(rows):
         if not path.startswith("Cores/") or path in SHIPPING_EXCEPTIONS:
