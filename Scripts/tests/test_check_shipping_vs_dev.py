@@ -69,9 +69,12 @@ class CheckShippingVsDevTests(unittest.TestCase):
             (root / ".gitmodules").write_text((_SCRIPT.parents[2] / ".gitmodules").read_text())
             project = root / "Tests/Helper.xcodeproj"
             project.mkdir(parents=True)
-            (project / "project.pbxproj").write_text(local.replace("Cores/", "../Cores/"))
-            self.assertEqual(check(CORE_PRODUCT, PBXPROJ.replace(local, remote) + child),
-                             ["Cores/VisualBoyAdvance-M overrides a remote shipping package with a local reference"])
+            wrapper = 'F1 = {isa = PBXFileReference; lastKnownFileType = wrapper; path = "../Cores/VisualBoyAdvance-M"; };'
+            for ref in (local.replace("Cores/", "../Cores/"), wrapper):
+                with self.subTest(ref=ref):
+                    (project / "project.pbxproj").write_text(ref)
+                    self.assertEqual(check(CORE_PRODUCT, PBXPROJ.replace(local, remote) + child),
+                                     ["Cores/VisualBoyAdvance-M overrides a remote shipping package with a local reference"])
 
     def test_remote_package_rejects_local_overrides(self):
         remote = 'isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/Provenance-Emu/PVCore-VisualBoyAdvance-M.git";'
