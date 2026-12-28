@@ -125,20 +125,36 @@ def sync_pins(write: bool) -> list[str]:
             for path in changes]
 
 
-def shipping_refs(text: str) -> tuple[set[str], set[str]]:
-    """(package paths, product names) declared in a pbxproj."""
-    paths = {m.group(2).rstrip("/") for m in LOCAL_REF.finditer(text)}
+def shipping_refs(text: str) -> tuple[set[str], set[str], set[str]]:
+    """Local paths, remote wrappers' gitlink paths and product names."""
+    local = {m.group(2).rstrip("/") for m in LOCAL_REF.finditer(text)}
     modules = module_paths(REPO_ROOT)
-    paths.update(modules[m[1]] for m in REMOTE_REF.finditer(text) if m[1] in modules)
+    remote = {modules[m[1]] for m in REMOTE_REF.finditer(text) if m[1] in modules}
     products = {m.group(2) for m in PRODUCT_DEP.finditer(text)}
-    return paths, products
+    return local, remote, products
+
+
+def navigator_wrappers(text: str) -> set[str]:
+    # A package dragged into the navigator overrides a remote even when it has
+    # no XCLocalSwiftPackageReference. Keep each field search inside one object.
+    paths = set()
+    for entry in re.findall(r'isa = PBXFileReference;([^{}]*)}', text):
+        if re.search(r'\b(?:lastKnownFileType|explicitFileType) = wrapper;', entry):
+            match = re.search(r'\bpath = "?([^";]+)"?;', entry)
+            if match:
+                paths.add(match[1].rstrip("/"))
+    return paths
 
 
 def check(core_product_text: str, pbxproj_text: str) -> list[str]:
     """Drift lines, empty when the two files agree."""
     rows = dev_rows(core_product_text)
-    paths, products = shipping_refs(pbxproj_text)
+    local, remote, products = shipping_refs(pbxproj_text)
+    paths = local | remote
     problems: list[str] = []
+
+    for path in sorted(remote & (local | navigator_wrappers(pbxproj_text))):
+        problems.append(f"{path} overrides a pinned remote package in the shipping project")
 
     for path, product in sorted(rows):
         if not path.startswith("Cores/") or path in SHIPPING_EXCEPTIONS:

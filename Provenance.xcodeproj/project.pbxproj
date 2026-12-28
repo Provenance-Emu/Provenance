@@ -1573,7 +1573,6 @@
 		B3D271B32C96961A004C0A92 /* PVProSystem.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = PVProSystem.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		B3D54EF42768306200476241 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = Platforms/MacOSX.platform/Developer/SDKs/MacOSX12.1.sdk/System/iOSSupport/System/Library/Frameworks/SwiftUI.framework; sourceTree = DEVELOPER_DIR; };
 		B3D54EF62768308100476241 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = Platforms/AppleTVOS.platform/Developer/SDKs/AppleTVOS15.2.sdk/System/Library/Frameworks/SwiftUI.framework; sourceTree = DEVELOPER_DIR; };
-		B3DC23362C1F9A840038A6A6 /* VisualBoyAdvance-M */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = "VisualBoyAdvance-M"; path = "Cores/VisualBoyAdvance-M"; sourceTree = "<group>"; };
 		B3DD01002F20031900000000 /* ProvenanceWidgetsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProvenanceWidgetsBundle.swift; sourceTree = "<group>"; };
 		B3DD01012F20031900000000 /* QuickLaunchWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickLaunchWidget.swift; sourceTree = "<group>"; };
 		B3DD01022F20031900000000 /* NowPlayingWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingWidget.swift; sourceTree = "<group>"; };
@@ -2894,7 +2893,6 @@
 				B30E9A4E2C6F212F00C1431E /* virtualjaguar_libretro_ios.dylib */,
 				B30E9A462C6F212D00C1431E /* yabause_libretro_ios.dylib */,
 				B3F9049D2C1FE9D8002283B3 /* libbz2.tbd */,
-				B3DC23362C1F9A840038A6A6 /* VisualBoyAdvance-M */,
 				B39C4B6D2BF0AB6000F199BB /* libMoltenVK.dylib */,
 				B3EF26EF2BE7F9690066D4B6 /* libc.tbd */,
 				B3EF26ED2BE7F8EC0066D4B6 /* libc++.tbd */,

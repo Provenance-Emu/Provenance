@@ -49,6 +49,19 @@ PBXPROJ = '''
 
 
 class CheckShippingVsDevTests(unittest.TestCase):
+    def test_remote_wrapper_rejects_local_navigator_override(self):
+        url = "https://github.com/Provenance-Emu/PVCore-VisualBoyAdvance-M.git"
+        local = 'isa = XCLocalSwiftPackageReference; relativePath = "Cores/VisualBoyAdvance-M";'
+        remote = f'isa = XCRemoteSwiftPackageReference; repositoryURL = "{url}";'
+        pbx = PBXPROJ.replace(local, remote)
+        wrapper = 'F1 = {isa = PBXFileReference; lastKnownFileType = wrapper; path = "Cores/VisualBoyAdvance-M"; };'
+        self.assertEqual(check(CORE_PRODUCT, pbx), [])
+        self.assertEqual(check(CORE_PRODUCT, PBXPROJ + wrapper), [])
+        self.assertEqual(check(CORE_PRODUCT, pbx + wrapper.replace("Advance-M", "Advance-M/README")), [])
+        for override in (wrapper, 'A9 = {' + local + '};'):
+            self.assertEqual(check(CORE_PRODUCT, pbx + override),
+                             ["Cores/VisualBoyAdvance-M overrides a pinned remote package in the shipping project"])
+
     def test_remote_wrapper_matches_dev_path_and_requires_product(self):
         url = "https://github.com/Provenance-Emu/PVCore-Stella.git"
         pbx = PBXPROJ.replace("isa = XCLocalSwiftPackageReference;\n\t\t\trelativePath = Cores/Stella;",
