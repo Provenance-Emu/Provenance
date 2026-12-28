@@ -58,6 +58,18 @@ class CheckShippingVsDevTests(unittest.TestCase):
         self.assertTrue(check(CORE_PRODUCT, pbx.replace("PVStella-Dynamic", "Wrong")))
         self.assertTrue(check(CORE_PRODUCT, pbx.replace("PVCore-Stella.git", "Core-Stella.git")))
 
+    def test_remote_package_rejects_local_overrides(self):
+        remote = 'isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/Provenance-Emu/PVCore-VisualBoyAdvance-M.git";'
+        local = 'isa = XCLocalSwiftPackageReference; relativePath = "Cores/VisualBoyAdvance-M";'
+        project = PBXPROJ.replace(local, remote)
+        self.assertEqual(check(CORE_PRODUCT, project), [])
+        wrapper = 'F = {isa = PBXFileReference; lastKnownFileType = wrapper; name = "VisualBoyAdvance-M"; path = "Cores/VisualBoyAdvance-M"; };'
+        for override in (wrapper, wrapper.replace("lastKnownFileType", "explicitFileType"), local):
+            with self.subTest(override=override):
+                self.assertEqual(check(CORE_PRODUCT, project + override),
+                                 ["Cores/VisualBoyAdvance-M overrides a remote shipping package with a local reference"])
+        self.assertEqual(check(CORE_PRODUCT, project + wrapper.replace("wrapper;", "wrapper.framework;")), [])
+
     def test_revision_sync_handles_both_locks_and_preserves_engine(self):
         url = "https://github.com/Provenance-Emu/Core-Bliss.git"
         modules = {url: "Cores/Bliss"}
