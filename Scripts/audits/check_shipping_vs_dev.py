@@ -68,7 +68,7 @@ def module_paths(root: Path) -> dict[str, str]:
     config = configparser.ConfigParser(interpolation=None)
     config.read(root / ".gitmodules")
     return {config[key]["url"]: config[key]["path"] for key in config.sections()
-            if config[key]["path"].startswith("Cores/")}
+            if config[key]["path"].startswith("Cores/") or config[key]["path"] in {"PVUI", "PVLibrary", "PVCoreBridgeRetro"}}
 
 
 def aligned_pins(project: str, locks: list[dict], modules: dict[str, str], revisions: dict[str, str]) -> str:
@@ -102,7 +102,7 @@ def aligned_pins(project: str, locks: list[dict], modules: dict[str, str], revis
 
 def sync_pins(write: bool) -> list[str]:
     modules = module_paths(REPO_ROOT)
-    index = subprocess.check_output(["git", "ls-files", "--stage", "--", "Cores"], cwd=REPO_ROOT, text=True)
+    index = subprocess.check_output(["git", "ls-files", "--stage", "--", *modules.values()], cwd=REPO_ROOT, text=True)
     revisions = {path: sha for sha, path in re.findall(r"^160000 ([0-9a-f]+) 0\t(.+)$", index, re.M)}
     paths = [REPO_ROOT / path for path in LOCKFILES]
     locks = [json.loads(path.read_text()) for path in paths]
