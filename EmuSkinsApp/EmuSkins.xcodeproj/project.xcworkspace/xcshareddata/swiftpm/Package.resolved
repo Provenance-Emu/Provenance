@@ -396,7 +396,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVThemes.git",
       "state" : {
-        "revision" : "daa6a155b77cc0f2e10129d616953258e837c464"
+        "revision" : "a27c68eb6e779d3ba87887442ac4451c793298d0"
       }
     },
     {
