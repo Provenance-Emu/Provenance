@@ -205,7 +205,6 @@
 		B336F3202F6E8701004ABEE7 /* PVCheevos in Embed Frameworks */ = {isa = PBXBuildFile; productRef = B336F2EB2F6E85FD004ABEE6 /* PVCheevos */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		B33A09342D2D0B0C00BFB6C9 /* PVJIT in Frameworks */ = {isa = PBXBuildFile; platformFilters = (ios, maccatalyst, ); productRef = B33A09332D2D0B0C00BFB6C9 /* PVJIT */; };
 		B33A763B2CC5168C00FC746F /* SiriusRating in Frameworks */ = {isa = PBXBuildFile; platformFilters = (ios, maccatalyst, ); productRef = B33A763A2CC5168C00FC746F /* SiriusRating */; };
-		B33B4F402C198F32007371C5 /* MBProgressHUD in Frameworks */ = {isa = PBXBuildFile; productRef = B33B4F3F2C198F32007371C5 /* MBProgressHUD */; };
 		B33B4F4B2C1A5B4B007371C5 /* RealmSwift in Frameworks */ = {isa = PBXBuildFile; productRef = B33B4F4A2C1A5B4B007371C5 /* RealmSwift */; };
 		B33B4F4C2C1A5B4B007371C5 /* RealmSwift in Embed Frameworks */ = {isa = PBXBuildFile; productRef = B33B4F4A2C1A5B4B007371C5 /* RealmSwift */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		B33BD1B52C6A619F001E933A /* PVAtari800-Dynamic in Frameworks */ = {isa = PBXBuildFile; productRef = B33BD1B42C6A619F001E933A /* PVAtari800-Dynamic */; };
@@ -305,7 +304,6 @@
 		B35EEFCF2C6C6D1A00EBD1A8 /* CoreData.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1A4869D517C8D5450019F6D2 /* CoreData.framework */; };
 		B35EEFD02C6C6D1A00EBD1A8 /* AudioToolbox.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1A47C94217BC1BC400C27644 /* AudioToolbox.framework */; };
 		B35EEFD12C6C6D1A00EBD1A8 /* PVSettings in Frameworks */ = {isa = PBXBuildFile; productRef = B35EEF762C6C6D1A00EBD1A8 /* PVSettings */; };
-		B35EEFD22C6C6D1A00EBD1A8 /* MBProgressHUD in Frameworks */ = {isa = PBXBuildFile; productRef = B35EEF6F2C6C6D1A00EBD1A8 /* MBProgressHUD */; };
 		B35EEFD32C6C6D1A00EBD1A8 /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B381A27B292639E200305322 /* UIKit.framework */; };
 		B35EEFD42C6C6D1A00EBD1A8 /* PVThemes in Frameworks */ = {isa = PBXBuildFile; productRef = B35EEF732C6C6D1A00EBD1A8 /* PVThemes */; };
 		B35EEFD52C6C6D1A00EBD1A8 /* Reachability in Frameworks */ = {isa = PBXBuildFile; productRef = B35EEF632C6C6D1A00EBD1A8 /* Reachability */; };
@@ -334,7 +332,6 @@
 		B36A16042D90D2CC00420484 /* OpenSSL in Frameworks */ = {isa = PBXBuildFile; productRef = B36A16032D90D2CC00420484 /* OpenSSL */; };
 		B36A16062D90D43900420484 /* OpenSSL in Frameworks */ = {isa = PBXBuildFile; productRef = B36A16052D90D43900420484 /* OpenSSL */; };
 		B36A8D442CCD5480002357DD /* Defaults in Frameworks */ = {isa = PBXBuildFile; productRef = B36A8D432CCD5480002357DD /* Defaults */; };
-		B36A8D462CCD548E002357DD /* MBProgressHUD in Frameworks */ = {isa = PBXBuildFile; productRef = B36A8D452CCD548E002357DD /* MBProgressHUD */; };
 		B36A8D4A2CCD54C7002357DD /* PVUI in Frameworks */ = {isa = PBXBuildFile; productRef = B36A8D492CCD54C7002357DD /* PVUI */; };
 		B36A8D4C2CCD54CE002357DD /* PVThemes in Frameworks */ = {isa = PBXBuildFile; productRef = B36A8D4B2CCD54CE002357DD /* PVThemes */; };
 		B36A8D4E2CCD54E0002357DD /* PVWebServerHost in Frameworks */ = {isa = PBXBuildFile; productRef = B36A8D4D2CCD54E0002357DD /* PVWebServerHost */; };
@@ -446,7 +443,6 @@
 		B3A47B1F2F5677C9004A995B /* PVWebServerHost in Frameworks */ = {isa = PBXBuildFile; productRef = 245CBAC51A0F1090FA578A80 /* PVWebServerHost */; };
 		B3A47B202F5677C9004A995B /* PVLibrary in Frameworks */ = {isa = PBXBuildFile; productRef = F295BF10148E4848062B0AE9 /* PVLibrary */; };
 		B3A47B212F5677C9004A995B /* PVLogging in Frameworks */ = {isa = PBXBuildFile; productRef = A7AA149D0B0EFCD373BA5D27 /* PVLogging */; };
-		B3A47B222F5677C9004A995B /* MBProgressHUD in Frameworks */ = {isa = PBXBuildFile; productRef = FE9169EE1BE0492603B0C002 /* MBProgressHUD */; };
 		B3A47B232F5677C9004A995B /* RealmSwift in Frameworks */ = {isa = PBXBuildFile; productRef = AEE88833F3661EF422619DF3 /* RealmSwift */; };
 		B3A47B242F5677C9004A995B /* PVThemes in Frameworks */ = {isa = PBXBuildFile; productRef = 68BFA96F7C00F9335C5E5782 /* PVThemes */; };
 		B3A47B252F5677C9004A995B /* PVPlists in Frameworks */ = {isa = PBXBuildFile; productRef = 21B1155DF69D6E4AC6779A41 /* PVPlists */; };
@@ -2360,7 +2356,6 @@
 				B3FC97302CB8B6BA00C6DB31 /* PVVisualBoyAdvance-Dynamic in Frameworks */,
 				B35EEFD12C6C6D1A00EBD1A8 /* PVSettings in Frameworks */,
 				B36C8E7B2C7ECE6100BD4377 /* PVStella-Dynamic in Frameworks */,
-				B35EEFD22C6C6D1A00EBD1A8 /* MBProgressHUD in Frameworks */,
 				B35EEFD32C6C6D1A00EBD1A8 /* UIKit.framework in Frameworks */,
 				B35EEFD42C6C6D1A00EBD1A8 /* PVThemes in Frameworks */,
 				B35EEFD52C6C6D1A00EBD1A8 /* Reachability in Frameworks */,
@@ -2455,7 +2450,6 @@
 				B3061F922F776FBD000F8839 /* JITManager in Frameworks */,
 				B3FD98662D615C6B00397643 /* Metal.framework in Frameworks */,
 				B39B53882C66E7A900C220C6 /* PVSettings in Frameworks */,
-				B33B4F402C198F32007371C5 /* MBProgressHUD in Frameworks */,
 				B394CD9F2BDEE53A006B63E8 /* UIKit.framework in Frameworks */,
 				B364D1CE2E2DE6A90038EB2A /* PVEmuThree.framework in Frameworks */,
 				C0C0CAFE0A2A000000000007 /* PVAzahar.framework in Frameworks */,
@@ -2558,7 +2552,6 @@
 				B336F30E2F6E8612004ABEE6 /* PVCheevos in Frameworks */,
 				B3F7E39F297736BE00362B92 /* SystemConfiguration.framework in Frameworks */,
 				B3F7E3A3297736BE00362B92 /* CoreData.framework in Frameworks */,
-				B36A8D462CCD548E002357DD /* MBProgressHUD in Frameworks */,
 				B36A8D4E2CCD54E0002357DD /* PVWebServerHost in Frameworks */,
 				B3F7E3A8297736BE00362B92 /* AudioToolbox.framework in Frameworks */,
 				B3061FB52F776FDE000F8839 /* JITManager in Frameworks */,
@@ -2663,7 +2656,6 @@
 				B3A47B252F5677C9004A995B /* PVPlists in Frameworks */,
 				B3A47B242F5677C9004A995B /* PVThemes in Frameworks */,
 				B3A47B232F5677C9004A995B /* RealmSwift in Frameworks */,
-				B3A47B222F5677C9004A995B /* MBProgressHUD in Frameworks */,
 				B3A47B212F5677C9004A995B /* PVLogging in Frameworks */,
 				B3A47B202F5677C9004A995B /* PVLibrary in Frameworks */,
 				B3A47B1F2F5677C9004A995B /* PVWebServerHost in Frameworks */,
@@ -3518,7 +3510,6 @@
 				245CBAC51A0F1090FA578A80 /* PVWebServerHost */,
 				F295BF10148E4848062B0AE9 /* PVLibrary */,
 				A7AA149D0B0EFCD373BA5D27 /* PVLogging */,
-				FE9169EE1BE0492603B0C002 /* MBProgressHUD */,
 				AEE88833F3661EF422619DF3 /* RealmSwift */,
 				68BFA96F7C00F9335C5E5782 /* PVThemes */,
 				21B1155DF69D6E4AC6779A41 /* PVPlists */,
@@ -3785,7 +3776,6 @@
 				B35EEF6B2C6C6D1A00EBD1A8 /* PVWebServerHost */,
 				B35EEF6C2C6C6D1A00EBD1A8 /* PVLibrary */,
 				B35EEF6E2C6C6D1A00EBD1A8 /* PVLogging */,
-				B35EEF6F2C6C6D1A00EBD1A8 /* MBProgressHUD */,
 				B35EEF712C6C6D1A00EBD1A8 /* RealmSwift */,
 				B35EEF732C6C6D1A00EBD1A8 /* PVThemes */,
 				B35EEF752C6C6D1A00EBD1A8 /* PVPlists */,
@@ -3878,7 +3868,6 @@
 				B30585682C0C14EE00B91D7A /* PVWebServerHost */,
 				B305856D2C0D52F200B91D7A /* PVLibrary */,
 				B34E4F492C11796B001559E8 /* PVLogging */,
-				B33B4F3F2C198F32007371C5 /* MBProgressHUD */,
 				B33B4F4A2C1A5B4B007371C5 /* RealmSwift */,
 				B34969572C4E64AD00D37F79 /* PVThemes */,
 				B34A20142C62F96100E34059 /* PVPlists */,
@@ -4080,7 +4069,6 @@
 				B323B00D2BF46DB900CEA3CF /* PVSupport */,
 				B395958E2BF47033004C5AA9 /* RxDataSources */,
 				B36A8D432CCD5480002357DD /* Defaults */,
-				B36A8D452CCD548E002357DD /* MBProgressHUD */,
 				B36A8D492CCD54C7002357DD /* PVUI */,
 				B36A8D4B2CCD54CE002357DD /* PVThemes */,
 				B36A8D4D2CCD54E0002357DD /* PVWebServerHost */,
@@ -4475,7 +4463,6 @@
 				B30585672C0C14ED00B91D7A /* XCRemoteSwiftPackageReference "PVLibraryServices" */,
 				B305856A2C0C150100B91D7A /* XCRemoteSwiftPackageReference "PVJIT" */,
 				B34E4F482C11796B001559E8 /* XCRemoteSwiftPackageReference "PVLogging" */,
-				B33B4F3E2C198F32007371C5 /* XCRemoteSwiftPackageReference "MBProgressHUD" */,
 				B3B6C1BA2C492F9D002F464D /* XCLocalSwiftPackageReference "Cores/Atari800" */,
 				B3B6C1C12C4935BD002F464D /* XCLocalSwiftPackageReference "Cores/CrabEMU" */,
 				B34969562C4E64AD00D37F79 /* XCRemoteSwiftPackageReference "PVThemes" */,
@@ -11241,14 +11228,6 @@
 				kind = branch;
 			};
 		};
-		B33B4F3E2C198F32007371C5 /* XCRemoteSwiftPackageReference "MBProgressHUD" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/jdg/MBProgressHUD.git";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 1.2.0;
-			};
-		};
 		B357A43627092253002C7C0F /* XCRemoteSwiftPackageReference "appcenter-sdk-apple" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/microsoft/appcenter-sdk-apple.git";
@@ -11287,14 +11266,6 @@
 			requirement = {
 				kind = upToNextMajorVersion;
 				minimumVersion = 2.5.5;
-			};
-		};
-		B35EEF702C6C6D1A00EBD1A8 /* XCRemoteSwiftPackageReference "MBProgressHUD" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/jdg/MBProgressHUD.git";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 1.2.0;
 			};
 		};
 		B35EEF722C6C6D1A00EBD1A8 /* XCRemoteSwiftPackageReference "realm-swift" */ = {
@@ -11861,11 +11832,6 @@
 			package = B382362A2CC4623100DCE080 /* XCRemoteSwiftPackageReference "SiriusRating-iOS" */;
 			productName = SiriusRating;
 		};
-		B33B4F3F2C198F32007371C5 /* MBProgressHUD */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = B33B4F3E2C198F32007371C5 /* XCRemoteSwiftPackageReference "MBProgressHUD" */;
-			productName = MBProgressHUD;
-		};
 		B33B4F4A2C1A5B4B007371C5 /* RealmSwift */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = B3E0CF982C054D3F00F45074 /* XCRemoteSwiftPackageReference "realm-swift" */;
@@ -12110,11 +12076,6 @@
 			package = B34E4F482C11796B001559E8 /* XCRemoteSwiftPackageReference "PVLogging" */;
 			productName = PVLogging;
 		};
-		B35EEF6F2C6C6D1A00EBD1A8 /* MBProgressHUD */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = B35EEF702C6C6D1A00EBD1A8 /* XCRemoteSwiftPackageReference "MBProgressHUD" */;
-			productName = MBProgressHUD;
-		};
 		B35EEF712C6C6D1A00EBD1A8 /* RealmSwift */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = B35EEF722C6C6D1A00EBD1A8 /* XCRemoteSwiftPackageReference "realm-swift" */;
@@ -12173,11 +12134,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = B3EE55DF2C66EC09004D06E4 /* XCRemoteSwiftPackageReference "Defaults" */;
 			productName = Defaults;
-		};
-		B36A8D452CCD548E002357DD /* MBProgressHUD */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = B33B4F3E2C198F32007371C5 /* XCRemoteSwiftPackageReference "MBProgressHUD" */;
-			productName = MBProgressHUD;
 		};
 		B36A8D492CCD54C7002357DD /* PVUI */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -12701,11 +12657,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = B35EEF682C6C6D1A00EBD1A8 /* XCRemoteSwiftPackageReference "ZipArchive" */;
 			productName = ZipArchive;
-		};
-		FE9169EE1BE0492603B0C002 /* MBProgressHUD */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = B35EEF702C6C6D1A00EBD1A8 /* XCRemoteSwiftPackageReference "MBProgressHUD" */;
-			productName = MBProgressHUD;
 		};
 		FF0F320B7D5932470770B65E /* Defaults */ = {
 			isa = XCSwiftPackageProductDependency;
