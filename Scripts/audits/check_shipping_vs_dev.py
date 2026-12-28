@@ -62,6 +62,9 @@ def dev_rows(text: str) -> set[tuple[str, str]]:
 
 
 REMOTE_REF = re.compile(r'isa = XCRemoteSwiftPackageReference;\s*repositoryURL = "?([^";]+)"?;[^}]*\}', re.S)
+FILE_REF = re.compile(r'isa = PBXFileReference;([^{}]*)\}')
+WRAPPER_TYPE = re.compile(r'\b(?:lastKnownFileType|explicitFileType) = "?wrapper"?;')
+FILE_PATH = re.compile(r'\bpath = "?([^";]+)"?;')
 LOCKFILES = (
     "Provenance.xcworkspace/xcshareddata/swiftpm/Package.resolved",
     "Provenance.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved",
@@ -139,6 +142,18 @@ def check(core_product_text: str, pbxproj_text: str) -> list[str]:
     rows = dev_rows(core_product_text)
     paths, products = shipping_refs(pbxproj_text)
     problems: list[str] = []
+
+    # Xcode treats navigator package wrappers as local overrides even without
+    # an XCLocalSwiftPackageReference. This can shadow the pinned remote URL.
+    modules = module_paths(REPO_ROOT)
+    remotes = {modules[m[1]] for m in REMOTE_REF.finditer(pbxproj_text) if m[1] in modules}
+    local = {str(Path(m[2])) for m in LOCAL_REF.finditer(pbxproj_text)}
+    for ref in FILE_REF.finditer(pbxproj_text):
+        path_match = FILE_PATH.search(ref[1])
+        if path_match and WRAPPER_TYPE.search(ref[1]):
+            local.add(str(Path(path_match[1])))
+    for path in sorted(remotes & local):
+        problems.append(f"{path} overrides a remote shipping package with a local reference")
 
     for path, product in sorted(rows):
         if not path.startswith("Cores/") or path in SHIPPING_EXCEPTIONS:
