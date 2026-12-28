@@ -168,6 +168,7 @@ def main() -> int:
     ap.add_argument("--pbxproj", type=Path, default=PBXPROJ)
     ap.add_argument("--sync-pins", action="store_true", help="Update shipping project and lockfiles from staged core gitlinks")
     args = ap.parse_args()
+    args.pbxproj = args.pbxproj.resolve()
     try:
         if args.sync_pins and args.pbxproj != PBXPROJ:
             ap.error("--sync-pins requires the shipping project")
