@@ -77,7 +77,6 @@ public enum DevSettings {
         .remote(url: "https://github.com/Provenance-Emu/PVJIT.git", requirement: .exact("1.2.1")),
         .remote(url: "https://github.com/Provenance-Emu/PVLogging.git", requirement: .exact("1.0.1")),
         .remote(url: "https://github.com/Provenance-Emu/SteamController.git", requirement: .revision("55d2fe0484f4cc5ed3535033af6b0218621e37b2")),
-        .remote(url: "https://github.com/ashleymills/Reachability.swift", requirement: .branch("master")),
         .remote(url: "https://github.com/RxSwiftCommunity/RxDataSources.git", requirement: .upToNextMajor(from: "5.0.2")),
         .remote(url: "https://github.com/ZipArchive/ZipArchive.git", requirement: .exact("2.4.3")),
         .remote(url: "https://github.com/realm/realm-swift.git", requirement: .upToNextMajor(from: "20.0.3")),
@@ -112,7 +111,6 @@ public enum DevSettings {
     /// Package products every focused app links (Provenance-Lite (AppStore) minus its cores).
     public static let appDependencies: [TargetDependency] = [
         .package(product: "SteamController"),
-        .package(product: "Reachability"),
         .package(product: "RxDataSources"),
         .package(product: "ZipArchive"),
         .package(product: "PVEmulatorCore"),

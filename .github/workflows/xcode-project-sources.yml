@@ -10,6 +10,10 @@ on:
     branches: [develop, master]
     paths:
       - 'PVCoreBridgeRetro'
+      - 'PVUI'
+      - 'PVLibrary'
+      - '.gitmodules'
+      - 'Provenance.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved'
       - 'Cores/*'
       - '**.swift'
       - '**.m'
@@ -33,6 +37,10 @@ on:
     branches: [develop, master]
     paths:
       - 'PVCoreBridgeRetro'
+      - 'PVUI'
+      - 'PVLibrary'
+      - '.gitmodules'
+      - 'Provenance.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved'
       - 'Cores/*'
       - '**.swift'
       - '**.m'

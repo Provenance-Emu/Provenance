@@ -49,6 +49,38 @@ PBXPROJ = '''
 
 
 class CheckShippingVsDevTests(unittest.TestCase):
+    def test_remote_wrapper_matches_dev_path_and_requires_product(self):
+        url = "https://github.com/Provenance-Emu/PVCore-Stella.git"
+        pbx = PBXPROJ.replace("isa = XCLocalSwiftPackageReference;\n\t\t\trelativePath = Cores/Stella;",
+                             f'isa = XCRemoteSwiftPackageReference; repositoryURL = "{url}";')
+        self.assertNotIn("relativePath = Cores/Stella;", pbx)
+        self.assertEqual(check(CORE_PRODUCT, pbx), [])
+        self.assertTrue(check(CORE_PRODUCT, pbx.replace("PVStella-Dynamic", "Wrong")))
+        self.assertTrue(check(CORE_PRODUCT, pbx.replace("PVCore-Stella.git", "Core-Stella.git")))
+
+    def test_revision_sync_handles_both_locks_and_preserves_engine(self):
+        url = "https://github.com/Provenance-Emu/Core-Bliss.git"
+        modules = {url: "Cores/Bliss"}
+        revisions = {"Cores/Bliss": "a" * 40}
+        old = "b" * 40
+        ref = f'isa = XCRemoteSwiftPackageReference; repositoryURL = "{url}"; requirement = {{ kind = revision; revision = "{old}"; }};'
+        engine = ref.replace("Core-Bliss.git", "Bliss-Core.git")
+        locks = [{"pins": []}, {"pins": [{"identity": "core-bliss", "location": url,
+                                         "kind": "remoteSourceControl", "state": {"revision": old}}]}]
+        updated = _mod.aligned_pins(ref + engine, locks, modules, revisions)
+        self.assertEqual(updated, ref.replace(old, "a" * 40) + engine)
+        self.assertEqual(_mod.aligned_pins(updated, locks, modules, revisions), updated)
+        for lock in locks:
+            self.assertEqual(len(lock["pins"]), 1)
+            self.assertEqual(lock["pins"][0]["state"], {"revision": "a" * 40})
+        with self.assertRaises(ValueError):
+            _mod.aligned_pins(ref, locks, modules, {})
+        with self.assertRaises(ValueError):
+            _mod.aligned_pins(ref.replace("kind = revision", "kind = branch"), locks, modules, revisions)
+        locks[0]["pins"][0]["location"] = "https://example.org/Core-Bliss.git"
+        with self.assertRaises(ValueError):
+            _mod.aligned_pins(ref, locks, modules, revisions)
+
     def test_agreeing_files_pass(self):
         self.assertEqual(check(CORE_PRODUCT, PBXPROJ), [])
 
