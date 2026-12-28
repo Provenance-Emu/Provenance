@@ -3,6 +3,8 @@
 
 import importlib.util
 import unittest
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from pathlib import Path
 
 _SCRIPT = Path(__file__).resolve().parents[1] / "audits" / "check_shipping_vs_dev.py"
@@ -57,6 +59,31 @@ class CheckShippingVsDevTests(unittest.TestCase):
         self.assertEqual(check(CORE_PRODUCT, pbx), [])
         self.assertTrue(check(CORE_PRODUCT, pbx.replace("PVStella-Dynamic", "Wrong")))
         self.assertTrue(check(CORE_PRODUCT, pbx.replace("PVCore-Stella.git", "Core-Stella.git")))
+
+    def test_embedded_project_cannot_override_remote(self):
+        remote = 'isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/Provenance-Emu/PVCore-VisualBoyAdvance-M.git";'
+        local = 'isa = XCLocalSwiftPackageReference; relativePath = "Cores/VisualBoyAdvance-M";'
+        child = 'F = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = Tests/Helper.xcodeproj; };'
+        with TemporaryDirectory() as directory, patch.object(_mod, "REPO_ROOT", Path(directory)):
+            root = Path(directory)
+            (root / ".gitmodules").write_text((_SCRIPT.parents[2] / ".gitmodules").read_text())
+            project = root / "Tests/Helper.xcodeproj"
+            project.mkdir(parents=True)
+            (project / "project.pbxproj").write_text(local.replace("Cores/", "../Cores/"))
+            self.assertEqual(check(CORE_PRODUCT, PBXPROJ.replace(local, remote) + child),
+                             ["Cores/VisualBoyAdvance-M overrides a remote shipping package with a local reference"])
+
+    def test_remote_package_rejects_local_overrides(self):
+        remote = 'isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/Provenance-Emu/PVCore-VisualBoyAdvance-M.git";'
+        local = 'isa = XCLocalSwiftPackageReference; relativePath = "Cores/VisualBoyAdvance-M";'
+        project = PBXPROJ.replace(local, remote)
+        self.assertEqual(check(CORE_PRODUCT, project), [])
+        wrapper = 'F = {isa = PBXFileReference; lastKnownFileType = wrapper; name = "VisualBoyAdvance-M"; path = "Cores/VisualBoyAdvance-M"; };'
+        for override in (wrapper, wrapper.replace("lastKnownFileType", "explicitFileType"), local):
+            with self.subTest(override=override):
+                self.assertEqual(check(CORE_PRODUCT, project + override),
+                                 ["Cores/VisualBoyAdvance-M overrides a remote shipping package with a local reference"])
+        self.assertEqual(check(CORE_PRODUCT, project + wrapper.replace("wrapper;", "wrapper.framework;")), [])
 
     def test_revision_sync_handles_both_locks_and_preserves_engine(self):
         url = "https://github.com/Provenance-Emu/Core-Bliss.git"
