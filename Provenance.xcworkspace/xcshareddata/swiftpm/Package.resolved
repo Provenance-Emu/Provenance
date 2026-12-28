@@ -50,7 +50,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/Core-4DO.git",
       "state" : {
-        "revision" : "cc72e329037ce17f1d433cac3635706907313b98"
+        "revision" : "7cf8d08d2af2ac0fa285aa93dc8b352fff5a91e5"
       }
     },
     {
@@ -67,7 +67,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/Core-Bliss.git",
       "state" : {
-        "revision" : "444962c2e6a3a828d7007dfe785de994b64cf89f"
+        "revision" : "09e59239634ed626259443c3ce5ec12bcc9d9a0d"
       }
     },
     {
@@ -75,7 +75,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/Core-CrabEmu.git",
       "state" : {
-        "revision" : "1699d9cc7832082e014f6e6d392bc9e2f9838294"
+        "revision" : "92b801e2a7a33d0cdf7b4a8ac40bf9e27e53af43"
       }
     },
     {
@@ -400,7 +400,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVCore-Gambatte.git",
       "state" : {
-        "revision" : "85ea8cb639332cd77ee51de3b660e209cd2a3614"
+        "revision" : "54e5bd87f015cb239044a40229bf570f93286f8d"
       }
     },
     {
@@ -432,7 +432,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVCore-Mupen64Plus.git",
       "state" : {
-        "revision" : "b85f45fcb9c77144784f7071a3620abd702ba609"
+        "revision" : "da5d61e43b59af4eecf7c07c2d1b9727d1bd14d7"
       }
     },
     {
@@ -707,7 +707,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVThemes.git",
       "state" : {
-        "revision" : "e2ccd3f6ec0d89f45e784c84a19e5dbc890f0cf7"
+        "revision" : "daa6a155b77cc0f2e10129d616953258e837c464"
       }
     },
     {
@@ -715,7 +715,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVUI.git",
       "state" : {
-        "revision" : "a424fa74f2cdcee9cc07587650000fb1b2704fb8"
+        "revision" : "8282a44005dc16506df04a92a9222101c3f78863"
       }
     },
     {
