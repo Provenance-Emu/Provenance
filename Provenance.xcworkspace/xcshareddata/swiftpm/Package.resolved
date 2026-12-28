@@ -218,8 +218,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/emulator-content-server.git",
       "state" : {
-        "revision" : "be08372a634a7126385bdde437b0c760f2053980",
-        "version" : "0.1.15"
+        "revision" : "84aac46911699417748cef6627f77eb899657676",
+        "version" : "0.1.16"
       }
     },
     {
@@ -715,7 +715,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVUI.git",
       "state" : {
-        "revision" : "f07ee7fa0cd717e7dfc1a1a4426315694a1c04e6"
+        "revision" : "a424fa74f2cdcee9cc07587650000fb1b2704fb8"
       }
     },
     {
