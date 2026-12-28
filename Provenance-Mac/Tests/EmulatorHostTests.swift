@@ -1,4 +1,5 @@
 import AppKit
+import MetalKit
 import XCTest
 @testable import Provenance_Mac
 
@@ -31,6 +32,17 @@ final class EmulatorHostTests: XCTestCase {
         let url = try cartridge()
         defer { try? FileManager.default.removeItem(at: url) }
         try host.start(url)
+        // With no active display, CVDisplayLink cannot drive the Metal view.
+        var displayCount: UInt32 = 0
+        let manual = CGGetActiveDisplayList(0, nil, &displayCount) == .success && displayCount == 0
+        let metal = try XCTUnwrap(host.view as? MTKView)
+        let ticks = Task { @MainActor in
+            while manual && !Task.isCancelled {
+                if !metal.isPaused { metal.draw() }
+                try await Task.sleep(for: .milliseconds(17))
+            }
+        }
+        defer { ticks.cancel() }
         for _ in 0..<100 where host.framesPresented < 4 {
             try await Task.sleep(for: .milliseconds(50))
         }
