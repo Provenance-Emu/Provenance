@@ -30,6 +30,7 @@ on:
       - 'Scripts/dev/*.rb'
       - '**/Core.plist'
       - 'Scripts/audits/pbxproj_sources_allowlist.txt'
+      - 'Scripts/audits/check_core_sdk.py'
       - 'Scripts/audits/check_shipping_vs_dev.py'
       - 'Tuist/ProjectDescriptionHelpers/CoreProduct.swift'
       - '.github/workflows/xcode-project-sources.yml'
@@ -57,6 +58,7 @@ on:
       - 'Scripts/dev/*.rb'
       - '**/Core.plist'
       - 'Scripts/audits/pbxproj_sources_allowlist.txt'
+      - 'Scripts/audits/check_core_sdk.py'
       - 'Scripts/audits/check_shipping_vs_dev.py'
       - 'Tuist/ProjectDescriptionHelpers/CoreProduct.swift'
       - '.github/workflows/xcode-project-sources.yml'
@@ -99,6 +101,6 @@ jobs:
       # CI-target core patterns, and the swap script (skips without the xcodeproj gem + plutil).
       - name: Core packaging tests
         run: |
-          for t in test_ci_core_manifest test_core_package_modules test_create_ci_target_patterns test_swap_core_to_package; do
+          for t in test_check_core_sdk test_ci_core_manifest test_core_package_modules test_create_ci_target_patterns test_swap_core_to_package; do
             python3 -m unittest -v "Scripts/tests/$t.py"
           done

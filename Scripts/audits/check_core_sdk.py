@@ -54,13 +54,16 @@ def check_pins(root, expected):
 
 def check_core_stencil(root):
     """Remote SwiftGen runs only have files committed inside the wrapper."""
-    if not git(root, "ls-files", "--", "swiftgen.yml"):
+    if not git(root, "ls-tree", "HEAD", "--", "swiftgen.yml"):
         return
     config = git(root, "show", "HEAD:swiftgen.yml")
     template = ".swiftgen/core-inline-swift6.stencil"
-    if not re.search(r"^\s*templatePath:\s*" + re.escape(template) + r"\s*$", config, re.M):
+    paths = re.findall(r"^[ \t]*(?:-[ \t]+)?templatePath:[ \t]*(.*)$", config, re.M)
+    if not paths or any(path.rstrip() != template for path in paths):
         raise SystemExit(f"{root}: swiftgen.yml must reference {template} inside the package")
-    if git(root, "rev-parse", "HEAD:" + template) != git(ROOT, "rev-parse", "HEAD:Stencils/Plists/core-inline-swift6.stencil"):
+    # ls-tree returns an empty result for a missing path, even if it is staged.
+    committed = git(root, "ls-tree", "--object-only", "HEAD", "--", template)
+    if not committed or committed != git(ROOT, "rev-parse", "HEAD:Stencils/Plists/core-inline-swift6.stencil"):
         raise SystemExit(f"{root}: refresh {template} from Stencils/Plists")
 
 

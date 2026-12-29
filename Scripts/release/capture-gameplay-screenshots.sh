@@ -91,13 +91,13 @@ sys.exit(1)
 fi
 
 # ── Build app for screenshots ─────────────────────────────────────────────────
-log "Building UITesting scheme..."
+log "Building Provenance-Screenshots scheme..."
 BUILD_DIR="$(mktemp -d)/build"
 
 set +e
 xcodebuild build-for-testing \
   -project UITesting/UITesting.xcodeproj \
-  -scheme UITesting \
+  -scheme Provenance-Screenshots \
   -destination "$DESTINATION" \
   -derivedDataPath "$BUILD_DIR" \
   CODE_SIGNING_ALLOWED=NO \
@@ -118,7 +118,7 @@ RESULTS_DIR="$OUTPUT_DIR/results_$TIMESTAMP.xcresult"
 set +e
 xcodebuild test-without-building \
   -project UITesting/UITesting.xcodeproj \
-  -scheme UITesting \
+  -scheme Provenance-Screenshots \
   -destination "$DESTINATION" \
   -derivedDataPath "$BUILD_DIR" \
   -resultBundlePath "$RESULTS_DIR" \
