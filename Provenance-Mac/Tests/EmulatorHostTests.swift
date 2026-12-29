@@ -25,6 +25,53 @@ final class EmulatorHostTests: XCTestCase {
     }
 
     @MainActor
+    func testFinderCartridgeSelection() throws {
+        let rom = try cartridge()
+        defer { try? FileManager.default.removeItem(at: rom) }
+        let color = rom.deletingPathExtension().appendingPathExtension("GBC")
+        XCTAssertTrue(AppDelegate.isCartridge(rom))
+        XCTAssertFalse(AppDelegate.isCartridge(color))
+        try FileManager.default.copyItem(at: rom, to: color)
+        defer { try? FileManager.default.removeItem(at: color) }
+        XCTAssertTrue(AppDelegate.isCartridge(color))
+        let directory = rom.appendingPathExtension("gb")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        XCTAssertFalse(AppDelegate.isCartridge(directory))
+        XCTAssertFalse(AppDelegate.isCartridge(try XCTUnwrap(URL(string: "https://example.org/game.gb"))))
+        XCTAssertFalse(AppDelegate.isCartridge(URL(fileURLWithPath: #filePath)))
+    }
+
+    @MainActor
+    func testFinderLaunchAndReplacement() async throws {
+        let delegate = AppDelegate()
+        let host = try XCTUnwrap(EmulatorViewController())
+        let first = try cartridge()
+        defer { try? FileManager.default.removeItem(at: first) }
+        let second = try cartridge()
+        defer { try? FileManager.default.removeItem(at: second) }
+        delegate.application(NSApp, open: [URL(fileURLWithPath: #filePath), first, second])
+        delegate.presentGameWindow(host)
+        let window = try XCTUnwrap(host.view.window)
+        defer { window.orderOut(nil) }
+
+        func waitForCartridge(_ url: URL) async throws {
+            let title = url.deletingPathExtension().lastPathComponent
+            for _ in 0..<100 where window.title != title {
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            XCTAssertEqual(window.title, title)
+            XCTAssertNil(window.attachedSheet)
+            XCTAssertTrue(host.playing)
+        }
+
+        try await waitForCartridge(first)
+        delegate.application(NSApp, open: [second])
+        try await waitForCartridge(second)
+        await host.stop()
+    }
+
+    @MainActor
     func testBootPauseResumeAndStop() async throws {
         let host = try XCTUnwrap(EmulatorViewController())
         let window = NSWindow(contentViewController: host)

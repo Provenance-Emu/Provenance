@@ -13,6 +13,25 @@ targets:
     type: application
     platform: macOS
     sources: [Sources]
+    info:
+      path: Generated/Info.plist
+      properties:
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Game Boy Cartridge
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [com.provenance.gameboy-rom, com.provenance.gbc-rom]
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: com.provenance.gameboy-rom
+            UTTypeDescription: Game Boy ROM
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [gb]
+          - UTTypeIdentifier: com.provenance.gbc-rom
+            UTTypeDescription: Game Boy Color ROM
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [gbc]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.provenance-emu.Provenance.Mac

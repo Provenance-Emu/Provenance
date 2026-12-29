@@ -25,7 +25,7 @@ The SDK revision in `project.yml` must match the shipping workspace and Gambatte
 
 ## Play
 
-Open a local `.gb` or `.gbc` file with Command-O. A connected extended game controller takes priority over keyboard input.
+In Finder, use **Open With → Provenance-Mac** on a local `.gb` or `.gbc` file, or press Command-O in the app. Opening another cartridge replaces the current session. For a multiple-file selection, the host opens the first readable cartridge. A connected extended game controller takes priority over keyboard input.
 
 | Action | Key |
 |---|---|
