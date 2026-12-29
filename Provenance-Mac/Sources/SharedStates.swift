@@ -1,0 +1,171 @@
+import CloudKit
+import Foundation
+import RealmSwift
+import Security
+
+// Read-only projections of the links used by PVLibrary's save-state browser.
+final class PVCore: Object {
+    @Persisted(primaryKey: true) var identifier = ""
+}
+
+final class PVFile: Object {
+    @Persisted var partialPath = ""
+}
+
+final class PVSaveState: Object {
+    @Persisted(primaryKey: true) var id = ""
+    @Persisted var game: PVGame?
+    @Persisted var core: PVCore?
+    @Persisted var file: PVFile?
+    @Persisted var date = Date()
+    @Persisted var userDescription: String?
+    @Persisted var cloudRecordID: String?
+}
+
+struct SharedState: Sendable {
+    let date: Date
+    let label: String
+    let local: URL?
+    let record: String?
+}
+
+/// Match PVLibrary's stableGameIdentifier and CloudKitSchema.SaveStateFields.
+struct StateLibrary: Sendable {
+    let gameID: String
+    let route: MacCartridge
+    static let container = "iCloud.org.provenance-emu.provenance"
+
+    enum Failure: LocalizedError {
+        case unavailable, empty, incompatible
+        var errorDescription: String? {
+            switch self {
+            case .unavailable: return String(localized: "Cloud Sync requires a signed build with the Provenance iCloud container and an active iCloud account.")
+            case .empty: return String(localized: "No compatible save states were found for this cartridge and core.")
+            case .incompatible: return String(localized: "The save is unavailable or does not match this cartridge and core.")
+            }
+        }
+    }
+
+    func matches(game: String?, system: String?, core: String?) -> Bool {
+        game?.uppercased() == gameID && system == route.system.rawValue && core == route.coreID
+    }
+
+    @concurrent
+    func localStates(source: URL, romFolder: URL?) async throws -> [SharedState] {
+        try GameLibrary.withSnapshot(at: source) { snapshot in
+            let configuration = Realm.Configuration(fileURL: snapshot, readOnly: true, schemaVersion: try schemaVersionAtURL(snapshot),
+                                                    objectTypes: [PVGame.self, PVCore.self, PVFile.self, PVSaveState.self])
+            let realm = try Realm(configuration: configuration)
+            let base = source.deletingLastPathComponent()
+            var roots = [base.appendingPathComponent("Documents"), base]
+            if let romFolder { roots.append(romFolder.deletingLastPathComponent()) }
+            var result: [SharedState] = []
+            for state in realm.objects(PVSaveState.self) {
+                try Task.checkCancellation()
+                guard matches(game: state.game?.md5Hash, system: state.game?.systemIdentifier, core: state.core?.identifier) else { continue }
+                let path = state.file?.partialPath ?? ""
+                let file = roots.lazy.compactMap { Self.saveFile(path, root: $0) }.first
+                guard file != nil || state.cloudRecordID?.isEmpty == false else { continue }
+                let label = state.userDescription ?? (path as NSString).lastPathComponent
+                result.append(SharedState(date: state.date, label: label, local: file, record: state.cloudRecordID))
+            }
+            return result.sorted { $0.date > $1.date }
+        }
+    }
+
+    static func saveFile(_ path: String, root: URL) -> URL? {
+        guard !path.hasPrefix("/"), !path.split(separator: "/").contains(".."),
+              (path as NSString).pathExtension.lowercased() == "svs" else { return nil }
+        let file = root.appendingPathComponent(path).resolvingSymlinksInPath()
+        guard file.path.hasPrefix(root.resolvingSymlinksInPath().path + "/"),
+              (try? file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true else { return nil }
+        return file
+    }
+
+    // CKContainer can raise an exception when invoked by an ad-hoc executable.
+    private func database() async throws -> CKDatabase {
+        guard let task = SecTaskCreateFromSelf(nil),
+              let identifiers = SecTaskCopyValueForEntitlement(task, "com.apple.developer.icloud-container-identifiers" as CFString, nil) as? [String],
+              identifiers.contains(Self.container),
+              let services = SecTaskCopyValueForEntitlement(task, "com.apple.developer.icloud-services" as CFString, nil) as? [String],
+              services.contains("CloudKit") else { throw Failure.unavailable }
+        let container = CKContainer(identifier: Self.container)
+        guard try await container.accountStatus() == .available else { throw Failure.unavailable }
+        return container.privateCloudDatabase
+    }
+
+    private func accepts(_ record: CKRecord) -> Bool {
+        record.recordType == "SaveState" && matches(game: record["gameID"] as? String, system: record["systemIdentifier"] as? String, core: record["coreIdentifier"] as? String)
+    }
+
+    func cloudStates() async throws -> [SharedState] {
+        let db = try await database()
+        let fields = ["gameID", "systemIdentifier", "coreIdentifier", "filename", "lastUploadedDate"]
+        // Match the shipping metadata query. Some containers lack a gameID query index.
+        let query = CKQuery(recordType: "SaveState", predicate: NSPredicate(value: true))
+        var page = try await db.records(matching: query, desiredKeys: fields)
+        var found: [SharedState] = []
+        while true {
+            for (id, value) in page.matchResults {
+                let record = try value.get()
+                guard accepts(record), let filename = record["filename"] as? String else { continue }
+                let date = record["lastUploadedDate"] as? Date ?? record.modificationDate ?? .distantPast
+                found.append(SharedState(date: date, label: filename, local: nil, record: id.recordName))
+            }
+            guard let cursor = page.queryCursor else { break }
+            try Task.checkCancellation()
+            page = try await db.records(continuingMatchFrom: cursor, desiredKeys: fields)
+        }
+        return found.sorted { $0.date > $1.date }
+    }
+
+    func data(for state: SharedState) async throws -> Data {
+        if let file = state.local { return try Self.read(file) }
+        guard let name = state.record else { throw Failure.incompatible }
+        let db = try await database()
+        let record = try await db.record(for: CKRecord.ID(recordName: name))
+        return try payload(record)
+    }
+
+    func payload(_ record: CKRecord) throws -> Data {
+        guard accepts(record), let asset = record["fileData"] as? CKAsset, let file = asset.fileURL else { throw Failure.incompatible }
+        let data = try Self.read(file)
+        if let size = record["fileSize"] as? NSNumber, size.intValue != data.count { throw Failure.incompatible }
+        return data
+    }
+
+    private static func read(_ url: URL) throws -> Data {
+        let values = try url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey, .isSymbolicLinkKey])
+        guard values.isRegularFile == true, values.isSymbolicLink != true, let size = values.fileSize, (1...67108864).contains(size) else { throw Failure.incompatible }
+        return try Data(contentsOf: url)
+    }
+
+    /// Upload immutable revisions so two devices never overwrite one another's slots.
+    func upload(_ file: URL, slot: StateSlot) async throws {
+        let db = try await database()
+        let temporary = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".svs")
+        defer { try? FileManager.default.removeItem(at: temporary) }
+        let data = try Self.read(file)
+        try data.write(to: temporary, options: .atomic)
+        let date = try file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate ?? Date()
+        let record = try makeRecord(asset: temporary, slot: slot, date: date)
+        _ = try await db.save(record)
+    }
+
+    func makeRecord(asset: URL, slot: StateSlot, date: Date) throws -> CKRecord {
+        let filename = "Mac-\(slot.rawValue)-\(UUID().uuidString).svs"
+        let id = CKRecord.ID(recordName: "savestate_\(gameID)_\(filename.replacingOccurrences(of: ".", with: "_"))")
+        let record = CKRecord(recordType: "SaveState", recordID: id)
+        record["filename"] = filename
+        record["directory"] = "Saves"
+        record["systemIdentifier"] = route.system.rawValue
+        record["gameID"] = gameID
+        record["coreIdentifier"] = route.coreID
+        record["lastUploadedDate"] = date
+        let size = try asset.resourceValues(forKeys: [.fileSizeKey]).fileSize
+        guard let size, size > 0 else { throw Failure.incompatible }
+        record["fileSize"] = NSNumber(value: size)
+        record["fileData"] = CKAsset(fileURL: asset)
+        return record
+    }
+}

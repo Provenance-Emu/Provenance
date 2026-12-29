@@ -1,6 +1,6 @@
 # Provenance for macOS
 
-This native macOS 14 target runs Game Boy and Game Boy Color cartridges through the pinned Gambatte wrapper. It uses AppKit, Metal, Core Image and the SDK audio engine. It runs independently of the UIKit app. The Mac library reads a shared Provenance Realm or browses local ROMs directly. Cloud Sync and additional cores remain outside this target.
+This native macOS 14 target runs Game Boy and Game Boy Color through Gambatte, Game Boy Advance through VisualBoyAdvance-M, and Atari 7800 through ProSystem. It uses AppKit, Metal, Core Image and the SDK audio engine. It runs independently of the UIKit app. The Mac library reads a shared Provenance Realm or browses local ROMs directly. CloudKit transfers are opt-in.
 
 ## Development scope
 
@@ -8,14 +8,14 @@ Generating this standalone Xcode project is the opt-in step. The shipping app an
 
 Finder registration is enabled only in this opt-in development target. Launch Services reads the document types from the app bundle, so a runtime flag cannot hide the Open With entry. A shipping integration must control the document declarations at build time and gate document handling with PVFeatureFlags.
 
-This host uses the existing Gambatte wrapper to supply software frames and audio for AppKit testing. It leaves the deprecated core, shipping picker and default core selection unchanged. Review the libretro path before integrating with the shipping library.
+This host uses the pinned core wrappers to supply software frames and audio for AppKit testing. It leaves the deprecated core, shipping picker and default core selection unchanged. Review the libretro path before integrating with the shipping library.
 
 ## Build
 
-From the repository root with Xcode and XcodeGen installed, initialize the wrapper and generate the project.
+From the repository root with Xcode and XcodeGen installed, initialize the wrappers and generate the project.
 
 ```sh
-git submodule update --init Cores/Gambatte
+git submodule update --init Cores/Gambatte Cores/VisualBoyAdvance-M Cores/ProSystem
 cd Provenance-Mac
 xcodegen generate
 open Provenance-Mac.xcodeproj
@@ -29,7 +29,7 @@ The SDK revision in `project.yml` must match the shipping workspace and Gambatte
 
 Choose **Game → Game Library** (Command-B). The Library menu offers two sources.
 
-- **Open Provenance Realm…** reads a snapshot of a local, unencrypted Provenance `default.realm`. It lists Game Boy and Game Boy Color titles with favorites first. Hidden patch variants are omitted. Refresh takes another atomic APFS clone on the same volume as the temporary directory. For other volumes, close Provenance and copy the database to the startup disk first. No migration or write is performed on the shared database.
+- **Open Provenance Realm…** reads a snapshot of a local, unencrypted Provenance `default.realm`. It lists supported cartridges with favorites first. Hidden patch variants are omitted. Refresh takes another atomic APFS clone on the same volume as the temporary directory. For other volumes, close Provenance and copy the database to the startup disk first. No migration or write is performed on the shared database.
 - **Browse ROM Folder…** scans a folder and its subfolders for local cartridges. Hidden files, packages and symbolic links are skipped.
 
 For a shared library, keep the database next to `Documents/ROMs` and `Documents/PVCache`, or next to `ROMs` and `PVCache`. The artwork reader also checks `Caches/PVCache` and `Library/Caches/PVCache` under the database directory. If the files are elsewhere, use **Library → Locate ROMs Folder…** and select the directory containing the system folders. Missing games stay visible. The host remembers the selected paths and never copies ROMs.
@@ -42,15 +42,26 @@ Use **Game → Save State** and **Game → Load State** for five numbered slots 
 
 These controls belong to the opt-in developer app. Snapshots stay local in `~/Library/Application Support/Provenance-Mac/Save States/Gambatte/`. Identical ROM contents share slots across filenames. Battery saves and the shipping library's save-state records remain separate.
 
+### Shared states and Cloud Sync
+
+With a cartridge running, open **Game → Load Library State…** to see compatible states from the selected Realm. The host matches the ROM digest, system and core, and reads relative `.svs` paths under the library or Documents directory. A cloud symbol marks a remote state. Loading leaves all local slots intact. Save to a local slot to keep a copy.
+
+**Game → Load iCloud State…** lists matching records in the private Provenance CloudKit database. **Game → Upload State to iCloud…** publishes a selected local slot as a new revision. Transfers are manual. The host never edits the shared Realm, overwrites a remote record, or deletes a save. The shipping app can discover uploaded records through its normal CloudKit sync.
+
+For CloudKit, sign the Mac target with a profile granting the Provenance container and set the build setting `MAC_CLOUD_ENTITLEMENTS = Cloud.entitlements`. Use the same CloudKit environment as the other device. Local ad-hoc builds work without that setting and report Cloud Sync as unavailable.
+
 ## Play
 
-In Finder, use **Open With → Provenance-Mac** on a local `.gb` or `.gbc` file, or press Command-O in the app. Opening another cartridge replaces the current session. For a multiple-file selection, the host opens the first readable cartridge. A connected extended game controller takes priority over keyboard input.
+In Finder, use **Open With → Provenance-Mac** on a local `.gb`, `.gbc`, `.gba` or `.a78` file, or press Command-O in the app. Opening another cartridge replaces the current session. For a multiple-file selection, the host opens the first readable cartridge. A connected extended game controller takes priority over keyboard input.
 
 | Action | Key |
 |---|---|
 | Move | Arrow keys |
 | A and B | X and Z |
 | Start and Select | Return and Tab |
+| GBA L and R | A and S |
+| Atari Fire 1 and Fire 2 | X and Z |
+| Atari Pause, Select and Reset | Return, Tab and R |
 | Game library | Command-B |
 | Quick save | Command-S |
 | Load quick save | Command-L |

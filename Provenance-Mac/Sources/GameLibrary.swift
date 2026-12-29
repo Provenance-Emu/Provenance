@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 
 /// Read the user's ROM tree in place, including Provenance's per-system subdirectories.
 enum GameLibrary {
-    static let cartridgeExtensions = ["gb", "gbc"]
+    static let cartridgeExtensions = MacCartridge.allCases.map(\.rawValue)
     static let folderKey = "MacGameLibraryFolder"
 
     static func games(in folder: URL) async throws -> [URL] {
@@ -113,7 +113,7 @@ struct GameLibraryView: View {
                                        description: Text("Use the Library menu to open a Provenance Realm database or browse a Game Boy ROM folder. Files stay in place."))
             } else if matches.isEmpty {
                 ContentUnavailableView("No Games Found", systemImage: "magnifyingglass",
-                                       description: Text("Check your search or choose a folder with .gb or .gbc files."))
+                                       description: Text("Check your search or choose a folder with .gb, .gbc, .gba or .a78 files."))
             } else {
                 List(matches) { game in
                     LibraryGameRow(game: game) { play($0, resume) }

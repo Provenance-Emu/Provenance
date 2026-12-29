@@ -87,7 +87,7 @@ struct LibraryGame: Identifiable, Sendable {
 }
 
 extension GameLibrary {
-    private static let supportedSystems: Set<SystemIdentifier> = [.GB, .GBC]
+    private static let supportedSystems: Set<SystemIdentifier> = Set(MacCartridge.allCases.map(\.system))
 
     @concurrent
     static func entries(at source: URL, romFolder: URL? = nil) async throws -> [LibraryGame] {
@@ -99,6 +99,12 @@ extension GameLibrary {
 
     /// Require a point-in-time clone. A streaming copy can mix pages from different commits.
     static func snapshotEntries(at source: URL, romFolder: URL?) throws -> [LibraryGame] {
+        try withSnapshot(at: source) { snapshot in
+            try readSnapshot(snapshot, beside: source.deletingLastPathComponent(), romFolder: romFolder)
+        }
+    }
+
+    static func withSnapshot<T>(at source: URL, read: (URL) throws -> T) throws -> T {
         try autoreleasepool {
             let fm = FileManager.default
             let temporary = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
@@ -115,7 +121,7 @@ extension GameLibrary {
                 }
                 throw POSIXError(POSIXErrorCode(rawValue: code) ?? .EIO)
             }
-            return try readSnapshot(snapshot, beside: source.deletingLastPathComponent(), romFolder: romFolder)
+            return try read(snapshot)
         }
     }
 

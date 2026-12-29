@@ -15,6 +15,10 @@ packages:
   PVCoreSDK:
     url: https://github.com/Provenance-Emu/PVCoreSDK.git
     revision: d5d70abd130d17c94cae0d6bb0a95831d31c5f1e
+  VisualBoyAdvance-M:
+    path: ../Cores/VisualBoyAdvance-M
+  ProSystem:
+    path: ../Cores/ProSystem
   Gambatte:
     path: ../Cores/Gambatte
 targets:
@@ -26,16 +30,16 @@ targets:
       path: Generated/Info.plist
       properties:
         CFBundleDocumentTypes:
-          - CFBundleTypeName: Game Boy Cartridge
+          - CFBundleTypeName: Game Cartridge
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
-            LSItemContentTypes: [com.provenance.rom.gb, com.provenance.rom.gbc]
+            LSItemContentTypes: [com.provenance.rom.gb, com.provenance.rom.gbc, com.provenance.rom.gba, com.provenance.rom.a78]
           # Keep this separate. LSItemContentTypes overrides extension matching in the same entry.
           # Other emulators can own the preferred type for both extensions.
-          - CFBundleTypeName: Game Boy Cartridge by Extension
+          - CFBundleTypeName: Game Cartridge by Extension
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
-            CFBundleTypeExtensions: [gb, gbc]
+            CFBundleTypeExtensions: [gb, gbc, gba, a78]
         UTImportedTypeDeclarations:
           - UTTypeIdentifier: com.provenance.rom
             UTTypeDescription: ROM file
@@ -52,6 +56,16 @@ targets:
             UTTypeTagSpecification:
               public.filename-extension: [gbc]
               public.mime-type: [application/x-provenance-gbc-rom]
+          - UTTypeIdentifier: com.provenance.rom.gba
+            UTTypeDescription: Game Boy Advance ROM
+            UTTypeConformsTo: [com.provenance.rom]
+            UTTypeTagSpecification:
+              public.filename-extension: [gba]
+          - UTTypeIdentifier: com.provenance.rom.a78
+            UTTypeDescription: Atari 7800 ROM
+            UTTypeConformsTo: [com.provenance.rom]
+            UTTypeTagSpecification:
+              public.filename-extension: [a78]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.provenance-emu.Provenance.Mac
@@ -60,6 +74,7 @@ targets:
         CLANG_CXX_LANGUAGE_STANDARD: gnu++20
         SWIFT_OBJC_INTEROP_MODE: objcxx
         ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_ENTITLEMENTS: "$(MAC_CLOUD_ENTITLEMENTS)"
     dependencies:
       - package: PVHashing
         product: PVHashing
@@ -67,6 +82,10 @@ targets:
         product: PVSystems
       - package: Realm
         product: RealmSwift
+      - package: VisualBoyAdvance-M
+        product: PVVisualBoyAdvance
+      - package: ProSystem
+        product: PVProSystem
       - package: Gambatte
         product: PVGambatte
       - package: PVCoreSDK

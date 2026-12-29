@@ -50,7 +50,7 @@ final class EmulatorHostTests: XCTestCase {
         XCTAssertEqual(viewer["CFBundleTypeRole"] as? String, "Viewer")
         let identifiers = try XCTUnwrap(viewer["LSItemContentTypes"] as? [String])
         let parent = "com.provenance.rom"
-        let extensions = ["gb", "gbc"]
+        let extensions = ["gb", "gbc", "gba", "a78"]
         XCTAssertEqual(Set(identifiers), Set(extensions.map { "\(parent).\($0)" }))
 
         let fallback = try XCTUnwrap(documents.first { $0["CFBundleTypeExtensions"] != nil })
