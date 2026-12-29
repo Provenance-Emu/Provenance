@@ -7,7 +7,7 @@ EmuSkins is Provenance's iOS tester for controller skins. Open `EmuSkins.xcodepr
 From a fresh checkout, initialize the dependencies used by the existing target.
 
 ```sh
-git submodule update --init Dependencies/HexColors Dependencies/SWCompression Dependencies/ZipArchive PVRcheevos/rcheevos
+git submodule update --init PVUI Dependencies/ZipArchive PVRcheevos/rcheevos
 ```
 
 Use a dedicated, booted iPhone simulator. List devices with `xcrun simctl list devices booted`, then run this from the repository root with its UDID.

@@ -29,27 +29,35 @@ class PostCloneTests(unittest.TestCase):
         return subprocess.run(["/bin/sh", self.script], env={**os.environ, "HOME": str(self.home)},
                               text=True, capture_output=True)
 
-    def test_separate_approvals_preserve_existing_entries_and_do_not_duplicate(self):
+    def test_clean_checkout_needs_no_macro_approval(self):
+        self.assertNotIn("hexcolors", [p["identity"] for p in json.loads(self.lock.read_text())["pins"]])
+        result = self.run_script()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse((self.security / "macros.json").exists())
+
+    def test_preserve_existing_entries_and_do_not_duplicate(self):
         self.security.mkdir(parents=True)
         other = {"packageIdentity": "other", "targetName": "Other", "fingerprint": "1" * 40}
         macros = self.security / "macros.json"
         macros.write_text(json.dumps([other]))
+        (self.security / "plugins.json").write_text(json.dumps([other]))
         for _ in range(2):
             result = self.run_script()
             self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(json.loads(macros.read_text()), [other, {
-            "packageIdentity": "hexcolors", "targetName": "HexColorsMacros",
-            "fingerprint": "aeb67ac2a893606f5ec4f4a4a7dd1a9f1697c220",
-        }])
+        self.assertEqual(macros.read_text(), json.dumps([other]))
         plugins = json.loads((self.security / "plugins.json").read_text())
-        self.assertEqual([p["targetName"] for p in plugins], ["BuildEnvPlugin", "SwiftGenPlugin"])
+        self.assertEqual(plugins[0], other)
+        self.assertEqual([p["targetName"] for p in plugins[1:]], ["BuildEnvPlugin", "SwiftGenPlugin"])
 
-    def test_changed_or_missing_pins_fail_before_either_file_is_written(self):
-        original = self.lock.read_text()
-        for change in ("missing", "duplicate", "revision", "location", "kind", "plugin"):
-            with self.subTest(change=change):
+    def test_invalid_plugin_pin_fails_before_writing(self):
+        for identity in ("buildenvironment", "swiftgenplugin"):
+            self.check_invalid_pin(identity)
+
+    def check_invalid_pin(self, identity):
+        original = (HERE.parent / LOCK).read_text()
+        for change in ("missing", "duplicate", "revision", "location", "kind"):
+            with self.subTest(identity=identity, change=change):
                 lock = json.loads(original)
-                identity = "swiftgenplugin" if change == "plugin" else "hexcolors"
                 pin = next(p for p in lock["pins"] if p["identity"] == identity)
                 if change == "missing":
                     lock["pins"].remove(pin)
@@ -58,7 +66,7 @@ class PostCloneTests(unittest.TestCase):
                 elif change == "kind":
                     pin["kind"] = "localSourceControl"
                 elif change == "location":
-                    pin["location"] = "https://example.org/HexColors.git"
+                    pin["location"] = "https://example.org/Other.git"
                 else:
                     pin["state"]["revision"] = "0" * 40
                 self.lock.write_text(json.dumps(lock))

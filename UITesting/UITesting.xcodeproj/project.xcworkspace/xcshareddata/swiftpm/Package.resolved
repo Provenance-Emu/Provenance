@@ -101,14 +101,6 @@
       }
     },
     {
-      "identity" : "hexcolors",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/JoeMatt/HexColors.git",
-      "state" : {
-        "revision" : "aeb67ac2a893606f5ec4f4a4a7dd1a9f1697c220"
-      }
-    },
-    {
       "identity" : "highlightr",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/raspu/Highlightr.git",
@@ -405,7 +397,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVThemes.git",
       "state" : {
-        "revision" : "2697269413c0410645ecbc810b8d71921e3f8b8e"
+        "revision" : "1c60e9023bb48d10ea1cd1c0257be4aebeb50ffb"
       }
     },
     {
