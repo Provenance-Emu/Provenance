@@ -52,6 +52,20 @@ def check_pins(root, expected):
     return checked
 
 
+def check_core_stencil(root):
+    """Remote SwiftGen runs only have files committed inside the wrapper."""
+    if not git(root, "ls-tree", "HEAD", "--", "swiftgen.yml"):
+        return
+    config = git(root, "show", "HEAD:swiftgen.yml")
+    template = ".swiftgen/core-inline-swift6.stencil"
+    if not re.search(r"^\s*templatePath:\s*" + re.escape(template) + r"\s*$", config, re.M):
+        raise SystemExit(f"{root}: swiftgen.yml must reference {template} inside the package")
+    # ls-tree returns an empty result for a missing path, even if it is staged.
+    committed = git(root, "ls-tree", "--object-only", "HEAD", "--", template)
+    if not committed or committed != git(ROOT, "rev-parse", "HEAD:Stencils/Plists/core-inline-swift6.stencil"):
+        raise SystemExit(f"{root}: refresh {template} from Stencils/Plists")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sdk", type=Path, help="PVCoreSDK checkout at the app revision")
@@ -84,6 +98,8 @@ def main():
         sha = git(ROOT, "rev-parse", "HEAD:" + wrapper)
         if not (root / ".git").exists() or git(root, "rev-parse", "HEAD") != sha:
             raise SystemExit(f"Initialize {wrapper} at {sha}")
+        if wrapper.startswith("Cores/"):
+            check_core_stencil(root)
         checked += check_pins(root, expected)
 
     revision = git(ROOT, "rev-parse", "HEAD:PVRcheevos/rcheevos")

@@ -700,7 +700,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVCoreSDK.git";
 			requirement = {
 				kind = revision;
-				revision = "f72064c26dbf21e9dd8ecec3ec6360b3aa7174d0";
+				revision = "d5d70abd130d17c94cae0d6bb0a95831d31c5f1e";
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

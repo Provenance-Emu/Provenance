@@ -16,6 +16,25 @@ SPEC.loader.exec_module(audit)
 
 
 class CoreInstallNameTests(unittest.TestCase):
+    def test_moltenvk_accepts_framework_and_rewrites_legacy_dylib_only_for_allowed_cores(self):
+        script = SCRIPT.parents[2] / "CoresRetro/RetroArch/scripts/catalyst-cores.py"
+        relocate = runpy.run_path(str(script))["relocate"]
+        binary = Path("rpcs3.libretro")
+        framework = "@rpath/MoltenVK.framework/MoltenVK"
+        legacy = "@rpath/libMoltenVK.dylib"
+        with patch("subprocess.check_output") as tool:
+            tool.return_value = f"core:\n  core\n  {framework} (compatibility version 1.0.0)\n"
+            relocate(binary, Path("Frameworks"), (), molten=True)
+            tool.assert_called_once_with(("otool", "-L", binary), text=True)
+            with self.assertRaises(ValueError):
+                relocate(binary, Path("Frameworks"), ())
+            tool.return_value = f"core:\n  core\n  {legacy}\n"
+            relocate(binary, Path("Frameworks"), (), molten=True)
+            tool.assert_called_with(("install_name_tool", "-change", legacy, framework, binary), text=True)
+            tool.return_value = f"core:\n  core\n  {framework}\n  @rpath/unknown.dylib\n"
+            with self.assertRaisesRegex(ValueError, "unknown.dylib"):
+                relocate(binary, Path("Frameworks"), (), molten=True)
+
     def test_only_header_space_errors_retry_with_short_id(self):
         script = SCRIPT.parents[2] / "CoresRetro/RetroArch/scripts/catalyst-cores.py"
         update = runpy.run_path(str(script))["set_core_install_name"]
