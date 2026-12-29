@@ -707,7 +707,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVUI.git",
       "state" : {
-        "revision" : "cb8589aa07ee1b6cec3dd0cb5fea48a07b33470e"
+        "revision" : "e2ca3009e130246b5f461e75caed2864e8a86610"
       }
     },
     {
@@ -814,7 +814,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/SkinKit",
       "state" : {
-        "revision" : "7d7e903b6759322d0c034b9239c974bb13e9d229"
+        "revision" : "5842d4f04da9dadcba08d4baeccc48f9ccd4fb23"
       }
     },
     {
