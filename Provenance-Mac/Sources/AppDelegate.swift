@@ -8,7 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private var host: EmulatorViewController?
     private var window: NSWindow?
     private var libraryWindow: NSWindow?
-    private var pendingROM: (url: URL, resume: Bool)?
+    private var pendingROM: (url: URL, resume: StateSlot?)?
     private var openPanel: NSOpenPanel?
     private var loading = false
     private var terminating = false
@@ -49,6 +49,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         menu.addItem(.separator())
         menu.addItem(withTitle: String(localized: "Quick Save"), action: #selector(quickSave), keyEquivalent: "s").target = self
         menu.addItem(withTitle: String(localized: "Load Quick Save"), action: #selector(quickLoad), keyEquivalent: "l").target = self
+        menu.addItem(.separator())
+        for save in [true, false] {
+            let title = save ? String(localized: "Save State") : String(localized: "Load State")
+            let submenu = NSMenu(title: title)
+            menu.addItem(withTitle: title, action: nil, keyEquivalent: "").submenu = submenu
+            for slot in StateSlot.allCases where slot != .quick {
+                let action = save ? #selector(saveSlot(_:)) : #selector(loadSlot(_:))
+                let item = submenu.addItem(withTitle: slot.name, action: action, keyEquivalent: "")
+                item.tag = slot.rawValue
+                item.target = self
+            }
+        }
         return menu
     }()
 
@@ -60,7 +72,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         switch menuItem.action {
         case #selector(openGame), #selector(showLibrary): return canUseGameMenu
-        case #selector(quickLoad): return canUseGameMenu && host?.hasQuickSave == true
+        case #selector(saveSlot(_:)), #selector(loadSlot(_:)):
+            guard let slot = StateSlot(rawValue: menuItem.tag), let host else { return false }
+            menuItem.title = host.slotTitle(slot)
+            return canUseGameMenu && host.playing && (menuItem.action == #selector(saveSlot(_:)) || host.hasState(slot))
+        case #selector(quickLoad): return canUseGameMenu && host?.hasState(.quick) == true
         case #selector(togglePause), #selector(quickSave): return canUseGameMenu && host?.playing == true
         default: return true
         }
@@ -93,11 +109,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     /// Finder can deliver a document before the game window exists.
     func application(_ application: NSApplication, open urls: [URL]) {
         guard !terminating, let url = urls.first(where: Self.isCartridge) else { return }
-        enqueueCartridge(url, resume: false)
+        enqueueCartridge(url, resume: nil)
     }
 
     /// Keep the latest selection while a picker, save or cartridge change finishes.
-    func enqueueCartridge(_ url: URL, resume: Bool) {
+    func enqueueCartridge(_ url: URL, resume: StateSlot?) {
         guard !terminating else { return }
         pendingROM = (url, resume)
         if let openPanel {
@@ -164,15 +180,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
     }
 
-    private func load(_ url: URL, resume: Bool = false) {
+    private func load(_ url: URL, resume: StateSlot? = nil) {
         guard let host, let window, !loading, !terminating, !host.stopping else { return }
         loading = true
         Task {
-            var restore = false
+            var restore: StateSlot?
             defer {
                 loading = false
-                if restore && pendingROM == nil {
-                    quickLoad()
+                if let restore, pendingROM == nil {
+                    performStateOperation(save: false, slot: restore)
                 } else {
                     openPendingROM()
                 }
@@ -187,7 +203,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             do {
                 host.setWindowFocused(window.isKeyWindow)
                 try host.start(url)
-                restore = resume && host.hasQuickSave
+                if let resume, host.hasState(resume) { restore = resume }
                 window.title = url.deletingPathExtension().lastPathComponent
             } catch {
                 window.title = "Provenance"
@@ -199,18 +215,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     @objc private func quickSave() { performStateOperation(save: true) }
     @objc private func quickLoad() { performStateOperation(save: false) }
 
-    private func performStateOperation(save: Bool) {
+    @objc private func saveSlot(_ item: NSMenuItem) {
+        guard let slot = StateSlot(rawValue: item.tag) else { return }
+        performStateOperation(save: true, slot: slot)
+    }
+
+    @objc private func loadSlot(_ item: NSMenuItem) {
+        guard let slot = StateSlot(rawValue: item.tag) else { return }
+        performStateOperation(save: false, slot: slot)
+    }
+
+    private func performStateOperation(save: Bool, slot: StateSlot = .quick) {
         guard canUseGameMenu, let host, host.playing, let window else { return }
         loading = true
         window.subtitle = ""
         Task {
             do {
                 if save {
-                    try await host.saveQuickState()
+                    try await host.saveState(slot)
                 } else {
-                    try await host.loadQuickState()
+                    try await host.loadState(slot)
                 }
-                window.subtitle = save ? String(localized: "State saved") : String(localized: "State loaded")
+                let message = save ? String(localized: "State saved") : String(localized: "State loaded")
+                window.subtitle = slot == .quick ? message : "\(message) · \(slot.name)"
             } catch {
                 if !terminating { await NSAlert(error: error).beginSheetModal(for: window) }
             }

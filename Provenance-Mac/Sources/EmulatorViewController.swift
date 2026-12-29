@@ -8,6 +8,19 @@ import PVCoreBridge
 import PVEmulatorCore
 import PVGambatte
 
+enum StateSlot: Int, CaseIterable {
+    case quick, one, two, three, four, five
+
+    var name: String {
+        self == .quick ? String(localized: "Quick Save") : String(localized: "Slot \(rawValue)")
+    }
+
+    func url(for quick: URL) -> URL {
+        guard self != .quick else { return quick }
+        return quick.deletingPathExtension().appendingPathExtension("slot-\(rawValue).gqs")
+    }
+}
+
 /// Single-session host for Gambatte's 160 × 144 BGRA software framebuffer.
 @MainActor
 final class EmulatorViewController: NSViewController, MTKViewDelegate {
@@ -19,9 +32,16 @@ final class EmulatorViewController: NSViewController, MTKViewDelegate {
     private(set) var game: PVGBEmulatorCore?
     private let stateDirectory: URL
     private(set) var stateURL: URL?
-    var hasQuickSave: Bool {
+    func hasState(_ slot: StateSlot) -> Bool {
         guard let stateURL else { return false }
-        return FileManager.default.isReadableFile(atPath: stateURL.path)
+        return FileManager.default.isReadableFile(atPath: slot.url(for: stateURL).path)
+    }
+
+    func slotTitle(_ slot: StateSlot) -> String {
+        guard let stateURL, let date = try? slot.url(for: stateURL).resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate else {
+            return String(localized: "\(slot.name) — Empty")
+        }
+        return "\(slot.name) — \(date.formatted(date: .abbreviated, time: .shortened))"
     }
 
     private(set) var heldKeys = Set<UInt16>()
@@ -96,7 +116,7 @@ final class EmulatorViewController: NSViewController, MTKViewDelegate {
     }
 
     /// Publish only a complete, recognisable snapshot. A failed write keeps the previous slot intact.
-    func saveQuickState() async throws {
+    func saveState(_ slot: StateSlot) async throws {
         guard let game, let stateURL, !stopping else { throw CocoaError(.featureUnsupported) }
         try FileManager.default.createDirectory(at: stateDirectory, withIntermediateDirectories: true)
         let temporary = stateDirectory.appendingPathComponent(UUID().uuidString).appendingPathExtension("gqs")
@@ -106,13 +126,13 @@ final class EmulatorViewController: NSViewController, MTKViewDelegate {
         guard game.saveStateFormatVersion(of: data) == game.saveStateFormatVersion else {
             throw CocoaError(.fileReadCorruptFile)
         }
-        try data.write(to: stateURL, options: .atomic)
+        try data.write(to: slot.url(for: stateURL), options: .atomic)
     }
 
-    func loadQuickState() async throws {
+    func loadState(_ slot: StateSlot) async throws {
         guard let game, let stateURL, !stopping else { throw CocoaError(.featureUnsupported) }
         releaseKeys()
-        try await game.loadState(fromFileAtPath: stateURL.path)
+        try await game.loadState(fromFileAtPath: slot.url(for: stateURL).path)
     }
 
     func stop() async {

@@ -159,7 +159,7 @@ final class EmulatorHostTests: XCTestCase {
         XCTAssertEqual(window.subtitle, String(localized: "State loaded"))
         XCTAssertTrue(host.manuallyPaused)
         menu.performActionForItem(at: menu.index(of: save))
-        delegate.enqueueCartridge(second, resume: true)
+        delegate.enqueueCartridge(second, resume: .quick)
         menu.update()
         XCTAssertFalse(open.isEnabled)
         XCTAssertFalse(pause.isEnabled)
@@ -277,6 +277,40 @@ final class EmulatorHostTests: XCTestCase {
 
 extension EmulatorHostTests {
     @MainActor
+    func testNumberedSlotMenus() async throws {
+        let states = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: states) }
+        let host = try XCTUnwrap(EmulatorViewController(stateDirectory: states))
+        let rom = try cartridge()
+        defer { try? FileManager.default.removeItem(at: rom) }
+        let delegate = AppDelegate()
+        let save = try XCTUnwrap(delegate.gameMenu.item(withTitle: String(localized: "Save State"))?.submenu)
+        let load = try XCTUnwrap(delegate.gameMenu.item(withTitle: String(localized: "Load State"))?.submenu)
+        XCTAssertEqual(save.items.map(\.tag), [1, 2, 3, 4, 5])
+        XCTAssertEqual(load.items.map(\.tag), [1, 2, 3, 4, 5])
+        delegate.enqueueCartridge(rom, resume: .five)
+        delegate.presentGameWindow(host)
+        let window = try XCTUnwrap(host.view.window)
+        defer { window.orderOut(nil) }
+        for _ in 0..<200 where !host.playing { try await Task.sleep(for: .milliseconds(20)) }
+        save.update()
+        load.update()
+        XCTAssertTrue(save.items.allSatisfy(\.isEnabled))
+        XCTAssertFalse(load.items.contains(where: \.isEnabled))
+        save.performActionForItem(at: 4)
+        for _ in 0..<200 where window.subtitle.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+        load.update()
+        XCTAssertEqual(load.items.filter(\.isEnabled).map(\.tag), [5])
+        XCTAssertFalse(host.hasState(.quick))
+        XCTAssertTrue(host.hasState(.five))
+        XCTAssertFalse(load.items.last?.title.contains(String(localized: "Empty")) == true)
+        load.performActionForItem(at: 4)
+        for _ in 0..<200 where window.subtitle.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertEqual(window.subtitle, String(localized: "State loaded") + " · " + StateSlot.five.name)
+        await host.stop()
+    }
+
+    @MainActor
     func testQuickStateSurvivesRelaunchAndIsolatesDifferentCartridges() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
@@ -295,9 +329,9 @@ extension EmulatorHostTests {
             try await Task.sleep(for: .milliseconds(150))
             host.setPaused(true)
             try await Task.sleep(for: .milliseconds(50))
-            XCTAssertFalse(host.hasQuickSave)
-            try await host.saveQuickState()
-            XCTAssertTrue(host.hasQuickSave)
+            XCTAssertFalse(host.hasState(.quick))
+            try await host.saveState(.quick)
+            XCTAssertTrue(host.hasState(.quick))
             let slot = try XCTUnwrap(host.stateURL)
             let data = try Data(contentsOf: slot)
             XCTAssertFalse(data.isEmpty)
@@ -306,26 +340,35 @@ extension EmulatorHostTests {
             try await Task.sleep(for: .milliseconds(200))
             host.setPaused(true)
             try await Task.sleep(for: .milliseconds(50))
-            XCTAssertNotEqual(try counter(), saved, "The test cartridge must advance before restore")
-            try await host.loadQuickState()
+            let later = try counter()
+            XCTAssertNotEqual(later, saved, "The test cartridge must advance before restore")
+            try await host.saveState(.one)
+            XCTAssertTrue(host.hasState(.one))
+            XCTAssertFalse(host.hasState(.two))
+            XCTAssertEqual(try Data(contentsOf: slot), data)
+            try await host.loadState(.quick)
             XCTAssertEqual(try counter(), saved, "Restoring must rewind the emulated machine")
+            try await host.loadState(.one)
+            XCTAssertEqual(try counter(), later)
             await host.stop()
             let renamed = root.appendingPathComponent("Moved.gb")
             try FileManager.default.copyItem(at: rom, to: renamed)
             try host.start(renamed)
             XCTAssertEqual(host.stateURL, slot)
             host.setPaused(true)
-            try await host.loadQuickState()
+            try await host.loadState(.quick)
             XCTAssertTrue(host.manuallyPaused)
             XCTAssertEqual(try counter(), saved)
             XCTAssertEqual(try Data(contentsOf: slot), data)
+            try await host.loadState(.one)
+            XCTAssertEqual(try counter(), later)
             await host.stop()
             var changed = try Data(contentsOf: rom)
             changed[0x200] = 1
             try changed.write(to: rom)
             try host.start(rom)
             XCTAssertNotEqual(host.stateURL, slot)
-            XCTAssertFalse(host.hasQuickSave)
+            XCTAssertFalse(host.hasState(.quick))
             await host.stop()
         } catch {
             await host.stop()

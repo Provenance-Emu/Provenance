@@ -40,24 +40,51 @@ enum GameLibrary {
 }
 
 struct GameLibraryView: View {
-    let play: (URL, Bool) -> Void
-    @State private var resume = false
+    let play: (URL, StateSlot?) -> Void
+    @State private var resume: StateSlot?
     @AppStorage(GameLibrary.folderKey) private var folder: URL?
-    @State private var games = [URL]()
+    @AppStorage("MacGameLibraryROMRoot") private var romRoot: URL?
+    @State private var games = [LibraryGame]()
+    @State private var selection: Selection = .folder
+    private enum Selection { case folder, database, linkROMs }
+
+    private var isDatabase: Bool {
+        folder?.pathExtension.lowercased() == "realm" && folder?.hasDirectoryPath == false
+    }
+
+    private func choose(_ kind: Selection) {
+        selection = kind
+        choosing = true
+    }
     @State private var query = ""
     @State private var choosing = false
     @State private var scanning = false
     @State private var error: String?
     @State private var refresh = UUID()
 
-    private var matches: [URL] {
-        query.isEmpty ? games : games.filter { $0.lastPathComponent.localizedStandardContains(query) }
+    private var matches: [LibraryGame] {
+        query.isEmpty ? games : games.filter {
+            $0.title.localizedStandardContains(query) || $0.filename.localizedStandardContains(query)
+        }
     }
 
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Button("Choose Folder…", systemImage: "folder") { choosing = true }
+                Menu("Library", systemImage: "books.vertical") {
+                    Button("Open Provenance Realm…") { choose(.database) }
+                    Button("Browse ROM Folder…") { choose(.folder) }
+                    if isDatabase {
+                        Divider()
+                        Button("Locate ROMs Folder…") { choose(.linkROMs) }
+                        if romRoot != nil {
+                            Button("Use Default ROMs Location") {
+                                romRoot = nil
+                                refresh = UUID()
+                            }
+                        }
+                    }
+                }.fixedSize()
                 Button("Refresh", systemImage: "arrow.clockwise") { refresh = UUID() }
                     .disabled(folder == nil || scanning)
                 Spacer()
@@ -65,41 +92,57 @@ struct GameLibraryView: View {
             }
             .padding()
             Divider()
+            if let folder {
+                HStack {
+                    Label(folder.lastPathComponent, systemImage: isDatabase ? "externaldrive" : "folder")
+                        .help(folder.path)
+                    Spacer()
+                    if isDatabase && games.contains(where: { $0.rom == nil }) {
+                        Button("Locate ROMs Folder…") { choose(.linkROMs) }
+                    }
+                    Text("\(matches.count) games")
+                }
+                .font(.caption).foregroundStyle(.secondary).padding(.horizontal).padding(.vertical, 6)
+            }
             if scanning {
                 ProgressView("Finding cartridges…").frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let error {
                 ContentUnavailableView("Cannot Read Library", systemImage: "folder.badge.questionmark", description: Text(error))
             } else if folder == nil {
-                ContentUnavailableView("Choose a ROM Folder", systemImage: "gamecontroller",
-                                       description: Text("Select a Provenance ROMs folder or a folder containing Game Boy cartridges. Files stay in place."))
+                ContentUnavailableView("Open a Library", systemImage: "gamecontroller",
+                                       description: Text("Use the Library menu to open a Provenance Realm database or browse a Game Boy ROM folder. Files stay in place."))
             } else if matches.isEmpty {
                 ContentUnavailableView("No Games Found", systemImage: "magnifyingglass",
                                        description: Text("Check your search or choose a folder with .gb or .gbc files."))
             } else {
-                List(matches, id: \.self) { game in
-                    HStack {
-                        Image(systemName: "gamecontroller").foregroundStyle(.secondary)
-                        VStack(alignment: .leading) {
-                            Text(game.deletingPathExtension().lastPathComponent).font(.headline)
-                            Text(game.deletingLastPathComponent().path).font(.caption).foregroundStyle(.secondary)
-                                .lineLimit(1).truncationMode(.head)
-                        }
-                        Spacer()
-                        Text(game.pathExtension.uppercased()).font(.caption.monospaced()).foregroundStyle(.secondary)
-                        Button("Play") { play(game, resume) }.buttonStyle(.bordered)
-                    }
-                    .padding(.vertical, 4)
+                List(matches) { game in
+                    LibraryGameRow(game: game) { play($0, resume) }
                 }
             }
             Divider()
-            Toggle("Load quick save when available", isOn: $resume)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding()
+            HStack {
+                Picker("On Play", selection: $resume) {
+                    Text("Start normally").tag(StateSlot?.none)
+                    ForEach(StateSlot.allCases, id: \.self) { slot in
+                        Text(slot.name).tag(Optional(slot))
+                    }
+                }.fixedSize()
+                if resume != nil {
+                    Text("Starts normally if empty").font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+            }.padding()
         }
         .frame(minWidth: 500, idealWidth: 660, minHeight: 320, idealHeight: 460)
-        .fileImporter(isPresented: $choosing, allowedContentTypes: [.folder]) { result in
+        .fileImporter(isPresented: $choosing, allowedContentTypes: selection == .database ? [UTType(filenameExtension: "realm") ?? .data] : [.folder]) { result in
             do {
-                folder = try result.get()
+                let picked = try result.get()
+                if selection == .linkROMs {
+                    romRoot = picked
+                } else {
+                    folder = picked
+                    romRoot = nil
+                }
                 query = ""
                 refresh = UUID()
             } catch is CancellationError {
@@ -112,10 +155,11 @@ struct GameLibraryView: View {
         }
         .task(id: refresh) {
             guard let folder else { return }
+            games = []
             scanning = true
             error = nil
             do {
-                let found = try await GameLibrary.games(in: folder)
+                let found = try await GameLibrary.entries(at: folder, romFolder: romRoot)
                 try Task.checkCancellation()
                 games = found
             } catch {
@@ -124,5 +168,49 @@ struct GameLibraryView: View {
             }
             scanning = false
         }
+    }
+}
+
+private struct LibraryGameRow: View {
+    let game: LibraryGame
+    let play: (URL) -> Void
+    @State private var cover: CGImage?
+
+    var body: some View {
+        HStack(spacing: 12) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 5).fill(.quaternary)
+                if let cover {
+                    Image(decorative: cover, scale: 2).resizable().scaledToFit()
+                } else {
+                    Image(systemName: "gamecontroller").foregroundStyle(.secondary)
+                }
+            }
+            .frame(width: 54, height: 54)
+            .clipShape(RoundedRectangle(cornerRadius: 5))
+            .task(id: game.artwork) {
+                cover = nil
+                let loaded = await game.cover()
+                if !Task.isCancelled { cover = loaded }
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    if game.favorite {
+                        Image(systemName: "star.fill").foregroundStyle(.yellow).accessibilityLabel("Favorite")
+                    }
+                    Text(game.title).font(.headline).lineLimit(1)
+                }
+                Text(game.rom?.path ?? game.filename).font(.caption).foregroundStyle(.secondary)
+                    .lineLimit(1).truncationMode(.head)
+            }
+            Spacer()
+            Text((game.filename as NSString).pathExtension.uppercased()).font(.caption.monospaced()).foregroundStyle(.secondary)
+            if let rom = game.rom {
+                Button("Play") { play(rom) }.buttonStyle(.bordered)
+            } else {
+                Text("ROM missing").font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, 4)
     }
 }
