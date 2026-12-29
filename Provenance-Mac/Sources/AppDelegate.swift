@@ -8,7 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private var host: EmulatorViewController?
     private var window: NSWindow?
     private var libraryWindow: NSWindow?
-    private var pendingROM: URL?
+    private var pendingROM: (url: URL, resume: Bool)?
     private var openPanel: NSOpenPanel?
     private var loading = false
     private var terminating = false
@@ -93,7 +93,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     /// Finder can deliver a document before the game window exists.
     func application(_ application: NSApplication, open urls: [URL]) {
         guard !terminating, let url = urls.first(where: Self.isCartridge) else { return }
-        pendingROM = url
+        enqueueCartridge(url, resume: false)
+    }
+
+    /// Keep the latest selection while a picker, save or cartridge change finishes.
+    func enqueueCartridge(_ url: URL, resume: Bool) {
+        guard !terminating else { return }
+        pendingROM = (url, resume)
         if let openPanel {
             openPanel.cancel(nil)
         } else {
@@ -108,10 +114,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     private func openPendingROM() {
-        guard let url = pendingROM, let window, !loading, !terminating else { return }
+        guard let request = pendingROM, let window, !loading, !terminating else { return }
         pendingROM = nil
         window.makeKeyAndOrderFront(nil)
-        load(url)
+        load(request.url, resume: request.resume)
     }
 
     @objc private func showLibrary() {
@@ -120,15 +126,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             libraryWindow.makeKeyAndOrderFront(nil)
             return
         }
-        let view = GameLibraryView { [weak self] url in
-            guard let self, self.canUseGameMenu else { return }
+        let view = GameLibraryView { [weak self] url, resume in
+            guard let self, !self.terminating else { return }
             guard Self.isCartridge(url) else {
                 NSAlert(error: CocoaError(.fileReadNoSuchFile)).runModal()
                 return
             }
             self.libraryWindow?.close()
-            self.window?.makeKeyAndOrderFront(nil)
-            self.load(url)
+            self.enqueueCartridge(url, resume: resume)
         }
         let library = NSWindow(contentViewController: NSHostingController(rootView: view))
         library.title = String(localized: "Game Library")
@@ -159,13 +164,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
     }
 
-    private func load(_ url: URL) {
+    private func load(_ url: URL, resume: Bool = false) {
         guard let host, let window, !loading, !terminating, !host.stopping else { return }
         loading = true
         Task {
+            var restore = false
             defer {
                 loading = false
-                openPendingROM()
+                if restore && pendingROM == nil {
+                    quickLoad()
+                } else {
+                    openPendingROM()
+                }
             }
             await host.stop()
             window.subtitle = ""
@@ -177,6 +187,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             do {
                 host.setWindowFocused(window.isKeyWindow)
                 try host.start(url)
+                restore = resume && host.hasQuickSave
                 window.title = url.deletingPathExtension().lastPathComponent
             } catch {
                 window.title = "Provenance"

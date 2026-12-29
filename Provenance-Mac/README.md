@@ -29,6 +29,8 @@ The SDK revision in `project.yml` must match the shipping workspace and Gambatte
 
 Choose **Game → Game Library** and select a ROM folder. A Provenance ROMs directory with system subfolders also works. The browser remembers the folder and searches local Game Boy and Game Boy Color files in place. Use Refresh after adding files. Hidden files, packages and symbolic links are skipped. The browser does not copy games or change library metadata.
 
+The library browser and quick states are enabled only in this opt-in developer app. Select **Load quick save when available** to resume a saved game from the library. Play starts a new session when no slot exists.
+
 Quick Save replaces one slot per cartridge in `~/Library/Application Support/Provenance-Mac/Save States/Gambatte/`. Load Quick Save restores it manually. Slots use the ROM contents so identical copies share a state, even after renaming. Battery saves remain separate.
 
 ## Play

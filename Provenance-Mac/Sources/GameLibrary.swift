@@ -40,7 +40,8 @@ enum GameLibrary {
 }
 
 struct GameLibraryView: View {
-    let play: (URL) -> Void
+    let play: (URL, Bool) -> Void
+    @State private var resume = false
     @AppStorage(GameLibrary.folderKey) private var folder: URL?
     @State private var games = [URL]()
     @State private var query = ""
@@ -85,11 +86,15 @@ struct GameLibraryView: View {
                         }
                         Spacer()
                         Text(game.pathExtension.uppercased()).font(.caption.monospaced()).foregroundStyle(.secondary)
-                        Button("Play") { play(game) }.buttonStyle(.bordered)
+                        Button("Play") { play(game, resume) }.buttonStyle(.bordered)
                     }
                     .padding(.vertical, 4)
                 }
             }
+            Divider()
+            Toggle("Load quick save when available", isOn: $resume)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding()
         }
         .frame(minWidth: 500, idealWidth: 660, minHeight: 320, idealHeight: 460)
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.folder]) { result in
@@ -97,7 +102,13 @@ struct GameLibraryView: View {
                 folder = try result.get()
                 query = ""
                 refresh = UUID()
-            } catch { self.error = error.localizedDescription }
+            } catch is CancellationError {
+                return
+            } catch CocoaError.userCancelled {
+                return
+            } catch {
+                self.error = error.localizedDescription
+            }
         }
         .task(id: refresh) {
             guard let folder else { return }

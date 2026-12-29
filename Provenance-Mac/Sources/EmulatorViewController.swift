@@ -16,7 +16,7 @@ final class EmulatorViewController: NSViewController, MTKViewDelegate {
     private let context: CIContext
     private let colorSpace = CGColorSpaceCreateDeviceRGB()
     private let audio = AVAudioEngineGameAudioEngine()
-    private var game: PVGBEmulatorCore?
+    private(set) var game: PVGBEmulatorCore?
     private let stateDirectory: URL
     private(set) var stateURL: URL?
     var hasQuickSave: Bool {
