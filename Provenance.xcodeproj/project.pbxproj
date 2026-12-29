@@ -11089,7 +11089,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVUI.git";
 			requirement = {
 				kind = revision;
-				revision = "c09ac89f0c8cddea449d334eee8d497e080f04b4";
+				revision = "374c3710ca6d1703c86145dbc5ea5715719e3e64";
 			};
 		};
 		B323B0072BF46D2800CEA3CF /* XCRemoteSwiftPackageReference "PVLibraryKit" */ = {
