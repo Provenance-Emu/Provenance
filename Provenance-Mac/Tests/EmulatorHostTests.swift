@@ -2,6 +2,7 @@ import AppKit
 import MetalKit
 import GameController
 import XCTest
+import PVGambatteBridge
 @testable import Provenance_Mac
 
 final class EmulatorHostTests: XCTestCase {
@@ -15,13 +16,30 @@ final class EmulatorHostTests: XCTestCase {
             0xF3, 0x06, 0x00,                       // DI, LD B,0
             0xF0, 0x44, 0xFE, 0x90, 0x38, 0xFA,     // Wait until LY >= 144
             0x04, 0x78, 0xE0, 0x47,                 // INC B, LD A,B, LDH (BGP),A
+            0xEA, 0x00, 0xC0,                       // Store the frame counter at C000
             0xF0, 0x44, 0xFE, 0x90, 0x30, 0xFA,     // Wait for next frame
-            0x18, 0xEE
+            0x18, 0xEB
         ]
         rom.replaceSubrange(0x150..<(0x150 + code.count), with: code)
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".gb")
         try rom.write(to: url)
         return url
+    }
+
+    func testGameLibraryReadsSystemFoldersWithoutImportingFiles() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let system = root.appendingPathComponent("com.provenance.gbc")
+        try FileManager.default.createDirectory(at: system, withIntermediateDirectories: true)
+        let first = root.appendingPathComponent("Game 2.gb")
+        let second = system.appendingPathComponent("Game 10.GBC")
+        for file in [first, second, root.appendingPathComponent(".hidden.gb"), root.appendingPathComponent("test.sav")] {
+            try Data([1]).write(to: file)
+        }
+        try FileManager.default.createSymbolicLink(at: root.appendingPathComponent("link.gb"), withDestinationURL: first)
+        let found = try await GameLibrary.games(in: root)
+        XCTAssertEqual(found.map { $0.resolvingSymlinksInPath() }, [first, second].map { $0.resolvingSymlinksInPath() })
+        XCTAssertEqual(try Data(contentsOf: first), Data([1]))
     }
 
     func testFinderDocumentTypes() throws {
@@ -76,7 +94,9 @@ final class EmulatorHostTests: XCTestCase {
     @MainActor
     func testFinderLaunchAndReplacement() async throws {
         let delegate = AppDelegate()
-        let host = try XCTUnwrap(EmulatorViewController())
+        let states = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: states) }
+        let host = try XCTUnwrap(EmulatorViewController(stateDirectory: states))
         let first = try cartridge()
         defer { try? FileManager.default.removeItem(at: first) }
         let second = try cartridge()
@@ -84,8 +104,13 @@ final class EmulatorHostTests: XCTestCase {
         let menu = delegate.gameMenu
         let open = try XCTUnwrap(menu.items.first { $0.keyEquivalent == "o" })
         let pause = try XCTUnwrap(menu.items.first { $0.keyEquivalent == "p" })
+        let library = try XCTUnwrap(menu.items.first { $0.keyEquivalent == "b" })
+        let save = try XCTUnwrap(menu.items.first { $0.keyEquivalent == "s" })
+        let restore = try XCTUnwrap(menu.items.first { $0.keyEquivalent == "l" })
         menu.update()
         XCTAssertFalse(pause.isEnabled)
+        XCTAssertFalse(save.isEnabled)
+        XCTAssertFalse(restore.isEnabled)
         delegate.application(NSApp, open: [URL(fileURLWithPath: #filePath), first, second])
         delegate.presentGameWindow(host)
         let window = try XCTUnwrap(host.view.window)
@@ -108,11 +133,41 @@ final class EmulatorHostTests: XCTestCase {
         menu.performActionForItem(at: menu.index(of: pause))
         XCTAssertTrue(host.manuallyPaused)
         XCTAssertEqual(pause.title, String(localized: "Resume"))
-        delegate.application(NSApp, open: [second])
+        menu.performActionForItem(at: menu.index(of: library))
+        let browser = try XCTUnwrap(NSApp.windows.first { $0.isVisible && $0.title == String(localized: "Game Library") })
+        XCTAssertTrue(delegate.windowShouldClose(browser))
+        browser.performClose(nil)
+        XCTAssertFalse(browser.isVisible)
+        XCTAssertTrue(host.playing)
+        XCTAssertTrue(host.manuallyPaused)
+        XCTAssertTrue(save.isEnabled)
+        XCTAssertFalse(restore.isEnabled)
+        menu.performActionForItem(at: menu.index(of: save))
+        menu.update()
+        XCTAssertFalse(open.isEnabled)
+        for _ in 0..<100 where !restore.isEnabled {
+            try await Task.sleep(for: .milliseconds(20))
+            menu.update()
+        }
+        XCTAssertTrue(restore.isEnabled)
+        menu.performActionForItem(at: menu.index(of: restore))
+        menu.update()
+        for _ in 0..<100 where !open.isEnabled {
+            try await Task.sleep(for: .milliseconds(20))
+            menu.update()
+        }
+        XCTAssertEqual(window.subtitle, String(localized: "State loaded"))
+        XCTAssertTrue(host.manuallyPaused)
+        menu.performActionForItem(at: menu.index(of: save))
+        delegate.enqueueCartridge(second, resume: true)
         menu.update()
         XCTAssertFalse(open.isEnabled)
         XCTAssertFalse(pause.isEnabled)
         try await waitForCartridge(second)
+        for _ in 0..<100 where window.subtitle.isEmpty {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        XCTAssertEqual(window.subtitle, String(localized: "State loaded"))
         menu.update()
         XCTAssertTrue(pause.isEnabled)
         XCTAssertEqual(pause.title, String(localized: "Pause"))
@@ -217,5 +272,64 @@ final class EmulatorHostTests: XCTestCase {
         XCTAssertGreaterThan(host.framesPresented, 0)
         await host.stop()
         XCTAssertFalse(host.playing)
+    }
+}
+
+extension EmulatorHostTests {
+    @MainActor
+    func testQuickStateSurvivesRelaunchAndIsolatesDifferentCartridges() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let rom = try cartridge()
+        defer { try? FileManager.default.removeItem(at: rom) }
+        let host = try XCTUnwrap(EmulatorViewController(stateDirectory: root))
+        func counter() throws -> UInt8 {
+            let bridge = try XCTUnwrap(host.game?.bridge as? PVGBEmulatorCoreBridge)
+            objc_sync_enter(bridge)
+            defer { objc_sync_exit(bridge) }
+            let ram = try XCTUnwrap(bridge.wramBasePtr)
+            return ram.load(as: UInt8.self)
+        }
+        do {
+            try host.start(rom)
+            try await Task.sleep(for: .milliseconds(150))
+            host.setPaused(true)
+            try await Task.sleep(for: .milliseconds(50))
+            XCTAssertFalse(host.hasQuickSave)
+            try await host.saveQuickState()
+            XCTAssertTrue(host.hasQuickSave)
+            let slot = try XCTUnwrap(host.stateURL)
+            let data = try Data(contentsOf: slot)
+            XCTAssertFalse(data.isEmpty)
+            let saved = try counter()
+            host.setPaused(false)
+            try await Task.sleep(for: .milliseconds(200))
+            host.setPaused(true)
+            try await Task.sleep(for: .milliseconds(50))
+            XCTAssertNotEqual(try counter(), saved, "The test cartridge must advance before restore")
+            try await host.loadQuickState()
+            XCTAssertEqual(try counter(), saved, "Restoring must rewind the emulated machine")
+            await host.stop()
+            let renamed = root.appendingPathComponent("Moved.gb")
+            try FileManager.default.copyItem(at: rom, to: renamed)
+            try host.start(renamed)
+            XCTAssertEqual(host.stateURL, slot)
+            host.setPaused(true)
+            try await host.loadQuickState()
+            XCTAssertTrue(host.manuallyPaused)
+            XCTAssertEqual(try counter(), saved)
+            XCTAssertEqual(try Data(contentsOf: slot), data)
+            await host.stop()
+            var changed = try Data(contentsOf: rom)
+            changed[0x200] = 1
+            try changed.write(to: rom)
+            try host.start(rom)
+            XCTAssertNotEqual(host.stateURL, slot)
+            XCTAssertFalse(host.hasQuickSave)
+            await host.stop()
+        } catch {
+            await host.stop()
+            throw error
+        }
     }
 }
