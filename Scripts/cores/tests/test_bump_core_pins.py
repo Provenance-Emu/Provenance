@@ -156,6 +156,22 @@ class WrapperUpdates(unittest.TestCase):
             api.assert_not_called()
             self.assertIn(bump_core_pins.HELD["Core-Gambatte"], stderr.getvalue())
 
+    def test_library_update_respects_pvui_revision(self):
+        import base64
+        import json
+        old, new = "a" * 40, "b" * 40
+        for pin in (old, new):
+            with self.subTest(pin=pin), unittest.mock.patch.object(bump_core_pins, "MODULES", {"PVLibrary": "PVLibraryKit"}), \
+                    unittest.mock.patch.object(bump_core_pins, "git", return_value=old) as git, \
+                    unittest.mock.patch.object(bump_core_pins.subprocess, "check_output") as api:
+                manifest = f'.package(url: "https://github.com/Provenance-Emu/PVLibraryKit.git", revision: "{pin}")'
+                api.side_effect = [json.dumps(value) for value in [
+                    {"sha": new}, {"status": "ahead"}, {"workflow_runs": [{"conclusion": "success"}]},
+                    {"content": base64.b64encode(manifest.encode()).decode()},
+                ]]
+                self.assertEqual(bool(bump_core_pins.module_updates(False)), pin == new)
+                self.assertEqual(any(c.args[0] == "update-index" for c in git.call_args_list), pin == new)
+
     def test_only_green_forward_pins_are_staged(self):
         old, new = "a" * 40, "b" * 40
         for comparison, result, dry in [

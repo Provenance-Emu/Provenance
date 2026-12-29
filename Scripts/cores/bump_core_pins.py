@@ -134,8 +134,8 @@ MODULES = {
     "Cores/ProSystem": "PVCore-ProSystem",
     "Cores/TGBDual": "PVCore-TGBDual",
     "PVCoreBridgeRetro": "PVCoreBridgeRetro",
-    "PVLibrary": "PVLibraryKit",
     "PVUI": "PVUI",
+    "PVLibrary": "PVLibraryKit",
 }
 
 
@@ -180,6 +180,7 @@ def module_updates(dry_run: bool) -> list[str]:
             ["gh", "api", f"repos/Provenance-Emu/{repo}/{endpoint}"], text=True))
 
     changes = []
+    selected_ui = None
     for path, repo in MODULES.items():
         # Moving a PVCore-* wrapper also adopts its nested Core-* engine.
         engine = repo.removeprefix("PV")
@@ -199,6 +200,17 @@ def module_updates(dry_run: bool) -> list[str]:
         if not checks["workflow_runs"] or checks["workflow_runs"][0]["conclusion"] != "success":
             print(f"Waiting for {repo} package checks at {head}")
             continue
+        if path == "PVUI":
+            selected_ui = head
+        if path == "PVLibrary":
+            # Xcode requires the same exact revision even for identical merge trees.
+            ui = selected_ui or git("rev-parse", "HEAD:PVUI")
+            source = api("PVUI", f"contents/Package.swift?ref={ui}")
+            manifest = base64.b64decode(source["content"]).decode()
+            pin = re.search(r'PVLibraryKit\.git",\s*revision:\s*"([0-9a-f]{40})"', manifest)
+            if not pin or pin[1] != head:
+                print(f"Keeping {repo} at {old} because PVUI {ui} does not pin {head}")
+                continue
         if not dry_run:
             if path.startswith("Cores/"):
                 source = api(repo, f"contents/Package.swift?ref={head}")
