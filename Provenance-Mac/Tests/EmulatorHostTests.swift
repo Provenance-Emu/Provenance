@@ -24,6 +24,31 @@ final class EmulatorHostTests: XCTestCase {
         return url
     }
 
+    func testFinderDocumentTypes() throws {
+        let info = try XCTUnwrap(Bundle.main.infoDictionary)
+        let documents = try XCTUnwrap(info["CFBundleDocumentTypes"] as? [[String: Any]])
+        let viewer = try XCTUnwrap(documents.first)
+        XCTAssertEqual(viewer["LSHandlerRank"] as? String, "Alternate")
+        XCTAssertEqual(viewer["CFBundleTypeRole"] as? String, "Viewer")
+        let identifiers = try XCTUnwrap(viewer["LSItemContentTypes"] as? [String])
+        let parent = "com.provenance.rom"
+        let extensions = ["gb", "gbc"]
+        XCTAssertEqual(Set(identifiers), Set(extensions.map { "\(parent).\($0)" }))
+
+        let types = try XCTUnwrap(info["UTImportedTypeDeclarations"] as? [[String: Any]])
+        func declaration(_ identifier: String) throws -> [String: Any] {
+            try XCTUnwrap(types.first { $0["UTTypeIdentifier"] as? String == identifier })
+        }
+        let root = try declaration(parent)
+        XCTAssertEqual(root["UTTypeConformsTo"] as? [String], ["public.data"])
+        for suffix in extensions {
+            let type = try declaration("\(parent).\(suffix)")
+            XCTAssertEqual(type["UTTypeConformsTo"] as? [String], [parent])
+            let tags = try XCTUnwrap(type["UTTypeTagSpecification"] as? [String: [String]])
+            XCTAssertEqual(tags["public.filename-extension"], [suffix])
+        }
+    }
+
     @MainActor
     func testFinderCartridgeSelection() throws {
         let rom = try cartridge()

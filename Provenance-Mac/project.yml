@@ -20,18 +20,23 @@ targets:
           - CFBundleTypeName: Game Boy Cartridge
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
-            LSItemContentTypes: [com.provenance.gameboy-rom, com.provenance.gbc-rom]
+            LSItemContentTypes: [com.provenance.rom.gb, com.provenance.rom.gbc]
         UTImportedTypeDeclarations:
-          - UTTypeIdentifier: com.provenance.gameboy-rom
-            UTTypeDescription: Game Boy ROM
+          - UTTypeIdentifier: com.provenance.rom
+            UTTypeDescription: ROM file
             UTTypeConformsTo: [public.data]
+          - UTTypeIdentifier: com.provenance.rom.gb
+            UTTypeDescription: Game Boy ROM
+            UTTypeConformsTo: [com.provenance.rom]
             UTTypeTagSpecification:
               public.filename-extension: [gb]
-          - UTTypeIdentifier: com.provenance.gbc-rom
+              public.mime-type: [application/x-provenance-gb-rom]
+          - UTTypeIdentifier: com.provenance.rom.gbc
             UTTypeDescription: Game Boy Color ROM
-            UTTypeConformsTo: [public.data]
+            UTTypeConformsTo: [com.provenance.rom]
             UTTypeTagSpecification:
               public.filename-extension: [gbc]
+              public.mime-type: [application/x-provenance-gbc-rom]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.provenance-emu.Provenance.Mac
