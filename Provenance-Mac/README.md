@@ -1,6 +1,6 @@
 # Provenance for macOS
 
-This native macOS 14 target runs Game Boy and Game Boy Color cartridges through the pinned Gambatte wrapper. It uses AppKit, Metal, Core Image and the SDK audio engine. It runs independently of the UIKit app. The Mac library reads local ROM files directly. The shipping Realm database, Cloud Sync and additional cores remain outside this target.
+This native macOS 14 target runs Game Boy and Game Boy Color cartridges through the pinned Gambatte wrapper. It uses AppKit, Metal, Core Image and the SDK audio engine. It runs independently of the UIKit app. The Mac library reads a shared Provenance Realm or browses local ROMs directly. Cloud Sync and additional cores remain outside this target.
 
 ## Development scope
 
@@ -27,11 +27,20 @@ The SDK revision in `project.yml` must match the shipping workspace and Gambatte
 
 ## Game library and save states
 
-Choose **Game → Game Library** and select a ROM folder. A Provenance ROMs directory with system subfolders also works. The browser remembers the folder and searches local Game Boy and Game Boy Color files in place. Use Refresh after adding files. Hidden files, packages and symbolic links are skipped. The browser does not copy games or change library metadata.
+Choose **Game → Game Library** (Command-B). The Library menu offers two sources.
 
-The library browser and quick states are enabled only in this opt-in developer app. Select **Load quick save when available** to resume a saved game from the library. Play starts a new session when no slot exists.
+- **Open Provenance Realm…** reads a snapshot of a local, unencrypted Provenance `default.realm`. It lists Game Boy and Game Boy Color titles with favorites first. Hidden patch variants are omitted. Refresh takes another atomic APFS clone on the same volume as the temporary directory. For other volumes, close Provenance and copy the database to the startup disk first. No migration or write is performed on the shared database.
+- **Browse ROM Folder…** scans a folder and its subfolders for local cartridges. Hidden files, packages and symbolic links are skipped.
 
-Quick Save replaces one slot per cartridge in `~/Library/Application Support/Provenance-Mac/Save States/Gambatte/`. Load Quick Save restores it manually. Slots use the ROM contents so identical copies share a state, even after renaming. Battery saves remain separate.
+For a shared library, keep the database next to `Documents/ROMs` and `Documents/PVCache`, or next to `ROMs` and `PVCache`. The artwork reader also checks `Caches/PVCache` and `Library/Caches/PVCache` under the database directory. If the files are elsewhere, use **Library → Locate ROMs Folder…** and select the directory containing the system folders. Missing games stay visible. The host remembers the selected paths and never copies ROMs.
+
+Cover art comes from the local Provenance cache, preferring custom art to original art. A PNG, JPG, JPEG or WebP with the ROM's base filename beside the cartridge also works. The app does not fetch remote artwork.
+
+### Save states
+
+Use **Game → Save State** and **Game → Load State** for five numbered slots with timestamps. Saving replaces the chosen slot. Empty load slots are disabled. Command-S and Command-L keep using the original, separate quick slot. The library's **On Play** picker can resume from any slot. A missing slot starts the game normally.
+
+These controls belong to the opt-in developer app. Snapshots stay local in `~/Library/Application Support/Provenance-Mac/Save States/Gambatte/`. Identical ROM contents share slots across filenames. Battery saves and the shipping library's save-state records remain separate.
 
 ## Play
 

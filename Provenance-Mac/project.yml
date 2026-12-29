@@ -3,6 +3,15 @@ options:
   deploymentTarget:
     macOS: "14.0"
 packages:
+  PVSystems:
+    url: https://github.com/Provenance-Emu/PVSystems.git
+    exactVersion: 1.0.5
+  PVHashing:
+    url: https://github.com/Provenance-Emu/PVHashing.git
+    exactVersion: 1.0.1
+  Realm:
+    url: https://github.com/realm/realm-swift.git
+    exactVersion: 20.0.6
   PVCoreSDK:
     url: https://github.com/Provenance-Emu/PVCoreSDK.git
     revision: d5d70abd130d17c94cae0d6bb0a95831d31c5f1e
@@ -52,6 +61,12 @@ targets:
         SWIFT_OBJC_INTEROP_MODE: objcxx
         ENABLE_HARDENED_RUNTIME: YES
     dependencies:
+      - package: PVHashing
+        product: PVHashing
+      - package: PVSystems
+        product: PVSystems
+      - package: Realm
+        product: RealmSwift
       - package: Gambatte
         product: PVGambatte
       - package: PVCoreSDK
@@ -75,4 +90,8 @@ targets:
         CLANG_CXX_LANGUAGE_STANDARD: gnu++20
         SWIFT_OBJC_INTEROP_MODE: objcxx
     dependencies:
+      - package: PVSystems
+        product: PVSystems
+      - package: Realm
+        product: RealmSwift
       - target: Provenance-Mac
