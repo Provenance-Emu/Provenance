@@ -179,7 +179,7 @@ def module_updates(dry_run: bool) -> list[str]:
         return json.loads(subprocess.check_output(
             ["gh", "api", f"repos/Provenance-Emu/{repo}/{endpoint}"], text=True))
 
-    changes = []
+    candidates = {}
     for path, repo in MODULES.items():
         # Moving a PVCore-* wrapper also adopts its nested Core-* engine.
         engine = repo.removeprefix("PV")
@@ -199,6 +199,24 @@ def module_updates(dry_run: bool) -> list[str]:
         if not checks["workflow_runs"] or checks["workflow_runs"][0]["conclusion"] != "success":
             print(f"Waiting for {repo} package checks at {head}")
             continue
+        candidates[path] = (repo, old, head)
+
+    # Remote PVUI pins PVLibraryKit by revision. Even a tree-identical merge
+    # commit conflicts with that requirement when the shipping lock is frozen.
+    if {"PVLibrary", "PVUI"} <= MODULES.keys() and candidates.keys() & {"PVLibrary", "PVUI"}:
+        def selected(path):
+            return candidates[path][2] if path in candidates else git("rev-parse", f"HEAD:{path}")
+
+        source = api("PVUI", f"contents/Package.swift?ref={selected('PVUI')}")
+        manifest = base64.b64decode(source["content"]).decode()
+        required = re.search(r'Provenance-Emu/PVLibraryKit(?:\.git)?",\s*revision:\s*"([0-9a-f]{40})"', manifest)
+        if not required or required[1] != selected("PVLibrary"):
+            print("::warning::Keeping current PVUI and PVLibraryKit pins until their revisions agree")
+            candidates.pop("PVLibrary", None)
+            candidates.pop("PVUI", None)
+
+    changes = []
+    for path, (repo, old, head) in candidates.items():
         if not dry_run:
             if path.startswith("Cores/"):
                 source = api(repo, f"contents/Package.swift?ref={head}")

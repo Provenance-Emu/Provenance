@@ -1,6 +1,7 @@
 """bump_core_pins.py: moving prebuilt cores onto their newest Core-* release."""
 from io import StringIO
 from pathlib import Path
+import base64
 import json
 import tempfile
 import sys
@@ -155,6 +156,20 @@ class WrapperUpdates(unittest.TestCase):
             git.assert_not_called()
             api.assert_not_called()
             self.assertIn(bump_core_pins.HELD["Core-Gambatte"], stderr.getvalue())
+
+    def test_library_update_must_match_selected_remote_ui(self):
+        for required in (OLD, NEW):
+            manifest = f'.package(url: "https://github.com/Provenance-Emu/PVLibraryKit.git", revision: "{required}")'
+            with self.subTest(required=required), \
+                    unittest.mock.patch.object(bump_core_pins, "MODULES", {"PVLibrary": "PVLibraryKit", "PVUI": "PVUI"}), \
+                    unittest.mock.patch.object(bump_core_pins, "git", return_value=OLD) as git, \
+                    unittest.mock.patch.object(bump_core_pins.subprocess, "check_output") as api:
+                api.side_effect = [json.dumps(value) for value in [
+                    {"sha": NEW}, {"status": "ahead"}, {"workflow_runs": [{"conclusion": "success"}]},
+                    {"sha": OLD}, {"content": base64.b64encode(manifest.encode()).decode()},
+                ]]
+                self.assertEqual(bool(bump_core_pins.module_updates(False)), required == NEW)
+                self.assertEqual(any(c.args[0] == "update-index" for c in git.call_args_list), required == NEW)
 
     def test_only_green_forward_pins_are_staged(self):
         old, new = "a" * 40, "b" * 40

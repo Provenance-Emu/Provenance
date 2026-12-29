@@ -11097,7 +11097,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVLibraryKit.git";
 			requirement = {
 				kind = revision;
-				revision = "c5908b0ced8229de8b71b3ef8f65edbf7536ad21";
+				revision = "35d89ed2e25dd10a02eb13496252b351d5d3a9d7";
 			};
 		};
 		B306E5642CB70C5700068610 /* XCRemoteSwiftPackageReference "PVCore-mGBA" */ = {
