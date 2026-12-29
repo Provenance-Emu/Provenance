@@ -63,6 +63,9 @@ final class SharedStateTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: file) }
         let bytes = Data([1, 2, 3])
         try bytes.write(to: file)
+        XCTAssertTrue(library.gamePredicate.evaluate(with: ["gameID": "ABC"]))
+        XCTAssertTrue(library.gamePredicate.evaluate(with: ["gameID": "abc"]))
+        XCTAssertFalse(library.gamePredicate.evaluate(with: ["gameID": "DEF"]))
         let record = try library.makeRecord(asset: file, slot: .two, date: Date())
         XCTAssertEqual(record.recordType, "SaveState")
         XCTAssertTrue(record.recordID.recordName.hasPrefix("savestate_ABC_Mac-2-"))

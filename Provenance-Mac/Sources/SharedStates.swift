@@ -1,5 +1,6 @@
 import CloudKit
 import Foundation
+import PVSystems
 import RealmSwift
 import Security
 
@@ -35,6 +36,18 @@ struct StateLibrary: Sendable {
     let route: MacCartridge
     static let container = "iCloud.org.provenance-emu.provenance"
 
+    private enum Schema {
+        static let recordType = "SaveState"
+        static let gameID = "gameID"
+        static let systemIdentifier = "systemIdentifier"
+        static let coreIdentifier = "coreIdentifier"
+        static let filename = "filename"
+        static let lastUploadedDate = "lastUploadedDate"
+        static let fileSize = "fileSize"
+        static let fileData = "fileData"
+        static let directory = "directory"
+    }
+
     enum Failure: LocalizedError {
         case unavailable, empty, incompatible
         var errorDescription: String? {
@@ -47,7 +60,8 @@ struct StateLibrary: Sendable {
     }
 
     func matches(game: String?, system: String?, core: String?) -> Bool {
-        game?.uppercased() == gameID && system == route.system.rawValue && core == route.coreID
+        guard let system, let identifier = SystemIdentifier(rawValue: system) else { return false }
+        return game?.uppercased() == gameID && identifier == route.system && core == route.coreID
     }
 
     @concurrent
@@ -95,21 +109,29 @@ struct StateLibrary: Sendable {
     }
 
     private func accepts(_ record: CKRecord) -> Bool {
-        record.recordType == "SaveState" && matches(game: record["gameID"] as? String, system: record["systemIdentifier"] as? String, core: record["coreIdentifier"] as? String)
+        record.recordType == Schema.recordType && matches(
+            game: record[Schema.gameID] as? String,
+            system: record[Schema.systemIdentifier] as? String,
+            core: record[Schema.coreIdentifier] as? String
+        )
+    }
+
+    /// Production indexes gameID. Include lowercase digests from earlier importers.
+    var gamePredicate: NSPredicate {
+        NSPredicate(format: "%K IN %@", Schema.gameID, [gameID, gameID.lowercased()])
     }
 
     func cloudStates() async throws -> [SharedState] {
         let db = try await database()
-        let fields = ["gameID", "systemIdentifier", "coreIdentifier", "filename", "lastUploadedDate"]
-        // Match the shipping metadata query. Some containers lack a gameID query index.
-        let query = CKQuery(recordType: "SaveState", predicate: NSPredicate(value: true))
+        let fields = [Schema.gameID, Schema.systemIdentifier, Schema.coreIdentifier, Schema.filename, Schema.lastUploadedDate]
+        let query = CKQuery(recordType: Schema.recordType, predicate: gamePredicate)
         var page = try await db.records(matching: query, desiredKeys: fields)
         var found: [SharedState] = []
         while true {
             for (id, value) in page.matchResults {
                 let record = try value.get()
-                guard accepts(record), let filename = record["filename"] as? String else { continue }
-                let date = record["lastUploadedDate"] as? Date ?? record.modificationDate ?? .distantPast
+                guard accepts(record), let filename = record[Schema.filename] as? String else { continue }
+                let date = record[Schema.lastUploadedDate] as? Date ?? record.modificationDate ?? .distantPast
                 found.append(SharedState(date: date, label: filename, local: nil, record: id.recordName))
             }
             guard let cursor = page.queryCursor else { break }
@@ -128,9 +150,9 @@ struct StateLibrary: Sendable {
     }
 
     func payload(_ record: CKRecord) throws -> Data {
-        guard accepts(record), let asset = record["fileData"] as? CKAsset, let file = asset.fileURL else { throw Failure.incompatible }
+        guard accepts(record), let asset = record[Schema.fileData] as? CKAsset, let file = asset.fileURL else { throw Failure.incompatible }
         let data = try Self.read(file)
-        if let size = record["fileSize"] as? NSNumber, size.intValue != data.count { throw Failure.incompatible }
+        if let size = record[Schema.fileSize] as? NSNumber, size.intValue != data.count { throw Failure.incompatible }
         return data
     }
 
@@ -155,17 +177,17 @@ struct StateLibrary: Sendable {
     func makeRecord(asset: URL, slot: StateSlot, date: Date) throws -> CKRecord {
         let filename = "Mac-\(slot.rawValue)-\(UUID().uuidString).svs"
         let id = CKRecord.ID(recordName: "savestate_\(gameID)_\(filename.replacingOccurrences(of: ".", with: "_"))")
-        let record = CKRecord(recordType: "SaveState", recordID: id)
-        record["filename"] = filename
-        record["directory"] = "Saves"
-        record["systemIdentifier"] = route.system.rawValue
-        record["gameID"] = gameID
-        record["coreIdentifier"] = route.coreID
-        record["lastUploadedDate"] = date
+        let record = CKRecord(recordType: Schema.recordType, recordID: id)
+        record[Schema.filename] = filename
+        record[Schema.directory] = "Saves"
+        record[Schema.systemIdentifier] = route.system.rawValue
+        record[Schema.gameID] = gameID
+        record[Schema.coreIdentifier] = route.coreID
+        record[Schema.lastUploadedDate] = date
         let size = try asset.resourceValues(forKeys: [.fileSizeKey]).fileSize
         guard let size, size > 0 else { throw Failure.incompatible }
-        record["fileSize"] = NSNumber(value: size)
-        record["fileData"] = CKAsset(fileURL: asset)
+        record[Schema.fileSize] = NSNumber(value: size)
+        record[Schema.fileData] = CKAsset(fileURL: asset)
         return record
     }
 }
