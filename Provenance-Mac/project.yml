@@ -1,0 +1,48 @@
+name: Provenance-Mac
+options:
+  deploymentTarget:
+    macOS: "14.0"
+packages:
+  PVCoreSDK:
+    url: https://github.com/Provenance-Emu/PVCoreSDK.git
+    revision: d5d70abd130d17c94cae0d6bb0a95831d31c5f1e
+  Gambatte:
+    path: ../Cores/Gambatte
+targets:
+  Provenance-Mac:
+    type: application
+    platform: macOS
+    sources: [Sources]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.provenance-emu.Provenance.Mac
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
+        CLANG_CXX_LANGUAGE_STANDARD: gnu++20
+        SWIFT_OBJC_INTEROP_MODE: objcxx
+        ENABLE_HARDENED_RUNTIME: YES
+    dependencies:
+      - package: Gambatte
+        product: PVGambatte
+      - package: PVCoreSDK
+        product: PVEmulatorCore
+      - package: PVCoreSDK
+        product: PVCoreBridge
+      - package: PVCoreSDK
+        product: PVCoreAudio
+    scheme:
+      gatherCoverageData: false
+      testTargets: [Provenance-MacTests]
+  Provenance-MacTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [Tests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.provenance-emu.Provenance.MacTests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
+        CLANG_CXX_LANGUAGE_STANDARD: gnu++20
+        SWIFT_OBJC_INTEROP_MODE: objcxx
+    dependencies:
+      - target: Provenance-Mac

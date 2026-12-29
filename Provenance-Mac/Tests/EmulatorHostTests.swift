@@ -1,0 +1,100 @@
+import AppKit
+import MetalKit
+import GameController
+import XCTest
+@testable import Provenance_Mac
+
+final class EmulatorHostTests: XCTestCase {
+    /// A self-contained 32 KiB cartridge. Jump past the header and cycle the
+    /// background palette while waiting for the Game Boy's vertical blank.
+    private func cartridge() throws -> URL {
+        var rom = Data(repeating: 0, count: 32768)
+        rom.replaceSubrange(0x100..<0x103, with: [0xC3, 0x50, 0x01] as [UInt8])
+        rom[0x14D] = rom[0x134...0x14C].reduce(0) { $0 &- $1 &- 1 }
+        let code: [UInt8] = [
+            0xF3, 0x06, 0x00,                       // DI, LD B,0
+            0xF0, 0x44, 0xFE, 0x90, 0x38, 0xFA,     // Wait until LY >= 144
+            0x04, 0x78, 0xE0, 0x47,                 // INC B, LD A,B, LDH (BGP),A
+            0xF0, 0x44, 0xFE, 0x90, 0x30, 0xFA,     // Wait for next frame
+            0x18, 0xEE
+        ]
+        rom.replaceSubrange(0x150..<(0x150 + code.count), with: code)
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".gb")
+        try rom.write(to: url)
+        return url
+    }
+
+    @MainActor
+    func testBootPauseResumeAndStop() async throws {
+        let host = try XCTUnwrap(EmulatorViewController())
+        let window = NSWindow(contentViewController: host)
+        NSApp.activate(ignoringOtherApps: true)
+        defer { window.orderOut(nil) }
+        let url = try cartridge()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let metal = try XCTUnwrap(host.view as? MTKView)
+        try host.start(url)
+        host.draw(in: metal)
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertEqual(host.framesPresented, 0, "A hidden window must not submit frames")
+        window.makeKeyAndOrderFront(nil)
+        // With no active display, CVDisplayLink cannot drive the Metal view.
+        var displayCount: UInt32 = 0
+        let manual = CGGetActiveDisplayList(0, nil, &displayCount) == .success && displayCount == 0
+        let ticks = Task { @MainActor in
+            while manual && !Task.isCancelled {
+                if !metal.isPaused { host.renderFrame() }
+                try await Task.sleep(for: .milliseconds(17))
+            }
+        }
+        defer { ticks.cancel() }
+        for _ in 0..<100 where host.framesPresented < 4 {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        XCTAssertGreaterThanOrEqual(host.framesPresented, 4)
+        XCTAssertThrowsError(try host.start(url))
+        await Task.detached {
+            NotificationCenter.default.post(name: .GCControllerDidDisconnect, object: nil)
+        }.value
+        host.setWindowFocused(false)
+        XCTAssertTrue(host.paused)
+        XCTAssertTrue(metal.isPaused)
+        host.setWindowFocused(true)
+        XCTAssertFalse(host.paused)
+        host.setPaused(true)
+        host.setWindowFocused(false)
+        host.setWindowFocused(true)
+        XCTAssertTrue(host.paused)
+        try await Task.sleep(for: .milliseconds(100))
+        let pausedFrame = host.framesPresented
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertEqual(host.framesPresented, pausedFrame)
+        host.setPaused(false)
+        for _ in 0..<50 where host.framesPresented == pausedFrame {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        XCTAssertGreaterThan(host.framesPresented, pausedFrame)
+        host.setPaused(true)
+        XCTAssertTrue(host.manuallyPaused)
+        await host.stop()
+        XCTAssertFalse(host.manuallyPaused)
+        let missing = url.deletingLastPathComponent().appendingPathComponent(UUID().uuidString + ".gb")
+        XCTAssertThrowsError(try host.start(missing))
+        XCTAssertFalse(host.playing)
+        XCTAssertFalse(host.manuallyPaused)
+
+        host.setWindowFocused(false)
+        try host.start(url)
+        XCTAssertTrue(host.paused)
+        XCTAssertFalse(host.manuallyPaused)
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(host.framesPresented, 0)
+        host.setWindowFocused(true)
+        for _ in 0..<100 where host.framesPresented == 0 {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        XCTAssertGreaterThan(host.framesPresented, 0)
+        await host.stop()
+        XCTAssertFalse(host.playing)
+    }
+}
