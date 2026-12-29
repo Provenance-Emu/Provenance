@@ -82,6 +82,7 @@ targets:
         product: PVSystems
       - package: Realm
         product: RealmSwift
+        embed: true
       - package: VisualBoyAdvance-M
         product: PVVisualBoyAdvance
       - package: ProSystem

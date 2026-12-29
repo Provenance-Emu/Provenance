@@ -58,6 +58,13 @@ final class SharedStateTests: XCTestCase {
         XCTAssertFalse(library.matches(game: "ABC", system: MacCartridge.gb.system.rawValue, core: library.route.coreID))
     }
 
+    func testStandaloneAppEmbedsRealmSwift() throws {
+        // XCTest supplies PackageFrameworks via DYLD_FRAMEWORK_PATH. Finder does not.
+        let frameworks = try XCTUnwrap(Bundle.main.privateFrameworksURL)
+        let binary = frameworks.appendingPathComponent("RealmSwift.framework/RealmSwift")
+        XCTAssertTrue(FileManager.default.isExecutableFile(atPath: binary.path), binary.path)
+    }
+
     func testCloudRecordCompatibilityWithoutAccount() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".svs")
         defer { try? FileManager.default.removeItem(at: file) }

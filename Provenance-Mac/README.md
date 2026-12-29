@@ -48,7 +48,7 @@ With a cartridge running, open **Game → Load Library State…** to see compati
 
 **Game → Load iCloud State…** lists matching records in the private Provenance CloudKit database. **Game → Upload State to iCloud…** publishes a selected local slot as a new revision. Transfers are manual. The host never edits the shared Realm, overwrites a remote record, or deletes a save. The shipping app can discover uploaded records through its normal CloudKit sync.
 
-For CloudKit, sign the Mac target with a profile granting the Provenance container and set the build setting `MAC_CLOUD_ENTITLEMENTS = Cloud.entitlements`. Use the same CloudKit environment as the other device. Local ad-hoc builds work without that setting and report Cloud Sync as unavailable.
+For CloudKit, sign the Mac target with a profile granting the Provenance container and set the build setting `MAC_CLOUD_ENTITLEMENTS = Cloud.entitlements`. Use the same CloudKit environment as the other device. Builds without that setting report Cloud Sync as unavailable. For standalone Release launches, use Apple Development signing for the app and its embedded frameworks. Ad-hoc signing lacks the Team ID required by hardened runtime library validation.
 
 ## Play
 
