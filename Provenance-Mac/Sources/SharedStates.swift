@@ -126,19 +126,38 @@ struct StateLibrary: Sendable {
         let fields = [Schema.gameID, Schema.systemIdentifier, Schema.coreIdentifier, Schema.filename, Schema.lastUploadedDate]
         let query = CKQuery(recordType: Schema.recordType, predicate: gamePredicate)
         var page = try await db.records(matching: query, desiredKeys: fields)
-        var found: [SharedState] = []
+        var results = CloudResults()
         while true {
-            for (id, value) in page.matchResults {
-                let record = try value.get()
-                guard accepts(record), let filename = record[Schema.filename] as? String else { continue }
-                let date = record[Schema.lastUploadedDate] as? Date ?? record.modificationDate ?? .distantPast
-                found.append(SharedState(date: date, label: filename, local: nil, record: id.recordName))
+            for (_, value) in page.matchResults {
+                results.append(value, for: self)
             }
             guard let cursor = page.queryCursor else { break }
             try Task.checkCancellation()
             page = try await db.records(continuingMatchFrom: cursor, desiredKeys: fields)
         }
-        return found.sorted { $0.date > $1.date }
+        return try results.states()
+    }
+
+    /// Keep successful matches across pages, but surface a fetch error instead of a misleading empty list.
+    struct CloudResults {
+        private var found = [SharedState]()
+        private var failure: Error?
+
+        mutating func append(_ result: Result<CKRecord, Error>, for library: StateLibrary) {
+            switch result {
+            case .failure(let error):
+                if failure == nil { failure = error }
+            case .success(let record):
+                guard library.accepts(record), let filename = record[Schema.filename] as? String else { return }
+                let date = record[Schema.lastUploadedDate] as? Date ?? record.modificationDate ?? .distantPast
+                found.append(SharedState(date: date, label: filename, local: nil, record: record.recordID.recordName))
+            }
+        }
+
+        func states() throws -> [SharedState] {
+            if found.isEmpty, let failure { throw failure }
+            return found.sorted { $0.date > $1.date }
+        }
     }
 
     func data(for state: SharedState) async throws -> Data {
