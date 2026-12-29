@@ -1,5 +1,5 @@
 {
-  "originHash" : "d0f1775e0c090596758393612fa3adb7c3038aadb4d142aa3bdc138c75b18737",
+  "originHash" : "7c276b6ae9b725d93f9ecb105c5eddfee4f99cec539007bbece045b136cfa87a",
   "pins" : [
     {
       "identity" : "animatedgradient",
@@ -109,21 +109,20 @@
       }
     },
     {
+      "identity" : "macdesktopkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/MacDesktopKit.git",
+      "state" : {
+        "revision" : "2444bfa3e07b2bfd50e6f638bedd127b2bb75602"
+      }
+    },
+    {
       "identity" : "markdownview",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/LiYanan2004/MarkdownView.git",
       "state" : {
         "revision" : "6f452b55635246224a3329362e4e11cd3d592a30",
         "version" : "3.0.0"
-      }
-    },
-    {
-      "identity" : "mbprogresshud",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/jdg/MBProgressHUD.git",
-      "state" : {
-        "revision" : "bca42b801100b2b3a4eda0ba8dd33d858c780b0d",
-        "version" : "1.2.0"
       }
     },
     {
@@ -284,15 +283,6 @@
       }
     },
     {
-      "identity" : "pvmoltenvk",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/Provenance-Emu/PVMoltenVK.git",
-      "state" : {
-        "revision" : "edb5825165990d2ef46f6071eae1d9468bfa23c6",
-        "version" : "1.4.2"
-      }
-    },
-    {
       "identity" : "pvnetplay",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVNetplay.git",
@@ -342,8 +332,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVPresentation.git",
       "state" : {
-        "revision" : "4ad5abb7331e975b7bd3816e0fe0178662eb0865",
-        "version" : "1.0.0"
+        "revision" : "9f8aa93554df4af98d6dc5fc2fc288a31701741b"
       }
     },
     {
