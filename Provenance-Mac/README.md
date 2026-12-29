@@ -29,4 +29,6 @@ Open a local `.gb` or `.gbc` file with Command-O. A connected extended game cont
 | Pause or resume | Command-P |
 | Quit | Command-Q |
 
+Switching away from the game window pauses playback. Returning resumes play unless you paused manually with Command-P.
+
 Battery saves go to `~/Library/Application Support/Provenance-Mac/Battery Saves/`. Gambatte names them from the ROM filename. Keep filenames distinct for games with separate saves.

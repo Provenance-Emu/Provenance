@@ -1,5 +1,6 @@
 import AppKit
 import MetalKit
+import GameController
 import XCTest
 @testable import Provenance_Mac
 
@@ -47,7 +48,19 @@ final class EmulatorHostTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(50))
         }
         XCTAssertGreaterThanOrEqual(host.framesPresented, 4)
+        XCTAssertThrowsError(try host.start(url))
+        await Task.detached {
+            NotificationCenter.default.post(name: .GCControllerDidDisconnect, object: nil)
+        }.value
+        host.setWindowFocused(false)
+        XCTAssertTrue(host.paused)
+        XCTAssertTrue(metal.isPaused)
+        host.setWindowFocused(true)
+        XCTAssertFalse(host.paused)
         host.setPaused(true)
+        host.setWindowFocused(false)
+        host.setWindowFocused(true)
+        XCTAssertTrue(host.paused)
         try await Task.sleep(for: .milliseconds(100))
         let pausedFrame = host.framesPresented
         try await Task.sleep(for: .milliseconds(150))
@@ -57,6 +70,20 @@ final class EmulatorHostTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(50))
         }
         XCTAssertGreaterThan(host.framesPresented, pausedFrame)
+        await host.stop()
+        XCTAssertFalse(host.playing)
+
+        host.setWindowFocused(false)
+        try host.start(url)
+        XCTAssertTrue(host.paused)
+        XCTAssertFalse(host.manuallyPaused)
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(host.framesPresented, 0)
+        host.setWindowFocused(true)
+        for _ in 0..<100 where host.framesPresented == 0 {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        XCTAssertGreaterThan(host.framesPresented, 0)
         await host.stop()
         XCTAssertFalse(host.playing)
     }

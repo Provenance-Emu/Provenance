@@ -17,6 +17,9 @@ final class EmulatorViewController: NSViewController, MTKViewDelegate {
     private let audio = AVAudioEngineGameAudioEngine()
     private var game: PVGBEmulatorCore?
     private var held = Set<UInt16>()
+    private var sessionID = UUID()
+    private var windowFocused = true
+    private(set) var manuallyPaused = false
     private(set) var paused = false
     private(set) var stopping = false
     private(set) var framesPresented = 0
@@ -37,7 +40,7 @@ final class EmulatorViewController: NSViewController, MTKViewDelegate {
         screen.isPaused = true
         screen.delegate = self
         for name in [Notification.Name.GCControllerDidConnect, .GCControllerDidDisconnect] {
-            NotificationCenter.default.addObserver(self, selector: #selector(controllerChanged), name: name, object: nil)
+            NotificationCenter.default.addObserver(self, selector: #selector(controllerChanged(_:)), name: name, object: nil)
         }
     }
 
@@ -47,8 +50,10 @@ final class EmulatorViewController: NSViewController, MTKViewDelegate {
     override func loadView() { view = screen }
     override var acceptsFirstResponder: Bool { true }
 
+    enum SessionError: Error { case gameAlreadyRunning }
+
     func start(_ url: URL) throws {
-        guard !playing, !stopping else { return }
+        guard !playing, !stopping else { throw SessionError.gameAlreadyRunning }
         let directory = URL.applicationSupportDirectory.appending(path: "Provenance-Mac/Battery Saves")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let core = PVGBEmulatorCore()
@@ -65,12 +70,14 @@ final class EmulatorViewController: NSViewController, MTKViewDelegate {
             core.stopEmulation()
             throw error
         }
+        sessionID = UUID()
         game = core
-        controllerChanged()
+        refreshController()
         core.startEmulation()
         framesPresented = 0
         paused = false
         screen.isPaused = false
+        updatePauseState()
         screen.window?.makeFirstResponder(self)
     }
 
@@ -82,10 +89,25 @@ final class EmulatorViewController: NSViewController, MTKViewDelegate {
         audio.stopAudio()
         await game.stopEmulationAfterLoopExits()
         self.game = nil
+        manuallyPaused = false
+        paused = false
         stopping = false
     }
 
     func setPaused(_ value: Bool) {
+        guard playing, !stopping else { return }
+        manuallyPaused = value
+        updatePauseState()
+    }
+
+    /// A focus change must never clear a pause requested by the player.
+    func setWindowFocused(_ focused: Bool) {
+        windowFocused = focused
+        updatePauseState()
+    }
+
+    private func updatePauseState() {
+        let value = manuallyPaused || !windowFocused
         guard let game, !stopping, paused != value else { return }
         releaseKeys()
         game.setPauseEmulation(value)
@@ -93,7 +115,11 @@ final class EmulatorViewController: NSViewController, MTKViewDelegate {
         screen.isPaused = value
     }
 
-    @objc private func controllerChanged() {
+    @objc private nonisolated func controllerChanged(_ notification: Notification) {
+        Task { @MainActor [weak self] in self?.refreshController() }
+    }
+
+    private func refreshController() {
         guard let game, !stopping else { return }
         releaseKeys()
         game.controller1 = GCController.controllers().first { $0.extendedGamepad != nil }
@@ -137,9 +163,13 @@ final class EmulatorViewController: NSViewController, MTKViewDelegate {
         let output = centered.composited(over: CIImage(color: .black))
         context.render(output, to: drawable.texture, commandBuffer: command, bounds: bounds, colorSpace: colorSpace)
         command.present(drawable)
+        let session = sessionID
         command.addCompletedHandler { [weak self] buffer in
             guard buffer.status == .completed else { return }
-            Task { @MainActor in self?.framesPresented += 1 }
+            Task { @MainActor in
+                guard let self, self.playing, !self.stopping, self.sessionID == session else { return }
+                self.framesPresented += 1
+            }
         }
         command.commit()
     }

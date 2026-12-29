@@ -6,6 +6,8 @@ import UniformTypeIdentifiers
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var host: EmulatorViewController?
     private var window: NSWindow?
+    private var loading = false
+    private var terminating = false
     private let pauseItem = NSMenuItem(title: "Pause", action: #selector(togglePause), keyEquivalent: "p")
 
     static func main() {
@@ -53,7 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     @objc private func openGame() {
-        guard let window, host?.stopping == false, window.attachedSheet == nil else { return }
+        guard let window, !loading, !terminating, host?.stopping == false, window.attachedSheet == nil else { return }
         let panel = NSOpenPanel()
         panel.allowedContentTypes = ["gb", "gbc"].compactMap { UTType(filenameExtension: $0) }
         panel.beginSheetModal(for: window) { [weak self] response in
@@ -62,10 +64,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func load(_ url: URL) {
-        guard let host, let window, !host.stopping else { return }
+        guard let host, let window, !loading, !terminating, !host.stopping else { return }
+        loading = true
         Task {
+            defer { loading = false }
             await host.stop()
+            guard !terminating else {
+                NSApp.reply(toApplicationShouldTerminate: true)
+                return
+            }
             do {
+                host.setWindowFocused(window.isKeyWindow)
                 try host.start(url)
                 window.title = url.deletingPathExtension().lastPathComponent
                 pauseItem.title = "Pause"
@@ -77,12 +86,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     @objc private func togglePause() {
-        guard let host, host.playing else { return }
-        host.setPaused(!host.paused)
-        pauseItem.title = host.paused ? "Resume" : "Pause"
+        guard let host, host.playing, !loading, !terminating else { return }
+        host.setPaused(!host.manuallyPaused)
+        pauseItem.title = host.manuallyPaused ? "Resume" : "Pause"
     }
 
-    func windowDidResignKey(_ notification: Notification) { host?.releaseKeys() }
+    func windowDidResignKey(_ notification: Notification) { host?.setWindowFocused(false) }
+    func windowDidBecomeKey(_ notification: Notification) { host?.setWindowFocused(true) }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         NSApp.terminate(nil)
@@ -91,7 +101,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let host, host.playing else { return .terminateNow }
-        guard !host.stopping else { return .terminateCancel }
+        guard !terminating else { return .terminateLater }
+        terminating = true
+        if loading {
+            return .terminateLater
+        }
         Task {
             await host.stop()
             sender.reply(toApplicationShouldTerminate: true)
