@@ -28,18 +28,22 @@ final class EmulatorHostTests: XCTestCase {
     func testBootPauseResumeAndStop() async throws {
         let host = try XCTUnwrap(EmulatorViewController())
         let window = NSWindow(contentViewController: host)
-        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
         defer { window.orderOut(nil) }
         let url = try cartridge()
         defer { try? FileManager.default.removeItem(at: url) }
+        let metal = try XCTUnwrap(host.view as? MTKView)
         try host.start(url)
+        host.draw(in: metal)
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertEqual(host.framesPresented, 0, "A hidden window must not submit frames")
+        window.makeKeyAndOrderFront(nil)
         // With no active display, CVDisplayLink cannot drive the Metal view.
         var displayCount: UInt32 = 0
         let manual = CGGetActiveDisplayList(0, nil, &displayCount) == .success && displayCount == 0
-        let metal = try XCTUnwrap(host.view as? MTKView)
         let ticks = Task { @MainActor in
             while manual && !Task.isCancelled {
-                if !metal.isPaused { metal.draw() }
+                if !metal.isPaused { host.renderFrame() }
                 try await Task.sleep(for: .milliseconds(17))
             }
         }

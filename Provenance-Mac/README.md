@@ -2,6 +2,12 @@
 
 This native macOS 14 target runs Game Boy and Game Boy Color cartridges through the pinned Gambatte wrapper. It uses AppKit, Metal, Core Image and the SDK audio engine. It runs independently of the UIKit app. The game library, Cloud Sync, save-state UI and additional cores are outside this target.
 
+## Development scope
+
+Generating this standalone Xcode project is the opt-in step. The shipping app and its release workflows do not include this target. Open ROM, pause and controller input are local controls for exercising the host. Before exposing them through a shipping app, gate the entry point with PVFeatureFlags.
+
+This host uses the existing Gambatte wrapper to supply software frames and audio for AppKit testing. It leaves the deprecated core, shipping picker and default core selection unchanged. Review the libretro path before integrating with the shipping library.
+
 ## Build
 
 From the repository root with Xcode and XcodeGen installed, initialize the wrapper and generate the project.

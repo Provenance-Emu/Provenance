@@ -154,7 +154,14 @@ final class EmulatorViewController: NSViewController, MTKViewDelegate {
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
 
     func draw(in view: MTKView) {
-        guard let game, !stopping, !paused, let drawable = view.currentDrawable,
+        guard NSApp.isActive, !NSApp.isHidden, let window = view.window,
+              window.isVisible, window.occlusionState.contains(.visible) else { return }
+        renderFrame()
+    }
+
+    /// Submit one frame. The display link controls scheduling in the app.
+    func renderFrame() {
+        guard let game, !stopping, !paused, let drawable = screen.currentDrawable,
               let command = queue.makeCommandBuffer(), let frame = snapshot(game) else { return }
         let bounds = CGRect(x: 0, y: 0, width: drawable.texture.width, height: drawable.texture.height)
         let scale = min(bounds.width / frame.extent.width, bounds.height / frame.extent.height)

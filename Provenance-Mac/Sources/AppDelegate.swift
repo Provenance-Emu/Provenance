@@ -8,7 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var window: NSWindow?
     private var loading = false
     private var terminating = false
-    private let pauseItem = NSMenuItem(title: "Pause", action: #selector(togglePause), keyEquivalent: "p")
+    private let pauseItem = NSMenuItem(title: "", action: #selector(togglePause), keyEquivalent: "p")
 
     static func main() {
         let app = NSApplication.shared
@@ -33,6 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let game = NSMenu(title: "Game")
         menu.addItem(withTitle: "", action: nil, keyEquivalent: "").submenu = game
         game.addItem(withTitle: "Open ROM…", action: #selector(openGame), keyEquivalent: "o").target = self
+        updatePauseItem()
         pauseItem.target = self
         game.addItem(pauseItem)
         NSApp.mainMenu = menu
@@ -77,7 +78,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 host.setWindowFocused(window.isKeyWindow)
                 try host.start(url)
                 window.title = url.deletingPathExtension().lastPathComponent
-                pauseItem.title = "Pause"
+                updatePauseItem()
             } catch {
                 window.title = "Provenance"
                 await NSAlert(error: error).beginSheetModal(for: window)
@@ -88,7 +89,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     @objc private func togglePause() {
         guard let host, host.playing, !loading, !terminating else { return }
         host.setPaused(!host.manuallyPaused)
-        pauseItem.title = host.manuallyPaused ? "Resume" : "Pause"
+        updatePauseItem()
+    }
+
+    private func updatePauseItem() {
+        pauseItem.title = host?.manuallyPaused == true ? String(localized: "Resume") : String(localized: "Pause")
     }
 
     func windowDidResignKey(_ notification: Notification) { host?.setWindowFocused(false) }
