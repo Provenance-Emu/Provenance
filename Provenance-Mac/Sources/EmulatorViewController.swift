@@ -66,7 +66,7 @@ final class EmulatorViewController: NSViewController, MTKViewDelegate {
     }
 
     init?(device: MTLDevice? = MTLCreateSystemDefaultDevice(),
-          stateDirectory: URL = URL.applicationSupportDirectory.appending(path: "Provenance-Mac/Save States/Gambatte")) {
+          stateDirectory: URL = URL.applicationSupportDirectory.appending(path: "Provenance-Mac/Save States")) {
         self.stateDirectory = stateDirectory
         guard let device, let queue = device.makeCommandQueue() else { return nil }
         self.queue = queue
@@ -119,7 +119,7 @@ final class EmulatorViewController: NSViewController, MTKViewDelegate {
         // The shared importer hashes the payload without the optional Atari header.
         let offset = route == .a78 ? Int(A7800HeaderDetector.detectOffset(data: bytes)) : 0
         libraryID = Insecure.MD5.hash(data: bytes.dropFirst(offset)).map { String(format: "%02X", $0) }.joined()
-        let root = route == .gb || route == .gbc ? stateDirectory : stateDirectory.appendingPathComponent(route.coreID)
+        let root = stateDirectory.appendingPathComponent(route == .gb || route == .gbc ? "Gambatte" : route.coreID)
         stateURL = root.appendingPathComponent(identifier).appendingPathExtension("gqs")
         game = core
         refreshController()

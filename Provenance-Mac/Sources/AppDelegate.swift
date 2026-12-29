@@ -350,7 +350,10 @@ private extension AppDelegate {
             if cloud {
                 states = try await library.cloudStates()
             } else if let source = librarySource {
-                states = try await library.localStates(source: source, romFolder: UserDefaults.standard.url(forKey: "MacGameLibraryROMRoot"))
+                states = try await library.localStates(
+                    source: source, romFolder: UserDefaults.standard.url(forKey: GameLibrary.romKey),
+                    filesRoot: UserDefaults.standard.url(forKey: GameLibrary.filesKey)
+                )
             } else { return }
             let titles = states.map { ($0.local == nil ? "☁︎ " : "") + $0.date.formatted() + " · " + $0.label }
             guard let index = try await chooseState(titles, action: String(localized: "Load State"), window: window) else { return }

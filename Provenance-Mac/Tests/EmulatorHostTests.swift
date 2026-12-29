@@ -336,6 +336,7 @@ extension EmulatorHostTests {
             try await host.saveState(.quick)
             XCTAssertTrue(host.hasState(.quick))
             let slot = try XCTUnwrap(host.stateURL)
+            XCTAssertEqual(slot.deletingLastPathComponent().lastPathComponent, "Gambatte")
             let data = try Data(contentsOf: slot)
             XCTAssertFalse(data.isEmpty)
             let saved = try counter()

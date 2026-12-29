@@ -40,11 +40,11 @@ Cover art comes from the local Provenance cache, preferring custom art to origin
 
 Use **Game → Save State** and **Game → Load State** for five numbered slots with timestamps. Saving replaces the chosen slot. Empty load slots are disabled. Command-S and Command-L keep using the original, separate quick slot. The library's **On Play** picker can resume from any slot. A missing slot starts the game normally.
 
-These controls belong to the opt-in developer app. Snapshots stay local in `~/Library/Application Support/Provenance-Mac/Save States/Gambatte/`. Identical ROM contents share slots across filenames. Battery saves and the shipping library's save-state records remain separate.
+These controls belong to the opt-in developer app. Each core has its own folder under `~/Library/Application Support/Provenance-Mac/Save States/`. Gambatte keeps its original `Gambatte/` folder. Identical ROM contents share slots across filenames. Battery saves and the shipping library's save-state records remain separate.
 
 ### Shared states and Cloud Sync
 
-With a cartridge running, open **Game → Load Library State…** to see compatible states from the selected Realm. The host matches the ROM digest, system and core, and reads relative `.svs` paths under the library or Documents directory. A cloud symbol marks a remote state. Loading leaves all local slots intact. Save to a local slot to keep a copy.
+With a cartridge running, open **Game → Load Library State…** to see compatible states from the selected Realm. The host matches the ROM digest, system and core, and reads relative `.svs` paths under the library or Documents directory. If saves live elsewhere, use **Library → Locate App Files Folder…** and choose the folder containing `Save States` or `Saves`. A cloud symbol marks a remote state. Loading leaves all local slots intact. Save to a local slot to keep a copy.
 
 **Game → Load iCloud State…** lists matching records in the private Provenance CloudKit database. **Game → Upload State to iCloud…** publishes a selected local slot as a new revision. Transfers are manual. The host never edits the shared Realm, overwrites a remote record, or deletes a save. The shipping app can discover uploaded records through its normal CloudKit sync.
 

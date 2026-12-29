@@ -66,13 +66,14 @@ struct StateLibrary: Sendable {
     }
 
     @concurrent
-    func localStates(source: URL, romFolder: URL?) async throws -> [SharedState] {
+    func localStates(source: URL, romFolder: URL?, filesRoot: URL? = nil) async throws -> [SharedState] {
         try GameLibrary.withSnapshot(at: source) { snapshot, base in
             let configuration = Realm.Configuration(fileURL: snapshot, readOnly: true, schemaVersion: try schemaVersionAtURL(snapshot),
                                                     objectTypes: [PVGame.self, PVCore.self, PVFile.self, PVSaveState.self])
             let realm = try Realm(configuration: configuration)
             var roots = [base.appendingPathComponent("Documents"), base]
             if let romFolder { roots.append(romFolder.deletingLastPathComponent()) }
+            if let filesRoot { roots.insert(filesRoot, at: 0) }
             var result: [SharedState] = []
             for state in realm.objects(PVSaveState.self) {
                 try Task.checkCancellation()

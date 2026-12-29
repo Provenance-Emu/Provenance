@@ -4,6 +4,8 @@ import UniformTypeIdentifiers
 /// Read the user's ROM tree in place, including Provenance's per-system subdirectories.
 enum GameLibrary {
     static let cartridgeExtensions = MacCartridge.allCases.map(\.rawValue)
+    static let filesKey = "MacGameLibraryAppFiles"
+    static let romKey = "MacGameLibraryROMRoot"
     static let folderKey = "MacGameLibraryFolder"
 
     static func games(in folder: URL) async throws -> [URL] {
@@ -43,10 +45,11 @@ struct GameLibraryView: View {
     let play: (URL, StateSlot?) -> Void
     @State private var resume: StateSlot?
     @AppStorage(GameLibrary.folderKey) private var folder: URL?
-    @AppStorage("MacGameLibraryROMRoot") private var romRoot: URL?
+    @AppStorage(GameLibrary.filesKey) private var filesRoot: URL?
+    @AppStorage(GameLibrary.romKey) private var romRoot: URL?
     @State private var games = [LibraryGame]()
     @State private var selection: Selection = .folder
-    private enum Selection { case folder, database, linkROMs }
+    private enum Selection { case folder, database, linkROMs, linkFiles }
 
     private var isDatabase: Bool {
         folder?.pathExtension.lowercased() == "realm" && folder?.hasDirectoryPath == false
@@ -77,6 +80,10 @@ struct GameLibraryView: View {
                     if isDatabase {
                         Divider()
                         Button("Locate ROMs Folder…") { choose(.linkROMs) }
+                        Button("Locate App Files Folder…") { choose(.linkFiles) }
+                        if filesRoot != nil {
+                            Button("Use Default App Files Location") { filesRoot = nil }
+                        }
                         if romRoot != nil {
                             Button("Use Default ROMs Location") {
                                 romRoot = nil
@@ -137,9 +144,14 @@ struct GameLibraryView: View {
         .fileImporter(isPresented: $choosing, allowedContentTypes: selection == .database ? [UTType(filenameExtension: "realm") ?? .data] : [.folder]) { result in
             do {
                 let picked = try result.get()
+                if selection == .linkFiles {
+                    filesRoot = picked
+                    return
+                }
                 if selection == .linkROMs {
                     romRoot = picked
                 } else {
+                    filesRoot = nil
                     folder = picked
                     romRoot = nil
                 }
