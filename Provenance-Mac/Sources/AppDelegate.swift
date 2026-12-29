@@ -6,6 +6,8 @@ import UniformTypeIdentifiers
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var host: EmulatorViewController?
     private var window: NSWindow?
+    private var pendingROM: URL?
+    private var openPanel: NSOpenPanel?
     private var loading = false
     private var terminating = false
     private let pauseItem = NSMenuItem(title: "", action: #selector(togglePause), keyEquivalent: "p")
@@ -25,7 +27,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             NSApp.terminate(nil)
             return
         }
-        self.host = host
         let menu = NSMenu()
         let appMenu = NSMenu()
         menu.addItem(withTitle: "", action: nil, keyEquivalent: "").submenu = appMenu
@@ -38,6 +39,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         game.addItem(pauseItem)
         NSApp.mainMenu = menu
 
+        presentGameWindow(host)
+    }
+
+    /// Consume any launch document before offering the interactive file picker.
+    func presentGameWindow(_ host: EmulatorViewController) {
+        self.host = host
         let window = NSWindow(contentViewController: host)
         window.title = "Provenance — Open a Game Boy or Game Boy Color ROM"
         window.styleMask.insert(.resizable)
@@ -48,11 +55,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         self.window = window
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
-        if let path = CommandLine.arguments.dropFirst().first, !path.hasPrefix("-") {
+        if pendingROM != nil {
+            openPendingROM()
+        } else if let path = CommandLine.arguments.dropFirst().first, !path.hasPrefix("-") {
             load(URL(fileURLWithPath: path))
         } else {
             openGame()
         }
+    }
+
+    /// Finder can deliver a document before the game window exists.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard !terminating, let url = urls.first(where: Self.isCartridge) else { return }
+        pendingROM = url
+        if let openPanel {
+            openPanel.cancel(nil)
+        } else {
+            openPendingROM()
+        }
+    }
+
+    static func isCartridge(_ url: URL) -> Bool {
+        guard url.isFileURL, ["gb", "gbc"].contains(url.pathExtension.lowercased()),
+              FileManager.default.isReadableFile(atPath: url.path) else { return false }
+        return (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true
+    }
+
+    private func openPendingROM() {
+        guard let url = pendingROM, let window, !loading, !terminating else { return }
+        pendingROM = nil
+        window.makeKeyAndOrderFront(nil)
+        load(url)
     }
 
     @objc private func openGame() {
@@ -60,8 +93,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             guard let window, !loading, !terminating, host?.stopping == false, window.attachedSheet == nil else { return }
             let panel = NSOpenPanel()
             panel.allowedContentTypes = ["gb", "gbc"].compactMap { UTType(filenameExtension: $0) }
-            guard await panel.beginSheetModal(for: window) == .OK, let url = panel.url else { return }
-            load(url)
+            openPanel = panel
+            let response = await panel.beginSheetModal(for: window)
+            openPanel = nil
+            if pendingROM != nil {
+                openPendingROM()
+            } else if response == .OK, let url = panel.url {
+                load(url)
+            }
         }
     }
 
@@ -69,7 +108,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         guard let host, let window, !loading, !terminating, !host.stopping else { return }
         loading = true
         Task {
-            defer { loading = false }
+            defer {
+                loading = false
+                openPendingROM()
+            }
             await host.stop()
             updatePauseItem()
             guard !terminating else {
