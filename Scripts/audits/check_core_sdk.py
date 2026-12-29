@@ -58,7 +58,8 @@ def check_core_stencil(root):
         return
     config = git(root, "show", "HEAD:swiftgen.yml")
     template = ".swiftgen/core-inline-swift6.stencil"
-    if not re.search(r"^\s*templatePath:\s*" + re.escape(template) + r"\s*$", config, re.M):
+    paths = re.findall(r"^[ \t]*(?:-[ \t]+)?templatePath:[ \t]*(.*)$", config, re.M)
+    if not paths or any(path.rstrip() != template for path in paths):
         raise SystemExit(f"{root}: swiftgen.yml must reference {template} inside the package")
     # ls-tree returns an empty result for a missing path, even if it is staged.
     committed = git(root, "ls-tree", "--object-only", "HEAD", "--", template)
