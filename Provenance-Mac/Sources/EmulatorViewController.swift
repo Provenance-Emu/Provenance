@@ -16,7 +16,7 @@ final class EmulatorViewController: NSViewController, MTKViewDelegate {
     private let colorSpace = CGColorSpaceCreateDeviceRGB()
     private let audio = AVAudioEngineGameAudioEngine()
     private var game: PVGBEmulatorCore?
-    private var held = Set<UInt16>()
+    private(set) var heldKeys = Set<UInt16>()
     private var sessionID = UUID()
     private var windowFocused = true
     private(set) var manuallyPaused = false
@@ -120,9 +120,14 @@ final class EmulatorViewController: NSViewController, MTKViewDelegate {
     }
 
     private func refreshController() {
+        setController(GCController.controllers().first { $0.extendedGamepad != nil })
+    }
+
+    /// Release the previous input source before handing control to another device.
+    func setController(_ controller: GCController?) {
         guard let game, !stopping else { return }
         releaseKeys()
-        game.controller1 = GCController.controllers().first { $0.extendedGamepad != nil }
+        game.controller1 = controller
         if game.controller1 == nil {
             for button in Self.keys.values { game.didRelease(button, forPlayer: 0) }
         }
@@ -133,11 +138,12 @@ final class EmulatorViewController: NSViewController, MTKViewDelegate {
             super.keyDown(with: event)
             return
         }
-        if held.insert(event.keyCode).inserted { game.didPush(button, forPlayer: 0) }
+        guard game.controller1 == nil, !event.isARepeat else { return }
+        if heldKeys.insert(event.keyCode).inserted { game.didPush(button, forPlayer: 0) }
     }
 
     override func keyUp(with event: NSEvent) {
-        if held.remove(event.keyCode) != nil, let button = Self.keys[event.keyCode] {
+        if heldKeys.remove(event.keyCode) != nil, let button = Self.keys[event.keyCode] {
             game?.didRelease(button, forPlayer: 0)
         } else {
             super.keyUp(with: event)
@@ -145,10 +151,10 @@ final class EmulatorViewController: NSViewController, MTKViewDelegate {
     }
 
     func releaseKeys() {
-        for key in held {
+        for key in heldKeys {
             if let button = Self.keys[key] { game?.didRelease(button, forPlayer: 0) }
         }
-        held.removeAll()
+        heldKeys.removeAll()
     }
 
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
