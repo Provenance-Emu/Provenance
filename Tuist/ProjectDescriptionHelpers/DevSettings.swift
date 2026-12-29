@@ -68,7 +68,7 @@ public enum DevSettings {
 
     static let remotePackages: [Package] = [
         .remote(url: "https://github.com/Provenance-Emu/PVMoltenVK.git", requirement: .exact("1.4.2")),
-        .remote(url: "https://github.com/Provenance-Emu/PVThemes.git", requirement: .revision("2697269413c0410645ecbc810b8d71921e3f8b8e")),
+        .remote(url: "https://github.com/Provenance-Emu/PVThemes.git", requirement: .revision("1c60e9023bb48d10ea1cd1c0257be4aebeb50ffb")),
         .remote(url: "https://github.com/Provenance-Emu/PVLibraryServices.git", requirement: .revision("c475f2432be8f57259425d728ee6b270f456685d")),
         .remote(url: "https://github.com/Provenance-Emu/PVAppExtensions.git", requirement: .revision("1f482e34eb3b6795602268bad207f6b8eeaf0f88")),
         .remote(url: "https://github.com/Provenance-Emu/PVCoreSDK.git", requirement: .revision("d5d70abd130d17c94cae0d6bb0a95831d31c5f1e")),
