@@ -10,7 +10,7 @@ export
 	generate-default-skins generate-licenses generate-uti generate-changelog generate-systems-docs \
 	lookup-databases update-cheatdb update-skin-catalog update-core-versions update-core-licenses \
 	test-all test-spm test-cheatdb test-scripts \
-	lint audit-localization bump-build bump-minor bump-major spm-validate \
+	lint audit-localization bump-build bump-minor bump-major spm-refresh spm-validate \
 	testflight testflight-tvos testflight-all release release-dry release-tag \
 	_release-preflight
 
@@ -588,6 +588,11 @@ release-dry:
 	$(RELEASE_RUNNER) Scripts/release/release.sh --channel all --dry-run
 
 ## -- Aliases --
+
+## Repair missing locked SwiftPM tags and revisions without resetting caches (DRY_RUN=1 to preview)
+spm-refresh:
+	python3 Scripts/dev/refresh_spm.py $(if $(filter 1,$(DRY_RUN)),--dry-run)
+
 
 ## Alias: validate standalone SPM modules
 spm-validate: test-spm

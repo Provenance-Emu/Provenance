@@ -44,6 +44,7 @@ paths = [
   "Scripts/tests/test_core_package_modules.py",
   "Scripts/tests/test_create_ci_target_patterns.py",
   "Scripts/tests/test_prune_dead_project_refs.py",
+  "Scripts/tests/test_refresh_spm.py",
   "Scripts/tests/test_swap_core_to_package.py",
   # Verifies the signed package exported by release.sh.
   "Scripts/release/verify-catalyst-distribution.py",
@@ -60,6 +61,7 @@ paths = [
   "Scripts/dev/create_ci_target.rb",
   "Scripts/dev/dylibsToFramework.sh",
   "Scripts/dev/prune_cores.rb",
+  "Scripts/dev/refresh_spm.py",
   "Scripts/dev/swap_core_to_package.rb",
   "Scripts/dev/ralph-loop.sh",
   # Runs per pull request in auto-translate.yml, from the PR's string diff.
