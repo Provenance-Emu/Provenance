@@ -81,6 +81,11 @@ final class EmulatorHostTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: first) }
         let second = try cartridge()
         defer { try? FileManager.default.removeItem(at: second) }
+        let menu = delegate.gameMenu
+        let open = try XCTUnwrap(menu.items.first { $0.keyEquivalent == "o" })
+        let pause = try XCTUnwrap(menu.items.first { $0.keyEquivalent == "p" })
+        menu.update()
+        XCTAssertFalse(pause.isEnabled)
         delegate.application(NSApp, open: [URL(fileURLWithPath: #filePath), first, second])
         delegate.presentGameWindow(host)
         let window = try XCTUnwrap(host.view.window)
@@ -97,9 +102,24 @@ final class EmulatorHostTests: XCTestCase {
         }
 
         try await waitForCartridge(first)
+        menu.update()
+        XCTAssertTrue(open.isEnabled)
+        XCTAssertTrue(pause.isEnabled)
+        menu.performActionForItem(at: menu.index(of: pause))
+        XCTAssertTrue(host.manuallyPaused)
+        XCTAssertEqual(pause.title, String(localized: "Resume"))
         delegate.application(NSApp, open: [second])
+        menu.update()
+        XCTAssertFalse(open.isEnabled)
+        XCTAssertFalse(pause.isEnabled)
         try await waitForCartridge(second)
+        menu.update()
+        XCTAssertTrue(pause.isEnabled)
+        XCTAssertEqual(pause.title, String(localized: "Pause"))
         await host.stop()
+        menu.update()
+        XCTAssertTrue(open.isEnabled)
+        XCTAssertFalse(pause.isEnabled)
     }
 
     @MainActor

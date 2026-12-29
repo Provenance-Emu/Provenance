@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 
 @main
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemValidation {
     private var host: EmulatorViewController?
     private var window: NSWindow?
     private var pendingROM: URL?
@@ -31,15 +31,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let appMenu = NSMenu()
         menu.addItem(withTitle: "", action: nil, keyEquivalent: "").submenu = appMenu
         appMenu.addItem(withTitle: "Quit Provenance", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        let game = NSMenu(title: "Game")
-        menu.addItem(withTitle: "", action: nil, keyEquivalent: "").submenu = game
-        game.addItem(withTitle: "Open ROM…", action: #selector(openGame), keyEquivalent: "o").target = self
-        updatePauseItem()
-        pauseItem.target = self
-        game.addItem(pauseItem)
+        menu.addItem(withTitle: "", action: nil, keyEquivalent: "").submenu = gameMenu
         NSApp.mainMenu = menu
 
         presentGameWindow(host)
+    }
+
+    private(set) lazy var gameMenu: NSMenu = {
+        let menu = NSMenu(title: String(localized: "Game"))
+        menu.addItem(withTitle: String(localized: "Open ROM…"), action: #selector(openGame), keyEquivalent: "o").target = self
+        updatePauseItem()
+        pauseItem.target = self
+        menu.addItem(pauseItem)
+        return menu
+    }()
+
+    private var canUseGameMenu: Bool {
+        guard let window, let host else { return false }
+        return !loading && !terminating && !host.stopping && openPanel == nil && window.attachedSheet == nil
+    }
+
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        switch menuItem.action {
+        case #selector(openGame): return canUseGameMenu
+        case #selector(togglePause): return canUseGameMenu && host?.playing == true
+        default: return true
+        }
     }
 
     /// Consume any launch document before offering the interactive file picker.
@@ -90,7 +107,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     @objc private func openGame() {
         Task {
-            guard let window, !loading, !terminating, host?.stopping == false, window.attachedSheet == nil else { return }
+            guard canUseGameMenu, let window else { return }
             let panel = NSOpenPanel()
             panel.allowedContentTypes = ["gb", "gbc"].compactMap { UTType(filenameExtension: $0) }
             openPanel = panel
@@ -130,7 +147,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     @objc private func togglePause() {
-        guard let host, host.playing, !loading, !terminating else { return }
+        guard canUseGameMenu, let host, host.playing else { return }
         host.setPaused(!host.manuallyPaused)
         updatePauseItem()
     }
