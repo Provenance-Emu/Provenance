@@ -14,7 +14,7 @@
 //  Run via:
 //    fastlane screenshots
 //  or:
-//    xcodebuild test -workspace Provenance.xcworkspace \
+//    xcodebuild test -project UITesting/UITesting.xcodeproj \
 //      -scheme Provenance-Screenshots -destination "platform=iOS Simulator,name=iPhone 17 Pro Max"
 //
 

@@ -1505,7 +1505,6 @@
 		B37263A026EA04E700E95488 /* ProSystem.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = ProSystem.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		B372F3502E2CB13E00B6B563 /* libdolphin.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = libdolphin.dylib; path = "Cores/Dolphin/dolphin-ios/build-appletvos-/Source/iOS/Library/libdolphin.dylib"; sourceTree = "<group>"; };
 		B372F3532E2CB6AD00B6B563 /* libdolphin.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = libdolphin.dylib; path = "Cores/Dolphin/dolphin-ios/build-iphoneos-Release/Source/iOS/Library/libdolphin.dylib"; sourceTree = "<group>"; };
-		B37769042CF6D47300A48B35 /* UITesting.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; name = UITesting.xcodeproj; path = UITesting/UITesting.xcodeproj; sourceTree = "<group>"; };
 		B379D0472B4FB9A80067325A /* Provenance-JB.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = "Provenance-JB.entitlements"; path = "Provenance/Provenance-JB.entitlements"; sourceTree = SOURCE_ROOT; };
 		B379D0482B4FBF240067325A /* ProvenanceTV-Free.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "ProvenanceTV-Free.entitlements"; sourceTree = "<group>"; };
 		B379D0492B4FBF240067325A /* ProvenanceTV-JB.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "ProvenanceTV-JB.entitlements"; sourceTree = "<group>"; };
@@ -1556,7 +1555,6 @@
 		B3BE9FA42C7987B1006D989E /* ROM File Provider.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "ROM File Provider.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
 		B3BE9FB32C7987B1006D989E /* ROM File ProviderUI.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "ROM File ProviderUI.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
 		B3BE9FD02C7988BD006D989E /* Provenance Stickers.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "Provenance Stickers.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
-		B3C2F23E2D711F9400BA7631 /* EmuSkins.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; name = EmuSkins.xcodeproj; path = EmuSkinsApp/EmuSkins.xcodeproj; sourceTree = "<group>"; };
 		B3C9D4AD1DEA74390068D057 /* PVGB.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = PVGB.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		B3C9D4B01DEA74500068D057 /* PVGB.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = PVGB.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		B3C9D5201DEA787D0068D057 /* PVGBA.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = PVGBA.framework; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -1573,7 +1571,6 @@
 		B3D271B32C96961A004C0A92 /* PVProSystem.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = PVProSystem.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		B3D54EF42768306200476241 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = Platforms/MacOSX.platform/Developer/SDKs/MacOSX12.1.sdk/System/iOSSupport/System/Library/Frameworks/SwiftUI.framework; sourceTree = DEVELOPER_DIR; };
 		B3D54EF62768308100476241 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = Platforms/AppleTVOS.platform/Developer/SDKs/AppleTVOS15.2.sdk/System/Library/Frameworks/SwiftUI.framework; sourceTree = DEVELOPER_DIR; };
-		B3DC23362C1F9A840038A6A6 /* VisualBoyAdvance-M */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = "VisualBoyAdvance-M"; path = "Cores/VisualBoyAdvance-M"; sourceTree = "<group>"; };
 		B3DD01002F20031900000000 /* ProvenanceWidgetsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProvenanceWidgetsBundle.swift; sourceTree = "<group>"; };
 		B3DD01012F20031900000000 /* QuickLaunchWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickLaunchWidget.swift; sourceTree = "<group>"; };
 		B3DD01022F20031900000000 /* NowPlayingWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingWidget.swift; sourceTree = "<group>"; };
@@ -2759,8 +2756,6 @@
 				B39FAC182D5E7E690065B66B /* CONTRIBUTORS.md */,
 				B39FAC222D5E7F630065B66B /* SYSTEMS.md */,
 				B3A450FF2F77854000B6449F /* CLAUDE.md */,
-				B37769042CF6D47300A48B35 /* UITesting.xcodeproj */,
-				B3C2F23E2D711F9400BA7631 /* EmuSkins.xcodeproj */,
 				1A3D409D17B2DCE4004DFFFC /* Provenance */,
 				1AD481B51BA350A400FDA50A /* ProvenanceTV */,
 				C0C0CAFE00000000000000BA /* ProvenanceCompanion */,
@@ -2894,7 +2889,6 @@
 				B30E9A4E2C6F212F00C1431E /* virtualjaguar_libretro_ios.dylib */,
 				B30E9A462C6F212D00C1431E /* yabause_libretro_ios.dylib */,
 				B3F9049D2C1FE9D8002283B3 /* libbz2.tbd */,
-				B3DC23362C1F9A840038A6A6 /* VisualBoyAdvance-M */,
 				B39C4B6D2BF0AB6000F199BB /* libMoltenVK.dylib */,
 				B3EF26EF2BE7F9690066D4B6 /* libc.tbd */,
 				B3EF26ED2BE7F8EC0066D4B6 /* libc++.tbd */,
@@ -3206,13 +3200,6 @@
 			path = Extensions;
 			sourceTree = "<group>";
 		};
-		B37769052CF6D47300A48B35 /* Products */ = {
-			isa = PBXGroup;
-			children = (
-			);
-			name = Products;
-			sourceTree = "<group>";
-		};
 		B37D31C7274A57F000D635E0 /* en.lproj */ = {
 			isa = PBXGroup;
 			children = (
@@ -3241,13 +3228,6 @@
 				B326758727B1E27E0033C5D1 /* Build-watchOS.xcconfig */,
 			);
 			name = "xconfig's";
-			sourceTree = "<group>";
-		};
-		B3C2F23F2D711F9400BA7631 /* Products */ = {
-			isa = PBXGroup;
-			children = (
-			);
-			name = Products;
 			sourceTree = "<group>";
 		};
 		B3C8A6A328781E810037A946 /* CoresRetro */ = {
@@ -4474,16 +4454,6 @@
 			preferredProjectObjectVersion = 63;
 			productRefGroup = 1A3D409517B2DCE4004DFFFC /* Products */;
 			projectDirPath = "";
-			projectReferences = (
-				{
-					ProductGroup = B3C2F23F2D711F9400BA7631 /* Products */;
-					ProjectRef = B3C2F23E2D711F9400BA7631 /* EmuSkins.xcodeproj */;
-				},
-				{
-					ProductGroup = B37769052CF6D47300A48B35 /* Products */;
-					ProjectRef = B37769042CF6D47300A48B35 /* UITesting.xcodeproj */;
-				},
-			);
 			projectRoot = "";
 			targets = (
 				57542FC552C369DA254008F9 /* ProvenanceMixer */,
@@ -11103,7 +11073,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVCore-ep128emu.git";
 			requirement = {
 				kind = revision;
-				revision = "d62dd14a94217504efc8160f3b4608d250ee74e8";
+				revision = "e05fc4c641cf859a815d4657188bafd77811d4c2";
 			};
 		};
 		C0C0CAFEF856E7CBFC76F9E3 /* XCRemoteSwiftPackageReference "PVCoreBridgeRetro" */ = {
@@ -11111,7 +11081,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVCoreBridgeRetro.git";
 			requirement = {
 				kind = revision;
-				revision = "47071768e5aa591965ca8db1da7c37fab26c73f0";
+				revision = "c1fab46bc9e83692de52221e2b126cfa82619264";
 			};
 		};
 		B3952F542C697A02000B0308 /* XCRemoteSwiftPackageReference "PVUI" */ = {
@@ -11119,7 +11089,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVUI.git";
 			requirement = {
 				kind = revision;
-				revision = "52cc017d401a423ac74644d04196523ef0f4b814";
+				revision = "f35a668fb021ebee910845ba95e97b5aead2e34c";
 			};
 		};
 		B323B0072BF46D2800CEA3CF /* XCRemoteSwiftPackageReference "PVLibraryKit" */ = {
@@ -11127,7 +11097,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVLibraryKit.git";
 			requirement = {
 				kind = revision;
-				revision = "61e00f6c22ddcc1fa427dd3f7de5586b120e7124";
+				revision = "35d89ed2e25dd10a02eb13496252b351d5d3a9d7";
 			};
 		};
 		B306E5642CB70C5700068610 /* XCRemoteSwiftPackageReference "PVCore-mGBA" */ = {
@@ -11135,7 +11105,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVCore-mGBA.git";
 			requirement = {
 				kind = revision;
-				revision = 60dd0269e007006edfe11444934856ad4d2b62d5;
+				revision = de26dcf4750e03ac9ce8f1c2bc42f9a2c3dd39b5;
 			};
 		};
 		B32D45BB2CB730AE006B76C2 /* XCRemoteSwiftPackageReference "PVCore-Gambatte" */ = {
@@ -11143,7 +11113,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVCore-Gambatte.git";
 			requirement = {
 				kind = revision;
-				revision = 30ef3ddee44a344928892de94cfd6a0f1a7e4661;
+				revision = c514963fb7fd33f6a8befc3c8ad0de8ce5946c11;
 			};
 		};
 		B386DD662C8939C60021A7BA /* XCRemoteSwiftPackageReference "Core-4DO" */ = {
@@ -11151,7 +11121,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/Core-4DO.git";
 			requirement = {
 				kind = revision;
-				revision = 9e0c39d5e67dd923a06ab7a0329153c2703a4b0c;
+				revision = 52e2a27deae1e38da0f40a7979f37ab229af84d0;
 			};
 		};
 		B38A68BA2CCEFB73001C57D0 /* XCRemoteSwiftPackageReference "PVCore-VisualBoyAdvance-M" */ = {
@@ -11159,7 +11129,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVCore-VisualBoyAdvance-M.git";
 			requirement = {
 				kind = revision;
-				revision = a063fff6d5b5f121b6f50001935c9f531ebe91fe;
+				revision = d75fb768445dc99ce1674cc99f095dc2742e6037;
 			};
 		};
 		B3B6C1BA2C492F9D002F464D /* XCRemoteSwiftPackageReference "PVCore-Atari800" */ = {
@@ -11167,7 +11137,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVCore-Atari800.git";
 			requirement = {
 				kind = revision;
-				revision = 007ef93209ac4389922309096ff3f28740fbcf7b;
+				revision = 7b1838a933e5dbb16cc84f5e327949111df0d5d6;
 			};
 		};
 		B3B6C1C12C4935BD002F464D /* XCRemoteSwiftPackageReference "Core-CrabEmu" */ = {
@@ -11175,7 +11145,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/Core-CrabEmu.git";
 			requirement = {
 				kind = revision;
-				revision = 1bc1d744479b8e14e7d75719bcdd52711e357cf4;
+				revision = 2a5d9a2882276bae23aaa0e75b416460f4cfe635;
 			};
 		};
 		B3B9BE542C802023005C405B /* XCRemoteSwiftPackageReference "PVCore-Mednafen" */ = {
@@ -11183,7 +11153,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVCore-Mednafen.git";
 			requirement = {
 				kind = revision;
-				revision = d455db7c7545cd61f61d3f2465ad4438bd2f34f6;
+				revision = eab70f2f2154c1fefce007944c7297188565135e;
 			};
 		};
 		B3D61CD52C54C53400877AC7 /* XCRemoteSwiftPackageReference "PVCore-TGBDual" */ = {
@@ -11191,7 +11161,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVCore-TGBDual.git";
 			requirement = {
 				kind = revision;
-				revision = 5a31c58bfb246f88ae63a4980dfe350302771494;
+				revision = 87eecbd3878046c53c2fed1641b8277a689823b6;
 			};
 		};
 		B3D61CDB2C54C90C00877AC7 /* XCRemoteSwiftPackageReference "PVCore-PicoDrive" */ = {
@@ -11199,7 +11169,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVCore-PicoDrive.git";
 			requirement = {
 				kind = revision;
-				revision = 5ef267103e50233c4452f8c07cd631f1858eea29;
+				revision = a3947234d11ece97abab65362b1aa60ed2157616;
 			};
 		};
 		B3D61CDE2C54C92300877AC7 /* XCRemoteSwiftPackageReference "PVCore-Stella" */ = {
@@ -11207,7 +11177,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVCore-Stella.git";
 			requirement = {
 				kind = revision;
-				revision = fef385282631e366ce4bd36c0a7737d83a8cb0de;
+				revision = e9b62b6807eaa3a9aeaa821a0b038e91e39127a8;
 			};
 		};
 		B3E1BC492C96DD0500EB4238 /* XCRemoteSwiftPackageReference "PVCore-ProSystem" */ = {
@@ -11215,7 +11185,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVCore-ProSystem.git";
 			requirement = {
 				kind = revision;
-				revision = 3168cb5c79b27d3fa4967664adcb84d768866867;
+				revision = 46416734beb08f4f58390176a3d0a6c82a4917c4;
 			};
 		};
 		B3E1BF922C96F21400EB4238 /* XCRemoteSwiftPackageReference "Core-Bliss" */ = {
@@ -11223,7 +11193,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/Core-Bliss.git";
 			requirement = {
 				kind = revision;
-				revision = 7d2d9de3e8da47f959890a5ca940227493f2e960;
+				revision = 3147591789761600a7bde45e80fc045e68818a2f;
 			};
 		};
 		C0C0CAFE6A07CF65DE60F9E4 /* XCRemoteSwiftPackageReference "PVCore-snes9x" */ = {
@@ -11231,7 +11201,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVCore-snes9x.git";
 			requirement = {
 				kind = revision;
-				revision = ea53ead090ddf02243d61f21ee181853321da866;
+				revision = 575a0f07fe7858b06ef27a21d84824fe797a7e9f;
 			};
 		};
 		C0C0CAFE70A32ACD06CFDE51 /* XCRemoteSwiftPackageReference "PVCore-Mupen64Plus" */ = {
@@ -11239,7 +11209,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVCore-Mupen64Plus.git";
 			requirement = {
 				kind = revision;
-				revision = 03cafcca532afff3eab7c1a0cadbe74b0390de63;
+				revision = ec665bdc14a51b30d7f31472631f02be07c05661;
 			};
 		};
 		C0C0CAFE98456590E6A713AF /* XCRemoteSwiftPackageReference "PVCore-Genesis-Plus-GX" */ = {
@@ -11247,7 +11217,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVCore-Genesis-Plus-GX.git";
 			requirement = {
 				kind = revision;
-				revision = 5e70202396e770cfedae7891bb3b81356cfca4ee;
+				revision = 9f94a0fe63d68b00686ee91e4963f8ba22614c27;
 			};
 		};
 		C0C0CAFEEFD86BFF134DAF5C /* XCRemoteSwiftPackageReference "PVCore-FCEU" */ = {
@@ -11255,7 +11225,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVCore-FCEU.git";
 			requirement = {
 				kind = revision;
-				revision = e2404b51d2bd79f7013a52ac3f87795cb0b79727;
+				revision = d2cad7e51da05b7f16b02a6991476c402835080d;
 			};
 		};
 		930498C62A93073800BF257F /* XCRemoteSwiftPackageReference "AltKit" */ = {
@@ -11535,7 +11505,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVThemes.git";
 			requirement = {
 				kind = revision;
-				revision = "3477d6e590b4baff08f9e662985a62afc66bb942";
+				revision = "2697269413c0410645ecbc810b8d71921e3f8b8e";
 			};
 		};
 		B3B521E32F78DABC008244D1 /* XCRemoteSwiftPackageReference "PVArchiveKit" */ = {
