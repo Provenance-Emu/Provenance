@@ -193,7 +193,10 @@ final class EmulatorHostTests: XCTestCase {
         window.makeKeyAndOrderFront(nil)
         // With no active display, CVDisplayLink cannot drive the Metal view.
         var displayCount: UInt32 = 0
-        let manual = CGGetActiveDisplayList(0, nil, &displayCount) == .success && displayCount == 0
+        let noDisplay = CGGetActiveDisplayList(0, nil, &displayCount) == .success && displayCount == 0
+        // A locked session still reports a screen, but AppKit suppresses visible draws.
+        let session = CGSessionCopyCurrentDictionary() as? [String: Any]
+        let manual = noDisplay || session?["CGSSessionScreenIsLocked"] as? Bool == true
         let ticks = Task { @MainActor in
             while manual && !Task.isCancelled {
                 if !metal.isPaused { host.renderFrame() }

@@ -159,7 +159,7 @@ final class EmulatorViewController: NSViewController, MTKViewDelegate {
     func loadShared(_ data: Data) async throws {
         guard let game, !stopping, !data.isEmpty else { throw StateLibrary.Failure.incompatible }
         if let gb = game as? PVGBEmulatorCore, gb.saveStateFormatVersion(of: data) == nil { throw StateLibrary.Failure.incompatible }
-        let temporary = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".svs")
+        let temporary = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + "." + StateLibrary.fileExtension)
         defer { try? FileManager.default.removeItem(at: temporary) }
         try data.write(to: temporary, options: .atomic)
         releaseKeys()

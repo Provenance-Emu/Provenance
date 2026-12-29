@@ -105,6 +105,13 @@ final class SharedGameLibraryTests: XCTestCase {
             try fm.moveItem(at: alternate, to: custom)
         }
 
+        let alias = root.appendingPathComponent("Links/default.realm")
+        try fm.createDirectory(at: alias.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try fm.createSymbolicLink(at: alias, withDestinationURL: database)
+        let viaLink = try await GameLibrary.entries(at: alias)
+        XCTAssertEqual(viaLink.first?.rom, local.rom)
+        XCTAssertEqual(viaLink.first?.artwork, local.artwork)
+
         let otherRoot = root.appendingPathComponent("Moved")
         try fm.moveItem(at: documents.appendingPathComponent("ROMs"), to: otherRoot)
         let linked = try await GameLibrary.entries(at: database, romFolder: otherRoot)

@@ -1,4 +1,3 @@
-import CloudKit
 import AppKit
 import Foundation
 import RealmSwift
@@ -48,6 +47,11 @@ final class SharedStateTests: XCTestCase {
         try autoreleasepool { try populate(source) }
         let before = try Data(contentsOf: source)
         let states = try await library.localStates(source: source, romFolder: nil)
+        let link = root.appendingPathComponent("Links/alias.realm")
+        try FileManager.default.createDirectory(at: link.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: source)
+        let linked = try await library.localStates(source: link, romFolder: nil)
+        XCTAssertEqual(linked.compactMap(\.local).map { $0.resolvingSymlinksInPath() }, [save.resolvingSymlinksInPath()])
         XCTAssertEqual(Set(states.map(\.label)), ["local", "remote"])
         XCTAssertEqual(states.first { $0.label == "remote" }?.record, "remote-id")
         let local = try XCTUnwrap(states.first { $0.label == "local" })

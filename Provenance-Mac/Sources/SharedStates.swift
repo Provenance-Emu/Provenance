@@ -34,6 +34,7 @@ struct SharedState: Sendable {
 struct StateLibrary: Sendable {
     let gameID: String
     let route: MacCartridge
+    static let fileExtension = "svs"
     static let container = "iCloud.org.provenance-emu.provenance"
 
     private enum Schema {
@@ -66,11 +67,10 @@ struct StateLibrary: Sendable {
 
     @concurrent
     func localStates(source: URL, romFolder: URL?) async throws -> [SharedState] {
-        try GameLibrary.withSnapshot(at: source) { snapshot in
+        try GameLibrary.withSnapshot(at: source) { snapshot, base in
             let configuration = Realm.Configuration(fileURL: snapshot, readOnly: true, schemaVersion: try schemaVersionAtURL(snapshot),
                                                     objectTypes: [PVGame.self, PVCore.self, PVFile.self, PVSaveState.self])
             let realm = try Realm(configuration: configuration)
-            let base = source.deletingLastPathComponent()
             var roots = [base.appendingPathComponent("Documents"), base]
             if let romFolder { roots.append(romFolder.deletingLastPathComponent()) }
             var result: [SharedState] = []
@@ -89,7 +89,7 @@ struct StateLibrary: Sendable {
 
     static func saveFile(_ path: String, root: URL) -> URL? {
         guard !path.hasPrefix("/"), !path.split(separator: "/").contains(".."),
-              (path as NSString).pathExtension.lowercased() == "svs" else { return nil }
+              (path as NSString).pathExtension.lowercased() == fileExtension else { return nil }
         let file = root.appendingPathComponent(path).resolvingSymlinksInPath()
         guard file.path.hasPrefix(root.resolvingSymlinksInPath().path + "/"),
               (try? file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true else { return nil }
@@ -184,7 +184,7 @@ struct StateLibrary: Sendable {
     /// Upload immutable revisions so two devices never overwrite one another's slots.
     func upload(_ file: URL, slot: StateSlot) async throws {
         let db = try await database()
-        let temporary = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".svs")
+        let temporary = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + "." + Self.fileExtension)
         defer { try? FileManager.default.removeItem(at: temporary) }
         let data = try Self.read(file)
         try data.write(to: temporary, options: .atomic)
@@ -194,7 +194,7 @@ struct StateLibrary: Sendable {
     }
 
     func makeRecord(asset: URL, slot: StateSlot, date: Date) throws -> CKRecord {
-        let filename = "Mac-\(slot.rawValue)-\(UUID().uuidString).svs"
+        let filename = "Mac-\(slot.rawValue)-\(UUID().uuidString).\(Self.fileExtension)"
         let id = CKRecord.ID(recordName: "savestate_\(gameID)_\(filename.replacingOccurrences(of: ".", with: "_"))")
         let record = CKRecord(recordType: Schema.recordType, recordID: id)
         record[Schema.filename] = filename
