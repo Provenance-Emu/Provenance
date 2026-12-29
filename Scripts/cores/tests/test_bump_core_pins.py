@@ -1,4 +1,5 @@
 """bump_core_pins.py: moving prebuilt cores onto their newest Core-* release."""
+import base64
 from io import StringIO
 from pathlib import Path
 import json
@@ -156,6 +157,40 @@ class WrapperUpdates(unittest.TestCase):
             api.assert_not_called()
             self.assertIn(bump_core_pins.HELD["Core-Gambatte"], stderr.getvalue())
 
+    def test_library_update_respects_pvui_revision(self):
+        old, new = "a" * 40, "b" * 40
+        for pin in (old, new):
+            with self.subTest(pin=pin), unittest.mock.patch.object(bump_core_pins, "MODULES", {"PVLibrary": "PVLibraryKit"}), \
+                    unittest.mock.patch.object(bump_core_pins, "git", return_value=old) as git, \
+                    unittest.mock.patch.object(bump_core_pins.subprocess, "check_output") as api:
+                manifest = f'.package(url: "https://github.com/Provenance-Emu/PVLibraryKit.git", revision: "{pin}")'
+                api.side_effect = [json.dumps(value) for value in [
+                    {"sha": new}, {"status": "ahead"}, {"workflow_runs": [{"conclusion": "success"}]},
+                    {"content": base64.b64encode(manifest.encode()).decode()},
+                ]]
+                self.assertEqual(bool(bump_core_pins.module_updates(False)), pin == new)
+                self.assertEqual(any(c.args[0] == "update-index" for c in git.call_args_list), pin == new)
+
+    def test_ui_and_library_are_validated_before_staging(self):
+        old, new, other = "a" * 40, "b" * 40, "c" * 40
+        green = [{"sha": new}, {"status": "ahead"}, {"workflow_runs": [{"conclusion": "success"}]}]
+        failed = green[:2] + [{"workflow_runs": []}]
+        for library, pin, expected in [
+            ([{"sha": old}], new, []), (failed, new, []), (green, other, []),
+            (green, old, ["PVUI"]), (green, new, ["PVUI", "PVLibrary"]),
+        ]:
+            with self.subTest(library=library, pin=pin), unittest.mock.patch.object(
+                    bump_core_pins, "MODULES", {"PVUI": "PVUI", "PVLibrary": "PVLibraryKit"}), \
+                    unittest.mock.patch.object(bump_core_pins, "git", return_value=old) as git, \
+                    unittest.mock.patch.object(bump_core_pins.subprocess, "check_output") as api:
+                manifest = f'.package(url: "https://github.com/Provenance-Emu/PVLibraryKit.git", revision: "{pin}")'
+                source = {"content": base64.b64encode(manifest.encode()).decode()}
+                api.side_effect = [json.dumps(value) for value in green + library + [source]]
+                changes = bump_core_pins.module_updates(False)
+                self.assertEqual(len(changes), len(expected))
+                staged = [c.args[-1].split(",")[-1] for c in git.call_args_list if c.args[0] == "update-index"]
+                self.assertEqual(staged, expected)
+
     def test_only_green_forward_pins_are_staged(self):
         old, new = "a" * 40, "b" * 40
         for comparison, result, dry in [
@@ -166,10 +201,9 @@ class WrapperUpdates(unittest.TestCase):
             ("ahead", "success", False),
         ]:
             with self.subTest(comparison=comparison, result=result, dry_run=dry), \
-                    unittest.mock.patch.object(bump_core_pins, "MODULES", {"PVUI": "PVUI"}), \
+                    unittest.mock.patch.object(bump_core_pins, "MODULES", {"PVCoreBridgeRetro": "PVCoreBridgeRetro"}), \
                     unittest.mock.patch.object(bump_core_pins, "git", return_value=old) as git, \
                     unittest.mock.patch.object(bump_core_pins.subprocess, "check_output") as api:
-                import json
                 api.side_effect = [json.dumps(value) for value in [
                     {"sha": new}, {"status": comparison}, {"workflow_runs": [{"conclusion": result}]},
                 ]]
@@ -177,9 +211,9 @@ class WrapperUpdates(unittest.TestCase):
                 valid = comparison == "ahead" and result == "success"
                 self.assertEqual(bool(changes), valid)
                 if valid and not dry:
-                    git.assert_called_with("update-index", "--cacheinfo", f"160000,{new},PVUI")
+                    git.assert_called_with("update-index", "--cacheinfo", f"160000,{new},PVCoreBridgeRetro")
                 else:
-                    git.assert_called_once_with("rev-parse", "HEAD:PVUI")
+                    git.assert_called_once_with("rev-parse", "HEAD:PVCoreBridgeRetro")
 
 
 if __name__ == "__main__":
