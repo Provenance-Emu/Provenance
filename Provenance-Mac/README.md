@@ -29,10 +29,10 @@ The SDK revision in `project.yml` must match the shipping workspace and Gambatte
 
 Choose **Game → Game Library** (Command-B). The Library menu offers two sources.
 
-- **Open Provenance Realm…** reads a snapshot of a local, unencrypted Provenance `default.realm`. It lists Game Boy and Game Boy Color titles with favorites first. Hidden patch variants are omitted. Refresh takes another snapshot. No migration or write is performed on the shared database.
+- **Open Provenance Realm…** reads a snapshot of a local, unencrypted Provenance `default.realm`. It lists Game Boy and Game Boy Color titles with favorites first. Hidden patch variants are omitted. Refresh takes another atomic APFS clone on the same volume as the temporary directory. For other volumes, close Provenance and copy the database to the startup disk first. No migration or write is performed on the shared database.
 - **Browse ROM Folder…** scans a folder and its subfolders for local cartridges. Hidden files, packages and symbolic links are skipped.
 
-For a shared library, keep the database next to `Documents/ROMs` and `Documents/PVCache`, or next to `ROMs` and `PVCache`. If the files are elsewhere, use **Library → Locate ROMs Folder…** and select the directory containing the system folders. Missing games stay visible. The host remembers the selected paths and never copies ROMs.
+For a shared library, keep the database next to `Documents/ROMs` and `Documents/PVCache`, or next to `ROMs` and `PVCache`. The artwork reader also checks `Caches/PVCache` and `Library/Caches/PVCache` under the database directory. If the files are elsewhere, use **Library → Locate ROMs Folder…** and select the directory containing the system folders. Missing games stay visible. The host remembers the selected paths and never copies ROMs.
 
 Cover art comes from the local Provenance cache, preferring custom art to original art. A PNG, JPG, JPEG or WebP with the ROM's base filename beside the cartridge also works. The app does not fetch remote artwork.
 

@@ -1,18 +1,38 @@
 import AppKit
+import PVSystems
 import RealmSwift
 import XCTest
 @testable import Provenance_Mac
 
+final class FixtureFile: Object {
+    @Persisted var partialPath = "Local.gbc"
+}
+
+final class FixtureGame: Object {
+    override static func _realmObjectName() -> String { "PVGame" }
+    @Persisted var playCount = 3
+    @Persisted var file: FixtureFile?
+    @Persisted(primaryKey: true) var md5Hash = ""
+    @Persisted var title = ""
+    @Persisted(indexed: true) var systemIdentifier = ""
+    @Persisted var romPath = ""
+    @Persisted var isFavorite = false
+    @Persisted var isHiddenPatchVariant = false
+    @Persisted var customArtworkURL = ""
+    @Persisted var originalArtworkURL = ""
+}
+
 final class SharedGameLibraryTests: XCTestCase {
     private func writeLibrary(at url: URL) throws {
-        let configuration = Realm.Configuration(fileURL: url, schemaVersion: 42, objectTypes: [PVGame.self])
+        let configuration = Realm.Configuration(fileURL: url, schemaVersion: 42, objectTypes: [FixtureGame.self, FixtureFile.self])
         let realm = try Realm(configuration: configuration)
         try realm.write {
             for (index, name) in ["Local", "Missing", "Hidden", "Other", "Escape"].enumerated() {
-                let game = PVGame()
+                let game = FixtureGame()
+                game.file = FixtureFile()
                 game.md5Hash = String(index)
                 game.title = name
-                game.systemIdentifier = name == "Other" ? "com.provenance.nes" : "com.provenance.gbc"
+                game.systemIdentifier = name == "Other" ? SystemIdentifier.NES.rawValue : SystemIdentifier.GBC.rawValue
                 game.romPath = name == "Escape" ? "../Outside.gbc" : "com.provenance.gbc/\(name).gbc"
                 game.isFavorite = name == "Local"
                 game.isHiddenPatchVariant = name == "Hidden"
@@ -29,6 +49,23 @@ final class SharedGameLibraryTests: XCTestCase {
             hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
         ))
         return try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+    }
+
+    func testSnapshotSeesOnlyCommittedTitles() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let database = root.appendingPathComponent("default.realm")
+        try writeLibrary(at: database)
+        let writer = try Realm(configuration: Realm.Configuration(fileURL: database, schemaVersion: 42, objectTypes: [FixtureGame.self, FixtureFile.self]))
+        let game = try XCTUnwrap(writer.object(ofType: FixtureGame.self, forPrimaryKey: "0"))
+        try writer.write {
+            game.title = "Updated"
+            let during = try GameLibrary.snapshotEntries(at: database, romFolder: nil)
+            XCTAssertEqual(during.first?.title, "Local")
+        }
+        let after = try GameLibrary.snapshotEntries(at: database, romFolder: nil)
+        XCTAssertEqual(after.first?.title, "Updated")
     }
 
     func testSharedRealmAndArtwork() async throws {
@@ -58,6 +95,15 @@ final class SharedGameLibraryTests: XCTestCase {
         let image = await local.cover()
         XCTAssertEqual(image?.width, 32)
         XCTAssertEqual(image?.height, 48)
+
+        for path in ["Caches/PVCache", "Library/Caches/PVCache"] {
+            let alternate = root.appendingPathComponent(path).appendingPathComponent(custom.lastPathComponent + ".png")
+            try fm.createDirectory(at: alternate.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try fm.moveItem(at: custom, to: alternate)
+            let alternateImage = await local.cover()
+            XCTAssertEqual(alternateImage?.width, 32)
+            try fm.moveItem(at: alternate, to: custom)
+        }
 
         let otherRoot = root.appendingPathComponent("Moved")
         try fm.moveItem(at: documents.appendingPathComponent("ROMs"), to: otherRoot)

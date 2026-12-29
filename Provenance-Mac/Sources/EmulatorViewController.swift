@@ -7,6 +7,7 @@ import PVCoreAudio
 import PVCoreBridge
 import PVEmulatorCore
 import PVGambatte
+import PVSystems
 
 enum StateSlot: Int, CaseIterable {
     case quick, one, two, three, four, five
@@ -91,7 +92,7 @@ final class EmulatorViewController: NSViewController, MTKViewDelegate {
         let identifier = digest.map { String(format: "%02x", $0) }.joined()
         let core = PVGBEmulatorCore()
         core.batterySavesPath = directory.path
-        core.systemIdentifier = url.pathExtension.lowercased() == "gbc" ? "com.provenance.gbc" : "com.provenance.gb"
+        core.systemIdentifier = url.pathExtension.lowercased() == "gbc" ? SystemIdentifier.GBC.rawValue : SystemIdentifier.GB.rawValue
         core.coreIdentifier = "com.provenance.core.gambatte"
         guard let bridge = core.bridge else { throw CocoaError(.featureUnsupported) }
         try bridge.loadFile(atPath: url.path)

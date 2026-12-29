@@ -3,6 +3,9 @@ options:
   deploymentTarget:
     macOS: "14.0"
 packages:
+  PVSystems:
+    url: https://github.com/Provenance-Emu/PVSystems.git
+    exactVersion: 1.0.5
   PVHashing:
     url: https://github.com/Provenance-Emu/PVHashing.git
     exactVersion: 1.0.1
@@ -60,6 +63,8 @@ targets:
     dependencies:
       - package: PVHashing
         product: PVHashing
+      - package: PVSystems
+        product: PVSystems
       - package: Realm
         product: RealmSwift
       - package: Gambatte
@@ -85,6 +90,8 @@ targets:
         CLANG_CXX_LANGUAGE_STANDARD: gnu++20
         SWIFT_OBJC_INTEROP_MODE: objcxx
     dependencies:
+      - package: PVSystems
+        product: PVSystems
       - package: Realm
         product: RealmSwift
       - target: Provenance-Mac

@@ -1,6 +1,8 @@
+import Darwin
 import Foundation
 import ImageIO
 import PVHashing
+import PVSystems
 import RealmSwift
 
 /// Read-only projection of PVLibrary's PVGame table. No managed objects leave the snapshot.
@@ -45,8 +47,10 @@ struct LibraryGame: Identifiable, Sendable {
         }.first
         // PVMediaCache stores extensionless files named by the MD5 of the original cache key.
         let keys = [record.customArtworkURL, record.originalArtworkURL].filter { !$0.isEmpty }
-        artwork = keys.flatMap { key in caches.map { $0.appendingPathComponent(key.md5Hash) } }
-            + (rom.map(Self.sidecars) ?? [])
+        artwork = keys.flatMap { key -> [URL] in
+            let hash = key.md5Hash
+            return caches.flatMap { [$0.appendingPathComponent(hash), $0.appendingPathComponent(hash + ".png")] }
+        } + (rom.map(Self.sidecars) ?? [])
     }
 
     private static func localFile(_ path: String, in root: URL) -> URL? {
@@ -83,18 +87,34 @@ struct LibraryGame: Identifiable, Sendable {
 }
 
 extension GameLibrary {
+    private static let supportedSystems: Set<SystemIdentifier> = [.GB, .GBC]
+
+    @concurrent
     static func entries(at source: URL, romFolder: URL? = nil) async throws -> [LibraryGame] {
         guard source.pathExtension.lowercased() == "realm", !source.hasDirectoryPath else {
             return try await games(in: source).map(LibraryGame.init(file:))
         }
-        return try autoreleasepool {
+        return try snapshotEntries(at: source, romFolder: romFolder)
+    }
+
+    /// Require a point-in-time clone. A streaming copy can mix pages from different commits.
+    static func snapshotEntries(at source: URL, romFolder: URL?) throws -> [LibraryGame] {
+        try autoreleasepool {
             let fm = FileManager.default
             let temporary = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
             try fm.createDirectory(at: temporary, withIntermediateDirectories: false)
             defer { try? fm.removeItem(at: temporary) }
             let snapshot = temporary.appendingPathComponent("library.realm")
             // Realm's read-only mode does not coordinate with a live writer. Snapshot first.
-            try fm.copyItem(at: source.resolvingSymlinksInPath(), to: snapshot)
+            guard clonefile(source.resolvingSymlinksInPath().path, snapshot.path, UInt32(CLONE_NOFOLLOW)) == 0 else {
+                let code = errno
+                if code == EXDEV || code == ENOTSUP {
+                    throw CocoaError(.fileReadUnsupportedScheme, userInfo: [
+                        NSLocalizedDescriptionKey: String(localized: "Close Provenance and copy the Realm file to your Mac’s startup disk before opening it.")
+                    ])
+                }
+                throw POSIXError(POSIXErrorCode(rawValue: code) ?? .EIO)
+            }
             return try readSnapshot(snapshot, beside: source.deletingLastPathComponent(), romFolder: romFolder)
         }
     }
@@ -106,10 +126,11 @@ extension GameLibrary {
         let roots = romFolder.map { [$0] } ?? documents.map { $0.appendingPathComponent("ROMs") }
         var caches = documents.map { $0.appendingPathComponent("PVCache") }
         if let romFolder { caches.append(romFolder.deletingLastPathComponent().appendingPathComponent("PVCache")) }
+        caches += ["Caches/PVCache", "Library/Caches/PVCache"].map { root.appendingPathComponent($0) }
         var result = [LibraryGame]()
         for game in database.objects(PVGame.self) {
             try Task.checkCancellation()
-            guard !game.isHiddenPatchVariant, ["com.provenance.gb", "com.provenance.gbc"].contains(game.systemIdentifier),
+            guard !game.isHiddenPatchVariant, let system = SystemIdentifier(rawValue: game.systemIdentifier), supportedSystems.contains(system),
                   cartridgeExtensions.contains((game.romPath as NSString).pathExtension.lowercased()) else { continue }
             result.append(LibraryGame(record: game, roots: roots, caches: caches))
         }
