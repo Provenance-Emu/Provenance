@@ -11103,7 +11103,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVCore-ep128emu.git";
 			requirement = {
 				kind = revision;
-				revision = "2bcd80542d41810d10db566f198efd398e0dbdd4";
+				revision = "c9f7a076bb7865bde2586b394179ded34db9427f";
 			};
 		};
 		C0C0CAFEF856E7CBFC76F9E3 /* XCRemoteSwiftPackageReference "PVCoreBridgeRetro" */ = {
@@ -11111,7 +11111,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVCoreBridgeRetro.git";
 			requirement = {
 				kind = revision;
-				revision = "1cca4279b21e89f73cffefbe199e4bdba095a0c8";
+				revision = "c1fab46bc9e83692de52221e2b126cfa82619264";
 			};
 		};
 		B3952F542C697A02000B0308 /* XCRemoteSwiftPackageReference "PVUI" */ = {
@@ -11119,7 +11119,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVUI.git";
 			requirement = {
 				kind = revision;
-				revision = "4dd436708a1588aca08818431f3744da707eb98e";
+				revision = "1978176a06f507302039ecb5836ef3332a2d229c";
 			};
 		};
 		B323B0072BF46D2800CEA3CF /* XCRemoteSwiftPackageReference "PVLibraryKit" */ = {
@@ -11135,7 +11135,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVCore-mGBA.git";
 			requirement = {
 				kind = revision;
-				revision = ed19d07f6e6688fc49b9fbd3b4968ac502d51b12;
+				revision = 665796196384a9706579412e32da0300efe2af16;
 			};
 		};
 		B32D45BB2CB730AE006B76C2 /* XCRemoteSwiftPackageReference "PVCore-Gambatte" */ = {
@@ -11159,7 +11159,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVCore-VisualBoyAdvance-M.git";
 			requirement = {
 				kind = revision;
-				revision = aba3aa942049b0d9efceedc630685e1fc340e472;
+				revision = e59e5850714ff6708b376a4d26ede78ae42890bc;
 			};
 		};
 		B3B6C1BA2C492F9D002F464D /* XCRemoteSwiftPackageReference "PVCore-Atari800" */ = {
@@ -11167,7 +11167,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVCore-Atari800.git";
 			requirement = {
 				kind = revision;
-				revision = 19b25dd8bcea9be287382d35b90bb1c835802c96;
+				revision = d3f372c117d2a138440c2427f8ddc9310b4daf6c;
 			};
 		};
 		B3B6C1C12C4935BD002F464D /* XCRemoteSwiftPackageReference "Core-CrabEmu" */ = {
@@ -11183,7 +11183,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVCore-Mednafen.git";
 			requirement = {
 				kind = revision;
-				revision = 5ddef7ce3b652180c7f8a5e89ec7f5b209441eb5;
+				revision = 9e9bbf08d267011c9035f5291abe2295cd254f60;
 			};
 		};
 		B3D61CD52C54C53400877AC7 /* XCRemoteSwiftPackageReference "PVCore-TGBDual" */ = {
@@ -11191,7 +11191,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVCore-TGBDual.git";
 			requirement = {
 				kind = revision;
-				revision = d170dbdd89b411305fcf89f0957493a396df9b06;
+				revision = 2414008aa0558b6d4333f6f1c717c15e979e0dd4;
 			};
 		};
 		B3D61CDB2C54C90C00877AC7 /* XCRemoteSwiftPackageReference "PVCore-PicoDrive" */ = {
@@ -11199,7 +11199,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVCore-PicoDrive.git";
 			requirement = {
 				kind = revision;
-				revision = e83665d7f2a3b9ec786145520bf3b4ec6711a394;
+				revision = 696954998987ea39a8344f4399f4686eaf4ae2cb;
 			};
 		};
 		B3D61CDE2C54C92300877AC7 /* XCRemoteSwiftPackageReference "PVCore-Stella" */ = {
@@ -11207,7 +11207,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVCore-Stella.git";
 			requirement = {
 				kind = revision;
-				revision = 65a18f0abbcecdac6587fb8a77e192e57f672735;
+				revision = fcc288dfc1d96c47da3a9e3c41e5ef4d40734a77;
 			};
 		};
 		B3E1BC492C96DD0500EB4238 /* XCRemoteSwiftPackageReference "PVCore-ProSystem" */ = {
@@ -11231,7 +11231,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVCore-snes9x.git";
 			requirement = {
 				kind = revision;
-				revision = 6132807cbc13caae0571ce2ace40f3b5c66e6ab1;
+				revision = cd29f8bfdc463e5a0d2d8ce058032fe5b5b9719a;
 			};
 		};
 		C0C0CAFE70A32ACD06CFDE51 /* XCRemoteSwiftPackageReference "PVCore-Mupen64Plus" */ = {
@@ -11239,7 +11239,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVCore-Mupen64Plus.git";
 			requirement = {
 				kind = revision;
-				revision = da5d61e43b59af4eecf7c07c2d1b9727d1bd14d7;
+				revision = 301f88cb366929cacae0c60ca56435fe55ae4216;
 			};
 		};
 		C0C0CAFE98456590E6A713AF /* XCRemoteSwiftPackageReference "PVCore-Genesis-Plus-GX" */ = {
@@ -11247,7 +11247,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVCore-Genesis-Plus-GX.git";
 			requirement = {
 				kind = revision;
-				revision = 4e6ce7ce7f192090038b4249a38cf3b08811254e;
+				revision = 5408cd22d65f6b1c349720d1cf2f3051e4f1a1e1;
 			};
 		};
 		C0C0CAFEEFD86BFF134DAF5C /* XCRemoteSwiftPackageReference "PVCore-FCEU" */ = {
