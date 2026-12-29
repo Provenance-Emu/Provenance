@@ -27,13 +27,19 @@ final class EmulatorHostTests: XCTestCase {
     func testFinderDocumentTypes() throws {
         let info = try XCTUnwrap(Bundle.main.infoDictionary)
         let documents = try XCTUnwrap(info["CFBundleDocumentTypes"] as? [[String: Any]])
-        let viewer = try XCTUnwrap(documents.first)
+        let viewer = try XCTUnwrap(documents.first { $0["LSItemContentTypes"] != nil })
         XCTAssertEqual(viewer["LSHandlerRank"] as? String, "Alternate")
         XCTAssertEqual(viewer["CFBundleTypeRole"] as? String, "Viewer")
         let identifiers = try XCTUnwrap(viewer["LSItemContentTypes"] as? [String])
         let parent = "com.provenance.rom"
         let extensions = ["gb", "gbc"]
         XCTAssertEqual(Set(identifiers), Set(extensions.map { "\(parent).\($0)" }))
+
+        let fallback = try XCTUnwrap(documents.first { $0["CFBundleTypeExtensions"] != nil })
+        XCTAssertNil(fallback["LSItemContentTypes"])
+        XCTAssertEqual(fallback["CFBundleTypeExtensions"] as? [String], extensions)
+        XCTAssertEqual(fallback["CFBundleTypeRole"] as? String, "Viewer")
+        XCTAssertEqual(fallback["LSHandlerRank"] as? String, "Alternate")
 
         let types = try XCTUnwrap(info["UTImportedTypeDeclarations"] as? [[String: Any]])
         func declaration(_ identifier: String) throws -> [String: Any] {

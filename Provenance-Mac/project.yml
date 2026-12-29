@@ -21,6 +21,12 @@ targets:
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes: [com.provenance.rom.gb, com.provenance.rom.gbc]
+          # Keep this separate. LSItemContentTypes overrides extension matching in the same entry.
+          # Other emulators can own the preferred type for both extensions.
+          - CFBundleTypeName: Game Boy Cartridge by Extension
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            CFBundleTypeExtensions: [gb, gbc]
         UTImportedTypeDeclarations:
           - UTTypeIdentifier: com.provenance.rom
             UTTypeDescription: ROM file
