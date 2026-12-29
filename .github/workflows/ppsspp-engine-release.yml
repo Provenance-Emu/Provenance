@@ -64,6 +64,21 @@ jobs:
           engine=Cores/PPSSPP/libretro_ppsspp
           if ! git -C "$engine" submodule update --init --recursive --jobs 1 --depth 1 -- ext libretro/libretro-common; then
             echo "::warning::Retrying pinned PPSSPP dependencies after the shallow checkout failed"
+            # Interrupted shallow clones can leave an initialized repository with
+            # no HEAD. Even --force needs a current revision before it can update.
+            # shellcheck disable=SC2016 # Git expands the variables inside each submodule.
+            git -C "$engine" submodule foreach --quiet '
+              case "$sm_path" in
+                ext/*|libretro/libretro-common)
+                  if ! git rev-parse --verify --quiet "HEAD^{commit}" >/dev/null; then
+                    echo "Restoring $sm_path at $sha1"
+                    git cat-file -e "$sha1^{commit}" 2>/dev/null ||
+                      git fetch --depth 1 origin "$sha1" || exit 1
+                    git checkout --detach "$sha1" || exit 1
+                  fi
+                  ;;
+              esac
+            '
             git -C "$engine" submodule update --init --recursive --jobs 1 --force -- ext libretro/libretro-common
           fi
       - name: Check shipping and binary target membership
