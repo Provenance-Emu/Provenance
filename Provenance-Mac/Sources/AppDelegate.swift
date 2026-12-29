@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import UniformTypeIdentifiers
 
 @main
@@ -6,6 +7,7 @@ import UniformTypeIdentifiers
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemValidation {
     private var host: EmulatorViewController?
     private var window: NSWindow?
+    private var libraryWindow: NSWindow?
     private var pendingROM: URL?
     private var openPanel: NSOpenPanel?
     private var loading = false
@@ -40,9 +42,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private(set) lazy var gameMenu: NSMenu = {
         let menu = NSMenu(title: String(localized: "Game"))
         menu.addItem(withTitle: String(localized: "Open ROM…"), action: #selector(openGame), keyEquivalent: "o").target = self
+        menu.addItem(withTitle: String(localized: "Game Library…"), action: #selector(showLibrary), keyEquivalent: "b").target = self
         updatePauseItem()
         pauseItem.target = self
         menu.addItem(pauseItem)
+        menu.addItem(.separator())
+        menu.addItem(withTitle: String(localized: "Quick Save"), action: #selector(quickSave), keyEquivalent: "s").target = self
+        menu.addItem(withTitle: String(localized: "Load Quick Save"), action: #selector(quickLoad), keyEquivalent: "l").target = self
         return menu
     }()
 
@@ -53,8 +59,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         switch menuItem.action {
-        case #selector(openGame): return canUseGameMenu
-        case #selector(togglePause): return canUseGameMenu && host?.playing == true
+        case #selector(openGame), #selector(showLibrary): return canUseGameMenu
+        case #selector(quickLoad): return canUseGameMenu && host?.hasQuickSave == true
+        case #selector(togglePause), #selector(quickSave): return canUseGameMenu && host?.playing == true
         default: return true
         }
     }
@@ -76,6 +83,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             openPendingROM()
         } else if let path = CommandLine.arguments.dropFirst().first, !path.hasPrefix("-") {
             load(URL(fileURLWithPath: path))
+        } else if UserDefaults.standard.url(forKey: GameLibrary.folderKey) != nil {
+            showLibrary()
         } else {
             openGame()
         }
@@ -93,7 +102,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     static func isCartridge(_ url: URL) -> Bool {
-        guard url.isFileURL, ["gb", "gbc"].contains(url.pathExtension.lowercased()),
+        guard url.isFileURL, GameLibrary.cartridgeExtensions.contains(url.pathExtension.lowercased()),
               FileManager.default.isReadableFile(atPath: url.path) else { return false }
         return (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true
     }
@@ -105,11 +114,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         load(url)
     }
 
+    @objc private func showLibrary() {
+        guard canUseGameMenu else { return }
+        if let libraryWindow {
+            libraryWindow.makeKeyAndOrderFront(nil)
+            return
+        }
+        let view = GameLibraryView { [weak self] url in
+            guard let self, self.canUseGameMenu else { return }
+            guard Self.isCartridge(url) else {
+                NSAlert(error: CocoaError(.fileReadNoSuchFile)).runModal()
+                return
+            }
+            self.libraryWindow?.close()
+            self.window?.makeKeyAndOrderFront(nil)
+            self.load(url)
+        }
+        let library = NSWindow(contentViewController: NSHostingController(rootView: view))
+        library.title = String(localized: "Game Library")
+        library.isReleasedWhenClosed = false
+        library.delegate = self
+        library.center()
+        libraryWindow = library
+        library.makeKeyAndOrderFront(nil)
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        if notification.object as? NSWindow === libraryWindow { libraryWindow = nil }
+    }
+
     @objc private func openGame() {
         Task {
             guard canUseGameMenu, let window else { return }
             let panel = NSOpenPanel()
-            panel.allowedContentTypes = ["gb", "gbc"].compactMap { UTType(filenameExtension: $0) }
+            panel.allowedContentTypes = GameLibrary.cartridgeExtensions.compactMap { UTType(filenameExtension: $0) }
             openPanel = panel
             let response = await panel.beginSheetModal(for: window)
             openPanel = nil
@@ -130,6 +168,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
                 openPendingROM()
             }
             await host.stop()
+            window.subtitle = ""
             updatePauseItem()
             guard !terminating else {
                 NSApp.reply(toApplicationShouldTerminate: true)
@@ -146,6 +185,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
     }
 
+    @objc private func quickSave() { performStateOperation(save: true) }
+    @objc private func quickLoad() { performStateOperation(save: false) }
+
+    private func performStateOperation(save: Bool) {
+        guard canUseGameMenu, let host, host.playing, let window else { return }
+        loading = true
+        window.subtitle = ""
+        Task {
+            do {
+                if save {
+                    try await host.saveQuickState()
+                } else {
+                    try await host.loadQuickState()
+                }
+                window.subtitle = save ? String(localized: "State saved") : String(localized: "State loaded")
+            } catch {
+                if !terminating { await NSAlert(error: error).beginSheetModal(for: window) }
+            }
+            loading = false
+            if terminating {
+                await host.stop()
+                NSApp.reply(toApplicationShouldTerminate: true)
+            } else {
+                openPendingROM()
+            }
+        }
+    }
+
     @objc private func togglePause() {
         guard canUseGameMenu, let host, host.playing else { return }
         host.setPaused(!host.manuallyPaused)
@@ -156,10 +223,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         pauseItem.title = host?.manuallyPaused == true ? String(localized: "Resume") : String(localized: "Pause")
     }
 
-    func windowDidResignKey(_ notification: Notification) { host?.setWindowFocused(false) }
-    func windowDidBecomeKey(_ notification: Notification) { host?.setWindowFocused(true) }
+    func windowDidResignKey(_ notification: Notification) {
+        if notification.object as? NSWindow === window { host?.setWindowFocused(false) }
+    }
+    func windowDidBecomeKey(_ notification: Notification) {
+        if notification.object as? NSWindow === window { host?.setWindowFocused(true) }
+    }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
+        if sender === libraryWindow { return true }
         NSApp.terminate(nil)
         return false
     }

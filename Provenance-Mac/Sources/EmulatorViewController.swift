@@ -1,5 +1,6 @@
 import AppKit
 import CoreImage
+import CryptoKit
 import GameController
 import MetalKit
 import PVCoreAudio
@@ -16,6 +17,13 @@ final class EmulatorViewController: NSViewController, MTKViewDelegate {
     private let colorSpace = CGColorSpaceCreateDeviceRGB()
     private let audio = AVAudioEngineGameAudioEngine()
     private var game: PVGBEmulatorCore?
+    private let stateDirectory: URL
+    private(set) var stateURL: URL?
+    var hasQuickSave: Bool {
+        guard let stateURL else { return false }
+        return FileManager.default.isReadableFile(atPath: stateURL.path)
+    }
+
     private(set) var heldKeys = Set<UInt16>()
     private var sessionID = UUID()
     private var windowFocused = true
@@ -30,7 +38,9 @@ final class EmulatorViewController: NSViewController, MTKViewDelegate {
         6: .b, 7: .a, 36: .start, 48: .select
     ]
 
-    init?(device: MTLDevice? = MTLCreateSystemDefaultDevice()) {
+    init?(device: MTLDevice? = MTLCreateSystemDefaultDevice(),
+          stateDirectory: URL = URL.applicationSupportDirectory.appending(path: "Provenance-Mac/Save States/Gambatte")) {
+        self.stateDirectory = stateDirectory
         guard let device, let queue = device.makeCommandQueue() else { return nil }
         self.queue = queue
         context = CIContext(mtlDevice: device, options: [.cacheIntermediates: false])
@@ -56,6 +66,9 @@ final class EmulatorViewController: NSViewController, MTKViewDelegate {
         guard !playing, !stopping else { throw SessionError.gameAlreadyRunning }
         let directory = URL.applicationSupportDirectory.appending(path: "Provenance-Mac/Battery Saves")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        // Keep snapshots with the cartridge contents even when the file moves.
+        let digest = SHA256.hash(data: try Data(contentsOf: url, options: .mappedIfSafe))
+        let identifier = digest.map { String(format: "%02x", $0) }.joined()
         let core = PVGBEmulatorCore()
         core.batterySavesPath = directory.path
         core.systemIdentifier = url.pathExtension.lowercased() == "gbc" ? "com.provenance.gbc" : "com.provenance.gb"
@@ -71,6 +84,7 @@ final class EmulatorViewController: NSViewController, MTKViewDelegate {
             throw error
         }
         sessionID = UUID()
+        stateURL = stateDirectory.appendingPathComponent(identifier).appendingPathExtension("gqs")
         game = core
         refreshController()
         core.startEmulation()
@@ -81,6 +95,26 @@ final class EmulatorViewController: NSViewController, MTKViewDelegate {
         screen.window?.makeFirstResponder(self)
     }
 
+    /// Publish only a complete, recognisable snapshot. A failed write keeps the previous slot intact.
+    func saveQuickState() async throws {
+        guard let game, let stateURL, !stopping else { throw CocoaError(.featureUnsupported) }
+        try FileManager.default.createDirectory(at: stateDirectory, withIntermediateDirectories: true)
+        let temporary = stateDirectory.appendingPathComponent(UUID().uuidString).appendingPathExtension("gqs")
+        defer { try? FileManager.default.removeItem(at: temporary) }
+        try await game.saveState(toFileAtPath: temporary.path)
+        let data = try Data(contentsOf: temporary)
+        guard game.saveStateFormatVersion(of: data) == game.saveStateFormatVersion else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        try data.write(to: stateURL, options: .atomic)
+    }
+
+    func loadQuickState() async throws {
+        guard let game, let stateURL, !stopping else { throw CocoaError(.featureUnsupported) }
+        releaseKeys()
+        try await game.loadState(fromFileAtPath: stateURL.path)
+    }
+
     func stop() async {
         guard let game, !stopping else { return }
         stopping = true
@@ -89,6 +123,7 @@ final class EmulatorViewController: NSViewController, MTKViewDelegate {
         audio.stopAudio()
         await game.stopEmulationAfterLoopExits()
         self.game = nil
+        stateURL = nil
         manuallyPaused = false
         paused = false
         stopping = false
