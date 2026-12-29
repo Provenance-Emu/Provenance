@@ -56,11 +56,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     @objc private func openGame() {
-        guard let window, !loading, !terminating, host?.stopping == false, window.attachedSheet == nil else { return }
-        let panel = NSOpenPanel()
-        panel.allowedContentTypes = ["gb", "gbc"].compactMap { UTType(filenameExtension: $0) }
-        panel.beginSheetModal(for: window) { [weak self] response in
-            if response == .OK, let url = panel.url { self?.load(url) }
+        Task {
+            guard let window, !loading, !terminating, host?.stopping == false, window.attachedSheet == nil else { return }
+            let panel = NSOpenPanel()
+            panel.allowedContentTypes = ["gb", "gbc"].compactMap { UTType(filenameExtension: $0) }
+            guard await panel.beginSheetModal(for: window) == .OK, let url = panel.url else { return }
+            load(url)
         }
     }
 
@@ -70,6 +71,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         Task {
             defer { loading = false }
             await host.stop()
+            updatePauseItem()
             guard !terminating else {
                 NSApp.reply(toApplicationShouldTerminate: true)
                 return
@@ -78,7 +80,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 host.setWindowFocused(window.isKeyWindow)
                 try host.start(url)
                 window.title = url.deletingPathExtension().lastPathComponent
-                updatePauseItem()
             } catch {
                 window.title = "Provenance"
                 await NSAlert(error: error).beginSheetModal(for: window)

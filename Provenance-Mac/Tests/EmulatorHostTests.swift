@@ -74,8 +74,14 @@ final class EmulatorHostTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(50))
         }
         XCTAssertGreaterThan(host.framesPresented, pausedFrame)
+        host.setPaused(true)
+        XCTAssertTrue(host.manuallyPaused)
         await host.stop()
+        XCTAssertFalse(host.manuallyPaused)
+        let missing = url.deletingLastPathComponent().appendingPathComponent(UUID().uuidString + ".gb")
+        XCTAssertThrowsError(try host.start(missing))
         XCTAssertFalse(host.playing)
+        XCTAssertFalse(host.manuallyPaused)
 
         host.setWindowFocused(false)
         try host.start(url)
