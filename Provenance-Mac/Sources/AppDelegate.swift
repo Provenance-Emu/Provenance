@@ -61,6 +61,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
                 item.target = self
             }
         }
+        menu.addItem(.separator())
+        menu.addItem(withTitle: String(localized: "Load Library State…"), action: #selector(loadLibrary), keyEquivalent: "").target = self
+        menu.addItem(withTitle: String(localized: "Load iCloud State…"), action: #selector(loadCloud), keyEquivalent: "").target = self
+        menu.addItem(withTitle: String(localized: "Upload State to iCloud…"), action: #selector(uploadCloud), keyEquivalent: "").target = self
         return menu
     }()
 
@@ -76,6 +80,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             guard let slot = StateSlot(rawValue: menuItem.tag), let host else { return false }
             menuItem.title = host.slotTitle(slot)
             return canUseGameMenu && host.playing && (menuItem.action == #selector(saveSlot(_:)) || host.hasState(slot))
+        case #selector(loadLibrary):
+            return canUseGameMenu && host?.playing == true && librarySource != nil
+        case #selector(loadCloud): return canUseGameMenu && host?.playing == true
+        case #selector(uploadCloud): return canUseGameMenu && StateSlot.allCases.contains { host?.hasState($0) == true }
         case #selector(quickLoad): return canUseGameMenu && host?.hasState(.quick) == true
         case #selector(togglePause), #selector(quickSave): return canUseGameMenu && host?.playing == true
         default: return true
@@ -86,7 +94,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     func presentGameWindow(_ host: EmulatorViewController) {
         self.host = host
         let window = NSWindow(contentViewController: host)
-        window.title = "Provenance — Open a Game Boy or Game Boy Color ROM"
+        window.title = "Provenance — Open a cartridge"
         window.styleMask.insert(.resizable)
         window.contentMinSize = NSSize(width: 320, height: 288)
         window.isReleasedWhenClosed = false
@@ -226,19 +234,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     private func performStateOperation(save: Bool, slot: StateSlot = .quick) {
+        runStateOperation { host, window in
+            if save {
+                try await host.saveState(slot)
+            } else {
+                try await host.loadState(slot)
+            }
+            let message = save ? String(localized: "State saved") : String(localized: "State loaded")
+            window.subtitle = slot == .quick ? message : "\(message) · \(slot.name)"
+        }
+    }
+
+    private func runStateOperation(_ operation: @escaping @MainActor (EmulatorViewController, NSWindow) async throws -> Void) {
         guard canUseGameMenu, let host, host.playing, let window else { return }
         loading = true
         window.subtitle = ""
         Task {
             do {
-                if save {
-                    try await host.saveState(slot)
-                } else {
-                    try await host.loadState(slot)
-                }
-                let message = save ? String(localized: "State saved") : String(localized: "State loaded")
-                window.subtitle = slot == .quick ? message : "\(message) · \(slot.name)"
+                try await operation(host, window)
             } catch {
+                window.subtitle = ""
                 if !terminating { await NSAlert(error: error).beginSheetModal(for: window) }
             }
             loading = false
@@ -286,5 +301,66 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             sender.reply(toApplicationShouldTerminate: true)
         }
         return .terminateLater
+    }
+}
+
+private extension AppDelegate {
+    var librarySource: URL? {
+        guard let source = UserDefaults.standard.url(forKey: GameLibrary.folderKey),
+              source.pathExtension.lowercased() == "realm", !source.hasDirectoryPath else { return nil }
+        return source
+    }
+
+    @objc func loadLibrary() { browseStates(cloud: false) }
+    @objc func loadCloud() { browseStates(cloud: true) }
+
+    func chooseState(_ titles: [String], action: String, window: NSWindow) async throws -> Int? {
+        guard !titles.isEmpty else { throw StateLibrary.Failure.empty }
+        guard !terminating else { return nil }
+        let picker = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 380, height: 28))
+        for (index, title) in titles.enumerated() {
+            picker.menu?.addItem(withTitle: "\(index + 1). \(title)", action: nil, keyEquivalent: "")
+        }
+        picker.selectItem(at: 0)
+        let alert = NSAlert()
+        alert.messageText = action
+        alert.accessoryView = picker
+        alert.addButton(withTitle: action)
+        alert.addButton(withTitle: String(localized: "Cancel"))
+        guard await alert.beginSheetModal(for: window) == .alertFirstButtonReturn, !terminating,
+              titles.indices.contains(picker.indexOfSelectedItem) else { return nil }
+        return picker.indexOfSelectedItem
+    }
+
+    @objc func uploadCloud() {
+        runStateOperation { [self] host, window in
+            guard let library = host.stateLibrary, let url = host.stateURL else { return }
+            let slots = StateSlot.allCases.filter { host.hasState($0) }
+            guard let index = try await chooseState(slots.map { host.slotTitle($0) }, action: String(localized: "Upload to iCloud"), window: window) else { return }
+            window.subtitle = String(localized: "Uploading state…")
+            try await library.upload(slots[index].url(for: url), slot: slots[index])
+            window.subtitle = String(localized: "Uploaded to iCloud")
+        }
+    }
+
+    func browseStates(cloud: Bool) {
+        runStateOperation { [self] host, window in
+            guard let library = host.stateLibrary else { return }
+            let states: [SharedState]
+            if cloud {
+                states = try await library.cloudStates()
+            } else if let source = librarySource {
+                states = try await library.localStates(
+                    source: source, romFolder: UserDefaults.standard.url(forKey: GameLibrary.romKey),
+                    filesRoot: UserDefaults.standard.url(forKey: GameLibrary.filesKey)
+                )
+            } else { return }
+            let titles = states.map { ($0.local == nil ? "☁︎ " : "") + $0.date.formatted() + " · " + $0.label }
+            guard let index = try await chooseState(titles, action: String(localized: "Load State"), window: window) else { return }
+            let data = try await library.data(for: states[index])
+            guard !terminating else { return }
+            try await host.loadShared(data)
+            window.subtitle = String(localized: "Shared state loaded")
+        }
     }
 }

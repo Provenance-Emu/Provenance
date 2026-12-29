@@ -50,7 +50,7 @@ final class EmulatorHostTests: XCTestCase {
         XCTAssertEqual(viewer["CFBundleTypeRole"] as? String, "Viewer")
         let identifiers = try XCTUnwrap(viewer["LSItemContentTypes"] as? [String])
         let parent = "com.provenance.rom"
-        let extensions = ["gb", "gbc"]
+        let extensions = ["gb", "gbc", "gba", "a78"]
         XCTAssertEqual(Set(identifiers), Set(extensions.map { "\(parent).\($0)" }))
 
         let fallback = try XCTUnwrap(documents.first { $0["CFBundleTypeExtensions"] != nil })
@@ -193,7 +193,10 @@ final class EmulatorHostTests: XCTestCase {
         window.makeKeyAndOrderFront(nil)
         // With no active display, CVDisplayLink cannot drive the Metal view.
         var displayCount: UInt32 = 0
-        let manual = CGGetActiveDisplayList(0, nil, &displayCount) == .success && displayCount == 0
+        let noDisplay = CGGetActiveDisplayList(0, nil, &displayCount) == .success && displayCount == 0
+        // A locked session still reports a screen, but AppKit suppresses visible draws.
+        let session = CGSessionCopyCurrentDictionary() as? [String: Any]
+        let manual = noDisplay || session?["CGSSessionScreenIsLocked"] as? Bool == true
         let ticks = Task { @MainActor in
             while manual && !Task.isCancelled {
                 if !metal.isPaused { host.renderFrame() }
@@ -333,6 +336,7 @@ extension EmulatorHostTests {
             try await host.saveState(.quick)
             XCTAssertTrue(host.hasState(.quick))
             let slot = try XCTUnwrap(host.stateURL)
+            XCTAssertEqual(slot.deletingLastPathComponent().lastPathComponent, "Gambatte")
             let data = try Data(contentsOf: slot)
             XCTAssertFalse(data.isEmpty)
             let saved = try counter()

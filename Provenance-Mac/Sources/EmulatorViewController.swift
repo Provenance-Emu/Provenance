@@ -7,6 +7,7 @@ import PVCoreAudio
 import PVCoreBridge
 import PVEmulatorCore
 import PVGambatte
+import PVHashing
 import PVSystems
 
 enum StateSlot: Int, CaseIterable {
@@ -22,7 +23,7 @@ enum StateSlot: Int, CaseIterable {
     }
 }
 
-/// Single-session host for Gambatte's 160 × 144 BGRA software framebuffer.
+/// Single-session host for BGRA software framebuffer cores.
 @MainActor
 final class EmulatorViewController: NSViewController, MTKViewDelegate {
     private let screen: MTKView
@@ -30,7 +31,9 @@ final class EmulatorViewController: NSViewController, MTKViewDelegate {
     private let context: CIContext
     private let colorSpace = CGColorSpaceCreateDeviceRGB()
     private let audio = AVAudioEngineGameAudioEngine()
-    private(set) var game: PVGBEmulatorCore?
+    private(set) var game: PVEmulatorCore?
+    private(set) var cartridge: MacCartridge?
+    private(set) var libraryID: String?
     private let stateDirectory: URL
     private(set) var stateURL: URL?
     func hasState(_ slot: StateSlot) -> Bool {
@@ -54,13 +57,16 @@ final class EmulatorViewController: NSViewController, MTKViewDelegate {
     private(set) var framesPresented = 0
     var playing: Bool { game != nil }
 
-    private static let keys: [UInt16: PVGBButton] = [
-        123: .left, 124: .right, 125: .down, 126: .up,
-        6: .b, 7: .a, 36: .start, 48: .select
-    ]
+    private var keys: [UInt16] {
+        switch cartridge {
+        case .gba: return Array(Self.gbaKeys.keys)
+        case .a78: return Array(Self.atariKeys.keys)
+        default: return Array(Self.gbKeys.keys)
+        }
+    }
 
     init?(device: MTLDevice? = MTLCreateSystemDefaultDevice(),
-          stateDirectory: URL = URL.applicationSupportDirectory.appending(path: "Provenance-Mac/Save States/Gambatte")) {
+          stateDirectory: URL = URL.applicationSupportDirectory.appending(path: "Provenance-Mac/Save States")) {
         self.stateDirectory = stateDirectory
         guard let device, let queue = device.makeCommandQueue() else { return nil }
         self.queue = queue
@@ -85,27 +91,36 @@ final class EmulatorViewController: NSViewController, MTKViewDelegate {
 
     func start(_ url: URL) throws {
         guard !playing, !stopping else { throw SessionError.gameAlreadyRunning }
-        let directory = URL.applicationSupportDirectory.appending(path: "Provenance-Mac/Battery Saves")
+        guard let route = MacCartridge(rawValue: url.pathExtension.lowercased()) else { throw CocoaError(.featureUnsupported) }
+        let base = URL.applicationSupportDirectory.appending(path: "Provenance-Mac/Battery Saves")
+        let directory = route == .gb || route == .gbc ? base : base.appendingPathComponent(route.coreID)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         // Keep snapshots with the cartridge contents even when the file moves.
-        let digest = SHA256.hash(data: try Data(contentsOf: url, options: .mappedIfSafe))
+        let bytes = try Data(contentsOf: url, options: .mappedIfSafe)
+        let digest = SHA256.hash(data: bytes)
         let identifier = digest.map { String(format: "%02x", $0) }.joined()
-        let core = PVGBEmulatorCore()
+        let core = route.makeCore()
         core.batterySavesPath = directory.path
-        core.systemIdentifier = url.pathExtension.lowercased() == "gbc" ? SystemIdentifier.GBC.rawValue : SystemIdentifier.GB.rawValue
-        core.coreIdentifier = "com.provenance.core.gambatte"
+        core.BIOSPath = URL.applicationSupportDirectory.appending(path: "Provenance-Mac/BIOS").path
+        core.systemIdentifier = route.system.rawValue
+        core.coreIdentifier = route.coreID
         guard let bridge = core.bridge else { throw CocoaError(.featureUnsupported) }
         try bridge.loadFile(atPath: url.path)
         do {
             try audio.setupAudioGraph(for: core)
-            try audio.startAudio()
+            audio.startAudio()
         } catch {
             audio.stopAudio()
             core.stopEmulation()
             throw error
         }
         sessionID = UUID()
-        stateURL = stateDirectory.appendingPathComponent(identifier).appendingPathExtension("gqs")
+        cartridge = route
+        // The shared importer hashes the payload without the optional Atari header.
+        let offset = route == .a78 ? Int(A7800HeaderDetector.detectOffset(data: bytes)) : 0
+        libraryID = Insecure.MD5.hash(data: bytes.dropFirst(offset)).map { String(format: "%02X", $0) }.joined()
+        let root = stateDirectory.appendingPathComponent(route == .gb || route == .gbc ? "Gambatte" : route.coreID)
+        stateURL = root.appendingPathComponent(identifier).appendingPathExtension("gqs")
         game = core
         refreshController()
         core.startEmulation()
@@ -119,21 +134,49 @@ final class EmulatorViewController: NSViewController, MTKViewDelegate {
     /// Publish only a complete, recognisable snapshot. A failed write keeps the previous slot intact.
     func saveState(_ slot: StateSlot) async throws {
         guard let game, let stateURL, !stopping else { throw CocoaError(.featureUnsupported) }
+        let stateDirectory = stateURL.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: stateDirectory, withIntermediateDirectories: true)
         let temporary = stateDirectory.appendingPathComponent(UUID().uuidString).appendingPathExtension("gqs")
         defer { try? FileManager.default.removeItem(at: temporary) }
+        let resume = !paused && cartridge == .a78
+        if resume { game.setPauseEmulation(true) }
+        defer { if resume && !paused { game.setPauseEmulation(false) } }
         try await game.saveState(toFileAtPath: temporary.path)
         let data = try Data(contentsOf: temporary)
-        guard game.saveStateFormatVersion(of: data) == game.saveStateFormatVersion else {
+        guard !data.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
+        if let gb = game as? PVGBEmulatorCore, gb.saveStateFormatVersion(of: data) != gb.saveStateFormatVersion {
             throw CocoaError(.fileReadCorruptFile)
         }
         try data.write(to: slot.url(for: stateURL), options: .atomic)
     }
 
+    var stateLibrary: StateLibrary? {
+        guard let libraryID, let cartridge else { return nil }
+        return StateLibrary(gameID: libraryID, route: cartridge)
+    }
+
+    /// Load through the core without replacing any local slot.
+    func loadShared(_ data: Data) async throws {
+        guard let game, !stopping, !data.isEmpty else { throw StateLibrary.Failure.incompatible }
+        if let gb = game as? PVGBEmulatorCore, gb.saveStateFormatVersion(of: data) == nil { throw StateLibrary.Failure.incompatible }
+        let temporary = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + "." + StateLibrary.fileExtension)
+        defer { try? FileManager.default.removeItem(at: temporary) }
+        try data.write(to: temporary, options: .atomic)
+        releaseKeys()
+        try await restore(game, from: temporary)
+    }
+
     func loadState(_ slot: StateSlot) async throws {
         guard let game, let stateURL, !stopping else { throw CocoaError(.featureUnsupported) }
         releaseKeys()
-        try await game.loadState(fromFileAtPath: slot.url(for: stateURL).path)
+        try await restore(game, from: slot.url(for: stateURL))
+    }
+
+    private func restore(_ game: PVEmulatorCore, from url: URL) async throws {
+        let resume = !paused && cartridge == .a78
+        if resume { game.setPauseEmulation(true) }
+        defer { if resume && !paused { game.setPauseEmulation(false) } }
+        try await game.loadState(fromFileAtPath: url.path)
     }
 
     func stop() async {
@@ -145,6 +188,8 @@ final class EmulatorViewController: NSViewController, MTKViewDelegate {
         await game.stopEmulationAfterLoopExits()
         self.game = nil
         stateURL = nil
+        cartridge = nil
+        libraryID = nil
         manuallyPaused = false
         paused = false
         stopping = false
@@ -185,22 +230,22 @@ final class EmulatorViewController: NSViewController, MTKViewDelegate {
         releaseKeys()
         game.controller1 = controller
         if game.controller1 == nil {
-            for button in Self.keys.values { game.didRelease(button, forPlayer: 0) }
+            for key in keys { sendKey(key, down: false) }
         }
     }
 
     override func keyDown(with event: NSEvent) {
-        guard !paused, !stopping, let game, let button = Self.keys[event.keyCode], !event.modifierFlags.contains(.command) else {
+        guard !paused, !stopping, let game, keys.contains(event.keyCode), !event.modifierFlags.contains(.command) else {
             super.keyDown(with: event)
             return
         }
         guard game.controller1 == nil, !event.isARepeat else { return }
-        if heldKeys.insert(event.keyCode).inserted { game.didPush(button, forPlayer: 0) }
+        if heldKeys.insert(event.keyCode).inserted { sendKey(event.keyCode, down: true) }
     }
 
     override func keyUp(with event: NSEvent) {
-        if heldKeys.remove(event.keyCode) != nil, let button = Self.keys[event.keyCode] {
-            game?.didRelease(button, forPlayer: 0)
+        if heldKeys.remove(event.keyCode) != nil {
+            sendKey(event.keyCode, down: false)
         } else {
             super.keyUp(with: event)
         }
@@ -208,7 +253,7 @@ final class EmulatorViewController: NSViewController, MTKViewDelegate {
 
     func releaseKeys() {
         for key in heldKeys {
-            if let button = Self.keys[key] { game?.didRelease(button, forPlayer: 0) }
+            sendKey(key, down: false)
         }
         heldKeys.removeAll()
     }
@@ -243,15 +288,19 @@ final class EmulatorViewController: NSViewController, MTKViewDelegate {
         command.commit()
     }
 
-    private func snapshot(_ game: PVGBEmulatorCore) -> CIImage? {
-        guard let bridge = game.bridge, game.bufferSize == CGSize(width: 160, height: 144) else { return nil }
-        // Gambatte writes its single buffer inside the bridge's synchronized executeFrame.
+    private func snapshot(_ game: PVEmulatorCore) -> CIImage? {
+        guard let bridge = game.bridge, let cartridge, game.bufferSize == cartridge.buffer else { return nil }
+        // The SDK holds this monitor around executeFrame for all three bridges.
         let monitor = bridge as AnyObject
         objc_sync_enter(monitor)
         defer { objc_sync_exit(monitor) }
         guard let pixels = game.videoBuffer else { return nil }
-        let bytes = Data(bytes: pixels, count: 160 * 144 * 4)
-        let image = CIImage(bitmapData: bytes, bytesPerRow: 640, size: game.bufferSize, format: .BGRA8, colorSpace: colorSpace)
-        return image.settingAlphaOne(in: image.extent)
+        let stride = Int(cartridge.buffer.width) * 4
+        let bytes = Data(bytes: pixels, count: stride * Int(cartridge.buffer.height))
+        let image = CIImage(bitmapData: bytes, bytesPerRow: stride, size: game.bufferSize, format: .BGRA8, colorSpace: colorSpace)
+        let rect = game.screenRect
+        let visible = image.extent.intersection(CGRect(x: rect.minX, y: image.extent.height - rect.maxY, width: rect.width, height: rect.height))
+        guard !visible.isEmpty else { return nil }
+        return image.cropped(to: visible).settingAlphaOne(in: visible)
     }
 }
