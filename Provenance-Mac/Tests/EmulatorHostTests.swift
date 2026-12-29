@@ -53,14 +53,15 @@ final class EmulatorHostTests: XCTestCase {
         }
         XCTAssertGreaterThanOrEqual(host.framesPresented, 4)
         host.setController(nil)
+        let xKeyCode: UInt16 = 7
         func keyPress(repeating: Bool = false) throws -> NSEvent {
             try XCTUnwrap(NSEvent.keyEvent(
                 with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber,
-                context: nil, characters: "x", charactersIgnoringModifiers: "x", isARepeat: repeating, keyCode: 7
+                context: nil, characters: "x", charactersIgnoringModifiers: "x", isARepeat: repeating, keyCode: xKeyCode
             ))
         }
         window.sendEvent(try keyPress())
-        XCTAssertEqual(host.heldKeys, [7])
+        XCTAssertEqual(host.heldKeys, [xKeyCode])
         let controller = GCController.withExtendedGamepad()
         host.setController(controller)
         XCTAssertTrue(host.heldKeys.isEmpty)
@@ -70,7 +71,7 @@ final class EmulatorHostTests: XCTestCase {
         window.sendEvent(try keyPress(repeating: true))
         XCTAssertTrue(host.heldKeys.isEmpty, "A held key must not reactivate after disconnect")
         window.sendEvent(try keyPress())
-        XCTAssertEqual(host.heldKeys, [7])
+        XCTAssertEqual(host.heldKeys, [xKeyCode])
         host.setWindowFocused(false)
         XCTAssertTrue(host.heldKeys.isEmpty)
         host.setWindowFocused(true)
