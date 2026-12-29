@@ -38,6 +38,7 @@ paths = [
   # Called by the PVAzahar / PVDolphin Xcode build phases; its tests run directly.
   "Scripts/cores/build_slice.py",
   "Scripts/cores/tests/test_build_slice.py",
+  "Scripts/tests/test_check_core_sdk.py",
   "Scripts/tests/test_check_shipping_vs_dev.py",
   "Scripts/tests/test_ci_core_manifest.py",
   "Scripts/tests/test_core_package_modules.py",

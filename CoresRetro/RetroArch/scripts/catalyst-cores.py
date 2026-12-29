@@ -126,6 +126,8 @@ def buildbot_payload(name, cache):
         return source.read(filename)
 
 
+MOLTENVK_FRAMEWORK = "@rpath/MoltenVK.framework/MoltenVK"
+
 DEPENDENCIES = {
     "armsx2": {"libwebp.7", "libSDL3.0", "liblz4.1", "libjpeg.62", "libpng16.16", "libzstd.1",
                "libplutosvg.0", "libfreetype.6", "libplutovg.1", "libsharpyuv.0"},
@@ -139,8 +141,10 @@ def relocate(binary, frameworks, allowed, molten=False):
         if old.startswith(("/System/Library/", "/usr/lib/")):
             continue
         leaf = Path(old).name
+        if molten and old == MOLTENVK_FRAMEWORK:
+            continue
         if molten and old == "@rpath/libMoltenVK.dylib":
-            new = "@rpath/MoltenVK.framework/MoltenVK"
+            new = MOLTENVK_FRAMEWORK
         elif leaf in {n + ".dylib" for n in allowed}:
             new = ("@loader_path/" if binary.parent == frameworks else "@loader_path/../../../") + leaf
         else:

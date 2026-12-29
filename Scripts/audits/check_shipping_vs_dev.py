@@ -138,6 +138,16 @@ def shipping_refs(text: str) -> tuple[set[str], set[str]]:
     return paths, products
 
 
+def local_package_paths(text: str, base: Path) -> set[str]:
+    """Include navigator wrappers, which Xcode treats as local package overrides."""
+    paths = {os.path.normpath(base / m[2]) for m in LOCAL_REF.finditer(text)}
+    for ref in FILE_REF.finditer(text):
+        path = FILE_PATH.search(ref[1])
+        if path and WRAPPER_TYPE.search(ref[1]):
+            paths.add(os.path.normpath(base / path[1]))
+    return paths
+
+
 def check(core_product_text: str, pbxproj_text: str) -> list[str]:
     """Drift lines, empty when the two files agree."""
     rows = dev_rows(core_product_text)
@@ -148,17 +158,14 @@ def check(core_product_text: str, pbxproj_text: str) -> list[str]:
     # an XCLocalSwiftPackageReference. This can shadow the pinned remote URL.
     modules = module_paths(REPO_ROOT)
     remotes = {modules[m[1]] for m in REMOTE_REF.finditer(pbxproj_text) if m[1] in modules}
-    local = {str(Path(m[2])) for m in LOCAL_REF.finditer(pbxproj_text)}
+    local = local_package_paths(pbxproj_text, Path("."))
     for ref in FILE_REF.finditer(pbxproj_text):
         path_match = FILE_PATH.search(ref[1])
-        if path_match and WRAPPER_TYPE.search(ref[1]):
-            local.add(str(Path(path_match[1])))
-        # Embedded helper projects contribute their own packages to the workspace graph.
         if path_match and "wrapper.pb-project" in ref[1]:
             child = Path(path_match[1])
             project = REPO_ROOT / child / "project.pbxproj"
-            if project.is_file():
-                local.update(os.path.normpath(child.parent / m[2]) for m in LOCAL_REF.finditer(project.read_text()))
+            if project.is_file() and project.resolve().is_relative_to(REPO_ROOT.resolve()):
+                local.update(local_package_paths(project.read_text(), child.parent))
     for path in sorted(remotes & local):
         problems.append(f"{path} overrides a remote shipping package with a local reference")
 
