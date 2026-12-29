@@ -62,6 +62,16 @@ class CoreStencilTests(unittest.TestCase):
         audit.git(self.wrapper, "rm", "--cached", "swiftgen.yml")
         self.assert_refresh_required()
 
+    def test_local_output_cannot_mask_external_template(self):
+        self.yml.write_text(
+            f"plists:\n  outputs:\n    - output: Local.swift\n      templatePath: {self.template}"
+            "\n    - output: Other.swift\n      templatePath: ../../Stencils/Plists/core-inline-swift6.stencil\n"
+        )
+        self.stencil.write_text("current")
+        self.commit(self.wrapper)
+        with self.assertRaisesRegex(SystemExit, "inside the package"):
+            audit.check_core_stencil(self.wrapper)
+
     def test_valid_commit_ignores_working_tree_changes(self):
         self.yml.write_text(self.config)
         self.stencil.write_text("current")
