@@ -55,7 +55,7 @@ import Foundation
 {% endfilter %}{% endmacro %}
 {% macro valueBlock value metadata %}{% filter removeNewlines:"leading" %}
   {% if metadata.type == "String" %}
-    "{{ value }}"
+    "{{ value|replace:'\','\\'|replace:'"','\"' }}"
   {% elif metadata.type == "Date" %}
     Date(timeIntervalSinceReferenceDate: {{ value.timeIntervalSinceReferenceDate }})
   {% elif metadata.type == "Optional" %}
@@ -67,7 +67,7 @@ import Foundation
     {% endfor %}]
   {% elif metadata.type == "Dictionary" %}
     [{% for key,value in value %}
-      "{{key}}": {% call valueBlock value metadata.properties[key] %}
+      "{{ key|replace:'\','\\'|replace:'"','\"' }}": {% call valueBlock value metadata.properties[key] %}
       {{ ", " if not forloop.last }}
     {% empty %}
       :
