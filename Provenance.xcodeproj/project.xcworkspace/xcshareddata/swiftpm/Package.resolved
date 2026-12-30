@@ -557,7 +557,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVLibraryServices.git",
       "state" : {
-        "revision" : "c475f2432be8f57259425d728ee6b270f456685d"
+        "revision" : "08a3accbc7ddfb1ba98b9f4500d12599654ff911"
       }
     },
     {
@@ -707,7 +707,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVUI.git",
       "state" : {
-        "revision" : "29a17e56b3526f5973747f18ea47e0bc868e7503"
+        "revision" : "fbd392924ffec774ae8117f6ded6f6a61d5458d4"
       }
     },
     {
