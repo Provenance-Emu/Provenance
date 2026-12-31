@@ -91,6 +91,14 @@ public struct FocusedApp {
 
     var isCatalyst: Bool { slug == Self.catalyst.slug }
 
+    private var validatePackageProducts: TargetScript {
+        .post(
+            script: #"exec /bin/bash "$SRCROOT/../CoresRetro/RetroArch/scripts/validate_frameworks.sh" --package-products-only"#,
+            name: "Validate SwiftPM framework identifiers",
+            basedOnDependencyAnalysis: false
+        )
+    }
+
     var scripts: [TargetScript] {
         if isCatalyst {
             return [
@@ -99,6 +107,7 @@ public struct FocusedApp {
                     name: "Embed Mac libretro cores",
                     basedOnDependencyAnalysis: false
                 ),
+                validatePackageProducts,
                 DevSettings.embedSlangShadersScript,
                 DevSettings.embedLookupDatabasesScript
             ]
@@ -108,8 +117,10 @@ public struct FocusedApp {
         let embed = products.isEmpty ? [] : [DevSettings.embedProjectFrameworksScript(products: products)]
         // Post order: embed vendored frameworks, then wrap libretro dylibs, then validate.
         let coreScripts = allCores.flatMap(\.postScripts)
+        // Libretro apps already validate the embedded products after wrapping their cores.
+        let validation = libretro.isEmpty ? [validatePackageProducts] : libretroScripts.post
         let shaders = slangShaders ? [DevSettings.embedSlangShadersScript] : []
-        return libretroScripts.pre + embed + coreScripts + libretroScripts.post + shaders
+        return libretroScripts.pre + embed + coreScripts + validation + shaders
             + [DevSettings.embedLookupDatabasesScript]
     }
 

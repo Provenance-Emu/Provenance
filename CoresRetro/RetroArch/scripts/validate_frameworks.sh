@@ -30,13 +30,16 @@ framework_plist() {
     fi
 }
 
-pvplists=$(framework_plist "$APP_FRAMEWORKS/PVPlists.framework")
-if [ -f "$pvplists" ] && [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$pvplists")" = pvplists.PVPlists ]; then
-    for product in "$APP_FRAMEWORKS"/PVPlists_*_PackageProduct.framework; do
+fix_package_product() {
+    local name="$1" expected="$2" binary product plist identifier
+    binary=$(framework_plist "$APP_FRAMEWORKS/$name.framework")
+    [ -f "$binary" ] || return 0
+    [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$binary")" = "$expected" ] || return 0
+    for product in "$APP_FRAMEWORKS"/"${name}"_*_PackageProduct.framework; do
         plist=$(framework_plist "$product")
         [ -f "$plist" ] || continue
-        [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" = pvplists.PVPlists ] || continue
-        identifier=pvplists.PVPlists.PackageProduct
+        [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" = "$expected" ] || continue
+        identifier="$expected.PackageProduct"
         /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $identifier" "$plist"
         if [ "${CODE_SIGNING_ALLOWED:-YES}" != NO ]; then
             /usr/bin/codesign --force --sign "${EXPANDED_CODE_SIGN_IDENTITY:?Expected Xcode signing identity}" \
@@ -44,6 +47,14 @@ if [ -f "$pvplists" ] && [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentif
         fi
         echo "ValidateFrameworks: assigned $identifier to ${product##*/}"
     done
+}
+
+fix_package_product PVPlists pvplists.PVPlists
+fix_package_product PVPatching pvpatching.PVPatching
+
+# Focused apps without libretro cores still embed SwiftPM products.
+if [ "${1:-}" = "--package-products-only" ]; then
+    exit 0
 fi
 
 # The Catalyst core set is validated separately by verify-catalyst-distribution.py.

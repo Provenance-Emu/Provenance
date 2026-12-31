@@ -46,6 +46,33 @@ class FrameworkVersionTests(unittest.TestCase):
             subprocess.run(["sh", script], env=env, check=True, capture_output=True)
             self.assertEqual(plistlib.loads(wrapper.read_bytes())["CFBundleIdentifier"], "already.unique")
 
+    @unittest.skipUnless(sys.platform == "darwin", "Uses Apple's PlistBuddy")
+    def test_focused_app_repairs_both_products_without_requiring_libretro_cores(self):
+        script = Path(__file__).resolve().parents[3] / "CoresRetro/RetroArch/scripts/validate_frameworks.sh"
+        with tempfile.TemporaryDirectory() as directory:
+            app = Path(directory) / "Provenance.app"
+            root = app / "Frameworks"
+            (root / "PVCoreBridgeRetro.framework").mkdir(parents=True)
+            products = {}
+            for name in ("PVPlists", "PVPatching"):
+                identifier = f"{name.lower()}.{name}"
+                binary = root / f"{name}.framework/Info.plist"
+                wrapper = root / f"{name}_-123_PackageProduct.framework/Info.plist"
+                original = plistlib.dumps({"CFBundleIdentifier": identifier})
+                for path in (binary, wrapper):
+                    path.parent.mkdir()
+                    path.write_bytes(original)
+                products[wrapper] = (identifier, binary, original)
+            env = dict(os.environ, TARGET_BUILD_DIR=directory, BUILT_PRODUCTS_DIR=directory,
+                       FRAMEWORKS_FOLDER_PATH="Provenance.app/Frameworks", CODE_SIGNING_ALLOWED="NO")
+            for _ in range(2):
+                subprocess.run(["sh", script, "--package-products-only"], env=env, check=True, capture_output=True)
+                for wrapper, (identifier, binary, original) in products.items():
+                    self.assertEqual(plistlib.loads(wrapper.read_bytes())["CFBundleIdentifier"], identifier + ".PackageProduct")
+                    self.assertEqual(binary.read_bytes(), original)
+            with self.assertRaises(subprocess.CalledProcessError):
+                subprocess.run(["sh", script], env=env, check=True, capture_output=True)
+
     @unittest.skipUnless(sys.platform == "darwin", "Uses Apple's plutil and PlistBuddy")
     def test_catalyst_validation_phase_repairs_versioned_wrapper(self):
         repo = Path(__file__).resolve().parents[3]
@@ -56,14 +83,18 @@ class FrameworkVersionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             app = Path(directory) / "Provenance.app"
             folder = "Provenance.app/Contents/Frameworks"
-            original = plistlib.dumps(dict(CFBundleIdentifier="pvplists.PVPlists", CFBundleVersion="1", CFBundleShortVersionString="1.0"))
-            for name in ("PVPlists", "PVPlists_-35ACA87E70D986D3_PackageProduct"):
-                framework = Path(directory) / folder / (name + ".framework")
-                resources = framework / "Versions/A/Resources"
-                resources.mkdir(parents=True)
-                (framework / "Versions/Current").symlink_to("A")
-                (framework / "Resources").symlink_to("Versions/Current/Resources")
-                (resources / "Info.plist").write_bytes(original)
+            binaries = {}
+            for product in ("PVPlists", "PVPatching"):
+                identifier = f"{product.lower()}.{product}"
+                original = plistlib.dumps(dict(CFBundleIdentifier=identifier, CFBundleVersion="1", CFBundleShortVersionString="1.0"))
+                for name in (product, f"{product}_-35ACA87E70D986D3_PackageProduct"):
+                    framework = Path(directory) / folder / (name + ".framework")
+                    resources = framework / "Versions/A/Resources"
+                    resources.mkdir(parents=True)
+                    (framework / "Versions/Current").symlink_to("A")
+                    (framework / "Resources").symlink_to("Versions/Current/Resources")
+                    (resources / "Info.plist").write_bytes(original)
+                binaries[Path(directory) / folder / f"{product}.framework/Resources/Info.plist"] = original
             with self.assertRaisesRegex(SystemExit, "Duplicate CFBundleIdentifier"):
                 check_versions(app)
             env = dict(os.environ, SRCROOT=str(repo), TARGET_BUILD_DIR=directory, BUILT_PRODUCTS_DIR=directory + "/other",
@@ -71,7 +102,8 @@ class FrameworkVersionTests(unittest.TestCase):
             for _ in range(2):
                 subprocess.run(["sh", "-c", phase["shellScript"]], env=env, check=True, capture_output=True)
                 check_versions(app)
-                self.assertEqual((Path(directory) / folder / "PVPlists.framework/Resources/Info.plist").read_bytes(), original)
+                for binary, original in binaries.items():
+                    self.assertEqual(binary.read_bytes(), original)
 
     def test_checks_each_shipping_bundle(self):
         with tempfile.TemporaryDirectory() as directory:
