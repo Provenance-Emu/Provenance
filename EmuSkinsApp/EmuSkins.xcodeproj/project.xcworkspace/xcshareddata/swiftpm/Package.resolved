@@ -284,6 +284,15 @@
       }
     },
     {
+      "identity" : "pvonboarding",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Provenance-Emu/PVOnboarding.git",
+      "state" : {
+        "revision" : "ab62a78e642d5546b9177868284c2484eb4902ae",
+        "version" : "1.0.0"
+      }
+    },
+    {
       "identity" : "pvopticaldiscreader",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVOpticalDiscReader.git",
@@ -341,8 +350,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVRemoteLibrary.git",
       "state" : {
-        "revision" : "8be1eb600eb536f29f964126f4fa8772a57ef3e9",
-        "version" : "0.3.7"
+        "revision" : "c76cd6a0be58583904e7c6618958161df9125ee7",
+        "version" : "0.3.8"
       }
     },
     {
