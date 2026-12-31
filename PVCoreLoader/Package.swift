@@ -17,7 +17,7 @@ let package = Package(
     products: [.library(name: "PVCoreEnumerator", targets: ["PVCoreEnumerator"])],
     dependencies: [
         .package(url: "https://github.com/Provenance-Emu/PVCoreDiscovery.git", revision: "2cd9217974299836e35ea26c720a1733651d6067"),
-        .package(url: "https://github.com/Provenance-Emu/PVCoreSDK.git", revision: "d5d70abd130d17c94cae0d6bb0a95831d31c5f1e"),
+        .package(url: "https://github.com/Provenance-Emu/PVCoreSDK.git", revision: "a703dd07edb013c47d1de81c2feca31703f44e43"),
         .package(url: "https://github.com/Provenance-Emu/PVPlists.git", exact: "1.0.0"),
         .package(url: "https://github.com/Provenance-Emu/PVLogging.git", .upToNextMinor(from: "1.0.1")),
         .package(url: "https://github.com/Provenance-Emu/PVFeatureFlags.git", exact: "1.0.0"),
