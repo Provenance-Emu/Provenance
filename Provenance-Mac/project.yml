@@ -14,7 +14,7 @@ packages:
     exactVersion: 20.0.6
   PVCoreSDK:
     url: https://github.com/Provenance-Emu/PVCoreSDK.git
-    revision: d5d70abd130d17c94cae0d6bb0a95831d31c5f1e
+    revision: a703dd07edb013c47d1de81c2feca31703f44e43
   VisualBoyAdvance-M:
     path: ../Cores/VisualBoyAdvance-M
   ProSystem:
