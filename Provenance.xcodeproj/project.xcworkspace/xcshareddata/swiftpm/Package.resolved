@@ -75,7 +75,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/Core-CrabEmu.git",
       "state" : {
-        "revision" : "23ba5a472c2d30f40c78a4538e420718467fc23a"
+        "revision" : "b008fe80753e7795ad7bfbf0c204241dd0bfb688"
       }
     },
     {
