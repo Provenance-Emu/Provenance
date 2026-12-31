@@ -1,0 +1,60 @@
+name: Preview
+
+# Builds Provenance-CI for the browser and links it on the pull request, while the pull request has
+# the "build-preview" label. Pull requests from forks are skipped, because their token cannot comment.
+on:
+  pull_request:
+    types: [labeled, synchronize]
+
+permissions:
+  contents: read
+  pull-requests: write
+  actions: read
+  id-token: write # tells Peach which repository and run this is, so no API key is needed
+
+concurrency:
+  # another label must not cancel a running build
+  group: preview-${{ github.event.number }}-${{ github.event.label.name || 'build-preview' }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      contains(github.event.pull_request.labels.*.name, 'build-preview') &&
+      (github.event.action == 'synchronize' || github.event.label.name == 'build-preview')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GITHUB_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.number }}
+    steps:
+      # the packages need more room than the runner has free
+      - run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /usr/share/swift /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache /usr/local/share /usr/share/miniconda
+      - uses: actions/checkout@v4
+      - run: >-
+          git submodule update --init --depth 1 --jobs 8
+          Dependencies/ZipArchive PVLibrary PVUI
+          Cores/Azahar Cores/Dolphin Cores/PPSSPP Cores/emuThree
+      - uses: actions/cache@v4
+        with:
+          # the compiled files only: the whole cache is 15 GB, over GitHub's 10 GB for a repository
+          path: |
+            ~/.peach/cache/swift-app-compile-cache
+            ~/.peach/cache/swift-lowered
+          key: peach-${{ github.event.number }}-${{ github.sha }}
+          restore-keys: peach-${{ github.event.number }}-
+      - name: Build and link
+        run: |
+          curl -fsSL https://www.peachsim.com/install.sh | PEACH_NO_MODIFY_PATH=1 sh
+          url=$("$HOME/.local/bin/peach" build Provenance.xcworkspace --scheme Provenance-CI --json | tail -n 1 | jq -er .buildUrl)
+          # other workflows comment as the same bot, so edit only the comment that starts like this one
+          title="### [Open this pull request in a live simulator →]"
+          comments="repos/$GITHUB_REPOSITORY/issues"
+          id=$(gh api "$comments/$PR/comments" --paginate --jq '.[] | select(.user.login == "github-actions[bot]") | [.id, .body] | @tsv' | grep -F "$title" | tail -n 1 | cut -f 1)
+          if [ -n "$id" ]; then
+            gh api --method PATCH "$comments/comments/$id" -f body="$title($url)" --silent
+          else
+            gh pr comment "$PR" --body "$title($url)"
+          fi
