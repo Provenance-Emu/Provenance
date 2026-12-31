@@ -86,6 +86,24 @@
 				<string>com.rarlab.rar-archive</string>
 				<string>public.zip-archive</string>
 				<string>public.iso-image</string>
+				<string>public.aoshuang.game.nes</string>
+				<string>public.aoshuang.game.gba</string>
+				<string>public.aoshuang.game.gbc</string>
+				<string>public.aoshuang.game.snes</string>
+				<string>public.aoshuang.game.n64</string>
+				<string>public.aoshuang.game.ds</string>
+				<string>public.aoshuang.game.dc</string>
+				<string>public.aoshuang.game.ngc</string>
+				<string>public.aoshuang.game.wii</string>
+				<string>public.aoshuang.game.32x</string>
+				<string>public.aoshuang.game.ms</string>
+				<string>public.aoshuang.game.gg</string>
+				<string>public.aoshuang.game.2600</string>
+				<string>public.aoshuang.game.7800</string>
+				<string>public.aoshuang.game.pce</string>
+				<string>public.aoshuang.game.psp</string>
+				<string>public.aoshuang.game.ngp</string>
+				<string>public.aoshuang.game.3ds</string>
 			</array>
 			<key>QLSupportsSearchableItems</key>
 			<false/>
