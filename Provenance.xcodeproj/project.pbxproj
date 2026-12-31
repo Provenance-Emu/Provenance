@@ -11089,7 +11089,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVUI.git";
 			requirement = {
 				kind = revision;
-				revision = "caa83dacb52636ab5862798ccdf175d47a01c6fd";
+				revision = "4a9327c22328a8b6390ecd061758a1dbb2be8cdb";
 			};
 		};
 		B323B0072BF46D2800CEA3CF /* XCRemoteSwiftPackageReference "PVLibraryKit" */ = {
@@ -11097,7 +11097,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVLibraryKit.git";
 			requirement = {
 				kind = revision;
-				revision = "b414c5c486326b0ce29ca5a0bd656c9cb38ea8c9";
+				revision = "6966e4686aa52238200b141abe811ba6a2c033b1";
 			};
 		};
 		B306E5642CB70C5700068610 /* XCRemoteSwiftPackageReference "PVCore-mGBA" */ = {
@@ -11505,7 +11505,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVThemes.git";
 			requirement = {
 				kind = revision;
-				revision = "1c60e9023bb48d10ea1cd1c0257be4aebeb50ffb";
+				revision = "9349320677c44b4401fdf42ca37e09676e3883e4";
 			};
 		};
 		B3B521E32F78DABC008244D1 /* XCRemoteSwiftPackageReference "PVArchiveKit" */ = {
