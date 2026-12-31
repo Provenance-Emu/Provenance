@@ -52,7 +52,9 @@ class FrameworkVersionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             app = Path(directory) / "Provenance.app"
             root = app / "Frameworks"
-            (root / "PVCoreBridgeRetro.framework").mkdir(parents=True)
+            root.mkdir(parents=True)
+            built = Path(directory) / "Build"
+            (built / "Provenance.app/Frameworks/PVCoreBridgeRetro.framework").mkdir(parents=True)
             products = {}
             for name in ("PVPlists", "PVPatching"):
                 identifier = f"{name.lower()}.{name}"
@@ -63,15 +65,16 @@ class FrameworkVersionTests(unittest.TestCase):
                     path.parent.mkdir()
                     path.write_bytes(original)
                 products[wrapper] = (identifier, binary, original)
-            env = dict(os.environ, TARGET_BUILD_DIR=directory, BUILT_PRODUCTS_DIR=directory,
+            env = dict(os.environ, TARGET_BUILD_DIR=directory, BUILT_PRODUCTS_DIR=str(built),
                        FRAMEWORKS_FOLDER_PATH="Provenance.app/Frameworks", CODE_SIGNING_ALLOWED="NO")
             for _ in range(2):
                 subprocess.run(["sh", script, "--package-products-only"], env=env, check=True, capture_output=True)
                 for wrapper, (identifier, binary, original) in products.items():
                     self.assertEqual(plistlib.loads(wrapper.read_bytes())["CFBundleIdentifier"], identifier + ".PackageProduct")
                     self.assertEqual(binary.read_bytes(), original)
-            with self.assertRaises(subprocess.CalledProcessError):
+            with self.assertRaises(subprocess.CalledProcessError) as failure:
                 subprocess.run(["sh", script], env=env, check=True, capture_output=True)
+            self.assertIn(b"0 libretro core frameworks found", failure.exception.stderr)
 
     @unittest.skipUnless(sys.platform == "darwin", "Uses Apple's plutil and PlistBuddy")
     def test_catalyst_validation_phase_repairs_versioned_wrapper(self):

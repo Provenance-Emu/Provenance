@@ -7,17 +7,18 @@
 
 set -euo pipefail
 
-if [ "${EFFECTIVE_PLATFORM_NAME:-}" = "-maccatalyst" ]; then
-    # Match the installed app path used by catalyst-cores.py during Archive.
-    APP_FRAMEWORKS="${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}"
-else
-    APP_FRAMEWORKS="${BUILT_PRODUCTS_DIR}/${FRAMEWORKS_FOLDER_PATH}"
-fi
+# During Archive, Embed Frameworks writes into the installed app. Direct
+# script callers outside Xcode may only supply BUILT_PRODUCTS_DIR.
+PACKAGE_FRAMEWORKS="${TARGET_BUILD_DIR:-${BUILT_PRODUCTS_DIR}}/${FRAMEWORKS_FOLDER_PATH}"
 
-if [ ! -d "$APP_FRAMEWORKS" ]; then
-    echo "ValidateFrameworks: ERROR — Frameworks directory does not exist: $APP_FRAMEWORKS" >&2
-    exit 1
-fi
+require_frameworks_dir() {
+    if [ ! -d "$1" ]; then
+        echo "ValidateFrameworks: ERROR — Frameworks directory does not exist: $1" >&2
+        exit 1
+    fi
+}
+
+require_frameworks_dir "$PACKAGE_FRAMEWORKS"
 
 # Xcode can embed a generated SwiftPM product alongside the released binary
 # with the same identifier. Keep both link paths and leave the vendor binary
@@ -32,10 +33,10 @@ framework_plist() {
 
 fix_package_product() {
     local name="$1" expected="$2" binary product plist identifier
-    binary=$(framework_plist "$APP_FRAMEWORKS/$name.framework")
+    binary=$(framework_plist "$PACKAGE_FRAMEWORKS/$name.framework")
     [ -f "$binary" ] || return 0
     [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$binary")" = "$expected" ] || return 0
-    for product in "$APP_FRAMEWORKS"/"${name}"_*_PackageProduct.framework; do
+    for product in "$PACKAGE_FRAMEWORKS"/"${name}"_*_PackageProduct.framework; do
         plist=$(framework_plist "$product")
         [ -f "$plist" ] || continue
         [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" = "$expected" ] || continue
@@ -61,6 +62,10 @@ fi
 if [ "${EFFECTIVE_PLATFORM_NAME:-}" = "-maccatalyst" ]; then
     exit 0
 fi
+
+# Match the output of make_frameworks_retroarch.sh.
+APP_FRAMEWORKS="${BUILT_PRODUCTS_DIR}/${FRAMEWORKS_FOLDER_PATH}"
+require_frameworks_dir "$APP_FRAMEWORKS"
 
 # Count libretro core frameworks in the app bundle
 LIBRETRO_COUNT=$(find "$APP_FRAMEWORKS" -maxdepth 1 -type d -name "*.libretro.framework" 2>/dev/null | wc -l | tr -d ' ')
