@@ -8,9 +8,6 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
-  actions: read
-  id-token: write # tells Peach which repository and run this is, so no API key is needed
 
 concurrency:
   # another label must not cancel a running build
@@ -18,17 +15,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  preview:
+  build:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
       contains(github.event.pull_request.labels.*.name, 'build-preview') &&
       (github.event.action == 'synchronize' || github.event.label.name == 'build-preview')
     runs-on: ubuntu-latest
     timeout-minutes: 90
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GITHUB_TOKEN: ${{ github.token }}
-      PR: ${{ github.event.number }}
+    # Peach runs in this job, so it can only read
+    permissions:
+      contents: read
+      actions: read
+      id-token: write # tells Peach which repository and run this is, so no API key is needed
+    outputs:
+      url: ${{ steps.build.outputs.url }}
     steps:
       # the packages need more room than the runner has free
       - run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /usr/share/swift /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache /usr/local/share /usr/share/miniconda
@@ -45,16 +45,33 @@ jobs:
             ~/.peach/cache/swift-lowered
           key: peach-${{ github.event.number }}-${{ github.sha }}
           restore-keys: peach-${{ github.event.number }}-
-      - name: Build and link
+      - name: Install Peach
+        run: curl -fsSL https://www.peachsim.com/install.sh | PEACH_NO_MODIFY_PATH=1 sh
+      - name: Build
+        id: build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
-          curl -fsSL https://www.peachsim.com/install.sh | PEACH_NO_MODIFY_PATH=1 sh
           url=$("$HOME/.local/bin/peach" build Provenance.xcworkspace --scheme Provenance-CI --json | tail -n 1 | jq -er .buildUrl)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+  comment:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      URL: ${{ needs.build.outputs.url }}
+      COMMENTS: repos/${{ github.repository }}/issues/${{ github.event.number }}/comments
+    steps:
+      - run: |
           # other workflows comment as the same bot, so edit only the comment that starts like this one
           title="### [Open this pull request in a live simulator →]"
-          comments="repos/$GITHUB_REPOSITORY/issues"
-          id=$(gh api "$comments/$PR/comments" --paginate --jq '.[] | select(.user.login == "github-actions[bot]") | [.id, .body] | @tsv' | grep -F "$title" | tail -n 1 | cut -f 1)
+          id=$(gh api "$COMMENTS" --paginate --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$title\"))) | .id" | tail -n 1)
           if [ -n "$id" ]; then
-            gh api --method PATCH "$comments/comments/$id" -f body="$title($url)" --silent
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$title($URL)" --silent
           else
-            gh pr comment "$PR" --body "$title($url)"
+            gh api "$COMMENTS" -f body="$title($URL)" --silent
           fi
