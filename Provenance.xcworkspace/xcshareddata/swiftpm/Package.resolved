@@ -707,7 +707,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVUI.git",
       "state" : {
-        "revision" : "fd95af2b0bc455c1d9c5beb25858b1a0aa7765d0"
+        "revision" : "1dc4253ef8db9f4ae71d6ee3d1c66b3dd461a11d"
       }
     },
     {
