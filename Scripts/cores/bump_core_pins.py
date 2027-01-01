@@ -112,8 +112,10 @@ def rewrite_manifest(text: str, version: tuple[int, int, int], revision: str) ->
 
 # These wrappers own engine updates. The app follows their validated main branches
 # instead of rewriting manifests inside submodules. MoltenVK stays on its explicit tag.
-UI_PATH = "PVUI"
-LIBRARY_PATH = "PVLibrary"
+REVISION_PAIRS = (
+    ("PVUI", "PVLibrary"),
+    ("Cores/ep128emu", "PVCoreBridgeRetro"),
+)
 
 MODULES = {
     "Cores/Azahar": "PVCore-Azahar",
@@ -137,8 +139,8 @@ MODULES = {
     "Cores/ProSystem": "PVCore-ProSystem",
     "Cores/TGBDual": "PVCore-TGBDual",
     "PVCoreBridgeRetro": "PVCoreBridgeRetro",
-    UI_PATH: "PVUI",
-    LIBRARY_PATH: "PVLibraryKit",
+    "PVUI": "PVUI",
+    "PVLibrary": "PVLibraryKit",
 }
 
 
@@ -205,26 +207,37 @@ def module_updates(dry_run: bool) -> list[str]:
             continue
         candidates[path] = (old, head)
 
+    manifests = {}
+
+    def manifest_at(repo, revision):
+        key = (repo, revision)
+        if key not in manifests:
+            source = api(repo, f"contents/Package.swift?ref={revision}")
+            manifests[key] = base64.b64decode(source["content"]).decode()
+        return manifests[key]
+
     # SwiftPM requires identical revisions even when the two Git trees match.
-    # Check both candidates before staging either, including one-sided updates.
-    if candidates.keys() & {UI_PATH, LIBRARY_PATH}:
-        ui = candidates[UI_PATH][1] if UI_PATH in candidates else git("rev-parse", f"HEAD:{UI_PATH}")
-        library = candidates[LIBRARY_PATH][0] if LIBRARY_PATH in candidates else git("rev-parse", f"HEAD:{LIBRARY_PATH}")
-        source = api(UI_PATH, f"contents/Package.swift?ref={ui}")
-        manifest = base64.b64decode(source["content"]).decode()
-        pin = re.search(r'PVLibraryKit\.git",\s*revision:\s*"([0-9a-f]{40})"', manifest)
-        if not pin or pin[1] != candidates.get(LIBRARY_PATH, (library, library))[1]:
-            candidates.pop(LIBRARY_PATH, None)
-            if not pin or pin[1] != library:
-                candidates.pop(UI_PATH, None)
-            print(f"Keeping PVLibraryKit at {library} to avoid an incompatible update with PVUI {ui}")
+    # Check the remote dependency even if a local checkout uses a path override.
+    for consumer, dependency in REVISION_PAIRS:
+        if not candidates.keys() & {consumer, dependency}:
+            continue
+        revision = candidates[consumer][1] if consumer in candidates else git("rev-parse", f"HEAD:{consumer}")
+        current = candidates[dependency][0] if dependency in candidates else git("rev-parse", f"HEAD:{dependency}")
+        proposed = candidates[dependency][1] if dependency in candidates else current
+        manifest = manifest_at(MODULES[consumer], revision)
+        repo = MODULES[dependency]
+        pin = re.search(rf'{re.escape(repo)}\.git",\s*revision:\s*"([0-9a-f]{{40}})"', manifest)
+        if not pin or pin[1] != proposed:
+            candidates.pop(dependency, None)
+            if not pin or pin[1] != current:
+                candidates.pop(consumer, None)
+            print(f"Keeping {repo} at {current} to avoid an incompatible update with {consumer} {revision}")
 
     for path, (old, head) in candidates.items():
         repo = MODULES[path]
         if not dry_run:
             if path.startswith("Cores/"):
-                source = api(repo, f"contents/Package.swift?ref={head}")
-                sync_engine_locks(base64.b64decode(source["content"]).decode(), api)
+                sync_engine_locks(manifest_at(repo, head), api)
             git("update-index", "--cacheinfo", f"160000,{head},{path}")
         changes.append(f"{repo}: {old[:8]} -> {head[:8]}")
     return changes

@@ -11081,7 +11081,7 @@
 			repositoryURL = "https://github.com/Provenance-Emu/PVCoreBridgeRetro.git";
 			requirement = {
 				kind = revision;
-				revision = "433704f8ce66bfe955202b0de3b83037d2b418d0";
+				revision = "ee6d4ec6106ab6ecf4e8071f8ef073502ad56906";
 			};
 		};
 		B3952F542C697A02000B0308 /* XCRemoteSwiftPackageReference "PVUI" */ = {
