@@ -368,7 +368,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVCore-Atari800.git",
       "state" : {
-        "revision" : "ed05a02d2309471b14dd83bae03c844332f1915d"
+        "revision" : "88723ec5b976df4dbaff41b471ee0d023dad7684"
       }
     },
     {
@@ -376,7 +376,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVCore-ep128emu.git",
       "state" : {
-        "revision" : "ba2d4249f7da25a520c669d09780de0676195f2b"
+        "revision" : "580db9f3fd7ec8ca9ec02b66d71f87955025f612"
       }
     },
     {
@@ -384,7 +384,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVCore-FCEU.git",
       "state" : {
-        "revision" : "d43e8695214f3112d1366b60a4bfc134057a990a"
+        "revision" : "ba04725bed81d8f710a68d8f26997b13bbd01a6f"
       }
     },
     {
@@ -400,7 +400,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVCore-Genesis-Plus-GX.git",
       "state" : {
-        "revision" : "564ab85e1f351bc89f868a2c5746746fdc8d1641"
+        "revision" : "b4b8ec79244d50d461bcb528a2df99c64b426f29"
       }
     },
     {
@@ -408,7 +408,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVCore-Mednafen.git",
       "state" : {
-        "revision" : "2232a35af83eb5e276edf594321de5cbf3c3d10c"
+        "revision" : "39e298f5c1e39d27e47c811dd96573f5926e1417"
       }
     },
     {
@@ -416,7 +416,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVCore-mGBA.git",
       "state" : {
-        "revision" : "62a443364cc986cef36ac4f3b6f640d6ddc05136"
+        "revision" : "8efc66c7aef627485e09305cf85881311bb000b7"
       }
     },
     {
@@ -424,7 +424,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVCore-Mupen64Plus.git",
       "state" : {
-        "revision" : "690f016b55a5b6eecf855bccb38ca5e0a056d430"
+        "revision" : "7c38230a80a5b71246c2b076cc672f7a578fc760"
       }
     },
     {
@@ -432,7 +432,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVCore-PicoDrive.git",
       "state" : {
-        "revision" : "7f0106904a6972c5c5fd547b3f5c6e1ab290a2bb"
+        "revision" : "4880fd9c03357dae71230885a170bde7a14d5555"
       }
     },
     {
@@ -440,7 +440,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVCore-ProSystem.git",
       "state" : {
-        "revision" : "12bc7d29cd8aa6c77e8d8efa3a406c75c18f09d0"
+        "revision" : "282a47913bb7836959e9c911d44923ed452634f6"
       }
     },
     {
@@ -448,7 +448,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVCore-snes9x.git",
       "state" : {
-        "revision" : "849469b94d80e5e57995471be6db345fe2ba1197"
+        "revision" : "a358353f30e4bc7fa5fa98c5a58b71b486137274"
       }
     },
     {
@@ -456,7 +456,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVCore-Stella.git",
       "state" : {
-        "revision" : "31204f35da4d164d95774b15de1f58d0e1affd9a"
+        "revision" : "11bbe6fc11a72f3a923575bc807f340acaf08d79"
       }
     },
     {
@@ -464,7 +464,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVCore-TGBDual.git",
       "state" : {
-        "revision" : "1f477b86bfef8b5212e479aecdd36649f763866e"
+        "revision" : "a90f8725addaefaa62138763361ed2d72268a600"
       }
     },
     {
@@ -472,7 +472,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVCore-VisualBoyAdvance-M.git",
       "state" : {
-        "revision" : "9d1a9f816ba6ab7c88a89cd8a7e2d50850aee381"
+        "revision" : "c42435030ef391c0f57ee587c77a0bb875d842f1"
       }
     },
     {
@@ -480,7 +480,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Provenance-Emu/PVCoreBridgeRetro.git",
       "state" : {
-        "revision" : "ee6d4ec6106ab6ecf4e8071f8ef073502ad56906"
+        "revision" : "433704f8ce66bfe955202b0de3b83037d2b418d0"
       }
     },
     {
