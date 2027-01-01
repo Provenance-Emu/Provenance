@@ -160,13 +160,13 @@ class WrapperUpdates(unittest.TestCase):
     def test_library_update_respects_pvui_revision(self):
         old, new = "a" * 40, "b" * 40
         for pin in (old, new):
-            with self.subTest(pin=pin), unittest.mock.patch.object(bump_core_pins, "MODULES", {"PVLibrary": "PVLibraryKit"}), \
+            with self.subTest(pin=pin), unittest.mock.patch.object(bump_core_pins, "MODULES", {"PVLibrary": "PVLibraryKit", "PVUI": "PVUI"}), \
                     unittest.mock.patch.object(bump_core_pins, "git", return_value=old) as git, \
                     unittest.mock.patch.object(bump_core_pins.subprocess, "check_output") as api:
                 manifest = f'.package(url: "https://github.com/Provenance-Emu/PVLibraryKit.git", revision: "{pin}")'
                 api.side_effect = [json.dumps(value) for value in [
                     {"sha": new}, {"status": "ahead"}, {"workflow_runs": [{"conclusion": "success"}]},
-                    {"content": base64.b64encode(manifest.encode()).decode()},
+                    {"sha": old}, {"content": base64.b64encode(manifest.encode()).decode()},
                 ]]
                 self.assertEqual(bool(bump_core_pins.module_updates(False)), pin == new)
                 self.assertEqual(any(c.args[0] == "update-index" for c in git.call_args_list), pin == new)
@@ -191,6 +191,33 @@ class WrapperUpdates(unittest.TestCase):
                 staged = [c.args[-1].split(",")[-1] for c in git.call_args_list if c.args[0] == "update-index"]
                 self.assertEqual(staged, expected)
 
+    def test_remote_ep128emu_and_bridge_require_identical_revisions(self):
+        wrapper, bridge = "Cores/ep128emu", "PVCoreBridgeRetro"
+        old, new, other = "a" * 40, "b" * 40, "c" * 40
+        green = [{"sha": new}, {"status": "ahead"}, {"workflow_runs": [{"conclusion": "success"}]}]
+        unchanged = [{"sha": old}]
+        for core, retro, pin, expected in [
+            (unchanged, green, old, []),
+            (green, unchanged, new, []),
+            (green, green, other, []),
+            (green, green, None, []),
+            (green, green, old, [wrapper]),
+            (green, green, new, [wrapper, bridge]),
+        ]:
+            with self.subTest(core=core, retro=retro, pin=pin), unittest.mock.patch.object(
+                    bump_core_pins, "MODULES", {wrapper: "PVCore-ep128emu", bridge: bridge}), \
+                    unittest.mock.patch.object(bump_core_pins, "git", return_value=old) as git, \
+                    unittest.mock.patch.object(bump_core_pins.subprocess, "check_output") as api:
+                manifest = '.package(path: "../../PVCoreBridgeRetro")'
+                if pin:
+                    manifest += f' : .package(url: "https://github.com/Provenance-Emu/PVCoreBridgeRetro.git", revision: "{pin}")'
+                source = {"content": base64.b64encode(manifest.encode()).decode()}
+                api.side_effect = [json.dumps(value) for value in core + retro + [source]]
+                bump_core_pins.module_updates(False)
+                self.assertIn("PVCore-ep128emu/contents/Package.swift?ref=" + core[0]["sha"], api.call_args.args[0][-1])
+                staged = [c.args[-1].split(",")[-1] for c in git.call_args_list if c.args[0] == "update-index"]
+                self.assertEqual(staged, expected)
+
     def test_only_green_forward_pins_are_staged(self):
         old, new = "a" * 40, "b" * 40
         for comparison, result, dry in [
@@ -201,19 +228,19 @@ class WrapperUpdates(unittest.TestCase):
             ("ahead", "success", False),
         ]:
             with self.subTest(comparison=comparison, result=result, dry_run=dry), \
-                    unittest.mock.patch.object(bump_core_pins, "MODULES", {"PVCoreBridgeRetro": "PVCoreBridgeRetro"}), \
+                    unittest.mock.patch.object(bump_core_pins, "MODULES", {"Cores/Dolphin": "PVCore-Dolphin"}), \
                     unittest.mock.patch.object(bump_core_pins, "git", return_value=old) as git, \
                     unittest.mock.patch.object(bump_core_pins.subprocess, "check_output") as api:
                 api.side_effect = [json.dumps(value) for value in [
-                    {"sha": new}, {"status": comparison}, {"workflow_runs": [{"conclusion": result}]},
+                    {"sha": new}, {"status": comparison}, {"workflow_runs": [{"conclusion": result}]}, {"content": ""},
                 ]]
                 changes = bump_core_pins.module_updates(dry)
                 valid = comparison == "ahead" and result == "success"
                 self.assertEqual(bool(changes), valid)
                 if valid and not dry:
-                    git.assert_called_with("update-index", "--cacheinfo", f"160000,{new},PVCoreBridgeRetro")
+                    git.assert_called_with("update-index", "--cacheinfo", f"160000,{new},Cores/Dolphin")
                 else:
-                    git.assert_called_once_with("rev-parse", "HEAD:PVCoreBridgeRetro")
+                    git.assert_called_once_with("rev-parse", "HEAD:Cores/Dolphin")
 
 
 if __name__ == "__main__":
